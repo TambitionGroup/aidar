@@ -1,0 +1,73 @@
+Format,Source_Type,Candidate_Disposition,Mapping_and_Limit
+FHIR R4,Patient,PREVIEW,Subject binding only. Never match by name.
+FHIR R4,Condition,PREVIEW,Problem history. Keep uncertainty and dates.
+FHIR R4,AllergyIntolerance,PREVIEW,Allergy history. Preserve reactions and unknowns.
+FHIR R4,Procedure,PREVIEW,Procedure history. Verify event and laterality.
+FHIR R4,Immunization,PREVIEW,Vaccination history. Text is not a verified code.
+FHIR R4,Observation,PREVIEW,Results. Recover printed range and flags separately. Do not trust a default final status.
+FHIR R4,MedicationRequest,PREVIEW,Medication order only. Creation date is not confirmed start or use.
+FHIR R4,Encounter,PREVIEW,Visit. Verify actual occurrence and status independently.
+FHIR R4,FamilyMemberHistory,PREVIEW,Relative history only. Never grant account access.
+FHIR R4,CarePlan,PREVIEW,Care plan. Retain source status and verification.
+FHIR R4,Goal,PREVIEW,Care goal. Never infer completion.
+FHIR R4,Appointment,PREVIEW,Appointment. Hold uncertain zone and day-only values for review.
+CSV,providers,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,activities,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,exercise_sets,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,activity_routes,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,activity_telemetry,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,activity_laps,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,activity_segment_efforts,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,body_metrics,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,medical_records,SUPPLEMENT,"Reference range, flag, panel, raw result and document hint. Preserve source units."
+CSV,medical_record_revisions,SUPPLEMENT,Prior values and status. Hold ambiguous parent links.
+CSV,immunizations,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,goals,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,injuries,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,niggles,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,endurance_plans,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,cycles,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,mood_logs,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,practice_logs,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,intake_items,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,intake_log,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,dose_schedule_versions,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,allergies,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,conditions,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,encounters,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,metric_samples,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,hr_minutes,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,glucose_trace,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,procedures,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,genomic_variants,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,imaging_studies,SUPPLEMENT,"Study, site, modality and impression. No DICOM object implied."
+CSV,dental_procedures,SUPPLEMENT,"Preserve tooth system, surface, date and source."
+CSV,skin_lesions,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,optical_prescriptions,SUPPLEMENT,Separate right and left eye and issue date.
+CSV,family_history,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,care_plan_items,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,care_goals,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,appointments,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,immunization_overrides,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,preventive_events,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,preventive_overrides,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,preventive_record_decisions,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,protocols,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,milestones,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,equipment,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,frequency_targets,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,food_daily_totals,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,food_log_events,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,food_sensitivities,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,substance_daily_totals,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,substance_log_events,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,stool_events,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,protein_daily_totals,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,fasts,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,symptom_logs,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,situations,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,medical_documents,SUPPLEMENT,Metadata only. Link an independently authorized original.
+CSV,medication_courses,SUPPLEMENT,Reported course dates. Distinguish from dispensing or actual adherence.
+CSV,intake_item_ingredients,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,intake_item_purposes,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
+CSV,intake_item_side_effects,DEFER,Outside initial allowlist. Report excluded dataset without importing its rows.
