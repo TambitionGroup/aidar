@@ -40,13 +40,12 @@ The iPhone PWA is the first daily stop. Without a query or AI, identify what cha
 | --- | --- | --- |
 | How current are my readings? | Health shows last measurement and coverage. Open the source timeline. | Health import and Shortcut pilot. Native delivery is conditional. |
 | What did we agree? | Work shows decisions for review and unassigned actions. Open the meeting. | Authorized Granola notes. No recording or transcript requirement. |
-| Where are the pictures from this trip? | Open the trip, select Photos, see confirmed links and suggestions separately. | Read-only opt-in OneDrive collections. Original stays with provider. |
 | What do I know about this subject? | Search or tap a subject to open its Personal Wiki page. | Derived, bilingual, evidence-backed pages without an AI dependency. |
 | Can I bring in a clinical history? | Health shows an import preview and exceptions per subject. | Optional file interoperability with Allos. No second medical system. |
 
-Keep the 13 services. Extend Health and family, Cloud documents, the existing work agenda, Knowledge and Daily Log. No new mandatory Home tiles. At default iPhone size the first decision takes precedence over optional media, navigation or chat. When relevant, present the next three actions with reasons. An informational reading, a photo or a meeting never creates a task by itself. Show health details only inside authorized Health views. Do not expose health values, meeting text or photos in notifications or widgets.
+Keep the 13 services. Extend Health and family, Cloud documents, the existing work agenda, Knowledge and Daily Log. No new mandatory Home tiles. At default iPhone size the first decision takes precedence over optional media, navigation or chat. When relevant, present the next three actions with reasons. An informational reading or a meeting never creates a task by itself. Show health details only inside authorized Health views. Do not expose health values, meeting text or photos in notifications or widgets.
 
-The five additions introduce no new legacy transfer rows. Resuming a prior connection, restoring a backup or upgrading from RC6 never enables a new data purpose. Existing source exclusions continue. Use separate, reversible permissions and show what is stored, what remains at source, freshness, coverage, deletion controls and costs before activation. Verify subscription and provider limits separately for each account.
+The four additions introduce no new legacy transfer rows. Resuming a prior connection, restoring a backup or upgrading from RC6 never enables a new data purpose. Existing source exclusions continue. Use separate, reversible permissions and show what is stored, what remains at source, freshness, coverage, deletion controls and costs before activation. Verify subscription and provider limits separately for each account.
 
 ## 02 / Users, registration and permissions
 
@@ -474,26 +473,19 @@ Each result names its authorized source alias. Multiple copies retain separate p
 ## 13E / Folders that stay out
 
 - SKIP-01 | Never scan OneDrive Personal Vault, whether locked, unlocked, shared indirectly or renamed in the UI. Also deny every user-designated private folder on either provider. The Vault restriction cannot be switched off. If safe classification cannot be proved, block that root.
-- SKIP-02 | For document, Inbox and knowledge traversal always exclude designated legacy photo collections and mobile synchronization trees including iPhone Camera Uploads and Samsung Gallery. Provide presets and a folder picker per account. Use stable folder identities. Paths, language and camera brand alone are insufficient. Require explicit review of unknown sync locations before activation. See 13F for the separately consented media reader.
+- SKIP-02 | For document, Inbox and knowledge traversal always exclude designated legacy photo collections and mobile synchronization trees including iPhone Camera Uploads and Samsung Gallery. Provide presets and a folder picker per account. Use stable folder identities. Paths, language and camera brand alone are insufficient. Require explicit review of unknown sync locations before activation. OneDrive Photos is deferred. Do not add photo collection discovery, permissions, indexes, previews or event associations. SKIP-04 still applies to ordinary authorized documents.
 - SKIP-03 | Within every purpose, a denied ancestor wins over an included child, Inbox, shortcut, search or manual refresh. Apply to existing and future descendants. Never list inside a denied folder, fetch its files, preview, OCR, classify, embed, summarize, send to AI or include it in totals. An allowed parent listing may reveal a boundary entry. Discard it immediately except for minimal policy identifiers. Never store private names in logs.
 - SKIP-04 | An image of a receipt inside an approved records folder remains eligible. No global image ban. No image inspection to decide which folders contain personal photos. A new phone sync location requires updated settings before scanning the affected root.
 - SKIP-05 | On exclusion or disconnection, suppress dependent results immediately, cancel work, purge derived content and report cleanup progress. Preserve independently supported facts under their own access and retention rules. Do not alter the user's files. Restoring a backup or reconnecting a drive must never silently re-enable indexing.
 
 > Acceptance inspects provider requests as well as search output. A hidden result is insufficient if a scanner already traversed a denied folder.
 
-## 13F / OneDrive Photos
-
-- PIC-01 | Existing document traversal always excludes designated old albums and phone sync trees. A separate Photos consent may select a specific ordinary OneDrive folder by stable identity, individually for legacy albums, iPhone uploads and Samsung sync. This exception applies only to the media-purpose default. Personal Vault, explicit private or global denials, denied ancestors and uncertain roots remain absolute. Show any conflicts before enabling. A broad parent selection never opts in a camera tree.
-- PIC-02 | Begin with one selected collection and a bounded date or item window. Show progress, inspected coverage and unavailable metadata. Expand only by explicit choice and quota. Support collection, date, source and confirmed event filters. Preserve unknown capture times. File modification time is not a capture date. Similar filenames or dates do not establish duplicate identity.
-- PIC-03 | Show a permitted thumbnail only on demand, otherwise a placeholder and protected provider route. Confirm a link to a trip, property, receipt or event before adding a backlink. A date coincidence stays a suggestion. No person recognition, location extraction, bulk OCR, vectorization, AI image processing, copying, moving or deleting originals. An image already eligible as a document under SKIP-04 stays in its own purpose.
-- PIC-04 | Removing access removes thumbnails, links, suggestions and counts from every dependent view. A revoked source must leave no hidden-photo hint. Keep other independent evidence intact. This feature does not promise synchronization of the provider's virtual albums.
-
 ## 13G / Personal Wiki
 
 - WIKI-01 | Daily Log answers what happened on a date. A Wiki page answers what is currently known about one subject, how it changed, and what remains open. The graph shows connections. The evidence drawer shows why a statement is present. Offer pages for a person, place, organization, project, property, vehicle, trip or topic.
 - WIKI-02 | Show identity and aliases, current supported facts, last verification, conflicts, decisions, obligations, chronology, permitted related pages, original links and a separate user-written section. Select a past date to compare then and now. Every derived statement needs a source revision and locator. If unsupported, display unknown or conflicting. Do not use generated prose as primary evidence.
 - WIKI-03 | Generate the page from permitted facts without an LLM. Suggest ambiguous matches, require confirmation for merge and support reversal. Keep manually written text separate through rebuilds. Respect source revocation even for pinned extracts. Do not automatically publish health facts, family relationships, restricted meetings or photo content into general pages. A protected Health page requires the same grants as the underlying record.
-- WIKI-04 | Example: a trip page links the booking, a changed date, the decision behind it, a remaining refund task and confirmed photos. A project page shows the latest confirmed decision and its meeting evidence. A later correction changes current status, preserves authorized history and updates every entrance without changing the frozen brief.
+- WIKI-04 | Example: a trip page links the booking, a changed date, the decision behind it, a remaining refund task and its receipt. A project page shows the latest confirmed decision and its meeting evidence. A later correction changes current status, preserves authorized history and updates every entrance without changing the frozen brief.
 
 ## 14 / OPH V5.0: intake and continuity
 
@@ -757,7 +749,7 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | AT-51 Four entrance continuity | Start a renewal in the PWA and resume it in each authorized client including the Aidar AI Project. Also ask Dot for a renewal, open the same event in the PWA and continue in Duet. Compare allowed evidence and version. No forwarded transcript, mailbox scope or change of operator. |
 | AT-52 Multiple accounts | Connect two accounts of each provider, including colliding item IDs. Enable one per provider. Prove independent coverage, one identity per revision, no discovery on disabled accounts and no implicit merge on email. |
 | AT-53 Inbox only | Upload and drop into an authorized Inbox with graph off. Verify receipts, zero graph entries or semantic hits and no sibling scan. A denied Inbox blocks both paths. |
-| AT-54 Photo and private boundaries | Test all readers with Photos disabled, then document readers with Photos enabled. Use old photos, iPhone, Samsung, a private folder and a simulated Vault, including localized names and nested allows. Inspect request traces for zero child listings below those boundaries, file reads, derivatives or AI submissions. |
+| AT-54 Photo and private boundaries | Use old photos, iPhone, Samsung, a private folder and a simulated Vault, including localized names and nested allows. Inspect request traces for zero child listings below those boundaries, file reads, derivatives or AI submissions. |
 | AT-55 Moves and bypasses | Rename an excluded folder, move an indexed folder into it, substitute a shortcut and lose a parent grant mid-page. Deny traversal, old links, totals, tool output and stale job publication. |
 | AT-56 Revocation and restore | Switch an account off during a job. Check immediate invalidation, dependency cleanup, alternate evidence, inaccessible old versions and restore without resurrection. Reconnect requires explicit selection. |
 
@@ -777,7 +769,7 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | Test | Required proof |
 | --- | --- |
 | AT-63 Morning without prompts | On a real iPhone at 390 x 844 open Today without AI. Identify the next meeting, decision, urgent conflict and one missing source without scrolling. Verify exact filtered counts. |
-| AT-64 Owner day through tomorrow | With ordinary permissions follow a changed meeting, trip photo, renewal, lab, evening review and next day. Keep one account and record taps, time, errors and returns. No API shortcuts. One open item carries forward once. |
+| AT-64 Owner day through tomorrow | With ordinary permissions follow a changed meeting, trip itinerary, renewal, lab, evening review and next day. Keep one account and record taps, time, errors and returns. No API shortcuts. One open item carries forward once. |
 | AT-65 Health export preview | Select two metrics from a synthetic XML export. Verify no raw archive transmitted, unselected rows absent, unsafe archive rejected and replay idempotent. |
 | AT-66 Shortcut limits | On a physical iPhone record manual and scheduled behavior locked, offline, after reboot and after permission change. An empty read is unknown. No fallback credential or false zero. |
 | AT-67 Native change delivery | Conditional on approved native build. Inject add, delete, lost receipt, replay, device restart and anchor reset. Verify one effect, no resurrection and independently measured lag. No approval means BLOCKED. |
@@ -786,16 +778,13 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | AT-70 Meeting eligibility | Use authorized folder, unrelated note, changed workspace and insufficient filtering. Verify no out-of-scope reads, transcript requests or workspace-wide fallback. Mark inaccessible history partial. |
 | AT-71 Meeting decision | Review a summary with a proposed action missing its owner and deadline. Link a revised note and follow-up email to one event. No external action until authorized and independently verified. |
 | AT-72 Meeting revision | Amend a confirmed decision, revoke its source and age another note beyond the plan window. Preserve independent evidence only. No invented deletion, reassignment or recurring polling. |
-| AT-73 Photo purpose boundary | With Photos off rerun AT-54. Enable one selected iPhone collection. Verify only its media route reads approved metadata. Legacy and Samsung remain off. Deny private, Vault and unknown ancestors even after opt-in. |
-| AT-74 Photo provenance | Choose a bounded old album and Samsung folder separately. Use duplicate filenames, missing capture dates and no thumbnails. No inferred dates, stored bytes, GPS or automatic event links. |
-| AT-75 Photo removal | During pagination move an item under a denied parent, throttle the provider and revoke access. Verify no stale preview, count, backlink or exposure after restore. Partial pages never trigger mass deletion. |
-| AT-76 Wiki reconstruction | From a trip show current and past decisions, original sources, refund and confirmed photo. Disable AI and rebuild. Preserve authored text and confirmed chronology. The frozen brief stays intact. |
+| AT-76 Wiki reconstruction | From a trip show current and past decisions, original sources, refund and itinerary. Disable AI and rebuild. Preserve authored text and confirmed chronology. The frozen brief stays intact. |
 | AT-77 Wiki identities | Use two same-name people and bilingual aliases. Test merge review, split, source conflict, forgotten record and expired family grant. Historical search never reveals restricted links. |
 | AT-78 Exam completeness | Use two same-day exams, multiple panels, a qualitative result, comparator, missing value, correction and incompatible units. Reconcile exact row IDs and return from history to correct revision and locator. |
 | AT-79 Allos FHIR coverage | Use a synthetic single-profile collection with all twelve mapped types. Validate dispositions, text-only observations, provisional final status, date ambiguity and family isolation. Mixed profiles cannot commit. |
 | AT-80 Allos CSV reconciliation | Exercise seven candidate datasets and an excluded dataset. Supplement missing range and flag. Ambiguous revisions stay held. Reorder rows across exports and demonstrate no duplicate facts or fabricated originals. |
 | AT-81 Import confirmation | Change the preview after approval, revoke the subject, replay a confirmed batch and roll back isolated changes. Require a new preview on mismatch. Preserve independently verified records. |
-| AT-82 Resource pressure | Measure database plus indexes, request CPU, compute and transfer under synthetic media and device volumes. Simulate 70% and 85% thresholds. Verify protected work, visible backlog, safe retry and no paid fallback. |
+| AT-82 Resource pressure | Measure database plus indexes, request CPU, compute and transfer under synthetic document and device volumes. Simulate 70% and 85% thresholds. Verify protected work, visible backlog, safe retry and no paid fallback. |
 
 ## 22 / Owner decisions and release boundaries
 
@@ -818,11 +807,11 @@ The iPhone PWA opens with Today and search. Dot and Duet remain conversational c
 
 ### Additional release conditions
 
-Automatic progression applies within authorized work. No routine approval pause. Escalate genuine Owner decisions and any projected quota or cost change through Duet before adoption. Keep independent work moving. The native bridge, new provider scopes and live health transfers require separate evidence and authorization. The optional media reader never relaxes global exclusions.
+Automatic progression applies within authorized work. No routine approval pause. Escalate genuine Owner decisions and any projected quota or cost change through Duet before adoption. Keep independent work moving. The native bridge, new provider scopes and live health transfers require separate evidence and authorization. Photo collections remain excluded.
 
 ### Approval record
 
-- Version | AIDAR-BRD-1.0-RC7. Review with TA RC5 and MIG RC3. Verify AT-01 through AT-82. Record decisions and exceptions.
+- Version | AIDAR-BRD-1.0-RC7. Review with TA RC5 and MIG RC3. Verify 79 cases, AT-01 through AT-72 and AT-76 through AT-82. AT-73 through AT-75 are reserved for deferred scope. Record decisions and exceptions.
 - Decision | Drafting is authorized. Implementation, production data movement, schedule changes, deployment and retirement remain separate decisions.
 
 ## A / PAA V3.4 R10 crosswalk

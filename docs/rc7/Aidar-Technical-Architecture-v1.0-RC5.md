@@ -99,13 +99,12 @@ A grant change invalidates dependent views even if an index job is pending. The 
 
 ## 02C / RC5 integration boundaries
 
-Retain one Cloudflare application, Neon PostgreSQL and typed service contracts. The PWA opens Today first. Dot, Duet and the versioned Aidar AI Project use the same permitted records. Maintenance access is separate. Health readers, meeting operators and photo users have different purposes and credentials. All routes below are proposals. No live integration is implied.
+Retain one Cloudflare application, Neon PostgreSQL and typed service contracts. The PWA opens Today first. Dot, Duet and the versioned Aidar AI Project use the same permitted records. Maintenance access is separate. Health readers and meeting operators have different purposes and credentials. All routes below are proposals. No live integration is implied.
 
 | Source | Authorized producer | First durable write | Revocation unit |
 | --- | --- | --- | --- |
 | Apple Health | Local import, iPhone Shortcut pilot or gated native reader | Validated health observations or versioned period summaries | Device pairing, member, data type and epoch |
 | Granola | Scoped external operator or explicit manual assertion | Meeting revision and reviewed fact proposals | Workspace, folder, meeting and epoch |
-| OneDrive Photos | Delegated Graph reader | Bounded, minimal media metadata | Drive, collection, ancestor and epoch |
 | Personal Wiki | Authorized relational query | User-authored sections and references to versioned facts | Intersection of all supporting grants |
 | Allos | User-selected single-profile export | Private preview receipt, then confirmed typed records | Subject and import batch |
 
@@ -356,22 +355,12 @@ Open Drive Inbox takes the user to the selected folder. A file placed there from
 
 ### Evaluate before every request and commit
 1. Require active consent, current policy and explicit purpose. Validate the selected root and its ancestry. Never seed a whole drive. An unknown or unclassifiable boundary, incomplete parent chain, cycle, remote item, shortcut or unverified shared drive fails closed. Never follow links into another account.
-2. Deny OneDrive Personal Vault absolutely. Do not depend on an English folder name, a locked state or an assumed universal provider flag. Require a positively approved ordinary root. If the connector cannot establish a safe boundary, leave it disabled. Bind private, historic photo and mobile sync exclusions by stable IDs. Keep separate purpose policies as specified in 10C. An excluded ancestor defeats all allows.
+2. Deny OneDrive Personal Vault absolutely. Do not depend on an English folder name, a locked state or an assumed universal provider flag. Require a positively approved ordinary root. If the connector cannot establish a safe boundary, leave it disabled. Bind private, historic photo and mobile sync exclusions by stable IDs. There is no photo reader or exception for albums. An excluded ancestor defeats all allows.
 3. For an approved parent list minimal child IDs, parent, kind and revision. Use Google files.list with a single parent and trashed=false, or Graph /drives/{drive}/items/{id}/children with limited fields. Drop denied entries at the boundary. Fetch allowed descriptors separately. Never use account-wide change feeds, recursive listing, unrestricted search or post-hoc filtering as the privacy boundary.
 4. Before descent, delivery and publication recheck the current ancestry, permissions and epoch. Stop on moves, stale grants or throttling that prevents verification. Provider changes are observable only after a check. Expose the last verified time. Deny stale hits pending validation. No blind delete from an incomplete page.
 5. On observed removal deny dependent paths immediately. Invalidate descendants by ancestor membership, cancel pages, expire cursors and purge descriptors, edges, vectors, snippets, summaries, caches and dependent recall. Recompute multi-source facts from remaining evidence only. Track completion without leaking excluded names. Retain only minimal policy and audit references as allowed.
 
 > Preserve immutable editions under their retention rules. Suppress affected portions or withhold the whole edition when separation is unsafe. Apply current suppression records before any restored data becomes readable. A prior authorized export cannot be remotely recalled.
-
-## 10C / Separate OneDrive media purpose
-
-Introduce media_collection(binding_id, drive_id, root_id, purpose, epoch, window, budget, state) and media_ref(collection_id, item_id, revision, parent_id, captured_at, date_basis, media_kind, last_verified_at). Use provider item identity, independent of filenames. Keep event associations in media_link with proposed or confirmed state and evidence. Do not store bytes, EXIF dumps, GPS, biometric templates, durable thumbnail URLs or preauthenticated download links.
-
-Authorization precedence applies at each ancestor. Vault, private and explicit universal exclusions always win. Document indexing and Inbox retain the entire SKIP-02 exclusion set. A media-specific positive root can override only the default photo category exclusion for that chosen collection. Do not convert a pre-existing hard deny into a category default. Unknown provenance fails closed. A nested allow cannot bypass a denied ancestor. Re-evaluate before each listing, metadata read, thumbnail and outbound link.
-
-- Use read-only delegated Microsoft Graph. Files.Read may cover more than the application selection. Enforce the narrower selection in the service. Walk selected parents using /drives/{driveId}/items/{parentId}/children with minimal fields, bounded page size and an opaque continuation. Validate continuation host and binding. No drive-root delta, global search or recursive provider enumeration. Use bounded reconciliation of known permitted parents.
-- Limit preview by item count, age and request budget. A date filter does not prove enumeration was free or complete. If the server cannot bound by capture date, stop at the item budget and show partial coverage. Fetch only permitted metadata for eligible images. photo.takenDateTime may be missing. Keep date basis unknown unless explicitly supplied. Never label upload date as capture date.
-- Request /drives/{driveId}/items/{itemId}/thumbnails only on user demand after live checks. Stream ephemeral previews without durable cache or link logging. Missing previews fall back to a validated provider page. Recheck the current parent chain on open. Moves out of scope, revocation, 403 or uncertain ancestry suppress dependent media and Wiki paths. Honor Retry-After on throttling. No inferred deletion after partial pagination.
 
 ## 11 / Document processing and archive
 
@@ -779,9 +768,9 @@ Neon plans and restore limits: https://neon.com/docs/introduction/plans
 
 ## 17C / Capacity and operating decisions
 
-Start metadata-only. Cap page, batch, per-member retention and concurrent work before activation. Estimate from measured row plus index costs, revisions, WAL, backups and network traffic. Illustrative storage only: 100,000 photo references at 500 bytes each consume 50 MB before extra indexes. A minute-level stream produces 525,600 rows per year, about 158 MB at 300 bytes per row. Eight daily summaries produce 2,920 rows per year. Do not replace clinical records with summaries. Prefer chosen period summaries for wellness, with explicit raw retention and gaps. Keep all history outside a selected window at source.
+Start metadata-only. Cap page, batch, per-member retention and concurrent work before activation. Estimate from measured row plus index costs, revisions, WAL, backups and network traffic. Illustrative storage only: a minute-level stream produces 525,600 rows per year, about 158 MB at 300 bytes per row. Eight daily summaries produce 2,920 rows per year. Do not replace clinical records with summaries. Prefer chosen period summaries for wellness, with explicit raw retention and gaps. Keep all history outside a selected window at source.
 
-At review, Neon Free documents 1 GB Postgres storage, 100 CU-hours and 5 GB public transfer per project with account-wide limits. Workers Free documents 100,000 requests per day and 10 ms CPU per invocation for HTTP and Cron. Recheck actual plan, account headroom, indexes and recovery before activation. These are shared ceilings. Apply EDGE-05 to the earliest constrained resource. At 70% warn, at 85% pause new media backfills and defer optional batches with explicit receipts or retry guidance. Protect permissions and correction paths. Measure wakeups from frequent writes. No automatic upgrades. Escalate projected usage or cost changes before adoption.
+At review, Neon Free documents 1 GB Postgres storage, 100 CU-hours and 5 GB public transfer per project with account-wide limits. Workers Free documents 100,000 requests per day and 10 ms CPU per invocation for HTTP and Cron. Recheck actual plan, account headroom, indexes and recovery before activation. These are shared ceilings. Apply EDGE-05 to the earliest constrained resource. At 70% warn, at 85% pause optional historical backfills and defer optional batches with explicit receipts or retry guidance. Protect permissions and correction paths. Measure wakeups from frequent writes. No automatic upgrades. Escalate projected usage or cost changes before adoption.
 
 ## 18 / Privacy, security and recovery
 
@@ -831,7 +820,6 @@ At review, Neon Free documents 1 GB Postgres storage, 100 CU-hours and 5 GB publ
 | AT-63 to AT-64 | 15D, 16A. Phone-first daily journeys. |
 | AT-65 to AT-69 | 02C, 13E. Health permissions, latency and integrity. |
 | AT-70 to AT-72 | 08B. Meeting scope and revisions. |
-| AT-73 to AT-75 | 10C. Media boundaries. |
 | AT-76 to AT-77 | 14C. Wiki continuity. |
 | AT-78 to AT-81 | 02C, 13F. Exam integrity and exchange. |
 | AT-82 | 17C. Capacity guardrails. |
@@ -933,7 +921,6 @@ These references establish interface constraints and examples. Test availability
 | Shortcut feasibility | Apple [Find Health Samples](https://support.apple.com/guide/shortcuts/intro-to-find-and-filter-actions-apd3c845e881/ios), [triggers](https://support.apple.com/guide/shortcuts/create-a-new-personal-automation-apdfbdbd7123/ios) and [XML export](https://support.apple.com/en-ca/guide/iphone/iph5ede58c3d/ios). These do not prove unattended delivery. |
 | Native route | Apple [capabilities](https://developer.apple.com/documentation/Xcode/configuring-healthkit-access), [delivery limits](https://developer.apple.com/documentation/healthkit/hkhealthstore/enablebackgrounddelivery%28for%3Afrequency%3Awithcompletion%3A%29), [anchors](https://developer.apple.com/documentation/HealthKit/HKAnchoredObjectQuery), [privacy](https://developer.apple.com/documentation/healthkit/protecting-user-privacy) and [developer membership](https://developer.apple.com/get-started/). Standard distribution can require a USD 99 annual membership. |
 | Meeting boundary | Granola [MCP scopes, plans and tools](https://docs.granola.ai/help-center/sharing/integrations/mcp) and [API](https://docs.granola.ai/introduction). Access to an AI client does not grant background API rights. |
-| Photo boundaries | Microsoft Graph [children](https://learn.microsoft.com/en-us/graph/api/driveitem-list-children?view=graph-rest-1.0), [photo](https://learn.microsoft.com/en-us/graph/api/resources/photo?view=graph-rest-1.0) and [thumbnails](https://learn.microsoft.com/en-us/graph/api/driveitem-list-thumbnails?view=graph-rest-1.0). |
 | Page design | [Virtues](https://github.com/virtues-os/virtues) illustrates person, place and organization pages and preserving authored text. [LifeOS](https://github.com/nbramia/LifeOS) illustrates a phone bridge and meeting-file intake. These are design references only. |
 | Allos implementation | Stable source snapshot [0175473](https://github.com/FloorLamp/allos/tree/017547342f7aa4674392a659f37dbf5fe32419b9). Inspect [FHIR serializer](https://github.com/FloorLamp/allos/blob/017547342f7aa4674392a659f37dbf5fe32419b9/lib/fhir-export.ts), [profile extraction](https://github.com/FloorLamp/allos/blob/017547342f7aa4674392a659f37dbf5fe32419b9/lib/export-full.ts), [dataset registry](https://github.com/FloorLamp/allos/blob/017547342f7aa4674392a659f37dbf5fe32419b9/lib/export.ts) and [license](https://github.com/FloorLamp/allos/blob/017547342f7aa4674392a659f37dbf5fe32419b9/LICENSE). Counts describe static types, not completed integrations. |
 | Capacity | [Neon plan limits](https://neon.com/docs/introduction/plans) and [Cloudflare Workers limits](https://developers.cloudflare.com/workers/platform/limits/). Estimates must be replaced with measured usage. |
