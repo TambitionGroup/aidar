@@ -1,0 +1,9 @@
+c7c3ffb68148d39659399e805d133d6b77674bb919e4d8110ea3d4accba53ae2  Aidar-Acceptance-Register-v1.0-RC6.csv
+c334a4b3bc6e900ba7238367462a7bf16334540b12b5d016a20de7a406cf3a8d  Aidar-Business-Requirements-v1.0-RC6.md
+41b44e8980a486652376deb7c66e96aefb83ce19af2e2aefb2a57204b9305880  Aidar-Business-Requirements-v1.0-RC6.pdf
+918b8d64f37bff4d5c158402eb45f70de7327e54d42d89252e3e104966b5eb55  Aidar-Claude-Start-Here-v1.0-RC6.md
+8e329ef4bfb557dc8d9d713b0d63530aeb56a6c488f848fc7b0ab3d42bb35115  Aidar-Migration-Mapping-v1.0-RC1.csv
+2d5b771b60c39d960dff5c2c55406f4c80c68e65c7e667e9bc2fdaec070641f5  Aidar-One-Time-Migration-Plan-v1.0-RC3.md
+77e1acc8b8594213b1d2621fa7eeae6db347936cde19d82bbbd7e19611ddb5f1  Aidar-One-Time-Migration-Plan-v1.0-RC3.pdf
+dcce7f16c4c0cabd7f35813e8128475e7bd6d6362597c58b79f786fc1342271f  Aidar-Technical-Architecture-v1.0-RC4.md
+bcfaa2c588a9776079dd7b1ab2a9b3e95b02867d1dfecdd742f56ae0b266c942  Aidar-Technical-Architecture-v1.0-RC4.pdf
