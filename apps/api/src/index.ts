@@ -1,11 +1,24 @@
 import { scheduled } from "@aidar/worker";
+import { type App, ConfigurationError, createApp, type Env } from "./config.ts";
+import { Refusal, refusal } from "./http.ts";
+import { handle } from "./router.ts";
+
+let app: App | undefined; // one deployment, one configuration for the life of the isolate
 
 export default {
-  async fetch(): Promise<Response> {
-    return Response.json(
-      { contract: "aidar.v1", code: "NOT_FOUND" },
-      { status: 404, headers: { "cache-control": "no-store" } },
-    );
+  async fetch(request, env): Promise<Response> {
+    try {
+      app ??= await createApp(env);
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          failure: "configuration",
+          setting: error instanceof ConfigurationError ? error.message : null,
+        }),
+      );
+      return refusal(new Refusal("UNAVAILABLE"));
+    }
+    return handle(app, request);
   },
   scheduled,
-} satisfies ExportedHandler;
+} satisfies ExportedHandler<Env>;

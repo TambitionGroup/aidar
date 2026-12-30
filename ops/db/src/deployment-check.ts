@@ -28,7 +28,10 @@ export const CONTROL_POLICIES = new Set([
   "ops.job ctx_read aidar_ctx r",
   "ops.job ctx_update aidar_ctx w",
   "ops.audit_event ctx_insert aidar_ctx a",
+  "ops.tenant_clock ctx_read aidar_ctx r",
   "ops.tenant_clock ctx_insert aidar_ctx a",
+  "ops.receipt ctx_read aidar_ctx r",
+  "ops.receipt ctx_insert aidar_ctx a",
   "ops.tombstone ctx_insert aidar_ctx a",
   "ops.revocation_journal ctx_insert aidar_ctx a",
 ]);

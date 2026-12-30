@@ -3,12 +3,15 @@
 import * as z from "zod";
 import { type MessageKey, messageKeys } from "./messages.ts";
 import { errorCodes } from "./outcomes.ts";
+import { SCOPES } from "./tools.ts";
 
 export const CONTRACT = "aidar.v1";
 export const PAGE_SIZE = 50;
 export const BODY_LIMIT_BYTES = 64 * 1024;
 export const BATCH_ITEMS = 200;
 
+// The Workers runtime forbids code generation, so zod must not try it.
+z.config({ jitless: true });
 const object = z.strictObject;
 const contract = z.literal(CONTRACT);
 
@@ -30,11 +33,11 @@ const Decimal = z
   .describe("Decimal number as text");
 const Text = z.string().min(1).max(500);
 const Label = z.string().min(1).max(200);
-const Zone = z
+export const Zone = z
   .string()
   .regex(/^[A-Za-z0-9_+/-]{1,64}$/)
   .describe("IANA time zone");
-const Locale = z.string().regex(/^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?$/);
+export const Locale = z.string().regex(/^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?$/);
 const Version = z.int().min(1);
 const Total = z.int().min(0);
 const Money = object({ amount: Decimal, currency: z.string().regex(/^[A-Z]{3}$/) });
@@ -133,13 +136,19 @@ const written = <Data extends z.ZodType, R extends z.ZodType>(data: Data, readba
   object({ contract, code: z.enum(["COMMITTED", "REPLAY", "HELD"]), data, readback });
 
 // Session and identity
+const Person = object({
+  id: Id,
+  kind: z.enum(["self", "dependent", "relative"]),
+  name: Label,
+  health: object({ read: z.boolean(), write: z.boolean() }).describe(
+    "Two separate rights. Neither includes the other.",
+  ),
+});
 export const Session = object({
   account_id: Id,
   display_name: Label.nullable(),
-  workspace: object({ id: Id, role: z.enum(["owner", "member"]) }),
-  subjects: z.array(
-    object({ id: Id, kind: z.enum(["self", "managed", "granted"]), health: z.enum(["read", "write"]) }),
-  ),
+  workspace: object({ id: Id, role: z.enum(["owner", "editor", "viewer"]) }),
+  subjects: z.array(Person),
   spaces: z.array(object({ id: Id, role: z.enum(["viewer", "editor"]) })),
   locale: Locale,
   zone: Zone,
@@ -157,6 +166,26 @@ export const Clients = object({
     }),
   ),
 });
+// Connecting an external AI client: the user step of the authorization profile (section 06)
+const ScopeName = z.enum(SCOPES);
+const SignedRequest = z.string().min(1).max(4000).describe("The signed request that /oauth/authorize handed over");
+export const ConnectionRequest = object({ request: SignedRequest });
+export const ConnectionOffer = object({
+  client: object({ name: Label, redirect_host: Label }),
+  scopes: z.array(object({ scope: ScopeName, health: z.boolean().describe("Off until the user ticks it") })),
+  subjects: z.array(Person),
+  expires_at: Instant,
+});
+export const ConnectionDecision = z.discriminatedUnion("decision", [
+  object({
+    request: SignedRequest,
+    decision: z.literal("approve"),
+    scopes: z.array(ScopeName).min(1).max(SCOPES.length),
+    health_subjects: z.array(z.uuid()).max(50),
+  }),
+  object({ request: SignedRequest, decision: z.literal("refuse") }),
+]);
+export const ConnectionAnswer = object({ redirect_to: z.string().min(1).max(6000) });
 export const Revoked = object({ receipt_id: Id, revoked_at: Instant });
 
 // Home and work
@@ -536,6 +565,10 @@ const schemaMap = {
   Attention,
   Clients,
   CloseRunInput,
+  ConnectionAnswer,
+  ConnectionDecision,
+  ConnectionOffer,
+  ConnectionRequest,
   Context,
   Count,
   Coverage,
@@ -585,4 +618,8 @@ export const toolOutput = (name: SchemaName, write: boolean) =>
 
 export type SessionData = z.infer<typeof Session>;
 export type ClientsData = z.infer<typeof Clients>;
+export type ConnectionOfferData = z.infer<typeof ConnectionOffer>;
+export type ConnectionDecisionData = z.infer<typeof ConnectionDecision>;
 export type ErrorBody = z.infer<typeof ErrorResult>;
+export type Schema<Out = unknown> = z.ZodType<Out>;
+export type SchemaIssue = z.core.$ZodIssue;

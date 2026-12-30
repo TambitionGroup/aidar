@@ -426,6 +426,228 @@
       ],
       "additionalProperties": false
     },
+    "ConnectionAnswer": {
+      "type": "object",
+      "properties": {
+        "redirect_to": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 6000
+        }
+      },
+      "required": [
+        "redirect_to"
+      ],
+      "additionalProperties": false
+    },
+    "ConnectionDecision": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "description": "The signed request that /oauth/authorize handed over"
+            },
+            "decision": {
+              "type": "string",
+              "const": "approve"
+            },
+            "scopes": {
+              "minItems": 1,
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "aidar.context",
+                  "aidar.search",
+                  "aidar.events.write",
+                  "aidar.intake",
+                  "aidar.effects",
+                  "aidar.brief.write",
+                  "aidar.meetings.write",
+                  "aidar.health.read",
+                  "aidar.health.write",
+                  "aidar.review"
+                ]
+              }
+            },
+            "health_subjects": {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              }
+            }
+          },
+          "required": [
+            "request",
+            "decision",
+            "scopes",
+            "health_subjects"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000,
+              "description": "The signed request that /oauth/authorize handed over"
+            },
+            "decision": {
+              "type": "string",
+              "const": "refuse"
+            }
+          },
+          "required": [
+            "request",
+            "decision"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ConnectionOffer": {
+      "type": "object",
+      "properties": {
+        "client": {
+          "type": "object",
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "redirect_host": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "name",
+            "redirect_host"
+          ],
+          "additionalProperties": false
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "scope": {
+                "type": "string",
+                "enum": [
+                  "aidar.context",
+                  "aidar.search",
+                  "aidar.events.write",
+                  "aidar.intake",
+                  "aidar.effects",
+                  "aidar.brief.write",
+                  "aidar.meetings.write",
+                  "aidar.health.read",
+                  "aidar.health.write",
+                  "aidar.review"
+                ]
+              },
+              "health": {
+                "type": "boolean",
+                "description": "Off until the user ticks it"
+              }
+            },
+            "required": [
+              "scope",
+              "health"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "subjects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "self",
+                  "dependent",
+                  "relative"
+                ]
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "health": {
+                "type": "object",
+                "properties": {
+                  "read": {
+                    "type": "boolean"
+                  },
+                  "write": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "read",
+                  "write"
+                ],
+                "additionalProperties": false,
+                "description": "Two separate rights. Neither includes the other."
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "name",
+              "health"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "client",
+        "scopes",
+        "subjects",
+        "expires_at"
+      ],
+      "additionalProperties": false
+    },
+    "ConnectionRequest": {
+      "type": "object",
+      "properties": {
+        "request": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000,
+          "description": "The signed request that /oauth/authorize handed over"
+        }
+      },
+      "required": [
+        "request"
+      ],
+      "additionalProperties": false
+    },
     "Context": {
       "type": "object",
       "properties": {
@@ -3485,7 +3707,8 @@
               "type": "string",
               "enum": [
                 "owner",
-                "member"
+                "editor",
+                "viewer"
               ]
             }
           },
@@ -3509,21 +3732,37 @@
                 "type": "string",
                 "enum": [
                   "self",
-                  "managed",
-                  "granted"
+                  "dependent",
+                  "relative"
                 ]
               },
-              "health": {
+              "name": {
                 "type": "string",
-                "enum": [
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "health": {
+                "type": "object",
+                "properties": {
+                  "read": {
+                    "type": "boolean"
+                  },
+                  "write": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
                   "read",
                   "write"
-                ]
+                ],
+                "additionalProperties": false,
+                "description": "Two separate rights. Neither includes the other."
               }
             },
             "required": [
               "id",
               "kind",
+              "name",
               "health"
             ],
             "additionalProperties": false

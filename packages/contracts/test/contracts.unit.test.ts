@@ -182,6 +182,33 @@ describe("submissions", () => {
   });
 });
 
+describe("session and connection", () => {
+  const session = {
+    account_id: "a1",
+    display_name: "User One",
+    workspace: { id: "w1", role: "owner" },
+    subjects: [{ id: "s1", kind: "self", name: "User One", health: { read: true, write: true } }],
+    spaces: [],
+    locale: "en",
+    zone: "America/Toronto",
+    capabilities: {},
+  };
+  test("a session shows a right to append health facts apart from a right to read them", () => {
+    const relative = { id: "s2", kind: "relative", name: "Person Two", health: { read: false, write: true } };
+    expect(validate("Session", { ...session, subjects: [...session.subjects, relative] })).toBe(true);
+    expect(validate("Session", { ...session, mail: "x" })).toBe(false);
+  });
+
+  test("a decision on a connection is an approval with scopes, or a refusal without any", () => {
+    const approve = { request: "r", decision: "approve", scopes: ["aidar.context"], health_subjects: [] };
+    expect(validate("ConnectionDecision", approve)).toBe(true);
+    expect(validate("ConnectionDecision", { ...approve, scopes: [] })).toBe(false);
+    expect(validate("ConnectionDecision", { ...approve, scopes: ["aidar.everything"] })).toBe(false);
+    expect(validate("ConnectionDecision", { request: "r", decision: "refuse" })).toBe(true);
+    expect(validate("ConnectionDecision", { request: "r", decision: "refuse", scopes: ["aidar.context"] })).toBe(false);
+  });
+});
+
 describe("REST document", () => {
   test("is a valid OpenAPI 3.1 document", async () => {
     expect(openapi.openapi).toMatch(/^3\.1\./);
@@ -193,6 +220,13 @@ describe("REST document", () => {
       const names = openapi.paths[operation.path][operation.method].parameters.map((p: { name: string }) => p.name);
       expect([operation.id, names]).toEqual([operation.id, expect.arrayContaining(["Idempotency-Key"])]);
       if (operation.principal === "user") expect(names).toContain("X-Aidar-Request");
+    }
+  });
+
+  test("every request of a browser that is not a plain read asks for the Aidar header", () => {
+    for (const operation of REST.filter((o) => o.principal === "user" && o.method !== "get")) {
+      const names = openapi.paths[operation.path][operation.method].parameters.map((p: { name: string }) => p.name);
+      expect([operation.id, names]).toEqual([operation.id, expect.arrayContaining(["X-Aidar-Request"])]);
     }
   });
 

@@ -37,7 +37,7 @@ export const PENDING = {
     },
     {
       name: "urgent_mark, urgent_mark_absent, urgent_notices, the two urgent notice routes and leave_out",
-      reason: "Waits for the independent review of the additions to the API contract",
+      reason: "Design passed its review on 30 December 2026. Added by the step that builds urgent notices",
     },
   ],
 };

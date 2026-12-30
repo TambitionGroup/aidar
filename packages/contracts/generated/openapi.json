@@ -261,6 +261,16 @@
               }
             }
           },
+          "403": {
+            "description": "DENIED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
           "422": {
             "description": "INVALID",
             "content": {
@@ -410,8 +420,237 @@
               }
             }
           },
+          "403": {
+            "description": "DENIED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
           "404": {
             "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_KEY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/connections/describe": {
+      "post": {
+        "operationId": "describeConnection",
+        "summary": "What an external AI client asks for. A read with the signed request in the body.",
+        "security": [
+          {
+            "user": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Aidar-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            },
+            "description": "Refuses a cross-site form"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionOfferRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "DENIED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/connections": {
+      "post": {
+        "operationId": "decideConnection",
+        "summary": "Approve or refuse the client. Only a person who holds a health right can hand it on.",
+        "security": [
+          {
+            "user": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,200}$",
+              "description": "Idempotency key chosen by the caller"
+            },
+            "description": "The request key of this write"
+          },
+          {
+            "name": "X-Aidar-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            },
+            "description": "Refuses a cross-site form"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectionDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "REPLAY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionAnswer"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "DENIED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_KEY",
             "content": {
               "application/json": {
                 "schema": {
@@ -1123,7 +1362,17 @@
             "user": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "X-Aidar-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            },
+            "description": "Refuses a cross-site form"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1147,6 +1396,16 @@
           },
           "401": {
             "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "DENIED",
             "content": {
               "application/json": {
                 "schema": {
@@ -1898,6 +2157,228 @@
           "request_key",
           "run",
           "evidence"
+        ],
+        "additionalProperties": false
+      },
+      "ConnectionAnswer": {
+        "type": "object",
+        "properties": {
+          "redirect_to": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 6000
+          }
+        },
+        "required": [
+          "redirect_to"
+        ],
+        "additionalProperties": false
+      },
+      "ConnectionDecision": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "request": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000,
+                "description": "The signed request that /oauth/authorize handed over"
+              },
+              "decision": {
+                "type": "string",
+                "const": "approve"
+              },
+              "scopes": {
+                "minItems": 1,
+                "maxItems": 10,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "aidar.context",
+                    "aidar.search",
+                    "aidar.events.write",
+                    "aidar.intake",
+                    "aidar.effects",
+                    "aidar.brief.write",
+                    "aidar.meetings.write",
+                    "aidar.health.read",
+                    "aidar.health.write",
+                    "aidar.review"
+                  ]
+                }
+              },
+              "health_subjects": {
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                }
+              }
+            },
+            "required": [
+              "request",
+              "decision",
+              "scopes",
+              "health_subjects"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "request": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4000,
+                "description": "The signed request that /oauth/authorize handed over"
+              },
+              "decision": {
+                "type": "string",
+                "const": "refuse"
+              }
+            },
+            "required": [
+              "request",
+              "decision"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "ConnectionOffer": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "redirect_host": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "name",
+              "redirect_host"
+            ],
+            "additionalProperties": false
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "scope": {
+                  "type": "string",
+                  "enum": [
+                    "aidar.context",
+                    "aidar.search",
+                    "aidar.events.write",
+                    "aidar.intake",
+                    "aidar.effects",
+                    "aidar.brief.write",
+                    "aidar.meetings.write",
+                    "aidar.health.read",
+                    "aidar.health.write",
+                    "aidar.review"
+                  ]
+                },
+                "health": {
+                  "type": "boolean",
+                  "description": "Off until the user ticks it"
+                }
+              },
+              "required": [
+                "scope",
+                "health"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "subjects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "Opaque reference"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "self",
+                    "dependent",
+                    "relative"
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "health": {
+                  "type": "object",
+                  "properties": {
+                    "read": {
+                      "type": "boolean"
+                    },
+                    "write": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "read",
+                    "write"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Two separate rights. Neither includes the other."
+                }
+              },
+              "required": [
+                "id",
+                "kind",
+                "name",
+                "health"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "client",
+          "scopes",
+          "subjects",
+          "expires_at"
+        ],
+        "additionalProperties": false
+      },
+      "ConnectionRequest": {
+        "type": "object",
+        "properties": {
+          "request": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "The signed request that /oauth/authorize handed over"
+          }
+        },
+        "required": [
+          "request"
         ],
         "additionalProperties": false
       },
@@ -4960,7 +5441,8 @@
                 "type": "string",
                 "enum": [
                   "owner",
-                  "member"
+                  "editor",
+                  "viewer"
                 ]
               }
             },
@@ -4984,21 +5466,37 @@
                   "type": "string",
                   "enum": [
                     "self",
-                    "managed",
-                    "granted"
+                    "dependent",
+                    "relative"
                   ]
                 },
-                "health": {
+                "name": {
                   "type": "string",
-                  "enum": [
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "health": {
+                  "type": "object",
+                  "properties": {
+                    "read": {
+                      "type": "boolean"
+                    },
+                    "write": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
                     "read",
                     "write"
-                  ]
+                  ],
+                  "additionalProperties": false,
+                  "description": "Two separate rights. Neither includes the other."
                 }
               },
               "required": [
                 "id",
                 "kind",
+                "name",
                 "health"
               ],
               "additionalProperties": false
@@ -5551,6 +6049,81 @@
           },
           "data": {
             "$ref": "#/components/schemas/Clients"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "contract",
+          "code",
+          "as_of",
+          "snapshot",
+          "change_seq",
+          "valid_until",
+          "coverage",
+          "data",
+          "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "ConnectionOfferRead": {
+        "type": "object",
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "aidar.v1"
+          },
+          "code": {
+            "type": "string",
+            "const": "OK"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change_seq": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ConnectionOffer"
           },
           "next_cursor": {
             "anyOf": [

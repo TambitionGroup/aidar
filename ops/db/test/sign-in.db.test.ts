@@ -1,0 +1,210 @@
+// Step F-04, the database side of sign-in and of the connection of an external AI client (TA IAM-01, IAM-02, MCP-04).
+// The Worker tests in apps/api cover the same paths from outside. Here: concurrency, rights and what is stored.
+import { randomBytes, randomUUID } from "node:crypto";
+import type pg from "pg";
+import { describe, expect, it } from "vitest";
+import type { Actor } from "./seed.ts";
+import { asPrincipal, errorOf, useDatabase } from "./suite.ts";
+
+const db = useDatabase("signin");
+const hex = () => randomBytes(32).toString("hex");
+const call = async (client: pg.Client, name: string, args: object) =>
+  (await client.query(`select ${name}($1) as result`, [JSON.stringify(args)])).rows[0].result;
+const signIn = (more: object = {}, client = db.app) =>
+  call(client, "access.complete_sign_in", {
+    issuer: "https://accounts.google.com",
+    subject: randomUUID(),
+    session: hex(),
+    account_limit: 1000,
+    zone: "America/Toronto",
+    locale: "en",
+    currency: "CAD",
+    ...more,
+  });
+const resolve = (session: string, client = db.app) =>
+  asPrincipal(client, ["user", Buffer.from(session, "hex"), "rest:getSession"], async (context) => context);
+
+describe("first sign-in", () => {
+  it("creates one private workspace that only its owner sees", async () => {
+    const [one, two] = [hex(), hex()];
+    expect(await signIn({ session: one })).toEqual({ outcome: "signed_in", created: true });
+    await signIn({ session: two });
+    const contexts = [await resolve(one), await resolve(two)];
+    expect(contexts[0]).toMatchObject({ kind: "user", role: "owner" });
+    expect(contexts[0]?.tenant).not.toBe(contexts[1]?.tenant);
+    for (const [session, context] of [
+      [one, contexts[0]],
+      [two, contexts[1]],
+    ] as const) {
+      await asPrincipal(db.app, ["user", Buffer.from(session, "hex"), "rest:getSession"], async () => {
+        const { rows } = await db.app.query("select tenant_id, kind from access.subject");
+        expect(rows).toEqual([{ tenant_id: context?.tenant, kind: "self" }]);
+      });
+    }
+  });
+
+  it("finds the same account again by issuer and subject, and never by subject alone", async () => {
+    const subject = randomUUID();
+    const sessions = [hex(), hex(), hex()] as [string, string, string];
+    await signIn({ subject, session: sessions[0] });
+    expect(await signIn({ subject, session: sessions[1] })).toEqual({ outcome: "signed_in", created: false });
+    await signIn({ subject, session: sessions[2], issuer: "https://login.microsoftonline.com/x/v2.0" });
+    const [a, b, c] = [await resolve(sessions[0]), await resolve(sessions[1]), await resolve(sessions[2])];
+    expect(b?.actor).toBe(a?.actor);
+    expect(c?.actor).not.toBe(a?.actor);
+  });
+
+  it("makes one account when the same person signs in twice at the same moment", async () => {
+    const subject = randomUUID();
+    const clients = [await db.connect("aidar_app"), await db.connect("aidar_app"), await db.connect("aidar_app")];
+    const results = await Promise.all(clients.map((client) => signIn({ subject }, client)));
+    expect(results.filter((result) => result.created)).toHaveLength(1);
+    const { rows } = await db.admin.query("select count(*)::int as n from access.identity where subject = $1", [
+      subject,
+    ]);
+    expect(rows[0].n).toBe(1);
+  });
+
+  it("stores nothing for a new person while registration is closed, and still lets a known person in", async () => {
+    const subject = randomUUID();
+    await signIn({ subject });
+    const count = async () =>
+      (await db.admin.query("select count(*)::int as n from access.account")).rows[0].n as number;
+    const before = await count();
+    expect(await signIn({ account_limit: 0 })).toEqual({ outcome: "registration_closed" });
+    expect(await signIn({ account_limit: before })).toEqual({ outcome: "registration_closed" });
+    expect(await count()).toBe(before);
+    expect(await signIn({ subject, account_limit: 0 })).toEqual({ outcome: "signed_in", created: false });
+    expect(await signIn({ account_limit: before + 1 })).toMatchObject({ created: true });
+  });
+
+  it("never passes the limit when several people arrive at the same moment", async () => {
+    const { rows } = await db.admin.query("select count(*)::int as n from access.account");
+    const clients = [await db.connect("aidar_app"), await db.connect("aidar_app"), await db.connect("aidar_app")];
+    const results = await Promise.all(clients.map((client) => signIn({ account_limit: rows[0].n + 1 }, client)));
+    expect(results.map((result) => result.outcome).sort()).toEqual([
+      "registration_closed",
+      "registration_closed",
+      "signed_in",
+    ]);
+  });
+
+  it("refuses a suspended account", async () => {
+    const [subject, session] = [randomUUID(), hex()];
+    await signIn({ subject, session });
+    const context = await resolve(session);
+    await db.admin.query("update access.account set state = 'suspended' where account_id = $1", [context?.actor]);
+    expect(await signIn({ subject })).toEqual({ outcome: "not_active" });
+  });
+
+  it("ends the session that the browser held before, and no session of another browser", async () => {
+    const subject = randomUUID();
+    const [phone, before, after] = [hex(), hex(), hex()];
+    await signIn({ subject, session: phone });
+    await signIn({ subject, session: before });
+    await signIn({ subject, session: after, previous: before });
+    expect(await resolve(before)).toBeNull();
+    expect(await resolve(phone)).not.toBeNull();
+    expect(await resolve(after)).not.toBeNull();
+  });
+
+  it("writes an audit row with identifiers only", async () => {
+    const session = hex();
+    await signIn({ session });
+    const context = await resolve(session);
+    const { rows } = await db.admin.query(
+      "select action, principal_kind, outcome, reason_code from ops.audit_event where actor = $1",
+      [context?.actor],
+    );
+    expect(rows).toEqual([
+      { action: "sign_in", principal_kind: "user", outcome: "committed", reason_code: "account_created" },
+    ]);
+  });
+});
+
+describe("a connected client", () => {
+  const owner = () => db.seed.actors["U-A1"] as Actor;
+  const RESOURCE = "https://aidar.test/mcp";
+  const connect = async (more: object = {}) => {
+    const code = {
+      code: hex(),
+      client_ref: "sim",
+      redirect_uri: "https://client.test/cb",
+      code_challenge: "c".repeat(43),
+    };
+    const answer = await asPrincipal(
+      db.app,
+      ["user", owner().session, "rest:decideConnection"],
+      () =>
+        call(db.app, "api.approve_connection", {
+          ...code,
+          client_name: "Simulated client",
+          scopes: ["aidar.context"],
+          health_subjects: [],
+          resource: RESOURCE,
+          request_key: randomUUID(),
+          fingerprint: hex(),
+          ...more,
+        }),
+      "commit",
+    );
+    return { ...code, answer };
+  };
+  const exchange = (code: object, client = db.app, more: object = {}) => {
+    const tokens = { access: hex(), refresh: hex() };
+    return call(client, "access.exchange_code", { ...code, resource: RESOURCE, ...tokens, ...more }).then((result) => ({
+      ...tokens,
+      result,
+    }));
+  };
+  const opens = (access: string) =>
+    asPrincipal(db.app, ["client", Buffer.from(access, "hex"), "mcp:get_context"], async (context) => context !== null);
+
+  it("gets tokens once for a code, and a second use of the code ends the grant", async () => {
+    const code = await connect();
+    const first = await exchange(code);
+    expect(first.result).toEqual({ outcome: "issued", scopes: ["aidar.context"] });
+    expect(await opens(first.access)).toBe(true);
+    expect((await exchange(code)).result).toEqual({ outcome: "invalid_grant" });
+    expect(await opens(first.access)).toBe(false);
+  });
+
+  it("rotates a refresh token, and of two uses at the same moment at most one is served", async () => {
+    const first = await exchange(await connect());
+    const clients = [await db.connect("aidar_app"), await db.connect("aidar_app")];
+    const uses = await Promise.all(
+      clients.map(async (client) => {
+        const tokens = { access: hex(), next: hex() };
+        const result = await call(client, "access.rotate_refresh", {
+          refresh: first.refresh,
+          client_ref: "sim",
+          resource: RESOURCE,
+          ...tokens,
+        });
+        return { ...tokens, result };
+      }),
+    );
+    expect(uses.map((use) => use.result.outcome).sort()).toEqual(["invalid_grant", "issued"]);
+    for (const use of uses) expect(await opens(use.access)).toBe(false); // the second use ended the grant
+  });
+
+  it("cannot receive a health right that the approving person does not hold", async () => {
+    const [own, managed, foreign] = [owner().self, db.seed.subjects["S-A4"], (db.seed.actors["U-B1"] as Actor).self];
+    const outcome = async (scopes: string[], health_subjects: unknown[]) =>
+      (await connect({ scopes, health_subjects })).answer.outcome;
+    expect(await outcome(["aidar.context", "aidar.health.read"], [own])).toBe("approved");
+    expect(await outcome(["aidar.context", "aidar.health.read"], [own, managed])).toBe("denied");
+    expect(await outcome(["aidar.context", "aidar.health.write"], [foreign])).toBe("denied");
+    expect(await outcome(["aidar.context", "aidar.health.read"], [])).toBe("invalid");
+    expect(await outcome(["aidar.context"], [own])).toBe("invalid");
+  });
+
+  it("the functions behind the rows are closed to the runtime role", async () => {
+    await asPrincipal(db.app, ["user", owner().session, "rest:getSession"], async () => {
+      for (const table of ["account", "identity", "tenant", "session", "client_grant", "client_token"]) {
+        expect([table, await errorOf(db.app, `select * from access.${table}`)]).toEqual([table, "42501"]);
+      }
+      expect(await errorOf(db.app, "select access.end_client_grant($1, $1, $1, 'x')", [randomUUID()])).toBe("42501");
+    });
+  });
+});

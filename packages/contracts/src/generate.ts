@@ -67,6 +67,7 @@ function describeOperation(o: Operation, bodies: Record<string, z.ZodType>) {
   });
   const errors = new Set<Code>([...o.errors, "RATE_LIMITED", "UNAVAILABLE"]);
   if (o.principal !== "public") errors.add("UNAUTHENTICATED");
+  if (o.principal === "user" && o.method !== "get") errors.add("DENIED"); // a cross-site request
   const responses: Record<string, unknown> = {};
   if (o.answer.kind === "redirect") {
     responses["302"] = {
@@ -117,7 +118,7 @@ function describeOperation(o: Operation, bodies: Record<string, z.ZodType>) {
   }));
   if (o.write) parameters.push(header("Idempotency-Key", inline(RequestKey), "The request key of this write"));
   if (o.versioned) parameters.push(header("If-Match", { type: "string" }, "The row version that the caller saw"));
-  if (o.write && o.principal === "user")
+  if (o.method !== "get" && o.principal === "user")
     parameters.push(header("X-Aidar-Request", { const: "1" }, "Refuses a cross-site form"));
   return {
     operationId: o.id,
