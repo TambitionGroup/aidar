@@ -12,6 +12,24 @@ export const REGISTRIES = ["ops.export_object", "ops.schema_migration"];
 /** Class T tables with neither a health marker nor a parent row, each with its reason. */
 export const UNMARKED = ["ops.tenant_clock"]; // one integer per tenant, no content
 
+/** Version, evidence, receipt, audit and log tables: the runtime role inserts and reads, and changes nothing. */
+export const APPEND_ONLY = [
+  "ops.receipt",
+  "ops.audit_event",
+  "access.consent_event",
+  "source.item_revision",
+  "source.locator",
+  "source.source_event",
+  "life.event_version",
+  "life.event_evidence",
+  "life.proposal_revision",
+  "report.daily_log",
+  "health.examination",
+  "health.report_revision",
+  "health.panel",
+  "health.lab_results",
+];
+
 /** Policies for roles other than aidar_app: section 04, "Cross-tenant reach" and "Other roles". */
 export const CONTROL_POLICIES = new Set([
   "access.signing_key ddl_all aidar_ddl *",
@@ -315,10 +333,12 @@ const CHECKS: Check[] = [
   {
     id: "append-only",
     stages: AFTER_BOOTSTRAP,
-    sql: `select t as object, 'aidar_app holds ' || p as detail
-      from unnest(array['ops.receipt','ops.audit_event','access.consent_event']) t, unnest(array['UPDATE','DELETE','TRUNCATE']) p
-      where to_regclass(t) is not null and (has_table_privilege('aidar_app', t, p)
-        or (p = 'UPDATE' and has_any_column_privilege('aidar_app', t, p)))`,
+    // Compared by name, not by regclass: aidar_migrator holds no USAGE on the data schemas.
+    sql: `select n.nspname || '.' || c.relname as object, 'aidar_app holds ' || p as detail
+      from pg_class c join (${NAMESPACES}) n on n.oid = c.relnamespace, unnest(array['UPDATE','DELETE','TRUNCATE']) p
+      where n.nspname || '.' || c.relname = any ($1) and (has_table_privilege('aidar_app', c.oid, p)
+        or (p = 'UPDATE' and has_any_column_privilege('aidar_app', c.oid, p)))`,
+    values: () => [APPEND_ONLY],
   },
   {
     id: "production-clock",
