@@ -1,0 +1,10 @@
+36762f76363ca98faa48a48b4d476585083282a311d3f38c5316a7c03cfd1515  Aidar-Acceptance-Register-v1.0-RC9.csv
+9132414ed7aef865cc8d06f80f23bc71c51ad92287f402db845b526557a56763  Aidar-Baseline-Gap-and-Conflict-Register-v1.0-RC9.csv
+651953e8ea7defc87eeb1e8f5d5db065cd9ec4b21c9de47580a50c7a41eae6dc  Aidar-Baseline-Traceability-Matrix-v1.0-RC9.csv
+08a16bfeb409dbd5c4e4449bbeed84b691f4b61dc9768e4a962d3c6aa57ba0d9  Aidar-Business-Requirements-v1.0-RC9.md
+db65a00dce13373adadcb6593aa6ce7ee43b178e866b975c89a0618c7950cd4e  Aidar-Change-Summary-RC8-to-RC9.md
+da2db1defcbf209861a3c8853d944c2f69685926b4b0694c00bea572f81efe57  Aidar-Migration-Mapping-v1.0-RC2.csv
+412262c6fca2fac430a8df1b34a27993df04cdfdfb4c15d9b692489288be02e0  Aidar-Service-Catalogue-v1.0-RC9.csv
+99e388a0f744ba504866744b46f31959c39198be4a111f7d9995441b0dc5d684  Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md
+28ee0eff5a6e8686bf5180b8f17c6aa3326c48af578aff9440efab54cb2cdbd8  Aidar-Synthetic-Fixtures-v1.0-RC9.json
+7e607d7e725e55e51327619912ac4ec6351fc52d88ad5ff43fbb34884a6fc81d  tools/check_fixtures.py

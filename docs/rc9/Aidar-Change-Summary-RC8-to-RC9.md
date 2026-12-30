@@ -1,0 +1,190 @@
+# Aidar Change Summary, RC8 to RC9, requirements track
+
+| Field | Value |
+| --- | --- |
+| Document ID | AIDAR-CHG-1.0-RC9 |
+| Date | 30 December 2026 |
+| Status | Draft for independent review |
+| Compared with | Branch docs/rc7-health-meetings-photos-wiki at ede85bf8f26d721188772ea8c5f21d46859f93b4 |
+| Baselines | OPH V5.0 and PAA V3.4 R10-C01, both effective and in live use. PAA R10-C02 as a candidate only |
+| Test status | Every case is NOT_RUN. Nothing has been built, deployed or migrated from these files |
+
+## 01 / Result
+
+RC9 keeps all of RC8 and adds what the two live systems do and RC8 did not say. Of 274 functions in the effective baselines, 170 were already required and 94 are covered only with the RC9 additions. No baseline function was dropped.
+
+| Coverage | OPH V5.0 | PAA V3.4 R10-C01 | PAA V3.4 R10-C02 CANDIDATE |
+| --- | --- | --- | --- |
+| COVERED | 83 | 87 | 0 |
+| COVERED_RC9 | 17 | 77 | 0 |
+| CHANGED | 0 | 3 | 0 |
+| CONFLICT | 4 | 1 | 0 |
+| GAP | 1 | 0 | 0 |
+| OUT_OF_SCOPE | 0 | 1 | 0 |
+| CANDIDATE | 0 | 0 | 5 |
+| Total | 105 | 169 | 5 |
+
+Covered means that a requirement and a test exist. It does not mean that the function works.
+
+## 02 / Documents
+
+| Document | Before | Now | Owner |
+| --- | --- | --- | --- |
+| Business Requirements, with charter and service catalogue | V1.0 RC8 | V1.0 RC9 | This track |
+| Acceptance Register | V1.0 RC8 | V1.0 RC9 | This track |
+| Migration Mapping | V1.0 RC1 (docs/rc6) | V1.0 RC2 | This track |
+| Service Catalogue file | none | V1.0 RC9 | This track |
+| Shared IDs and fixtures | none | V1.0 RC9 | This track |
+| Traceability Matrix; Gap and Conflict Register | none | V1.0 RC9 | This track |
+| One-Time Migration Plan | V1.0 RC3 (docs/rc6) | Unchanged. Where it names Mapping RC1, read Mapping RC2 | This track |
+| Technical Architecture, data, API and MCP, capability and cost, development plan, test approach | V1.0 RC6 | Draft pull request 2 | Architecture track |
+| Home, navigation, screens | BRD 04 and TA 15 | Draft pull request 4 | UX track |
+| README and Claude development guide | docs/rc6 to rc8 versions | Not revised here. Assign when the three tracks are combined | Project coordinator |
+
+The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be reproduced from the same branch.
+
+## 03 / Changes
+
+| Change | Subject | What changed | Where |
+| --- | --- | --- | --- |
+| CHG-RC9-01 | Shared IDs | One ID scheme for requirements, cases, journeys, scenes, services, entities, modules, surfaces and fixtures | New file |
+| CHG-RC9-02 | Baseline reconciliation | 279 functions of the two live systems traced to requirement, module, data structure, interface, surface and test | New matrix; BRD 01B |
+| CHG-RC9-03 | Gaps and conflicts | 51 items: 19 gaps, 7 conflicts, 25 discrepancies | New register; BRD 01B |
+| CHG-RC9-04 | Requirements | 33 requirements added. All 213 RC8 requirement lines are unchanged, word for word | BRD, blocks named Added in RC9 |
+| CHG-RC9-05 | Product charter | Baseline rule, conflict rule and the list of Owner authorizations added | BRD 01 |
+| CHG-RC9-06 | Service catalogue | Each of the 13 services names the inherited functions it keeps | BRD 07 and the catalogue file |
+| CHG-RC9-07 | Acceptance | 58 baseline parity checks added beside the 83 cases. No case text changed. No retired number reused | BRD 21H; register |
+| CHG-RC9-08 | Migration mapping | 11 datasets added, 96 of 111 rows carry an extra check or target, and every row names its knowledge time | Mapping RC2 |
+| CHG-RC9-09 | Test data | 24 synthetic fixtures, 14 of them with exact expected answers, and a self-check | Fixture file and tool |
+| CHG-RC9-10 | Health values | The latest version of a record decides. A withdrawn value is never replaced on screen by an older one | OPH-13, CON-007 |
+| CHG-RC9-11 | Vocabulary and parameters | Inherited status words, codes, thresholds and intervals are listed with their new home | BRD appendices F and G |
+| CHG-RC9-12 | Candidate functions | Functions that exist only in PAA R10-C02 stay switched off and never count as parity | RULE-06; BRD appendix H |
+
+## 04 / Requirements added
+
+| ID | Subject | BRD section | Source |
+| --- | --- | --- | --- |
+| GOV-05 | Trace every baseline function; never drop one | 01 | Project instructions sections 2 and 3 |
+| NUM-03 | Attention total is a distinct union | 04 | Launch directive and case AT-03; PAA 04 s10 (brief sections 1 to 3) |
+| BRIEF-03 | Canonical edition, capture record and retrieval | 08 | PAA 04 s8, s18 |
+| BRIEF-04 | Brief item marks: observed, carried forward, prior edition, not verified | 08 | PAA 04 s10; PAA 08 S4 |
+| BRIEF-05 | Frozen brief item withheld after its only evidence is revoked | 08 | Architecture open point DD-O1; TKG-04, SKIP-05 and BRIEF-02; case AT-90 |
+| LOG-02 | Daily Log kinds and inherited operational entries | 08 | PAA 04 s7 |
+| IN-08 | Per-source accounting and one disposition per item | 09 | PAA 04 s1, s3.3, s3.4, s5 |
+| IN-09 | Inherited filing names and folders | 09 | PAA 03 s3; PAA 04 s6.3, s6.4 |
+| IN-10 | Attachments as records | 09 | PAA 04 s5.5 |
+| ACT-08 | Sent mail as evidence and waiting items | 10 | PAA 04 s5.4, s14 |
+| ACT-09 | One standing write-back obligation | 10 | PAA 04 s7, s8 |
+| ACT-10 | Proposed appointment lifecycle | 10 | PAA 04 s11.5, s14 |
+| ACT-11 | Approval binds one immutable revision | 10 | PAA 04 s8, s11; PAA 07 |
+| DATE-04 | Annual-fee evidence in four kinds | 11 | PAA 04 s14; PAA 05 |
+| DATE-05 | Contact cadence for the confirmed list | 11 | PAA 04 s3, s14 |
+| DOM-07 | Inherited classification kept as record attributes | 12 | PAA 04 s5.7, s6, s6.7 |
+| DOM-08 | Vehicle maintenance rules and odometer | 12 | PAA 04 s13 |
+| DOM-09 | Vehicle safety, recalls and alerts | 12 | PAA 04 s13 |
+| KNOW-06 | Important-memory criteria and conversation capture | 13 | PAA 04 s9, s20 |
+| KNOW-07 | Living cases and experience | 13 | PAA 04 s9 |
+| STAT-03 | Weekly and monthly summaries | 13 | PAA 04 s8 |
+| TKG-06 | Withholding after the sole source is revoked | 13H | Launch directive (Northwind); TA 14D; cases AT-83 and AT-90 |
+| TKG-07 | Knowledge time of records that existed before Aidar | 13H | Architecture open point MRT-O1; OPH 02 common columns; PAA 04 s6 |
+| CARE-04 | Clinician question sheet outside the clinical gate | 16 | OPH 00 rule 6; OPH 01 prepare a visit, report; OPH 03 A11 |
+| CARE-05 | Topic summaries | 16 | OPH 01 summaries; OPH 03 A4 |
+| CARE-06 | Health items reach calendar or tasks only on request | 16 | OPH 00 authorization; OPH 01 calendar, what is due |
+| PUB-06 | Clinic record reference inside the private health scope | 17 | OPH 02 record numbers |
+| PUB-07 | Prohibited legacy identifiers withheld at transfer | 17 | Project instructions section 8; PAA 04 s6.6 |
+| REL-05 | Three consecutive real passes before an unattended claim | 18 | PAA 03 s7; case AT-09 |
+| OPH-13 | Current health value: latest version first, no fallback | C | OPH 02 current row and corrections; TA HLT-03; architecture open point DD-O7 |
+| RULE-04 | Inherited vocabulary crosswalk | D | PAA 04 s1 to s16; PAA 05; OPH 01, 02 |
+| RULE-05 | Reference-profile parameters | D | PAA 04; OPH 01, 03 |
+| RULE-06 | Candidate-only capabilities stay conditional | D | Project instructions section 3; PAA R10-C02 03, 07 |
+
+## 05 / Conflicts and the source applied
+
+| ID | Conflict | Resolution | Status |
+| --- | --- | --- | --- |
+| CON-001 | A candidate function is worded as retained | RC9 RULE-06 and appendix H mark these capabilities conditional. Rows BF-C02-01 to BF-C02-05 are excluded from parity. ACT-06 keeps its text. | RESOLVED_IN_RC9 |
+| CON-002 | Clinic record reference: last four digits against three trailing characters | RC9 PUB-06 keeps the OPH form inside the person's private health scope only. | RESOLVED_IN_RC9 |
+| CON-003 | Visit preparation with questions against a Visit Brief without them | RC9 CARE-04 keeps the question sheet as a records-and-education output that does not depend on clinical decision support. VISIT-03 is unchanged. | RESOLVED_IN_RC9 |
+| CON-004 | Unchanged legacy rows against never storing a government ID number | The instruction is applied. RC9 PUB-07 withholds the value at transfer, counts the row as held and leaves the legacy workbook as history. Mapping RC2 adds the check. | RESOLVED_IN_RC9 |
+| CON-005 | OPH rule 1 against the one-time transfer | The launch directive is applied. The transfer loads structured rows only. OPH-07 keeps rule 1 for every later version change. | RESOLVED_IN_RC9 |
+| CON-006 | One 06:00 mail sweep against push and hourly slots | RC8 timing is applied. IN-02 and RC9 IN-08 keep the coverage rules. | FOR_ARCHITECTURE |
+| CON-007 | Current health value when the latest version is withdrawn | The architecture reading is right and is adopted. RC9 OPH-13 states the order: latest version first, then the test, with no fallback to an earlier version. OPH-11 keeps its text and is read with OPH-13. BPC-OPH-06 and FX-HEALTH-CALC now expect no current value. Mapping RC2 checks the count of current rows by the same rule. | RESOLVED_IN_RC9 |
+
+## 06 / What remains open
+
+| Who closes it | Items |
+| --- | --- |
+| Architecture track | GAP-007, GAP-008, GAP-017, CON-006, DIS-002, DIS-006, DIS-010, DIS-014, DIS-018, DIS-023, DIS-024 |
+| UX track | none |
+| Private material must be read at the migration step | GAP-001, GAP-002, GAP-003, GAP-004 |
+| Migration step | GAP-006, GAP-015 |
+| Owner, before public registration opens | GAP-018 |
+| Next version | GAP-019 |
+
+The register explains each item. 23 items are resolved in RC9 and 9 are deliberate changes kept in view.
+
+## 07 / Acceptance and the three RC8 enhancements
+
+The register holds 83 acceptance cases and 58 parity checks. The three enhancements are proved by these cases:
+
+| Enhancement | Cases |
+| --- | --- |
+| Graphiti temporal knowledge | AT-36, AT-83, AT-84, AT-85, AT-90, AT-91 |
+| Personal Wiki | AT-76, AT-77, AT-86, AT-91 |
+| Granola meetings | AT-70, AT-71, AT-72, AT-87, AT-88, AT-89, AT-91 |
+
+AT-91 is listed three times. It names the meeting and the Wiki directly. That it also exercises the two-clock model is this track's reading.
+
+## 08 / Migration mapping
+
+| New row | Dataset | Target | Disposition |
+| --- | --- | --- | --- |
+| MM-112 | Notice history | life.vehicle_notice | IMPORT_AUTHORIZED_FACTS |
+| MM-113 | Trip summary | report.trip_summary | REBUILD_AND_COMPARE |
+| MM-114 | Vehicle dashboard | report.vehicle_dashboard | REBUILD_AND_COMPARE |
+| MM-115 | Vehicle living files (profile and maintenance history) | life.vehicle; source.drive_item; source.item_revision | REFERENCE_AND_RECONCILE |
+| MM-116 | Case and experience living files | source.drive_item; source.item_revision; knowledge.case_link | REFERENCE_AND_RECONCILE |
+| MM-117 | Proposals and write-back lists | life.proposal; knowledge.decision | MAP_NO_REPLAY |
+| MM-118 | Coverage positions | source.coverage; source.scan_checkpoint | MAP_CONTROL |
+| MM-119 | Monitor observations | report.monitor_result | IMPORT_AUTHORIZED_FACTS |
+| MM-120 | Period summaries (weekly, monthly, yearly and March review) | report.period_summary | REBUILD_AND_COMPARE |
+| MM-121 | Linked notes | report.notes_export | REBUILD_AND_COMPARE |
+| MM-122 | Rule release folders | ops.version_history; source.folder_binding | MAP_CONTROL |
+
+All 122 rows are UNVERIFIED until the installed headers are read. 17 data structures have no mapping row, because setup, operation or the load of another record fills them: access.subject, family.shared_space, family.visibility, health.health_period, health.health_sample, knowledge.memory_entry, life.event_version, life.meeting_claim, ops.audit_event, ops.receipt, report.brief, report.projection, source.connection, source.evidence, source.locator, source.meeting_revision, source.scope_rule.
+
+## 09 / Answers to the other tracks
+
+| Question | Answer |
+| --- | --- |
+| Architecture DD-O1, frozen brief and later revocation | BRIEF-05, DIS-020 |
+| DD-O2, retention of audit rows | Interim rule in GAP-018. The Owner sets the period later |
+| DD-O6, three fixture cases | FX-NORTHWIND chained variant, FX-HEALTH-CALC records, FX-HOME-0412 variant without health access |
+| DD-O7, current health value | The architecture reading is adopted: OPH-13, CON-007 |
+| MRT-O1, knowledge time of inherited records | TKG-07, DIS-021 and a column of Mapping RC2 |
+| MRT-O4, private run summaries | DIS-022 |
+| UX Q1 to Q5, day and meeting data | DIS-025 |
+| UX Q6, screen IDs | GAP-016 closed by the UX Screen Catalogue |
+
+## 10 / Decisions taken by this track
+
+These can be reversed. The Owner or a reviewer may object to any of them.
+
+1. RC9 files stand in docs/rc9 and only add. RC8 requirement and case texts are not edited.
+2. The product charter is BRD section 01 and the service catalogue is BRD section 07, with one machine-readable file.
+3. Journeys, increments and steps in the register come from this track and the architecture draft. They are planning data, not evidence.
+4. Baseline functions are described in our own words. Private parameter values are named without their value.
+5. The widget total equals the Home total with the Health option on or off (DIS-024).
+6. A caller without health access gets no neutral health line.
+
+## 11 / Checks made
+
+| Check | Result |
+| --- | --- |
+| Fixture self-check | 677 checks, 0 failures |
+| RC8 requirement lines in RC9 | 213 of 213 identical |
+| RC8 values in the acceptance register | All identical |
+| Private identifiers of the baselines in these files | None found |
+| Runs of eight or more words shared with the private baseline texts | None found |
+
+The author made these checks. They are not an independent review and not a test of Aidar. The checksums of the files are in SHA256SUMS-requirements.txt.
