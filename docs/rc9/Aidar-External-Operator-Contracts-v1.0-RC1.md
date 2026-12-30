@@ -74,7 +74,7 @@ On a timeout the operator calls get_receipt with the same key before anything el
 5. Silence proves nothing. Aidar shows the last event time and the coverage certainty as two separate values.
 6. Report coverage in mode message for a single notified message. It never advances contiguous coverage. Report mode range only when the provider gave a change range that starts at the stored position, with the opaque start and end positions (TA TIME-05).
 7. The operator sends the time at which the provider received the message with every event, as source.received_at. Without it Aidar cannot order two amounts, and a person has to choose. When an answer is HELD with resend with_received_at, the operator reads the time at the provider and sends the same event once more with it. For every other held answer it does nothing more.
-8. At the start of each run the operator reads the messages in open_messages again, the oldest first and at most ten, and reports each under its next attempt. Aidar starts no run for them. A message that the provider no longer has is reported as failed, and a person closes the line.
+8. At the start of each run the operator reads messages of open_messages again, at most ten, those first whose last attempt is the longest ago, and reports each under its next attempt. Aidar starts no run for them. A message that the provider no longer has is reported as failed, and a person closes the line.
 9. Sent and junk mail are not assumed to raise an event. Until CP-05 shows it, they are read only when the user asks, in the accounts, folders and dates that the user names.
 
 ### R2 Outlook slots

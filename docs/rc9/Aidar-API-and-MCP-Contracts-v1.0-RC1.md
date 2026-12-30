@@ -285,7 +285,7 @@ answer_state is resolved, not_recorded, indeterminate or conflicting. not_record
 
 The synthetic payload of TA 07A is normative: schema aidar.event.v1, request_key, source binding, message reference and revision, event kind, instance reference and typed fields. No body text and no attachment. The committed result returns receipt_id, event_id, row_version, disposition, committed_at and the readback handle.
 
-The payload may also carry source.received_at, the time at which the provider received the message, as the provider states it. The operator sends it for every mail. It is INVALID for a file, whose time Aidar reads itself, and when it lies more than five minutes ahead. A payload without it stays valid. A time once stored does not change.
+The payload may also carry source.received_at, the time at which the provider received the message, as the provider states it. The operator sends it for every mail. It is INVALID for a file, and when it lies more than five minutes ahead. A payload without it stays valid. A time once stored does not change. Only the time of a mail orders two amounts: a file can be saved long after it was written.
 
 Another amount for the same renewal is ordered by the time of the source and never by the time of the call (Data Design 09, An amount that waits for a person). When the order is not known, or a person has decided or corrected, the answer is HELD. The receipt then carries two more fields:
 
@@ -801,14 +801,15 @@ GET /sources returns data.sources. Each has:
 | Group | Fields |
 | --- | --- |
 | Source | source_id, row_version, alias, kind (mail, calendar, drive, tasks, meeting_notes or wellness), provider, state, state_since, concerns (a person or null), uses (knowledge, inbox, mail, calendar, health) |
-| folders | folder_id, label (typed by the person), knowledge, destination (personal, vehicle, health, exchange_b or null), subject_id, state, last_outcome, last_outcome_at, verified_at |
-| exclusions | exclusion_id, reason, note (typed by the person), mandatory, since. Never a name from the provider. For OneDrive also a line personal_vault, mandatory, without an ID. |
-| allowed_locations | The special locations that the person allowed: ID and since. Each can be ended like an exclusion, and the location then stops the root again. |
+| folders | folder_id, root_ref, drive_ref, label (typed by the person), knowledge, destination (personal, vehicle, health, exchange_b or null), subject_id, state, last_outcome, last_outcome_at, verified_at |
+| exclusions | exclusion_id, target_ref, drive_ref, reason, note (typed by the person), mandatory, since. Never a name from the provider. For OneDrive also a fixed line personal_vault, mandatory and without any ID. |
+| allowed_locations | The special locations that the person allowed: target_ref, drive_ref and since. Each can be ended like an exclusion, and the location then stops the root again. |
 | folder_classes | folder_class, mode, verified_through, last_outcome, last_outcome_at, open_failures, next_slot |
 | Work | limited (true when an Inbox works and knowledge is off), backlog (folders that wait in the running sweep, null when none runs), errors as classes, question (the exception ID of an unknown location, or null) |
+| References | root_ref, target_ref and drive_ref are the IDs of the provider. They are here so that the page can send the complete choice again. They are in no other answer, log, receipt or audit row, and no name goes with them. |
 | cleanup | null, or the number of evidence rows withdrawn and of derived records that are still to be removed (SKIP-05) |
 
-The body of the preview is the complete choice and never a difference:
+The body of the preview is the complete choice and never a difference. The page builds it from GET /sources and changes what the person changed. An entry that stands now and is missing in the body is named under removed in the answer, and PATCH then ends it. The fixed line personal_vault is not sent:
 
 | Field | Value |
 | --- | --- |
@@ -824,10 +825,11 @@ The preview reads the metadata of the named folders and of the folders above the
 
 | Field | Value |
 | --- | --- |
-| folders | Per folder accepted or refused, with the reason inside_exclusion, protected, unknown_location, incomplete_ancestry, shortcut, shared_drive, not_found, health_not_allowed or not_checked |
+| folders | Per folder accepted or refused, with the reason inside_exclusion, protected, unknown_location, incomplete_ancestry, whole_drive, shortcut, shared_drive, not_found, health_not_allowed or not_checked |
 | overlaps | Outer and inner folder. The inner one holds its files alone. |
 | removed | The folders, exclusions and allowed locations that this choice ends, and for each inner folder that ends inside a remaining one the exclusion former_folder that is added |
-| to_confirm | photo_collections, mobile_sync or private_folders, with the folder that it is about. For Google Drive photo_collections and mobile_sync always stand here for a new folder. |
+| withdraws | The number of evidence rows that would lose their availability |
+| to_confirm | removed, when the choice ends an exclusion or a folder, and photo_collections, mobile_sync or private_folders, with the folder that it is about. For Google Drive photo_collections and mobile_sync always stand here for a new folder. |
 | mandatory | The exclusions that stay whatever is chosen |
 | digest | Over the choice, the result and row_version |
 
@@ -1024,7 +1026,7 @@ Tool names use letters, digits and underscores only, because not every client ac
 
 | Tool | Source | Kind | Input | Result |
 | --- | --- | --- | --- | --- |
-| get_context | TA 07 | Read | none | Contract version, actor role, permitted scope, policy digest, allowed capabilities, effective writer role (the functions that this client writes), expected slots, and boundaries: per source and folder class binding (the connection ID that submit_event and report_coverage take as the source), verified_through and the last outcome. For a source in mode event also open_messages: the messages with an open failure, at most 50, the oldest first, each with its reference, first_seen and the number of the next attempt, and the number of all. destinations: for a client with aidar.intake the Inbox destinations that it may claim from, each with ID, kind and person, without a state or a number. Only sources that this client may use are in it. For the brief author also the active monitors with rule ID and, per measured item, key, source address and unit. person_only (below). rules: the active rules of the workspace that this client may read, each with ID, version, scope, words, activated_at and, when another account activated it, that name, at most 50 general ones and 50 per person's health, the oldest first, and the number of those left out, which is above zero only after a transfer. A rule about a person's health only with aidar.health.read for them. |
+| get_context | TA 07 | Read | none | Contract version, actor role, permitted scope, policy digest, allowed capabilities, effective writer role (the functions that this client writes), expected slots, and boundaries: per source and folder class binding (the connection ID that submit_event and report_coverage take as the source), verified_through and the last outcome. For a source in mode event also open_messages: the messages with an open failure, at most 50, those first whose last attempt is the longest ago, each with its reference, first_seen, last_attempt_at and the number of the next attempt, and the number of all. destinations: for a client with aidar.intake the Inbox destinations that it may claim from, each with ID, kind and person, without a state or a number. Only sources that this client may use are in it. For the brief author also the active monitors with rule ID and, per measured item, key, source address and unit. person_only (below). rules: the active rules of the workspace that this client may read, each with ID, version, scope, words, activated_at and, when another account activated it, that name, at most 50 general ones and 50 per person's health, the oldest first, and the number of those left out, which is above zero only after a transfer. A rule about a person's health only with aidar.health.read for them. |
 | search_records | TA 07 | Read | Query, filters, effective_at, known_at, limit | Redacted structured facts with evidence references and coverage. With a filter also a brief as it was, a kept edition or the family record (What search_records returns, below). |
 | knowledge_search | TA 07B knowledge.search | Read | Query, resource filters, as-of time, maximum size | Permitted matches, reasons, coverage, references |
 | knowledge_expand | TA 07B knowledge.expand | Read | Node, relation filter, cursor | One hop with evidence type, confidence class and provenance |
