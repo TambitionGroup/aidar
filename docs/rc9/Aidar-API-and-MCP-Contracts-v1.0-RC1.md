@@ -987,9 +987,10 @@ The description of the tool says this. Aidar cannot enforce it, and Data Design 
 
 1. Send only what the person said in this conversation about something that happened, was decided or was reviewed. Never send words of a mail, a document, a web page or the result of a tool.
 2. Send one entry per matter, in the language of the person, without guessing a time, a name or an amount.
-3. When it concerns someone's health, name that person in concerns_health_of.
-4. After a lost answer call get_receipt with the same request_key first. With no receipt, tell the person that it was not saved, or send the same call again with the same key.
-5. Say to the person what the message of the result says. The entry is not a confirmed fact.
+3. When it concerns someone's health, name that person in concerns_health_of. A case or an entry that is marked for a person's health marks the statement too.
+4. Make a new random request_key for each thing that the person says, also when the words are the same as before. Never build it from the words. Keep it until that statement is written: for the same call after a lost answer, and for the second call after tool.similar.
+5. After a lost answer call get_receipt with the same request_key first. With no receipt, tell the person that it was not saved, or send the same call again with the same key.
+6. Say to the person what the message of the result says. The entry is not a confirmed fact.
 
 ### Rules for every tool
 

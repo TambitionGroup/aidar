@@ -108,6 +108,8 @@ Rows A-27 to A-30 are a new scope with its own count of rounds, at most three. I
 
 Rows A-31 to A-36 are a new scope with its own count of rounds, at most three. It starts from 9b1e055, answers point A31 of the iPhone design and settles fourteen logged items whose step is near. Its review is an entry condition in the Development Plan: A-31 before KD-09 and CP-05, A-32 and A-34 before OP-03, A-33 before KD-07. No W step depends on it. The author ran a small model of the search for similar entries on PostgreSQL 16 with calls at the same time, and the states of a claim over FX-HEALTH-CALC. The rest was reasoned, not run.
 
+Round 1 of that scope at 54b3139 passed A-32, A-33, A-35 and A-36 and found three blocking points, all fixed since: the key of a statement was built from its words, so the same words said again were never written (A-31). A statement in a marked case was stored without the marker (A-31). A refund of the provider was left out of the outstanding amount (A-34). Eleven more findings are logged as N93 to N103.
+
 The fixes were tried on a local PostgreSQL 16 instance by the author. That is a self-check, not acceptance evidence, and every status stays NOT_RUN. Step F-03 repeats the checks on PostgreSQL 18.
 
 | ID | Source | Finding | Class | Fix | Files |
@@ -279,3 +281,18 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N86 | L39. The sentences for a commit without readback and for a stale version differ from the table of the iPhone design. | Two wordings of one state | Settled: the iPhone design took over the sentences of API 07 at fc6e0dc |
 | N87 | L42. No route lets a person record the used benefit that the insurer shows, for example on its website. | The figure reads not recorded until an operator reads a statement | Next version, with a sheet of the iPhone design |
 | N88 | L44. INVALID for a rejected pair differs from the answer for a new pair, also for a caller that may write and not read. | It can learn that a person rejected a link between two records that it named itself | Next version |
+| N89 | Development track, W-03. close_run needs aidar.brief.write, while every scheduled run ends with it (Operator Contracts 03). | An operator for mail only cannot close its run. Fails closed. | Before CP-05: close_run accepts the scope of the function of the run, aidar.events.write for a mail run and aidar.brief.write for the brief, and only for a run of this client |
+| N90 | Development track, W-03. No route assigns or moves the designated writer of a function. The slice gives it to the first connected client whose scopes cover the function. | The person cannot choose the writer without ending a connection | Before CP-05, with OD-A2: a route of the person that names the writer per function, and the present writer on the list of clients |
+| N91 | Development track, W-03. The opening of an original leaves no audit line, and TA SAFE-02 names source openings. | An opening cannot be traced | Before live data: one line with the reference only, which does not move the change number |
+| N92 | Development track, W-03. get_context did not return the connection that submit_event needs as its source. The slice adds boundaries[].binding. | An operator could not name its source | Accepted. The next change of API 07 names the field. |
+| N93 | L46. Health words in a statement that names no person's health, no marked case and no marked entry cannot be detected. | They are visible without health access until the person marks or withdraws the entry | Said on the permission page of the iPhone design |
+| N94 | L47. link_to does not say that the words of the person are kept and shown beside the entry. | New detail in the words could be lost while the result says that it was written | KD-09 |
+| N95 | L48. Similar is judged by kind, person or service and date, not by words. A dated and an undated call on one day do not find each other. | Extra questions, or two entries for one matter | KD-09 |
+| N96 | L49. A case named by an assistant puts the entry straight into the timeline of the case. | A wrong entry in a case until it is removed | KD-09: the timeline shows the origin |
+| N97 | L50. A statement has no next step (MEM-01). | The field stays empty | KD-09 |
+| N98 | L51. tool.no_receipt is also the answer for an own receipt after the right to write was withdrawn. | The record was saved, and the person may enter it twice | CP-03 |
+| N99 | L52. A covered medicine that is prescribed or dispensed at a new strength after the check, with its use record unchanged, still reads checked. | A check reads as current after a change of dose | OP-03 |
+| N100 | L53. No route writes an accepted reading of an interaction check, and a held mention does not show beside the state. | The person types it in again | OP-03 |
+| N101 | L54. A confirmation deletes the suppression of its own key, while a rejection also matches by digest. | A rejection under the key of another copy can stay | KD-07: delete every row that Links, rule 5 matches |
+| N102 | L55. A stated use with a date that was read wrong as a later one can never be replaced, and two statements of one date have no order. | A wrong benefit figure stays | OP-03: refuse a future date, and let a correction of the same evidence set the date |
+| N103 | L56. The host test does not say that it uses the host as the URL parser returns it. | A device address in another form could be marked as verified | CP-03 |

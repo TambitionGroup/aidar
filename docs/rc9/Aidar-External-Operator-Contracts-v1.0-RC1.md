@@ -43,12 +43,12 @@ Two clients can hold read scopes at once. For each write role from R1 to R8 exac
 | 1. Context | Call get_context first | Contract version, effective writer role for this client, permitted accounts and folders, policy digest, last verified boundary per source, expected slot identity |
 | 2. Stop conditions | Stop without any provider read when the contract version is unknown, the role is not assigned to this client or the capability is paused | CAPABILITY_BLOCKED or DENIED names the reason and the PWA route |
 | 3. Provider work | Read only inside the returned scope, with the operator's own connector. Extract typed fields. | none |
-| 4. Submit | One call per business event with a deterministic request_key | COMMITTED, REPLAY or HELD with a receipt |
+| 4. Submit | One call per business event with a request_key from the table below | COMMITTED, REPLAY or HELD with a receipt |
 | 5. Read back | Call the readback named in the result and compare ID, version, scope and key fields. A role without aidar.health.read, such as R7, calls get_receipt and compares the ID, the version and the digest of the sent fields in the receipt instead. | Current permitted record, or the receipt |
 | 6. Coverage | Call report_coverage once per folder class with the trigger or slot identity, actual read time, covered interval and outcome. A mail trigger also gives the message reference. A failed read is reported too | Coverage receipt. A failed read does not advance contiguous coverage. |
 | 7. Close | A scheduled run ends with close_run | Run closure receipt |
 
-Request keys are deterministic so that a second delivery of the same thing replays instead of duplicating:
+Request keys are deterministic so that a second delivery of the same thing replays instead of duplicating. The one exception is the statement in a conversation, because two statements can have the same words:
 
 | Write | request_key built from |
 | --- | --- |
@@ -59,7 +59,7 @@ Request keys are deterministic so that a second delivery of the same thing repla
 | Effect report | effect ID, attempt number |
 | Meeting claims | binding, note reference, revision digest |
 | Intake findings | intake ID, expected revision, lease generation |
-| Statement in a conversation | role, kind, date or not recorded, and a digest of the sent fields without similar_seen and link_to |
+| Statement in a conversation, or a proposal made from one | Not built from its content. A new random value (UUID) for each thing that the person says, repeated only to send that statement again. |
 
 On a timeout the operator calls get_receipt with the same key before anything else. An unknown provider write is reconciled by exact provider identity. Automatic retries of an ambiguous provider write: zero (TA section 06 step 5).
 
