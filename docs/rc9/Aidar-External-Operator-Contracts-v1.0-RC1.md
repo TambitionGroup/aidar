@@ -185,6 +185,7 @@ An unattended proof is one scheduled run that commits a receipt with no person p
 | Provider throttling | Stop at the last verified page, honor the delay, report partial coverage | Coverage not advanced past the verified point |
 | Timeout after submit | get_receipt with the same key, then decide | Replay returns the stored receipt |
 | Same event from Gmail and Outlook | Submit both with their own keys | One business event by its proven key, two evidence rows |
+| A link between two records that a person rejected or removed | Do not send it again. Aidar answers INVALID or names it under links_not_written | Only new evidence from a source reopens it, as a suggestion (Data Design 10) |
 | Conflicting edit by the user meanwhile | Receive STALE_VERSION, re-read, submit an explicit revision only if justified | User-confirmed changes outrank late AI suggestions |
 | Grant revoked during a run | Receive UNAUTHENTICATED or DENIED, stop | Reads denied first, leases expire, projections purged afterwards |
 | Run fires in a repeated or missing local hour at a clock change | Use the slot identity from get_context | One execution per slot identity (TA EDGE-02) |

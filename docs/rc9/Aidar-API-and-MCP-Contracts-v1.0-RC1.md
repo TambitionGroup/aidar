@@ -659,7 +659,7 @@ Points A12 to A25 of the iPhone design track at 03007bc. The rules of section 05
 | kind expense | what; date; amount paid; tax; currency; paid by; service. An amount without a currency is INVALID. |
 | kind odometer | vehicle; km; date, not in the future |
 | POST /records/{kind}/{id}/versions | kind deadline, expense, odometer or event; expected version; action correct or withdraw; for correct the changed fields of the kind; reason, required for withdraw. event accepts withdraw only. Returns the new version and, for a deadline or an event, the approved changes that were ended with it. Another state of the record gives INVALID with the reason belongs_to_event, document_linked or withdrawn. |
-| POST /health/{subject}/records | kind home_measurement: what, value, unit, time, device or method. kind medicine_in_use: medicine, amount, times a day, since. A symptom uses POST /health/{subject}/urgent-notices when the person says that it is severe or getting worse, and kind symptom here otherwise: own words, since. kind interaction_check: date, who or what checked, edition when given, the medicines covered, whether the check was complete, outcome, words of the source. kind tax_choice: invoice ID, tax year, choice claim, not_claim or undecided, amount and basis when given. |
+| POST /health/{subject}/records | kind home_measurement: what, value, unit, time, device or method. kind medicine_in_use: medicine, amount, times a day, since. A symptom uses POST /health/{subject}/urgent-notices when the person says that it is severe or getting worse, and kind symptom here otherwise: own words, since. kind interaction_check: date, who or what checked, edition when given, the medicines covered, whether the check was complete, outcome, words of the source. kind tax_choice: invoice ID, choice use, do_not_use or not_chosen, and with use the tax year, and amount and basis when given. |
 | POST /health/{subject}/records/{kind}/{id}/versions | expected version; action correct, mark_wrong or stop; changed fields; change_kind (correction or later_change); reason. For stop: stopped_on, decided_by, and the reason when given. |
 | POST /health/{subject}/issues/{id}/answer | expected version; answer (one of the offered keys or a text), or closed_unfixed with a reason |
 | POST /health/{subject}/topics/{id}/decisions | expected version; merge with the ID of the topic that remains, or stop; reason when given |
@@ -745,8 +745,8 @@ From a signed-in browser session only, by the common rules of section 05C.
 | Decision | Body beside version, reason and Idempotency-Key | Effect |
 | --- | --- | --- |
 | confirm | none | The suggestion becomes a confirmed link. On a rejected link, whose version names the rejection, it lifts the rejection. |
-| reject | none | The suggestion is closed and stays closed (Data Design 10, Links) |
-| unlink | holds_to when the link was true until a date. Without it the link was never true. | The confirmed link ends or is withdrawn, and no rule makes it again |
+| reject | none | The suggestion is closed and stays closed for rules, assistants and operators alike (Data Design 10, Links) |
+| unlink | holds_to when the link was true until a date. Without it the link was never true. | The confirmed link ends or is withdrawn, and only a decision of a person makes it again |
 | change_type | The new type | The old link is withdrawn and the new one confirmed, in one transaction |
 
 correct, for a fact that is not a link, stays as it was. A version that is no longer current gives STALE_VERSION, saves nothing and returns the link as it is now, in the fields above, or NOT_FOUND when the caller may no longer see it. No decision changes a file, a total of money, a task or a calendar. A link marked for a person's health needs both health rights for that person.
@@ -773,12 +773,12 @@ Every group is H and appears in Health only. No amount of it enters GET /series,
 
 | Group | Fields |
 | --- | --- |
-| figures | Per currency: outstanding, approved and not yet paid, and per plan and period the benefit left. Each with value or null, verified as in section 05B, and the number of rows that it leaves out with the reason. |
+| figures | Per currency: outstanding, approved and not yet paid, and per plan, cover and period the benefit left with stated_on. Each with value or null, verified as in section 05B, and the number of rows that it leaves out with the reason. |
 | invoices | ID, provider, service date with precision, service year, currency, amount, discount or not_recorded, discounted amount, provider receipts from the patient and from the insurer, write-offs, outstanding or null with reason, number of documents that mention it, evidence |
 | invoice payments | Per payment: date, payment year, amount, currency, payer, recipient, kind |
-| claims | ID, invoice ID, plan label, order and earlier claim for a second insurer, sent_on, claimed, approved or null, paid by the insurer, approved and not yet paid or null with reason, state as the insurer wrote it, and the evidence that holds the explanation of the insurer. approved is never shown as paid. |
-| benefits | Plan label, cover, rate, deductible as recorded, limit (amount, no_limit, as_text or not_recorded), used, left, at_most, period, deadline |
-| tax_choice | Per invoice: payment years with their amounts, and per recorded choice tax year, choice, amount and basis when recorded, who chose, on what date, version. An invoice without one has none_recorded. Aidar returns no default, no hint and no total of what could be claimed. |
+| claims | ID, invoice ID, plan label, order and earlier claim for a second insurer, sent_on, claimed, approved or null, paid by the insurer or null with reason, approved and not yet paid or null with reason, state as the insurer wrote it, and the evidence that holds the explanation of the insurer. approved is never shown as paid. |
+| benefits | Plan label, cover, rate, deductible as recorded, limit (amount, no_limit, as_text or not_recorded), used as the insurer states it or null, stated_on and the evidence of that statement, left or null with reason, period, deadline. Without a stated use both used and left are null, and the screen says not recorded. |
+| tax_choice | Per invoice: payment years with their amounts, and per recorded choice the choice (use, do_not_use or not_chosen), tax year, amount and basis when recorded, who chose, on what date, version. An invoice without a record has not_chosen, and nobody and no date as the one who chose. Aidar returns no default, no hint and no total of what could be claimed. |
 
 ### Timeline and medicines
 
@@ -901,9 +901,9 @@ Tool names use letters, digits and underscores only, because not every client ac
 | get_event | TA 07 | Read | event_id, optional receipt_id | Current permitted fields and version, and with a receipt_id the state of the read back |
 | report_coverage | TA 07 | Write | Account alias, slot or trigger identity, folder class (mail folder or calendar), mode (range or message), covered interval, opaque start and end position for mode range, the opaque message reference for mode message, count per disposition, outcome (completed, partial, held, failed), request_key | Coverage receipt with the resulting verified_through, last outcome and open failures per folder class. Mode message never advances verified_through (TA TIME-05). A later completed report for the same reference closes its failure (Data Design 05). |
 | submit_event | TA 07, 07A | Write | aidar.event.v1 payload, optional urgent_mark | COMMITTED, REPLAY or HELD with receipt, and the notice ID when one was raised |
-| memory_propose | TA 07B memory.propose | Write | Typed proposed fact or correction, evidence reference, event key, expected version, request_key | HELD proposal for the decision gate |
+| memory_propose | TA 07B memory.propose | Write | Typed proposed fact or correction, evidence reference, event key, expected version, request_key | HELD proposal for the decision gate. INVALID when it is only a link that a person rejected (Data Design 10). |
 | claim_intake | TA 07 | Write | Destination or item hint | Bounded lease on one eligible item with its authorized source reference |
-| submit_findings | TA 07 | Write | Lease, expected revision, page coverage, typed findings, optional urgent_mark per finding, optional urgent_mark_absent, request_key | COMMITTED or HELD, and the notice ID when one was raised |
+| submit_findings | TA 07 | Write | Lease, expected revision, page coverage, typed findings, optional urgent_mark per finding, optional urgent_mark_absent, request_key | COMMITTED or HELD, the notice ID when one was raised, and links_not_written when a person had rejected a link (Data Design 10) |
 | submit_health_revision | TA 07 | Write | Subject, source locator, prior version, reason, typed fields, optional assistant_fields (the names of the fields whose text the assistant wrote itself, empty when there are none), optional urgent_mark or urgent_mark_absent, request_key | Appended version or an opened issue on conflict |
 | list_pending_actions | TA 07 | Read | Operator role | Exact approved operations with target, intended version, revision and effect ID, one per item of a list, and the checks that a person asked for, marked read only. An ended change is never in the answer. With an effect ID as input it returns that one, or nothing when it is not to be written any more. |
 | report_effect | TA 07 | Write | Effect ID, before state, attempted action (none when the intended state was already there), provider readback, request_key. For a check: check ID and outcome (absent, present, different, unavailable) with the readback. | Effect receipt. A missing readback leaves the effect unverified. A check never starts a new attempt. A report after the change was ended is stored, and the receipt says ended. |
@@ -945,20 +945,22 @@ The address:
 4. A write with a receipt (COMMITTED, REPLAY and HELD) carries the ID of the receipt and nothing else. The client wrote it and may see it, so the address does not depend on what the client may not see. In Aidar the receipt leads to the record, or to the place where the submission waits.
 5. DENIED, CAPABILITY_BLOCKED and STALE_VERSION carry the ID that the call named, and only when this client may read that record. Every other result has open null. No text says why.
 
-The sentence comes from the localization set by its key, in the language of the account. It names no record, person, reason or number, and nothing about health. When Aidar answers before it knows the account, the language is English.
+The sentence comes from the localization set by its key, in the language of the account. It names no record, person, reason or number, and nothing about health. The sentence after an empty answer is the same for every client, whatever it asked and whatever it may see, so it never tells that something was held back. When Aidar answers before it knows the account, the language is English.
 
 | Result | Key | English text |
 | --- | --- | --- |
 | OK with complete coverage | none | message is null |
 | OK with a coverage gap | tool.incomplete | Not every source could be read. Something may be missing. |
+| OK of a search, a history or a recall with no record, with or without a gap | tool.not_found | As for NOT_FOUND. The coverage in the result still names a gap. |
 | COMMITTED | tool.committed | Recorded. Not read back yet. |
 | Readback of a committed receipt | tool.read_back | Recorded and read back. |
 | The same, and the record has a later version | tool.read_back_changed | Recorded and read back. It has changed since. |
-| REPLAY | tool.replay | This was recorded before. It was not added twice. |
-| HELD, and the readback of a held receipt | tool.held | Saved for your review. It is not a fact yet. |
+| REPLAY of a committed receipt | tool.replay | This was recorded before. It was not added twice. |
+| HELD | tool.held | Saved for your review. It is not a fact yet. |
+| REPLAY of a held receipt, and its readback | tool.replay_held | This was saved for your review before. It was not added twice. Look in Aidar to see if it is decided. |
 | ACCEPTED | tool.accepted | Started. The result is not there yet. |
 | DENIED, CAPABILITY_BLOCKED | tool.denied | I cannot do that here. Nothing has changed. |
-| NOT_FOUND | tool.not_found | Aidar gave no record for this. |
+| NOT_FOUND | tool.not_found | Aidar gave no record for this. This client does not see everything. Look in Aidar. |
 | STALE_VERSION | tool.stale | The record changed. Nothing was saved. |
 | CONFLICT_KEY, INVALID | tool.not_accepted | Aidar did not accept this. Nothing new was saved. |
 | STALE_CURSOR | tool.list_changed | The list changed. It has to be read again from the start. |
@@ -966,7 +968,7 @@ The sentence comes from the localization set by its key, in the language of the 
 | UNAVAILABLE, read tool | tool.unavailable | Aidar does not answer now. |
 | UNAVAILABLE, write tool | tool.unavailable_write | Aidar does not answer now. I do not know if it was saved. |
 
-UNAUTHENTICATED is an answer of the transport and has no result object.
+UNAUTHENTICATED is an answer of the transport and has no result object. A REPLAY returns the outcome of the stored receipt, committed or held, in data, and its sentence follows that outcome. A held one is never called recorded. The sentence says the same whether or not the person has decided since, because a caller that may only write is not to learn that.
 
 Read back. get_event takes an optional receipt_id. When that receipt belongs to this client and to this event, the result adds readback with the state confirmed, or changed_since when the current version is a later one, and the sentence follows it. A receipt that does not fit gives NOT_FOUND. get_receipt does the same for its own receipt. For a caller that may write and not read it is the readback, and it always says confirmed, because a later version is not that caller's to know. The client still compares the fields that it sent (TA section 06).
 
@@ -1015,9 +1017,9 @@ All rows are NOT_RUN.
 | Two units or two methods give two series, and a value never gets a previous value from another series | FX-EXAM | OP-02, OP-03 |
 | Every field group of section 05B is returned by its route | the fixture that the Screen Data Contract names for the block | The step that builds the surface |
 | Every write of section 05C is refused for a client, device, widget and job credential, needs its rights, replays once, and returns the current values for an older version | FX-TENANTS, generated | The step that builds the surface |
-| Tool results: every code has its sentence in both languages. open is present and absent as listed, and is equal for a hidden, a forgotten and a missing record. A write to a person whose records the client may not read gets the address of its receipt only. /open answers another account and an expired session without a sign of the record, and writes nothing. The readback of a receipt of another client gives NOT_FOUND. | FX-RENEWAL, FX-TENANTS, AT-02 | W-03 follow-up before CP-03 and CP-04 |
-| Links: one link read from both ends counts once. Totals equal the list over all pages. A link whose other end, or whose only support, is hidden leaves no trace, also in via, by_source and the way. The way equals that on a graph without the hidden records. A decision on an older version saves nothing. | FX-RENEWAL, FX-TENANTS, generated | KD-07, UX-06 |
-| Health expenses, timeline, interaction check: the fields of section 05D. A filter by region names the events without one. No answer says that there is no interaction. No default tax choice. | FX-HEALTH-CALC, FX-EXAM, generated | OP-03, UX-07 |
+| Tool results: every code has its sentence in both languages. An empty search has the same sentence for a client with and without a health scope. A held submission that is sent again, before and after the decision, is never called recorded. open is present and absent as listed, and is equal for a hidden, a forgotten and a missing record. A write to a person whose records the client may not read gets the address of its receipt only. /open answers another account and an expired session without a sign of the record, and writes nothing. The readback of a receipt of another client gives NOT_FOUND. | FX-RENEWAL, FX-TENANTS, AT-02 | W-03 follow-up before CP-03 and CP-04 |
+| Links: one link read from both ends counts once. Totals equal the list over all pages. A link whose other end, or whose only support, is hidden leaves no trace, also in via, by_source and the way. The way equals that on a graph without the hidden records. A decision on an older version saves nothing. A rejected pair that an assistant sends again gets INVALID, and the reason only when it could read the link. | FX-RENEWAL, FX-TENANTS, generated | KD-07, UX-06 |
+| Health expenses, timeline, interaction check: the fields of section 05D. A benefit without a stated use has no amount left. A claim paid in another currency has no amount still to be paid. A filter by region names the events without one. No answer says that there is no interaction. No default tax choice. | FX-HEALTH-CALC, FX-EXAM, generated | OP-03, UX-07 |
 | A requested closure is in GET /session of the owner on a second device after the next poll, gone after the cancellation, absent for a member, a client, a device and a widget, and not taken for null when the answer is missing | FX-TENANTS, generated | Before the closure job of DD-04 |
 | Every field group of section 05C is returned by its route. The twelve review sections are always present. A list with a lost source or an unavailable one has complete false, and no_urgent_mark is null while anything was not read. The representative row and the rows not counted come from the query of the series. | FX-EXAM, FX-AMI, FX-AHL, FX-PAA-PARITY | OP-02 to OP-06, PA-02, PA-03, UX-02 |
 | Every field group of section 05A is returned by its route, and a group marked H is absent without a health scope | FX-PAA-PARITY and FX-OPH-INTAKE, FX-HOME-0412 | The PA, KD, OP and UX step that builds the surface |
