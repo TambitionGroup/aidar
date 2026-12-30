@@ -1,6 +1,6 @@
 # Aidar Test Environment Evidence: CP-01 and CP-02
 
-Version 1.0 RC1. Started 30 December 2026. Status: IN PROGRESS.
+Version 1.0 RC1. Started 30 December 2026. Status: COMPLETE for the parts that can run before step F-03.
 
 ## 01 Scope
 
@@ -24,10 +24,11 @@ This repository is public. Account names, logins, project and account identifier
 | CP-02 | Project, plan, region, version | PASSED | |
 | CP-02 | Extensions | PASSED | |
 | CP-02 | Role model and row security | PASSED. Finding E-1 is fixed in Data Design section 04 | |
-| CP-02 | SQL-created role whose password is set by the Neon API | BLOCKED | A project-scoped Neon key |
+| CP-02 | Neon key limited to the test project | PASSED | |
+| CP-02 | SQL-created role whose password is set by the Neon API | PASSED | |
 | CP-02 | Compute use per wake | PASSED | |
 | CP-02 | CPU time, handler without database | PASSED | |
-| CP-02 | CPU time, handler with database calls | BLOCKED | A project-scoped Neon key |
+| CP-02 | CPU time, handler with database calls | PASSED | |
 | CP-02 | Neon adapter conformance suite (TEST-07) | NOT_RUN | The adapter and suite of step F-03 do not exist yet |
 
 ## 03 Environment
@@ -73,7 +74,20 @@ One transaction created probe roles, a schema, a table with three synthetic rows
 | Export role with a grant but no policy | 0 rows | 0 rows | PASSED |
 | Project default owner | Bypasses policies | Reads all 3 rows | Confirms the design warning |
 
-Limit of this evidence: roles were assumed with SET ROLE inside one session. A separate login as the runtime role is part of the blocked deployed check.
+Limit of this evidence: roles were assumed with SET ROLE inside one session.
+
+### Separate login as a runtime role
+
+Run on GitHub at commit 62bb9ac, 30 December 2026, 06:52 to 06:56 UTC, workflow run 52698201277. This answers Data Design question DD-O5.
+
+| Check | Observed | Status |
+| --- | --- | --- |
+| Scope of the Neon key | Listing projects is refused. The one project it reaches is the test project | PASSED |
+| Role created with SQL as NOLOGIN, password then set by the Neon API, LOGIN granted last | The role logs in from the deployed Worker with the API password | PASSED |
+| Attributes seen from inside that login | No BYPASSRLS, no membership in a superuser role | PASSED |
+| Tenant context set inside a transaction | Present inside the transaction, absent in the next query | PASSED |
+
+The random password given at creation is never used or stored. The probe role and the Worker stay in the test environment so that the run can be repeated. This login read no table, so row security under a separate login is still to be tested on the real schema in step F-03.
 
 ## 06 CP-01: Worker in the designated account
 
@@ -111,15 +125,22 @@ These are calculations from two observed suspends, not billing figures. The proj
 
 ## 08 CP-02: handler CPU time
 
-Provider analytics, run on GitHub at commit bbc66e5, 30 December 2026, 06:34 to 06:35 UTC, workflow run 52695667362. The limit on Workers Free is 10 ms for each request.
+Provider analytics, run on GitHub at commit 62bb9ac, 30 December 2026, 06:52 to 06:56 UTC, workflow run 52698201277. The limit on Workers Free is 10 ms for each request.
 
 | Handler | Requests | Errors | CPU p50 | CPU p99 | Status |
 | --- | --- | --- | --- | --- | --- |
-| No database: key check, one HMAC, JSON answer | 30 | 0 | 0.20 ms | 0.34 ms | PASSED |
-| All probe requests of the earlier run, first requests on a new address included | 36 | 0 | 0.32 ms | 1.53 ms | Observation |
-| One transaction and one further query through the Neon driver | | | | | BLOCKED, needs the Neon key |
+| No database: key check, one HMAC, JSON answer | 30 | 0 | 0.20 ms | 0.49 ms | PASSED |
+| One transaction and one further query through the Neon driver | 30 | 0 | 1.89 ms | 5.05 ms | PASSED |
+| All probe requests of the six hours before this run, first requests on a new address included, no database | 108 | 0 | 0.32 ms | 1.56 ms | Observation |
 
-The probe does far less than a real handler. These figures show the platform's base cost, not that Aidar's handlers fit the limit. Steps W-01 to W-07 must measure their own handlers. The first run could not read the analytics in ten minutes; they arrived within the next two.
+| Wall time seen from the GitHub runner | First request | Median |
+| --- | --- | --- |
+| No database | 47 ms | 13 ms |
+| With the two database calls | 579 ms | 70 ms |
+
+The probe does far less than a real handler. Two database calls alone take up to about half of the limit, which leaves about 5 ms for the work of a real handler. These figures show the base cost, not that Aidar's handlers fit the limit. Steps W-01 to W-07 must measure their own handlers. Thirty requests are a small sample, so the p99 is close to the slowest request seen.
+
+An earlier run was removed from GitHub because its public log printed the test project's identifier, which is not a credential. Its full log is in the private project record. The script now hides such identifiers.
 
 ## 09 Findings for the design
 
@@ -133,4 +154,4 @@ E-1 affects data isolation. The architecture track fixed it in Data Design secti
 
 ## 10 Repeatable run
 
-ops/proofs/cp-01-02 holds the probe, and the workflow "Capability proof CP-01 and CP-02" runs it on GitHub. It stops before creating anything unless the token reaches exactly one account, the account matches this project, and it holds no Worker of another product. It then uploads with a setting that Workers Free rejects. If that upload is accepted, the plan is not Free and the run stops with an unpublished Worker and no address. It creates one Worker, one workers.dev address and no schedule. Without the token it reports BLOCKED.
+ops/proofs/cp-01-02 holds the probe, and the workflow "Capability proof CP-01 and CP-02" runs it on GitHub. It stops before creating anything unless the token reaches exactly one account, the account matches this project, and it holds no Worker of another product. It then uploads with a setting that Workers Free rejects. If that upload is accepted, the plan is not Free and the run stops with an unpublished Worker and no address. It creates one Worker, one workers.dev address and no schedule. It refuses a Neon key that is not limited to one project. Without the Cloudflare token or the Neon key it reports the affected parts as BLOCKED.
