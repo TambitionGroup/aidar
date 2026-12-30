@@ -108,6 +108,7 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | POST /session/logout | NEW | Revoke the session and its dependent widget grants where policy says so | SUR-SETTINGS |
 | POST /connections/describe | NEW | What an external AI client asks for: who it is and how that was checked, the host that receives the answer, the scopes with the health ones marked, the people whose health rights the caller holds, the access that the client already has, and the state and the end of the request. Fields in section 06. The signed request of /oauth/authorize travels in the body. A read. | SUR-SOURCES |
 | POST /connections | NEW | The decision of the signed-in person on that request: approve with the scopes chosen and reading and adding per person, or refuse. Idempotency-Key. Returns the address to go back to. Never wider than the request together with the grant that it replaces. DENIED for a health right that the caller does not hold. Section 06. | SUR-SOURCES |
+| PUT /clients/writers/{function} | NEW | The signed-in person names the client that writes for a function of the own account, moves it or leaves it open. Body: client (grant ID or null), expected version. Idempotency-Key. INVALID with scope_missing when the client does not hold the scope. Another account's client is NOT_FOUND. No client token is accepted. Section 06. | SUR-SOURCES |
 | GET /clients, DELETE /clients/{id} | NEW | List the connected external AI clients with identification, scopes, reading and adding per person, connected since and last use. End the access of one. Access is ended as a whole. For less, the person ends it and allows the client again. | SUR-SOURCES |
 | GET /settings, PATCH /settings | NEW | Language, zone, theme, density, privacy and retention. If-Match. | SUR-SETTINGS |
 | POST /account/export, GET /account/export/{id}, GET /account/export/{id}/pages | NEW | Start a personal export, read its state, read its pages. No file is stored by Aidar. Section 05C. | SUR-SETTINGS |
@@ -546,7 +547,7 @@ The last visit is one marker per account and device class in ops.config. PATCH /
 | GET /events/{id}, facts | Label key, value, unit, origin, state, evidence references | SCR-DETAIL Facts by origin |
 | GET /events/{id}, comparison | One set per currency: for each term or quote its kind (term, quote, payment), amount, document date, revision, payment evidence or missing. Difference as amount and percent, computed by the service. No difference across currencies. | Comparison |
 | PATCH /events/{id} | A4 for a refused correction. due and next_reminder are separate fields, both returned after a change. Moving a reminder never moves the due date. | Correct a value, Defer a reminder |
-| GET /evidence/{id}/open | On failure a reason: disconnected, moved or no_permission. For a record outside the caller's scope only NOT_FOUND. | SCR-EVIDENCE Open original |
+| GET /evidence/{id}/open | On failure a reason: disconnected, moved or no_permission. For a record outside the caller's scope only NOT_FOUND. Each opening and each refusal is one audit row in the same database call (TA SAFE-02). Without the row there is no redirect. | SCR-EVIDENCE Open original |
 | GET /agenda, entries | Occurrence ID, start, end, title or neutral title, calendar alias, source, proposal marker, conflict with overlap minutes, snapshot time per calendar | SCR-AGENDA Today and next seven days |
 | GET /tasks, tasks | ID, title, state, owner, due, waiting party, provider, snapshot time, and the standing write-back obligation with count and oldest date | SCR-TASKS Tasks |
 
@@ -723,13 +724,14 @@ Request: the ID in the centre, filters, cursor, and via, the IDs of at most ten 
 | link: edge_id, version | version is opaque and is the value to name in a decision |
 | link: other | The record at the other end: ID, kind, title, source alias, date |
 | link: relation | Type key, end (from or to, where the centre stands), and the localization key of the name as read from the centre and as read from the other end, for example renews and renewed by |
-| link: state | confirmed, suggested or disputed. A rejected link is returned only with the filter evidence state rejected. It is in no total. |
+| link: state | confirmed, suggested or disputed, computed for this caller. disputed is not confirmed and has a visible item against it. A rejected link is returned only with the filter evidence state rejected. It is in no total. |
+| link: contradicted | true when a confirmed link has a visible item against it. It stays confirmed and part of the way. Never a hint about a hidden item. |
 | link: made_by | person, rule with its version, or assistant |
 | link: reason | One sentence, or the localization key and values of the rule |
 | link: holds_from, holds_to | Effective time with precision, or unbounded, open or unknown |
 | link: known_since | Knowledge time |
 | link: evidence | Per permitted item: ID, name, date, source alias, role supports or contradicts, revision, unverified_since or null |
-| link: earlier_answer | Only when a link that was rejected or unlinked is asked again: decision, decided_at, by whom, reason when given, and the IDs of the evidence that is new since then and that this caller may see |
+| link: earlier_answer | For a rejected link in its filter, and for a link that was rejected or unlinked and is asked again: decision, decided_at, by whom and reason when given. In the second case also the IDs of the evidence that is new since then and that this caller may see |
 | link: decisions | The decisions that this caller may take now. Empty without the right to write. |
 
 A link needs both ends and at least one supporting item that the caller may see and that is available. Otherwise it does not exist for this caller, in no list, number, breadcrumb or answer. A contradicting item that the caller may not see is not mentioned.
@@ -823,11 +825,11 @@ Scopes:
 | --- | --- |
 | aidar.context | get_context, get_receipt, get_event |
 | aidar.search | search_records, knowledge_search, knowledge_expand, get_evidence_bundle, get_history, memory_recall |
-| aidar.events.write | report_coverage, submit_event, memory_propose |
+| aidar.events.write | report_coverage, submit_event, memory_propose, and close_run for a mail run |
 | aidar.statements.write | record_statement and memory_propose. Any number of clients may hold it, because the statement comes from the person and not from a source that has one designated reader. |
 | aidar.intake | claim_intake, submit_findings |
 | aidar.effects | list_pending_actions, report_effect |
-| aidar.brief.write | publish_brief, close_run |
+| aidar.brief.write | publish_brief, and close_run for a brief run |
 | aidar.meetings.write | submit_meeting_claims |
 | aidar.health.read | Health content in read tools, for named subjects |
 | aidar.health.write | submit_health_revision, and a health mark on submit_event or submit_findings, for named subjects. It never includes reading: without aidar.health.read no tool returns a stored health value, and a write returns its receipt only (Data Design 05). |
@@ -883,7 +885,7 @@ No check mark, colour or word of trust ever stands at the name. The name of a re
 8. A metadata document is read only after the person has signed in. The read uses https, follows no redirect, refuses an IP address, a port other than 443 and the host of Aidar itself, and ends after three seconds or 5 kB (architecture defaults). An address in its list with a refused form does not refuse the document. That address can never be used, and the address of the request must pass rule 7 itself. The document is kept as long as its cache header says, for one day at most. Name and address are shown as plain text of at most 80 characters without control and direction characters. A logo is never loaded.
 9. Before the sign-in the page names a registered client only. For any other it says that an AI client asks for access.
 
-GET /clients returns per connected grant: ID, name with name_checked, address, identified_by, only_this_device, mark, scopes, reading and adding per person, connected_at and last_used_at. A grant whose code was never used is not in it.
+GET /clients returns per connected grant: ID, name with name_checked, address, identified_by, only_this_device, mark, scopes, reading and adding per person, connected_at and last_used_at. A grant whose code was never used is not in it. Beside the list, writers has one row for each of mail_event, mail_slot, morning_brief and effects: the client ID or null, left_open, since, version, and can_write, the IDs of the connected clients that hold the scope. For a function without a writer nothing arrives or is carried out, and Sources says so.
 
 ## 07 / MCP tool catalogue
 
@@ -891,7 +893,7 @@ Tool names use letters, digits and underscores only, because not every client ac
 
 | Tool | Source | Kind | Input | Result |
 | --- | --- | --- | --- | --- |
-| get_context | TA 07 | Read | none | Contract version, actor role, permitted scope, policy digest, allowed capabilities, effective writer role, expected slots. For the brief author also the active monitors with rule ID and, per measured item, key, source address and unit. person_only (below). |
+| get_context | TA 07 | Read | none | Contract version, actor role, permitted scope, policy digest, allowed capabilities, effective writer role (the functions that this client writes), expected slots, and boundaries: per source and folder class binding (the connection ID that submit_event and report_coverage take as the source), verified_through and the last outcome. Only sources that this client may use are in it. For the brief author also the active monitors with rule ID and, per measured item, key, source address and unit. person_only (below). |
 | search_records | TA 07 | Read | Query, filters, effective_at, known_at, limit | Redacted structured facts with evidence references and coverage |
 | knowledge_search | TA 07B knowledge.search | Read | Query, resource filters, as-of time, maximum size | Permitted matches, reasons, coverage, references |
 | knowledge_expand | TA 07B knowledge.expand | Read | Node, relation filter, cursor | One hop with evidence type, confidence class and provenance |
@@ -903,14 +905,14 @@ Tool names use letters, digits and underscores only, because not every client ac
 | report_coverage | TA 07 | Write | Account alias, slot or trigger identity, folder class (mail folder or calendar), mode (range or message), covered interval, opaque start and end position for mode range, the opaque message reference for mode message, count per disposition, outcome (completed, partial, held, failed), request_key | Coverage receipt with the resulting verified_through, last outcome and open failures per folder class. Mode message never advances verified_through (TA TIME-05). A later completed report for the same reference closes its failure (Data Design 05). |
 | submit_event | TA 07, 07A | Write | aidar.event.v1 payload, optional urgent_mark | COMMITTED, REPLAY or HELD with receipt, and the notice ID when one was raised |
 | memory_propose | TA 07B memory.propose | Write | Typed proposed fact or correction, evidence reference or the mark statement when the person said it in the conversation, event key, expected version, request_key | HELD proposal for the decision gate. INVALID when it is only a link that a person rejected (Data Design 10). |
-| record_statement | BPC-PAA-24, MEM-01 | Write | kind (event, decision or review); what (at most 500 characters); when with precision day or instant, or absent; optional person, service, case, concerns_health_of; similar_seen; link_to; request_key. No transcript, quotation of a mail or attachment. | COMMITTED as a reported entry, REPLAY, or STALE_VERSION with the similar records. Data Design 09, A statement that a person makes in an AI client. |
+| record_statement | BPC-PAA-24, MEM-01 | Write | kind (event, decision or review); what (at most 500 characters); when with precision day or instant, or absent; optional person, service, case, concerns_health_of; similar_seen; link_to; request_key. No transcript, quotation of a mail or attachment. | COMMITTED as a reported entry, REPLAY with recorded_at of the first call, or STALE_VERSION with the similar records. Data Design 09, A statement that a person makes in an AI client. |
 | claim_intake | TA 07 | Write | Destination or item hint | Bounded lease on one eligible item with its authorized source reference |
 | submit_findings | TA 07 | Write | Lease, expected revision, page coverage, typed findings, optional urgent_mark per finding, optional urgent_mark_absent, request_key | COMMITTED or HELD, the notice ID when one was raised, and links_not_written when a person had rejected a link (Data Design 10) |
 | submit_health_revision | TA 07 | Write | Subject, source locator, prior version, reason, typed fields, optional assistant_fields (the names of the fields whose text the assistant wrote itself, empty when there are none), optional urgent_mark or urgent_mark_absent, request_key | Appended version or an opened issue on conflict |
-| list_pending_actions | TA 07 | Read | Operator role | Exact approved operations with target, intended version, revision and effect ID, one per item of a list, and the checks that a person asked for, marked read only. An ended change is never in the answer. With an effect ID as input it returns that one, or nothing when it is not to be written any more. |
+| list_pending_actions | TA 07 | Read | Operator role | Exact approved operations with target, intended version, revision and effect ID, one per item of a list, and the checks that a person asked for, marked read only. An ended change is never in the answer. A client that is not the writer of effects gets DENIED (Data Design 06). With an effect ID as input it returns that one, or nothing when it is not to be written any more. |
 | report_effect | TA 07 | Write | Effect ID, before state, attempted action (none when the intended state was already there), provider readback, request_key. For a check: check ID and outcome (absent, present, different, unavailable) with the readback. | Effect receipt. A missing readback leaves the effect unverified. A check never starts a new attempt. A report after the change was ended is stored, and the receipt says ended. |
 | publish_brief | TA 07 | Write | Local date, scope, edition, 12 ordered sections, actual coverage, optional monitor_results, request_key. A monitor result carries rule ID, per measured item its key, observed_at, published_at, value, unit, source address, verified mark and missing_reason, and the reference figure and valuation, the last two each with their own date and verified mark. A change, distance, state or flag in the input is rejected with INVALID. | Edition receipt with the computed monitor states. A second original for the date returns CONFLICT_KEY. |
-| close_run | TA 07 | Write | Run identity, closing evidence, request_key | Run closure receipt, separate from the frozen content |
+| close_run | TA 07 | Write | Run identity, closing evidence, request_key | Run closure receipt, separate from the frozen content. The scope follows the function of the run: aidar.events.write for mail_event and mail_slot, aidar.brief.write for morning_brief. The client must be the present writer of that function. A run of another client is NOT_FOUND. |
 | submit_meeting_claims | TA 08B | Write | Binding, note reference, revision digest, meeting time and zone, typed claims with locators, request_key | HELD claims for review. Full text is rejected with INVALID. |
 | claim_review | TA 13B | Write | Review ID, reviewer role | Short lease bound to review, actor, role, purpose and manifest |
 | get_review_evidence | TA 13B | Read | Lease | Approved observations and reference tokens for this lease only |
@@ -989,7 +991,7 @@ The description of the tool says this. Aidar cannot enforce it, and Data Design 
 2. Send one entry per matter, in the language of the person, without guessing a time, a name or an amount.
 3. When it concerns someone's health, name that person in concerns_health_of. A case or an entry that is marked for a person's health marks the statement too.
 4. Make a new random request_key for each thing that the person says, also when the words are the same as before. Never build it from the words. Keep it until that statement is written: for the same call after a lost answer, and for the second call after tool.similar.
-5. After a lost answer call get_receipt with the same request_key first. With no receipt, tell the person that it was not saved, or send the same call again with the same key.
+5. After a lost answer call get_receipt with the same request_key first. With no receipt, tell the person that it was not saved, or send the same call again with the same key. When a REPLAY has a recorded_at before this statement was made, the key was used before: send it with a new one.
 6. Say to the person what the message of the result says. The entry is not a confirmed fact.
 
 ### Rules for every tool

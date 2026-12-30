@@ -24,7 +24,7 @@ A role is a function, not a product. External setup assigns each role to one cli
 
 | Role | Function | Tools | Scopes | Trigger |
 | --- | --- | --- | --- | --- |
-| R1 Gmail event operator | Turn one notified Gmail message into typed events | get_context, submit_event, report_coverage, get_receipt, get_event | aidar.context, aidar.events.write | Provider event only |
+| R1 Gmail event operator | Turn one notified Gmail message into typed events | get_context, submit_event, report_coverage, close_run, get_receipt, get_event | aidar.context, aidar.events.write | Provider event only |
 | R2 Outlook slot operator | Read permitted Outlook folders at 15 local slots | Same as R1 | Same as R1 | One hourly task, 08:00 to 22:00 local |
 | R3 Brief author | Compose and publish the 06:00 Morning Brief, then close the Watch | get_context, search_records, get_history, publish_brief, close_run | aidar.context, aidar.search, aidar.brief.write | One daily task at 06:00 local |
 | R4 Effect operator | Perform approved calendar and task changes and report the readback | list_pending_actions, report_effect | aidar.effects | Inside R2 and R3 runs, and on request |
@@ -34,7 +34,7 @@ A role is a function, not a product. External setup assigns each role to one cli
 | R8 Medical review operator | Return review sections for one leased review | claim_review, get_review_evidence, submit_review_sections | aidar.review, aidar.health.read | Interactive, user-started |
 | R9 Conversation note | Write once what the person says in the conversation, and propose a fact | record_statement, memory_propose, get_receipt, get_event | aidar.context, aidar.statements.write | Interactive only, never in a scheduled run |
 
-Two clients can hold read scopes at once. For each write role from R1 to R8 exactly one client is the designated writer. R9 is no reader of a source, so each assistant that the person allows may hold it. A repeated statement is found by its key and by the search for similar records (Data Design 09). Owner decision OD-A2 selects the unattended writer after the proofs of section 08.
+Two clients can hold read scopes at once. For each write role from R1 to R8 exactly one client is the designated writer. For R1 to R4 the person names it per account in Aidar, and a client that is connected takes a function that has none (Data Design 06). R5 and R8 work under a lease that one client holds. For R6 and R7 the person chooses by the scope that they give, and a second submission of the same revision is found by its key or its expected version. R9 is no reader of a source, so each assistant that the person allows may hold it. A repeated statement is found by its key and by the search for similar records (Data Design 09). Owner decision OD-A2 selects the unattended writer after the proofs of section 08.
 
 ## 03 / Run protocol common to every role
 
@@ -46,7 +46,7 @@ Two clients can hold read scopes at once. For each write role from R1 to R8 exac
 | 4. Submit | One call per business event with a request_key from the table below | COMMITTED, REPLAY or HELD with a receipt |
 | 5. Read back | Call the readback named in the result and compare ID, version, scope and key fields. A role without aidar.health.read, such as R7, calls get_receipt and compares the ID, the version and the digest of the sent fields in the receipt instead. | Current permitted record, or the receipt |
 | 6. Coverage | Call report_coverage once per folder class with the trigger or slot identity, actual read time, covered interval and outcome. A mail trigger also gives the message reference. A failed read is reported too | Coverage receipt. A failed read does not advance contiguous coverage. |
-| 7. Close | A scheduled run ends with close_run | Run closure receipt |
+| 7. Close | A run of R1, R2 or R3 ends with close_run, under the scope of its own function | Run closure receipt |
 
 Request keys are deterministic so that a second delivery of the same thing replays instead of duplicating. The one exception is the statement in a conversation, because two statements can have the same words:
 
