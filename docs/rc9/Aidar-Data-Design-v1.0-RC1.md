@@ -109,7 +109,7 @@ Two similar names remain and are accepted as registered: ops.issues is the healt
 | Content | No mail body, document body, OCR text, transcript, MIME payload or credential text in any column (TA DB-04). A text column holds a business summary written for Aidar or an original label. |
 | Government identifiers | No column for a SIN or any other government ID number. Validation rejects a value that matches a known pattern in free-text business fields. |
 | Enumerations | text with a CHECK constraint, so that a new value is one migration and no type lock. |
-| Health marker | Every class T root table has the column health_subject_id. Null means that the row holds no health content. A value names the subject whose health the row concerns, and the row is then readable only with health access to that subject (section 05). |
+| Health marker | Every class T root table has the column health_subject_id. Null means that the row holds no health content. A value names the subject whose health the row concerns, and the row is then readable only with health access to that subject (section 05). A second column health_also (uuid[], null in almost every row) names further persons when the marker of one of them came later. The row is then readable only with health access to all of them. |
 | Change stamp | Every exported table has the column row_xid of type xid8. A trigger sets it to pg_current_xact_id() on every insert and every update. A second trigger writes one ops.tombstone row for every delete. The recovery export reads both (section 14). |
 | Time source | Functions and column defaults read the current time through ops.clock_now(). Its production body is clock_timestamp() and nothing else, checked against a recorded digest at release. A variant that a test can pin exists only in test databases (Migration, Recovery and Test Approach, TEST-05). |
 | Names | snake_case. Table names equal entity IDs. Function names are verbs. |
@@ -281,12 +281,14 @@ create policy t_read on life.obligation for select to aidar_app
   using (tenant_id = (select access.ctx_tenant())
          and (select access.ctx_allows('life.read'))
          and (health_subject_id is null
-              or health_subject_id = any ((select access.ctx_subjects('health.read'))::uuid[])));
+              or health_subject_id = any ((select access.ctx_subjects('health.read'))::uuid[]))
+         and coalesce(health_also, '{}') <@ (select access.ctx_subjects('health.read'))::uuid[]);
 create policy t_insert on life.obligation for insert to aidar_app
   with check (tenant_id = (select access.ctx_tenant())
          and (select access.ctx_allows('life.write'))
          and (health_subject_id is null
-              or health_subject_id = any ((select access.ctx_subjects('health.write'))::uuid[])));
+              or health_subject_id = any ((select access.ctx_subjects('health.write'))::uuid[]))
+         and coalesce(health_also, '{}') <@ (select access.ctx_subjects('health.write'))::uuid[]);
 
 -- class T child table: readable when its root row is readable
 create policy t_child_read on life.event_version for select to aidar_app
@@ -315,7 +317,7 @@ The scalar subquery form makes PostgreSQL evaluate each context function once pe
 
 | Access class | Tables | Policy predicate |
 | --- | --- | --- |
-| T root | Identity and stand-alone rows of source, life, knowledge, report and the ops tenant tables. Each carries health_subject_id. | Tenant match, the purpose of the namespace for read or write, and the health marker: null, or a subject in the permitted list for health.read or health.write |
+| T root | Identity and stand-alone rows of source, life, knowledge, report and the ops tenant tables. Each carries health_subject_id. | Tenant match, the purpose of the namespace for read or write, and the health marker: null, or a subject in the permitted list for health.read or health.write, with every person of health_also in the same list |
 | T child | Version, basis, locator, reminder, effect and other rows that exist only under one root row | Tenant match and the root row is readable. A write also needs the root row to be writable. |
 | H | health tables, ops.run_log, ops.issues, ops.source_ledger | Tenant match and subject in the permitted list for health.read or health.write |
 | S | family tables | space_id in the permitted spaces. Writers also need the editor role of the space. |
@@ -343,7 +345,8 @@ create policy own_receipt on ops.receipt for select to aidar_app
          and (select access.ctx_allows('ops.read'))
          and principal_kind = (select access.ctx_kind())
          and principal_id = (select access.ctx_principal())
-         and health_subject_id = any ((select access.ctx_subjects('health.write'))::uuid[]));
+         and health_subject_id = any ((select access.ctx_subjects('health.write'))::uuid[])
+         and coalesce(health_also, '{}') <@ (select access.ctx_subjects('health.write'))::uuid[]);
 ```
 
 A receipt holds no stored value for any caller (section 07), so this policy shows nothing that the answer of the write did not show. When the right to write is withdrawn, the receipt is hidden again.
@@ -358,7 +361,8 @@ create policy widget_count on life.obligation for select to aidar_census
          and tenant_id = (select access.ctx_tenant())
          and (select access.ctx_allows('life.count'))
          and (health_subject_id is null
-              or health_subject_id = any ((select access.ctx_subjects('count'))::uuid[])));
+              or health_subject_id = any ((select access.ctx_subjects('count'))::uuid[]))
+         and coalesce(health_also, '{}') <@ (select access.ctx_subjects('count'))::uuid[]);
 ```
 
 1. resolve_credential puts into a widget context the subject list named count: the subjects for whom the granting account holds health.read at that moment. A grantor without health access gets the total of their own Home, which excludes health items. When health access ends, the next refresh follows.
@@ -427,13 +431,56 @@ Health follow-ups, health appointments, filings of health documents, their file 
 
 | Rule | Content |
 | --- | --- |
-| 1. What is marked | A root row is marked when its service, domain or kind belongs to Health, when it links to a row of a health table, when it arrived through a folder binding, connection or device bound to a health destination, when it is entered into a marked case or added to a marked record, or when a person classifies it as health. Where the table has a domain or service column, a CHECK constraint refuses a Health value with a null marker. |
+| 1. What is marked | A root row is marked when its service, domain or kind belongs to Health, when it links to a row of a health table, when it arrived through a folder binding, connection or device bound to a health destination, when it is entered into a marked case or added to a marked record, when it names a marked record in a column of its marker_path, or when a person classifies it as health. Where the table has a domain or service column, a CHECK constraint refuses a Health value with a null marker. |
 | 2. Who sets it | The database write function, from the linked health row, the folder binding or the classification. A client never supplies it as authority. A writer needs health.write for that subject to create a marked row, which the insert policy enforces. |
 | 3. Derived rows | A row derived from a marked row carries the same marker: Daily Log entry, brief section, search document, knowledge node, edge, case link, exception, outbox row, audit row and projection row. One derived row never combines inputs with different markers, so health content of a brief or a search result sits in rows of its own. |
 | 4. Uncertain | When it is not yet known whether content is health, or whose, the row is marked with the subject of the folder binding or connection that delivered it. If that is unknown too, it is marked with the tenant owner's own subject until a person resolves it. Unmarked is never the default for content from a health source. |
-| 5. Changing it | Setting or changing a marker happens in the transaction that classifies the row, and invalidates its projections. When a case gets a marker, every log entry in it that a person entered or stated and that has no marker takes the same one in that transaction, with its versions, its statements and its log rows. So does everything else that holds words of the case: the case row and its versions, its experience and the versions of it, each reminder and open item that a trigger made, every deadline, open item, expense or other record that a person entered, stated or put into the case, with its versions, reminders and log rows, every memory entry and kept edition made about the case, and every proposal of the kinds entry and rule that names the case or one of these. When a correction moves such an entry or record into a marked case, it takes the marker of the case, and the caller needs health.write for that person. An entry or a record that carries the marker of another person keeps it, and so does its link to the case, so a reader of the one never learns of the other. An entry that leaves the case, or a case that loses its marker, clears no marker of an entry or a record. A document or a mail in the case is itself classified by its own source, and only its link row carries the marker of the case. Clearing a marker needs a decision by a person who holds health.read and health.write for that subject. |
+| 5. Changing it | Setting or changing a marker happens in the transaction that classifies the row, and invalidates its projections. When a case or a record gets a marker, every row that belongs to it takes the same one in that transaction, of every kind and in every state, by one function and one register (When a marker is set later, below). When a correction moves an entry or a record into a marked case, the same function gives it the marker of the case, with every row that belongs to it, and the caller needs health.write for that person. An entry that carries the marker of another person keeps it, and its link to the case names both persons, so a reader of the one never learns of the other. An entry that leaves the case, or a case that loses its marker, clears no marker of an entry or a record. A document or a mail in the case is itself classified by its own source, and only its link row carries the marker of the case. Clearing a marker needs a decision by a person who holds health.read and health.write for that subject, for one row, and takes only that subject away. |
 | 6. What an authorized caller sees on a compact surface | Home, the widget and the Watch receive a neutral projection of a marked row: kind, bucket and due date. The title, the counterparty and the topic are returned only by the Health routes (fixture FX-HOME-0412, item C). |
 | 7. What an unauthorized caller sees | Nothing. The row is absent from lists, counts, search results, suggestions and history, exactly as if it did not exist (API contract, MCP rule 6). |
+
+### When a marker is set later
+
+A case can be marked long after records were made in it and from it. One function does this for every kind of record, so that no route keeps a list of its own. It is ops.mark_health. No other function sets a marker on a row that exists, and every act that marks one calls it: a person who classifies a case or a record, a marked document that joins a case, an answer to an intake question, a correction of the person, and a correction that moves an entry into a marked case.
+
+1. It starts with the row that is marked. It then takes every row that points to a row it has, and goes on from there until it finds no more. It never goes from a row to what that row points to. The one exception is a case, which takes its members through knowledge.case_link as far as a person entered or stated them.
+2. Where a row points is not left to the function or to its caller. ops.export_object, which has one row for every table, has the column marker_path. For a class T table it says one of four things: child (the row has no marker of its own and is read through its parent), follows, with the columns that name another record, member (through a case link), or own, with a written reason. The release check fails for a class T table without it, and for a column that names a record and is neither in it nor excluded there with a reason. A new kind of record can therefore not be forgotten.
+3. A row that is taken gets the marker, whatever its state is: proposed, approved, rejected, withdrawn, closed or done. The function reaches the rows of every member of the workspace, also those that only one account may see. It writes the marker and nothing else, and says nothing about them to the caller. All of it is one transaction. The function locks the case first and then in the order of Ending a change, rule 7 (section 09). A function that makes a row which names a record holds a share lock on that record and reads its marker, so a row that is made at the same moment is either taken or marked from the start.
+4. A row that already carries the same marker is passed through. A row that points to a taken row and carries the marker of another person gets this person in health_also, and the function goes on from it. An entry of the case that carries the marker of another person is the exception: it is a record of that person and stays as it is, and the function does not go on from it.
+5. Some rows rest on several records: a write-back list, a section of a brief, a period summary, a kept edition, a memory. Such a row takes the marker as a whole, with every revision, item and piece of it, because an earlier revision still holds the words. It is then shown, counted and decided only for a caller with the right to every person it names.
+   When the person of a case or a record is corrected, that row gets the new person alone. Every row and every entry of the case that carries an earlier person of it gets the new one in health_also, because nobody has said yet whose words they are. A person who holds both rights clears the wrong one.
+6. What is derived for speed (search documents, vectors, projections, snapshots) leaves in the same transaction and is built again with the marker.
+
+What each kind of record does when its case is marked later:
+
+| Record | How it points to the case | What happens |
+| --- | --- | --- |
+| The case: life.event with versions and reminders, knowledge.case, wiki page of the case with its authored sections | It is the case | Takes the marker |
+| Entry in the case that a person entered or stated | Member, through knowledge.case_link | Takes the marker, with its versions, its statement in source.evidence and its case link. With the marker of another person: rule 4. |
+| Document, mail or meeting note in the case, with its filing and intake rows | Member, through the link only | Keeps the classification of its own source. Its case link takes the marker. |
+| Deadline and open item, with reminders and versions, whoever made it, also a trigger | event_id of the case or of an entry | Takes the marker |
+| Expense and any other record of section 09 that names the case, an entry or a taken record | Its reference column | Takes the marker. A contact, a vehicle, a membership and a contract are things of their own: they keep theirs, and nothing is taken through them. |
+| Experience of the case | case_id | Takes the marker, with its versions and what its triggers made |
+| Proposal of every kind: entry, rule, appointment, calendar change, task change, write-back list | event_id, record_id, the record reference of a revision, the object reference of an item | Takes the marker, with all revisions, items and decisions. A list takes it as a whole. |
+| Calendar or task target, its changes and checks | event_id, and the proposal | Take the marker, with the last reading, the state before, the action and the readback. An operator receives an open change only with health.read for the person. The report of a change that an operator had already received is still accepted, as after a move of the writer (section 06), and the answer holds identifiers and states only. |
+| Meeting claim | Its outcome reference | Takes the marker, with its decisions. The note keeps its own. |
+| Urgent notice | record_id | One about health always has its marker. One of the kind vehicle_safety speaks about the vehicle only and has none. |
+| Daily Log | event_id | Every row takes the marker |
+| Section of a brief, also of a frozen one | The records in its source manifest | The section takes the marker as a whole. Its text is not changed. The brief itself and its other sections stay. |
+| Period summary, kept report or analysis | The records it names | Takes the marker as a whole |
+| Fact, alias and link of the knowledge model | The evidence it rests on | Takes the marker when all its support is taken. With other support it stays, and a caller without the right gets it on that other support only, because the evidence row is hidden from them. |
+| Important memory, memory entry, knowledge issue | The records it was made from | Takes the marker as a whole |
+| Wiki page of another subject | A pointer to an edge or a fact | The page is computed and shows only what the caller may read |
+| Section that a person wrote on another page | A link in the text | Nobody can classify the words of a person from a link. The link opens nothing and shows no title without the right. The answer to the person who marks the case names the page. |
+| Rule | The record it names | Takes the marker |
+| Exception, outbox row, receipt, audit row, inherited history | Their object reference | Take the marker |
+| Run | Identifiers in its outputs | Holds no words. An identifier that the caller may not read is left out of the answer. |
+| Suppression, pin | A key or a record ID | Hold no words. Neither is shown for a record that the caller may not read. |
+| Personal export | None. Aidar stores no file. | Each page is read with the rights and markers of that moment |
+| Recovery set, a copy on a device, what an AI client has read, an entry at a provider | Outside the reach of the function | Not changed. The answer to the person says so. After a restore the captured markers are applied (section 14). |
+| Tables of health and family | None | Always read with the right to the person or the space |
+
+Author's self-check on 30 December 2026, local PostgreSQL 16, not acceptance evidence. A small model with cases, entries, links, open items, experiences, single and list proposals with their changes, brief sections, claims and log rows, a register of paths, this function and the policies above ran on 2,400 random sets with one to four markings each, also with a corrected person. Every row was read with each of the eight combinations of rights to three persons, about 455,000 reads. No row was shown to a caller without the right to every person whose words it holds, and no row without such words was hidden. The first two versions of rules 4 and 5 failed this check: a log row of a list with two persons, and an entry with a corrected person. With any one of its seven tables taken out of the register the model showed rows, which is the defect of the review. Writes at the same moment, the restore and the facts of the knowledge model were reasoned and not run.
 
 ## 06 / access
 
@@ -499,6 +546,7 @@ create table ops.receipt (
   result        jsonb not null,          -- IDs, row_version, disposition. Never the payload.
   run_id        uuid,
   health_subject_id uuid,                -- the marker of section 05
+  health_also   uuid[],                  -- further persons, section 05
   committed_at  timestamptz not null default ops.clock_now(),
   primary key (tenant_id, receipt_id),
   unique (tenant_id, principal_id, operation, request_key)
@@ -1779,7 +1827,7 @@ The recovery export of TA REC-04 depends on four records and three functions. Th
 
 | Record | Key and main columns | Notes |
 | --- | --- | --- |
-| ops.export_object | table_name, treatment exported, rebuilt or excluded, key_columns, excluded_columns, journaled, restricting_columns, reason | The export register. One row for every table of every Aidar schema. restricting_columns names the columns that can narrow who may read a row or what may be processed. Class C. |
+| ops.export_object | table_name, treatment exported, rebuilt or excluded, key_columns, excluded_columns, journaled, restricting_columns, marker_path, reason | The export register. One row for every table of every Aidar schema. marker_path says how a row takes a health marker that is set later (section 05). restricting_columns names the columns that can narrow who may read a row or what may be processed. Class C. |
 | ops.tombstone | tombstone_id, table_name, row_key (key columns only, as JSON), deleted_at, row_xid | One row per deleted row of an exported table. Identifiers only. Append-only, class C. |
 | ops.revocation_journal | entry_id (UUID), tenant_id, object_kind, object_id, new_state, effective_at, recorded_at, row_xid | One row per revocation. Identifiers and the new state only, never the restricting values. The values are read from the tables themselves (Restriction capture, below). Append-only, class C. Exported whole in every set. |
 | row_xid on every exported table | xid8, set by trigger | The change stamp of section 03 |
@@ -1862,9 +1910,9 @@ Restricting state. A journal trigger sits on every table whose rows can lose aut
 | source.evidence | availability leaves available | revoked, suppressed or unverified |
 | knowledge.suppression | A suppression or a forget request is added | The row is added whole, with its scope, key and epoch |
 | ops.config, for a setting that switches processing, display or an operator off | Switched off | Off |
-| Every class T root table | Not journaled. The change has its own audit event. | health_subject_id where the restored row has none. Where both rows name a person, the captured one. |
+| Every class T root table | Not journaled. The change has its own audit event. | health_subject_id where the restored row has none. Where both rows name a person, the captured one. health_also holds the persons of both rows. |
 
-Restriction capture. After the freeze, and before anything is restored, the runner reads the faulty database once more as aidar_export, in one REPEATABLE READ transaction under an export context. It copies the journal, every row of every other exported table of this list without the columns named in excluded_columns, and the key and health_subject_id of every marked row of every exported class T root table. The capture is checked like an export: for each of these tables the number of rows the runner counts must equal row_count of the census in the same snapshot. The capture goes to the trusted machine only and is deleted when the restore is closed.
+Restriction capture. After the freeze, and before anything is restored, the runner reads the faulty database once more as aidar_export, in one REPEATABLE READ transaction under an export context. It copies the journal, every row of every other exported table of this list without the columns named in excluded_columns, and the key, health_subject_id and health_also of every marked row of every exported class T root table. The capture is checked like an export: for each of these tables the number of rows the runner counts must equal row_count of the census in the same snapshot. The capture goes to the trusted machine only and is deleted when the restore is closed.
 
 Applying it. The restore kit loads the capture into its own schema and compares state with state, key by key. No sequence number is involved, so a number that a restored database issues again cannot hide an entry. The rules are:
 
@@ -1880,7 +1928,7 @@ When the fault wrote wrong restrictions, for example a faulty release that revok
 
 Suspension. When a restore has no capture to apply, the kit sets every delegated grant, every membership of another person, every family visibility row and every drive, folder and meeting binding to the state suspended (Migration, Recovery and Test Approach, section 06, step 9). access.ctx() treats a suspended grant, membership or visibility row as absent, so it grants nothing until its grantor creates it again. Nothing is read through a suspended binding until its user has confirmed the folder list and the exclusions.
 
-Release check. For every table of an Aidar schema: exactly one register row. For every exported table: the row_xid column, the stamp trigger, the bury trigger with the key columns of the register, and the policies export_read and census_read. For every table marked journaled: the journal trigger, a list of restricting columns and a comparison rule in the restore kit. A table with a column of a name used for restriction (state, status, availability, role, scopes, record_types, valid_from, valid_to, revoked_at, health_subject_id) and without restricting_columns needs a written reason in the register. A new table without a register row fails the release, so a table cannot be left out of the export or of the capture by omission.
+Release check. For every table of an Aidar schema: exactly one register row, and for a class T table its marker_path (section 05). For every exported table: the row_xid column, the stamp trigger, the bury trigger with the key columns of the register, and the policies export_read and census_read. For every table marked journaled: the journal trigger, a list of restricting columns and a comparison rule in the restore kit. A table with a column of a name used for restriction (state, status, availability, role, scopes, record_types, valid_from, valid_to, revoked_at, health_subject_id, health_also) and without restricting_columns needs a written reason in the register. A new table without a register row fails the release, so a table cannot be left out of the export or of the capture by omission.
 
 Author's self-check on 30 December 2026, local PostgreSQL 16, not acceptance evidence: the export role read no row without the export policy and every tenant's rows with it. The census returned the same counts. An in-place update, a delete and a row committed by a slow transaction after an export snapshot were all present in the following increment. An unchanged database produced an empty increment. The application role could not write the tombstones or the journal, could not keep a stamp of its own, and could not run the census. For review round 2, a restore was rehearsed between two scratch databases. After the restore point one grant lost two record types, one got an earlier end, one was revoked, one was revoked and then reset by the simulated fault, one was widened and one was added; a connector lost a scope, an editor became a viewer, an exclusion and a forget request were added, one evidence row was suppressed and one life row received a health marker. After the capture was applied all restrictions held, neither the widening nor the new grant came back, and a second application changed nothing.
 
@@ -1996,7 +2044,7 @@ All rows are NOT_RUN. Simulation, real provider, unattended and physical-device 
 | A calendar or task change from an AI client: no effect before the approval, a missing target or time stops it, a cancellation is approved as one, and a health one carries the neutral word only | FX-DAY-0212, FX-TENANTS, generated | PA-02, XO-05 |
 | Links with evidence against them: a suggestion with a visible item against it reads disputed, and suggested for a caller who may not see that item, with the same lists, numbers and filters as if the item did not exist. A confirmed link stays confirmed and reads contradicted for the first caller only. The list of rejected links names the decision. | FX-NORTHWIND, FX-TENANTS, generated | KD-07 |
 | Writer of a function: two clients with the scope, a move while the earlier one is writing, the end and the replacement of the writer, a function that the person left open, a client of another account. Only the writer of effects receives a pending change, and a report for a change handed out before the move is stored. No write of the earlier client is stored after the answer to the move. A client for mail closes its own mail run, and not a brief or a run of another client. | FX-TENANTS, generated | Before CP-05 |
-| Marking later: a case that is marked, also a closed one with an experience, a reminder and an open item from its triggers, a deadline and a kept edition, a correction into a marked case, an entry of another person in the case, an entry that leaves it. No entry of the case stays visible without health access, and nobody learns of a hidden one. | FX-TENANTS, generated | PA-02 |
+| Marking later: generated from the register, one row for every marker_path, all attached to one case that is then marked, so that a kind without a rule fails the test. Among them a closed case with an experience, a reminder and an open item from its triggers, a deadline, a task change, a calendar change and a write-back list in every state with an earlier revision, a proposal of another member, a kept edition, a frozen brief section and a meeting claim. A list with items of two persons is seen only with the right to both. A row that is made while the case is marked. A report of a change that an operator had received before. A correction into a marked case, an entry of another person in the case, an entry that leaves it. No entry of the case stays visible without health access, and nobody learns of a hidden one. | FX-TENANTS, generated | PA-02 |
 | Opening an original: one audit row for an opened and for a refused one, no address or name in it, no change of the change number, and no opening without the row | FX-TENANTS, generated | Before live data |
 | The way between two records equals that on a graph without the hidden records, and respects each limit | FX-TENANTS, generated | KD-07 |
 | Health finance: the published invoice gives 150.00. A payment in another currency, an unknown kind of payment, a claim approved and not paid, a claim paid in another currency or with a reversal, which gives null and no amount still to be paid, an insurer that paid the patient, a refund of the provider to the patient (100.00 paid in full and 30.00 refunded leaves 30.00 outstanding) and one in another currency, which gives null, two insurers, an invoice paid in two years, a claim without a decision. A benefit with a limit and no stated use gives null for used and left and never the limit, also when claims of its plan are approved. A stated use of another period, without a period or with an older date changes nothing. An insurer payment without a claim leaves no amount still to be paid. Each claim of the fixture has its state. Two tax choices for one invoice and year at the same time give one record, and so do use and do_not_use for one invoice. An operator writes none. | FX-HEALTH-CALC, generated | OP-03 |
