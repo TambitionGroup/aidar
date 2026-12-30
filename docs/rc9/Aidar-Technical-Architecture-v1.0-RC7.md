@@ -248,6 +248,7 @@ Test concurrent first submissions, crash before commit, crash after commit, diff
 | list_pending_actions, report_effect | Return exact approved operations to a qualified external operator. Record before state, attempted action and provider readback separately. |
 | publish_brief, close_run | Accept unique date, scope and edition, ordered content and actual coverage. Closing evidence is separate from frozen content. |
 | get_receipt, get_event | Read committed result independently. Enforce the same subject and tenant scope as the original write. |
+| get_system_check | Return the items of the system check or the full check for one permitted person. Read only. It repairs nothing. |
 
 MCP availability in interactive chat and scheduled execution must be proven separately for each service. No assumption that a public registrant can install a custom tool.
 
