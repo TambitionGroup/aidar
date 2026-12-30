@@ -274,7 +274,8 @@ describe("the transport", () => {
     ["an unknown method", message("resources/list"), 200, -32601],
     ["an unknown tool", message("tools/call", { name: "drop_table" }), 200, -32602],
     ["the name of an inherited property", message("tools/call", { name: "constructor" }), 200, -32602],
-    ["more than the size limit", JSON.stringify(message("ping", { x: "x".repeat(300_000) })), 400, -32700],
+    // A little over the limit. After a much larger body the runtime closes the connection, and the next test meets that.
+    ["more than the size limit", JSON.stringify(message("ping", { x: "x".repeat(70_000) })), 400, -32700],
   ])("refuses %s", async (_name, body, status, code) => {
     const answer = await send(body);
     expect([answer.status, answer.body.error.code]).toEqual([status, code]);
