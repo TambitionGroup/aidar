@@ -159,8 +159,9 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       /* the expected answers of FX-HEALTH-CALC, block health_expenses */
       const M = A.healthMoney, cents = M.invoices.map((i) => A.healthSum(i.id));
       const got = JSON.stringify([cents.map((s) => [s.net, s.you, s.ins, s.back, s.open]), M.claims.map((c) => { const s = A.claimSum(c); return [c.approved, s.paid, s.late, s.state]; }), M.benefits.map(A.benefitLeft)]);
-      const want = JSON.stringify([[[36000, 5000, 15000, 0, 15000], [9000, 9000, 0, 6000, 0], [3500, 0, 0, 0, 3500]], [[20000, 15000, 5000, 'part'], [6000, 6000, 0, 'paid'], [null, 0, null, 'waiting']], [80000, null, null]]);
+      const want = JSON.stringify([[[36000, 5000, 15000, 0, 15000], [9000, 9000, 0, 6000, 0], [3500, 0, 0, 0, 3500]], [[20000, 15000, 5000, 'part'], [6000, 6000, 0, 'paid'], [null, 0, null, 'waiting']], [74000, null, null]]);
       if (got !== want) note(where, 'the expenses are not those of fixture FX-HEALTH-CALC: ' + got);
+      if (!html.includes('2 of 3 covers have no figure') || !html.includes('1 not fully paid, 1 waiting')) note(where, 'covers without a figure or claims without a decision are not counted apart');
       const own = M.payments.find((p) => p.claim), kept = own.cur; own.cur = 'EUR';
       const odd = A.claimSum(M.claims.find((c) => c.id === own.claim)); if (kept === undefined) delete own.cur; else own.cur = kept;
       if (odd.paid !== null || odd.late !== null || odd.state !== 'unsure') note(where, 'a claim paid in another currency shows an amount');

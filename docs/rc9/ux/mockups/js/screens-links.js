@@ -112,7 +112,7 @@
       { id: 'HC-1', inv: 'HI-1', sent: 'Plan 1 · sent Wed 3 Mar', approved: 20000 }, { id: 'HC-2', inv: 'HI-2', sent: 'Plan 1 · sent Sat 9 Jan', approved: 6000 },
       { id: 'HC-3', inv: 'HI-2', sent: 'Plan 2, for the rest · sent Mon 25 Jan', approved: null }
     ],
-    benefits: [['Dental', '1 Jan to 31 Dec 2027', 100000, 20000], ['Vision', 'period not recorded', null, null], ['Physiotherapy', '1 Jan to 31 Dec 2027', 50000, null]],
+    benefits: [['Dental', '1 Jan to 31 Dec 2027', 100000, 26000], ['Vision', 'period not recorded', null, null], ['Physiotherapy', '1 Jan to 31 Dec 2027', 50000, null]],
     tax: { 'HI-1': null, 'HI-2': ['Use', 'for 2027, chosen 14 Feb'], 'HI-3': ['Do not use', 'chosen 14 Feb'] }
   };
   A.healthSum = function (inv) {
@@ -135,6 +135,7 @@
     var who = function (id) { return A.healthSum(id).i.who; };
     var openIn = function (cur) { return sums.reduce(function (a, s) { return a + (s.i.cur === cur ? s.open : 0); }, 0); };
     var cl = M.claims.map(function (c) { var s = A.claimSum(c); s.c = c; return s; }), late = cl.reduce(function (a, s) { return a + (s.late || 0); }, 0);
+    var by = function (st) { return cl.filter(function (s) { return s.state === st; }).length; }, noLeft = M.benefits.filter(function (b) { return A.benefitLeft(b) == null; }).length;
     var CS = { waiting: ['waiting', 'Waiting for a decision'], part: ['partial', 'Not fully paid'], paid: ['ok', 'Paid'], unsure: ['partial', 'Paid amount not certain'] };
     return {
       hdr: { title: 'Health expenses', sub: 'Avery Chen · Mon 15 Mar 2027', back: 'health' }, tab: 'health',
@@ -151,7 +152,7 @@
           U.tbl({ caption: 'Calculation of the outstanding amount', cols: [{ h: 'Line', w: 66 }, { h: 'CAD', w: 34, a: 'r' }], rows: [
             ['Amount of the invoice', m(I.amount)], ['Discount', m(-I.discount)], ['<b>Discounted invoice</b>', '<b class="num">' + money(one.net) + '</b>'], ['Received by the provider', m(-one.got)], ['Written off by the provider', m(-I.writeOff)]
           ], foot: ['Outstanding', '<b class="num">' + money(one.open) + '</b>'] }) + U.asof('Of the ' + money(one.open) + ' open, ' + money(late) + ' is approved by the insurer. Nobody has approved the other ' + money(one.open - late) + '.')) +
-        U.sec('Claims', '<span>' + cl.length + '</span>', U.tbl({ cls: 'tbl-last', caption: 'Claims to the insurers, approved apart from paid', cols: [{ h: 'Claim', w: 33 }, { h: 'Approved', w: 20, a: 'r' }, { h: 'Paid', w: 18, a: 'r' }, { h: 'State', w: 29 }], rows: cl.map(function (s) {
+        U.sec('Claims', '<span>' + by('part') + ' not fully paid, ' + by('waiting') + ' waiting</span>', U.tbl({ cls: 'tbl-last', caption: 'Claims to the insurers, approved apart from paid', cols: [{ h: 'Claim', w: 33 }, { h: 'Approved', w: 20, a: 'r' }, { h: 'Paid', w: 18, a: 'r' }, { h: 'State', w: 29 }], rows: cl.map(function (s) {
           return [who(s.c.inv) + sub(s.c.sent), m(s.c.approved), m(s.paid), U.st(CS[s.state][0], CS[s.state][1], P1)];
         }) }) + '<p class="small muted" style="margin-top: 6px">The insurer’s letter of Mon 8 Mar: “The second part follows with the next payment run.”</p>' + U.asof('An approval is not a payment. A claim without a decision has no approved amount. That is not zero.')) +
         U.sec('Service year and payment year', '', U.tbl({ cls: 'tbl-last', caption: 'Payments with service year and payment year', cols: [{ h: 'Payment', w: 42 }, { h: 'CAD', w: 20, a: 'r' }, { h: 'Service', w: 20, a: 'r' }, { h: 'Paid', w: 18, a: 'r' }], rows: M.payments.map(function (p) {
@@ -160,7 +161,7 @@
         U.sec('Benefits', '<span>CAD, Plan 1</span>', U.tbl({ cls: 'tbl-last', caption: 'Benefits of the plan', cols: [{ h: 'Cover', w: 34 }, { h: 'Limit', w: 22, a: 'r' }, { h: 'Used', w: 22, a: 'r' }, { h: 'Left', w: 22, a: 'r' }], rows: M.benefits.map(function (b) {
           var left = A.benefitLeft(b);
           return [b[0] + sub(b[1]), b[2] == null ? none : m(b[2]), b[3] == null ? none : m(b[3]) + sub('stated 8 Mar'), left == null ? none : '<b class="num">' + money(left) + '</b>'];
-        }) }) + U.asof('“Used” is only what the insurer states. Without a limit and a stated use Aidar does not say what is left.')) +
+        }) }) + U.asof('' + noLeft + ' of ' + M.benefits.length + ' covers have no figure for what is left. “Used” is only what the insurer states, also when the claims in Aidar add up to another amount.')) +
         U.sec('Your choice for tax', U.st('approval', '1 not chosen', P1), U.tbl({ cls: 'tbl-last', caption: 'Tax selection per invoice', cols: [{ h: 'Invoice', w: 52 }, { h: 'Your choice', w: 48 }], rows: M.invoices.map(function (i) {
           var t = M.tax[i.id], y = M.payments.filter(function (p) { return p.inv === i.id; })[0];
           return [i.who + sub(y ? 'payment year ' + y.year : 'no payment recorded'), t ? t[0] + sub(t[1]) : '<b>Not chosen</b>' + '<div class="rowx wrap" style="margin-top: 6px">' + U.btn('Use for tax', { small: true }) + U.btn('Do not use', { small: true }) + '</div>'];

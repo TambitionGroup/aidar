@@ -267,7 +267,7 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 | What it never says | No person, no topic, no word from the source, no hint that it is about health | PUB-03 |
 | Opens | The original at the provider, for the owner of that source | DETAIL-03 |
 | Count | One processing failure, and once in the union. Not in Due today and never overdue. | NUM-01, REL-03 |
-| Who sees it | Only the owner of the source. For anyone else there is no line, no count and no hint. | PUB-03 |
+| Who sees it | Only the account that owns the source, also through its own AI client, where the line names no person, no topic and nothing about health. For anyone else there is no line, no count and no hint. | PUB-03 |
 | Leaves | When the item is filed with its mark, because the urgent notice then takes its place, or when the owner of the source closes the line with a reason. A note is optional, and the reason can be changed later. An item that is filed without the mark leaves the line where it is, and so does a newer version of it without the mark. A missing mark never settles anything. | ACT-06, MED-07 |
 | Six reasons | Handled elsewhere, not urgent, filed by hand, not needed, the source has no urgent mark, not about health. The sheet says what the chosen reason changes. For the first four: "Closing removes the line. The source still marked something as urgent, so a medical review does not say that nothing was marked." For the last two: "Closing removes the line. This item no longer keeps a medical review from saying that nothing was marked." The person then says that the mark was not there or is no matter of health. | ACT-06, AMI-06 |
 
@@ -1111,8 +1111,8 @@ Both are reached from Health home.
 | 1 | Figures | Outstanding per currency, and approved but not paid yet. One currency each. A row without a certain amount is left out of the sum, and the figure says how many. |
 | 2 | Invoices | Invoice with provider and service date; discounted amount; received; outstanding. Opens the calculation: amount, discount, discounted amount, provider receipts, write-offs, outstanding. |
 | 3 | Who paid what | Per invoice: you to the provider, the insurer to the provider, the insurer to you |
-| 4 | Claims | Claim, sent on, approved, paid, explanation of the insurer |
-| 5 | Benefits | Cover, limit, used, left, period |
+| 4 | Claims | How many are not fully paid and, apart from them, how many wait for a decision. Then: claim, sent on, approved, paid, explanation of the insurer |
+| 5 | Benefits | Cover, limit, used, left, period. Below it, how many covers have no figure for what is left. |
 | 6 | Tax selection | What the person chose per invoice and for which payment year. Use for tax asks for the payment year and saves the choice with its date. Aidar decides nothing. |
 
 | Rule | Requirement |
@@ -1121,7 +1121,7 @@ Both are reached from Health home.
 | What the insurer pays to the patient stands apart from provider receipts, as "Paid back to you". It never lowers the outstanding amount. | CARE-03 |
 | Service year and payment year are two columns in the opened row. An approval is not a payment. | CARE-03 |
 | A claim is waiting for a decision, not fully paid, or paid. Without a decision its approved amount is a dash, never zero, and it is not counted as "not fully paid". When a payment of the claim has another currency, or Aidar cannot place it, paid is a dash, the state reads "Paid amount not certain" with the reason, and nothing is shown as still to be paid. A claim sent on to a second plan is a row of its own and names the first one. | CARE-03, NUM-02 |
-| "Used" is only what the insurer states, with its date. "Left" needs a limit and a stated use, and holds for that date: a claim decided later does not change it. Without one of them it reads "Not recorded", never the full limit. | CARE-03, NUM-02 |
+| "Used" is only what the insurer states, with its date. "Left" needs a limit and a stated use, and holds for that date: a claim decided later does not change it. When the claims in Aidar add up to another amount than the insurer states, the statement stands. Without one of them it reads "Not recorded", never the full limit. | CARE-03, NUM-02 |
 | A tax choice reads Use with its payment year, Do not use, or Not chosen. Aidar fills in none and suggests no amount. | CARE-03 |
 | The expenses are visible in Health only. No total of them enters Statistics or a service card. | AHL-04, PUB-03 |
 
