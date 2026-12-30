@@ -1,0 +1,48 @@
+# Fast checks on every push to a step branch (Migration, Recovery and Test Approach 09). No secret is used.
+name: fast
+
+on:
+  push:
+    branches: ["claude/**"]
+    paths-ignore: ["docs/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fast-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  static:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run scan
+
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      - uses: ./.github/actions/setup
+      - name: Select the suites
+        id: select
+        run: echo "projects=$(node ops/checks/select-suites.ts origin/docs/rc7-health-meetings-photos-wiki)" >> "$GITHUB_OUTPUT"
+      - name: Start the database stack
+        if: contains(steps.select.outputs.projects, 'L2') || contains(steps.select.outputs.projects, 'L3')
+        run: npm run stack:up
+      - run: npx vitest run ${{ steps.select.outputs.projects }}

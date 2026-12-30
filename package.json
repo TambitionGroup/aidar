@@ -1,0 +1,43 @@
+{
+  "name": "aidar",
+  "private": true,
+  "version": "0.0.0",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18 <23"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "ops/db"
+  ],
+  "scripts": {
+    "build": "wrangler deploy --dry-run --outdir ../../dist/api --config apps/api/wrangler.jsonc",
+    "contracts:check": "node packages/contracts/src/generate.ts --check",
+    "contracts:generate": "node packages/contracts/src/generate.ts",
+    "fixtures:check": "npm run --silent fixtures:fetch && node packages/fixtures/src/check.ts",
+    "fixtures:fetch": "node packages/fixtures/src/fetch.ts",
+    "format": "biome check --write .",
+    "full:summary": "node ops/checks/summary.ts",
+    "lint": "biome ci --error-on-warnings .",
+    "scan": "node ops/checks/forbidden-content.ts",
+    "stack:down": "docker compose down -v",
+    "stack:up": "docker compose up -d --wait",
+    "test": "vitest run",
+    "test:select": "node ops/checks/select-suites.ts",
+    "typecheck": "tsc -p tsconfig.worker.json && tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@cloudflare/workers-types": "5.20261227.1",
+    "@types/node": "22.20.8",
+    "@types/pg": "8.23.1",
+    "ajv": "8.21.0",
+    "ajv-formats": "3.0.1",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0",
+    "miniflare": "5.20261217.1"
+  }
+}

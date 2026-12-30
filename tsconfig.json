@@ -1,0 +1,7 @@
+{
+  // Everything that runs in Node: tools, tests, simulators, the test database adapter.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "lib": ["es2024", "dom", "dom.iterable"], "types": ["node"] },
+  "include": ["vitest.config.ts", "ops", "packages", "apps/*/test"],
+  "exclude": ["node_modules", "dist", "ops/proofs"]
+}

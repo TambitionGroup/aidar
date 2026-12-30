@@ -1,0 +1,49 @@
+# Full checks: L0 to L3, the fixture checker and the machine-readable summary. L4, the R1 rehearsal and drill D1 join
+# with the steps that build them. No secret is used.
+# Start it by hand, by marking the pull request ready, or with the label run-full after about ten changes.
+name: full
+
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [ready_for_review, labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: full-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name || github.event.action }}
+  cancel-in-progress: true
+
+env:
+  WRANGLER_SEND_METRICS: "false"
+
+jobs:
+  full:
+    if: github.event_name == 'workflow_dispatch' || github.event.action == 'ready_for_review' || github.event.label.name == 'run-full'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: ./.github/actions/setup
+      - name: L0 static checks
+        id: l0
+        run: |
+          npm run lint
+          npm run typecheck
+          npm run scan
+          npm run fixtures:check
+      - name: Start the database stack
+        run: npm run stack:up
+      - name: L1 to L3
+        run: npx vitest run --reporter=default --reporter=json --outputFile.json=test-results/vitest.json
+      # The summary is one JSON document in the log and on the run page. It holds identifiers and counts only.
+      - name: Summary
+        if: always()
+        env:
+          AIDAR_L0: ${{ steps.l0.outcome == 'success' && 'PASSED' || 'FAILED' }}
+          AIDAR_COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: npm run --silent full:summary
