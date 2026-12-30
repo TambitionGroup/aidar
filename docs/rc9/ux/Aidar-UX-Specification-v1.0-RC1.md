@@ -1120,8 +1120,8 @@ Both are reached from Health home.
 | Outstanding is the discounted invoice minus provider receipts minus write-offs. An invoice is counted once, whatever number of papers mention it. When the amount is missing or a payment cannot be placed, it is a dash with the reason, never zero. | CARE-03, NUM-02 |
 | What the insurer pays to the patient stands apart from provider receipts, as "Paid back to you". It never lowers the outstanding amount. | CARE-03 |
 | Service year and payment year are two columns in the opened row. An approval is not a payment. | CARE-03 |
-| A claim is waiting for a decision, not fully paid, or paid. Without a decision its approved amount is a dash, never zero, and it is not counted as "not fully paid". A claim sent on to a second plan is a row of its own and names the first one. | CARE-03, NUM-02 |
-| "Used" is only what the insurer states, with its date. "Left" needs a limit and a stated use. Without one of them it reads "Not recorded", never the full limit. | CARE-03, NUM-02 |
+| A claim is waiting for a decision, not fully paid, or paid. Without a decision its approved amount is a dash, never zero, and it is not counted as "not fully paid". When a payment of the claim has another currency, or Aidar cannot place it, paid is a dash, the state reads "Paid amount not certain" with the reason, and nothing is shown as still to be paid. A claim sent on to a second plan is a row of its own and names the first one. | CARE-03, NUM-02 |
+| "Used" is only what the insurer states, with its date. "Left" needs a limit and a stated use, and holds for that date: a claim decided later does not change it. Without one of them it reads "Not recorded", never the full limit. | CARE-03, NUM-02 |
 | A tax choice reads Use with its payment year, Do not use, or Not chosen. Aidar fills in none and suggests no amount. | CARE-03 |
 | The expenses are visible in Health only. No total of them enters Statistics or a service card. | AHL-04, PUB-03 |
 
@@ -1501,7 +1501,8 @@ Sign-in has no tab bar, no search and no link into Aidar. It names no person, al
 | Result of Aidar | What the person should read |
 | --- | --- |
 | COMMITTED | "Recorded. Not read back yet." After the read back: "Recorded and read back." When the record has a later version by then: "Recorded and read back. It has changed since." |
-| REPLAY | "This was recorded before. It was not added twice." |
+| REPLAY of something recorded | "This was recorded before. It was not added twice." |
+| REPLAY of something held, and its read back | "This was saved for your review before. It was not added twice. Look in Aidar to see if it is decided." It never says "recorded", also after the decision. |
 | HELD | "Saved for your review. It is not a fact yet." with the link |
 | DENIED, CAPABILITY_BLOCKED | "I cannot do that here. Nothing has changed." The link stands beside it when this client may read the record. |
 | NOT_FOUND | "Aidar gave no record for this. This client does not see everything. Look in Aidar." |
@@ -1765,7 +1766,7 @@ A12 to A25 come from the screens that were written in full after the first revie
 | A24 | Section and field state (05B) returns one state, chosen by an order. Needed beside it, for every state except left_out: the number of entries without a current value per reason, and the unavailable sources with since when. The number of current entries stays apart. This holds for the profile, the card, the Visit Brief, Medicines, the summaries and the review (section 20.7). |
 | A25 | `GET /health/{subject}/views/intake`: per run the number of files not fully read, the number not opened, and the folders that could not be read. The review: per report whether it was read in full, and the number of files in Intake that are not fully read or not opened. The service computes them, and the negative sentences of sections 20.9 and 20.12 depend on them. |
 
-A26 comes from section 21.8 and is needed before a real client is connected (CP-03, CP-04). It is answered in section 06 of the contracts at `060fa6c`, which passed its review. Section 21.8 follows that answer. A27 to A29 come from the four screens drawn last, and A30 from section 21.7. They are answered in sections 05D and 07 of the contracts at `3c982be`, and sections 18.4, 20.5, 20.10, 21.3 and 21.7 follow those answers. A31 is open. None blocks a W step.
+A26 comes from section 21.8 and is needed before a real client is connected (CP-03, CP-04). It is answered in section 06 of the contracts at `060fa6c`, which passed its review. Section 21.8 follows that answer. A27 to A29 come from the four screens drawn last, and A30 from section 21.7. They are answered in sections 05D and 07 of the contracts at `9b1e055`, and sections 18.4, 20.5, 20.10, 21.3 and 21.7 follow those answers. A31 is open. None blocks a W step.
 
 | No. | Point |
 | --- | --- |

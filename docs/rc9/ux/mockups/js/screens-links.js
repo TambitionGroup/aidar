@@ -123,7 +123,9 @@
     return r;
   };
   A.claimSum = function (c) {
-    var paid = A.healthMoney.payments.reduce(function (a, p) { return a + (p.claim === c.id ? p.c : 0); }, 0);
+    var own = A.healthMoney.payments.filter(function (p) { return p.claim === c.id; });
+    if (own.some(function (p) { return (p.cur || 'CAD') !== (c.cur || 'CAD'); })) return { paid: null, late: null, state: 'unsure' }; /* nothing is shown as still to be paid */
+    var paid = own.reduce(function (a, p) { return a + p.c; }, 0);
     return { paid: paid, late: c.approved == null ? null : c.approved - paid, state: c.approved == null ? 'waiting' : c.approved > paid ? 'part' : 'paid' };
   };
   A.benefitLeft = function (b) { return b[2] == null || b[3] == null ? null : b[2] - b[3]; };
@@ -133,7 +135,7 @@
     var who = function (id) { return A.healthSum(id).i.who; };
     var openIn = function (cur) { return sums.reduce(function (a, s) { return a + (s.i.cur === cur ? s.open : 0); }, 0); };
     var cl = M.claims.map(function (c) { var s = A.claimSum(c); s.c = c; return s; }), late = cl.reduce(function (a, s) { return a + (s.late || 0); }, 0);
-    var CS = { waiting: ['waiting', 'Waiting for a decision'], part: ['partial', 'Not fully paid'], paid: ['ok', 'Paid'] };
+    var CS = { waiting: ['waiting', 'Waiting for a decision'], part: ['partial', 'Not fully paid'], paid: ['ok', 'Paid'], unsure: ['partial', 'Paid amount not certain'] };
     return {
       hdr: { title: 'Health expenses', sub: 'Avery Chen · Mon 15 Mar 2027', back: 'health' }, tab: 'health',
       body:
@@ -191,7 +193,7 @@
           ['Version', num('6'), num('6'), num('6')], ['Decision due', '12 Apr', '12 Apr', '12 Apr'], ['Quote, CAD', num('1,460.00'), num('1,460.00'), num('1,460.00')], ['The call', 'In review', 'In review', 'In review']
         ] }) + U.asof('Each client reads Aidar itself. No conversation is passed on, and a call reported twice is still one entry in review.')) +
         U.sec('What it may say', ref, U.tbl({ cls: 'tbl-last', caption: 'Result of Aidar and the sentence that goes with it', cols: [{ h: 'Aidar answers', w: 38 }, { h: 'The person reads', w: 62 }], rows: [
-          ['Written', 'Recorded and read back.' + sub('Before the read back: “Recorded. Not read back yet.”')], ['Same request again', 'This was recorded before. It was not added twice.'], ['Held', 'Saved for your review. It is not a fact yet.' + sub('With the link to the item in Aidar.')], ['Not allowed', 'I cannot do that here. Nothing has changed.' + sub('With the link, when this client may read the record.')],
+          ['Written', 'Recorded and read back.' + sub('Before the read back: “Recorded. Not read back yet.”')], ['Same request again', 'This was recorded before. It was not added twice.'], ['Held', 'Saved for your review. It is not a fact yet.' + sub('With the link to the item in Aidar.')], ['Held, sent again', 'This was saved for your review before. It was not added twice. Look in Aidar to see if it is decided.'], ['Not allowed', 'I cannot do that here. Nothing has changed.' + sub('With the link, when this client may read the record.')],
           ['Not found', 'Aidar gave no record for this. This client does not see everything. Look in Aidar.' + sub('The same words when there is none and when this client may not see it.')], ['Changed meanwhile', 'The record changed. Nothing was saved.'], ['Not reached', 'Aidar does not answer now. I do not know if it was saved.' + sub('After a question only the first sentence. After a write it looks for the first request before it sends again.')], ['Read, with a gap', 'Not every source could be read. Something may be missing.']
         ] }) + U.asof('These are the sentences that Aidar asks for. The assistant writes its own words, so only the record in Aidar counts.')) +
         U.sec('Health in this client', ref, '<p class="small">Assistant A may add health records for Avery and may not read them. So it finds none, and it is not told that some exist. A client that may read them names the person, the date and the laboratory on every value.</p>')
