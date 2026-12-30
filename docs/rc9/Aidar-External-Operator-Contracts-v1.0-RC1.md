@@ -32,8 +32,9 @@ A role is a function, not a product. External setup assigns each role to one cli
 | R6 Meeting operator | Read an authorized meeting note and submit typed claims | submit_meeting_claims, get_receipt | aidar.meetings.write | Interactive after a meeting |
 | R7 Health intake operator | Append health facts from an authorized health document | submit_health_revision, claim_intake, submit_findings | aidar.intake, aidar.health.write | Interactive only until policy is confirmed |
 | R8 Medical review operator | Return review sections for one leased review | claim_review, get_review_evidence, submit_review_sections | aidar.review, aidar.health.read | Interactive, user-started |
+| R9 Conversation note | Write once what the person says in the conversation, and propose a fact | record_statement, memory_propose, get_receipt, get_event | aidar.context, aidar.statements.write | Interactive only, never in a scheduled run |
 
-Two clients can hold read scopes at once. For each write role exactly one client is the designated writer. Owner decision OD-A2 selects the unattended writer after the proofs of section 08.
+Two clients can hold read scopes at once. For each write role from R1 to R8 exactly one client is the designated writer. R9 is no reader of a source, so each assistant that the person allows may hold it. A repeated statement is found by its key and by the search for similar records (Data Design 09). Owner decision OD-A2 selects the unattended writer after the proofs of section 08.
 
 ## 03 / Run protocol common to every role
 
@@ -58,6 +59,7 @@ Request keys are deterministic so that a second delivery of the same thing repla
 | Effect report | effect ID, attempt number |
 | Meeting claims | binding, note reference, revision digest |
 | Intake findings | intake ID, expected revision, lease generation |
+| Statement in a conversation | role, kind, date or not recorded, and a digest of the sent fields without similar_seen and link_to |
 
 On a timeout the operator calls get_receipt with the same key before anything else. An unknown provider write is reconciled by exact provider identity. Automatic retries of an ambiguous provider write: zero (TA section 06 step 5).
 
@@ -124,7 +126,7 @@ When the source itself marks a result as critical or an instruction as urgent, t
 ### R7 and R8 Health
 
 1. Whether a consumer AI subscription may process a user's health documents is a policy question for each vendor and each plan. Until it is confirmed from the vendor's published terms and recorded in the capability register, R7 and R8 are BLOCKED_POLICY for unattended use and interactive use is the user's explicit choice per document.
-2. submit_health_revision appends a version with subject, source locator, prior version and reason. A conflict opens an issue and changes nothing. assistant_fields names the fields whose text the operator wrote itself, such as a short title or a translation, and is empty when it wrote none. Left out, the screen says that this is not known. A tax choice is never written by an operator. It opens an issue for the person.
+2. submit_health_revision appends a version with subject, source locator, prior version and reason. A conflict opens an issue and changes nothing. assistant_fields names the fields whose text the operator wrote itself, such as a short title or a translation, and is empty when it wrote none. Left out, the screen says that this is not known. A tax choice and an interaction check are never written by an operator. A reading of either opens an issue for the person, and a comparison of medicines that the assistant made itself is refused.
 3. A medical review runs on a lease bound to one review, one manifest and one reviewer. get_review_evidence returns approved observations and reference tokens only. A cancelled review rejects late sections.
 4. Health content never appears in a tool result for a client without a health scope for that subject.
 

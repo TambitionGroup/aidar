@@ -241,6 +241,7 @@ Test concurrent first submissions, crash before commit, crash after commit, diff
 | --- | --- |
 | get_context, search_records | Return current authorized scope, compatible contract version, policy digest, allowed capabilities, evidence references and redacted structured facts only. |
 | report_coverage, submit_event | Accept an account alias, provider reference, occurrence, permitted evidence, structured disposition and request key. No raw email text. |
+| record_statement | RC7. Accept a short typed statement of the person from an interactive conversation. Write one reported log entry with its client named. It changes no fact, item, amount or approval. No transcript. |
 | claim_intake, submit_findings | Grant a bounded processing lease on one eligible item. Return authorized source reference only. Validate expected revision and page coverage on return. |
 | submit_health_revision | Require explicit subject access, source locator, prior version and reason. Append only. A conflict opens an issue. |
 | list_pending_actions, report_effect | Return exact approved operations to a qualified external operator. Record before state, attempted action and provider readback separately. |
