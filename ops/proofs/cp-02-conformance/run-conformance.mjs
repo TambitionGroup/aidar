@@ -1,0 +1,128 @@
+// CP-02, last part: the database base of step F-03 on a temporary branch of the Neon test project.
+// Workflow logs of a public repository are public: child output is captured and redacted before it is printed.
+import { spawnSync } from "node:child_process";
+import { appendFileSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { projectFromScopeRefusal, redact } from "../cp-01-02/guards.mjs";
+
+const BASE = resolve(process.env.BASE_DIR);
+const neonKey = process.env.NEON_KEY;
+const privateValues = [neonKey].filter(Boolean);
+const rows = [];
+
+function hide(value) {
+  privateValues.push(value);
+  if (process.env.GITHUB_ACTIONS) console.log(`::add-mask::${value}`);
+  return value;
+}
+const clean = (text) => redact(text, privateValues);
+function record(check, status, detail = "") {
+  const row = [check, status, clean(detail), new Date().toISOString()];
+  rows.push(row);
+  console.log(`${status.padEnd(8)} ${check}${detail ? ` | ${row[2]}` : ""}`);
+}
+function finish() {
+  if (process.env.GITHUB_STEP_SUMMARY) {
+    const lines = rows.map((r) => `| ${r.map((c) => c.replaceAll("|", "/").replaceAll("\n", " ")).join(" | ")} |`);
+    appendFileSync(process.env.GITHUB_STEP_SUMMARY, ["| Check | Status | Detail | UTC |", "| --- | --- | --- | --- |", ...lines, ""].join("\n"));
+  }
+  process.exit(rows.some((r) => r[1] !== "PASSED") ? 1 : 0);
+}
+
+async function nn(path, method = "GET", body) {
+  const r = await fetch(`https://console.neon.tech/api/v2${path}`, {
+    method,
+    headers: { authorization: `Bearer ${neonKey}`, accept: "application/json", "content-type": "application/json" },
+    body: body && JSON.stringify(body),
+  });
+  const answer = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`Neon ${r.status}: ${answer.message ?? ""}`);
+  return answer;
+}
+async function settled(project) {
+  for (let i = 0; i < 60; i++) {
+    const { operations } = await nn(`/projects/${project}/operations?limit=20`);
+    if (operations.every((o) => ["finished", "skipped", "cancelled", "failed"].includes(o.status))) return;
+    await sleep(1000);
+  }
+  throw new Error("the provider did not finish its operations in time");
+}
+
+/** Runs one command of the database base. It gets only the connection strings it needs, never the API key. */
+function run(args, env) {
+  const { NEON_KEY, GITHUB_ACTIONS, GITHUB_STEP_SUMMARY, ...rest } = process.env;
+  const r = spawnSync("node", args, { cwd: BASE, env: { ...rest, ...env }, encoding: "utf8", timeout: 300_000 });
+  return { ok: r.status === 0, text: clean(`${r.stdout}${r.stderr}`).trim() };
+}
+function step(check, args, env) {
+  const r = run(args, env);
+  record(check, r.ok ? "PASSED" : "FAILED", r.text);
+  if (!r.ok) finish();
+}
+
+async function main() {
+  if (!neonKey) {
+    record("Neon key", "BLOCKED", "not stored");
+    return finish();
+  }
+  const refusal = await nn("/projects?limit=100").then(() => "", (e) => e.message);
+  const project = hide(projectFromScopeRefusal(refusal));
+  if ((await nn(`/projects/${project}`)).project.name !== "aidar-test") throw new Error("the key is scoped to another project");
+
+  const made = await nn(`/projects/${project}/branches`, "POST", {
+    branch: { name: `cp02-conformance-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`, expires_at: new Date(Date.now() + 24 * 3600e3).toISOString() },
+    endpoints: [{ type: "read_write", autoscaling_limit_min_cu: 0.25, autoscaling_limit_max_cu: 0.25 }],
+  });
+  const branch = hide(made.branch.id);
+  await settled(project);
+  record("Temporary branch of the test project", "PASSED", "expires after 24 hours, 0.25 CU");
+
+  const { databases } = await nn(`/projects/${project}/branches/${branch}/databases`);
+  const db = databases[0];
+  const uri = hide((await nn(`/projects/${project}/connection_uri?database_name=${db.name}&role_name=${db.owner_name}&branch_id=${branch}`)).uri);
+  hide(decodeURIComponent(new URL(uri).password));
+  hide(new URL(uri).hostname);
+  const as = async (role) => {
+    const { role: reset } = await nn(`/projects/${project}/branches/${branch}/roles/${role}/reset_password`, "POST");
+    const url = new URL(uri);
+    url.username = role;
+    url.password = hide(reset.password);
+    return hide(url.href);
+  };
+
+  const cli = "ops/db/src/cli.ts";
+  step("Bootstrap as the project default owner", [cli, "bootstrap"], { AIDAR_DB_URL: uri });
+  const migrator = await as("aidar_migrator");
+  const app = await as("aidar_app");
+  await settled(project);
+  record("Passwords of aidar_migrator and aidar_app set by the Neon API", "PASSED");
+  step("Second bootstrap: the roles still match the design", [cli, "bootstrap"], { AIDAR_DB_URL: uri });
+  step("Migrations as aidar_migrator", [cli, "migrate"], { AIDAR_DB_URL: migrator });
+  step("Release check as aidar_migrator", [cli, "check"], { AIDAR_DB_URL: migrator });
+
+  const file = join(BASE, "provider-result.json");
+  const tests = run(["node_modules/.bin/vitest", "run", "--project", "PROVIDER", "--reporter=json", `--outputFile=${file}`], {
+    AIDAR_NEON_TEST_APP_URL: app,
+    AIDAR_NEON_TEST_MIGRATOR_URL: migrator,
+  });
+  let result;
+  try {
+    result = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    record("Conformance suite, Neon adapter", "FAILED", `no result file: ${tests.text.slice(-1500)}`);
+    return finish();
+  }
+  for (const suite of result.testResults) {
+    if (suite.message) console.log(clean(suite.message).slice(0, 1500));
+    for (const t of suite.assertionResults) {
+      const why = t.status === "passed" ? "" : `\n         ${clean((t.failureMessages ?? []).join("\n")).split("\n").slice(0, 12).join("\n         ")}`;
+      console.log(`  ${t.status} ${Math.round(t.duration ?? 0)} ms ${clean(t.title)}${why}`);
+    }
+  }
+  const good = tests.ok && result.success && result.numTotalTests > 0 && result.numPassedTests === result.numTotalTests;
+  record("Conformance suite, Neon adapter", good ? "PASSED" : "FAILED", `${result.numPassedTests} of ${result.numTotalTests} tests passed`);
+  finish();
+}
+
+main().catch((e) => { record("run", "FAILED", e.message); finish(); });
