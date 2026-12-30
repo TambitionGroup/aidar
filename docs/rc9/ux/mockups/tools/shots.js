@@ -1,0 +1,106 @@
+/* Layout checks and screenshots for the mockups. Needs Playwright with Chromium.
+   Run: node docs/rc9/ux/mockups/tools/shots.js check     layout assertions only
+        node docs/rc9/ux/mockups/tools/shots.js shots     assertions, then PNG files in ../screenshots */
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const { chromium } = require('playwright');
+const root = path.join(__dirname, '..');
+const out = path.join(root, 'screenshots');
+const mode = process.argv[2] || 'check';
+const url = (o) => 'file://' + path.join(root, 'index.html') + '?chrome=0&scenario=' + (o.scenario || 'seeded') + '&theme=' + (o.theme || 'classical') + '&density=' + (o.density || 'standard') + '&lang=' + (o.lang || 'en') + '&view=' + (o.view || 'phone') + '#/' + (o.screen || 'home');
+const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], full: [390, 844] };
+
+(async () => {
+  const browser = await chromium.launch();
+  const problems = [];
+  const errors = [];
+  let checks = 0;
+
+  async function open(o, scale) {
+    const [w, h] = SIZE[o.view || 'phone'];
+    const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: scale || 1 });
+    const page = await ctx.newPage();
+    page.on('pageerror', (e) => errors.push(JSON.stringify(o) + ' ' + e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(JSON.stringify(o) + ' ' + m.text()); });
+    await page.goto(url(o));
+    await page.waitForSelector('.app');
+    return { ctx, page };
+  }
+
+  /* 1. Home first viewport: everything the Owner needs before scrolling ends above the tab bar. */
+  for (const scenario of ['seeded', 'day02', 'next', 's05', 'quiet', 'first', 'offline']) for (const theme of ['classical', 'grace', 'winter']) for (const density of ['compact', 'standard', 'comfortable']) for (const lang of ['en', 'zh']) {
+    const o = { scenario, theme, density, lang };
+    const { ctx, page } = await open(o);
+    const r = await page.evaluate(() => {
+      const q = (s) => document.querySelector(s);
+      const tab = q('.tabbar').getBoundingClientRect().top;
+      /* required above the fold: coverage, counts, the first decision and the next appointment */
+      const last = q('section[aria-label="Next appointment"]') || q('.dec');
+      /* a text link or chip may be drawn smaller and carry its 44px hit area on ::after */
+      const grow = (el, a, b) => { const cs = getComputedStyle(el, '::after'); return cs.position === 'absolute' && cs.content !== 'none' ? -(parseFloat(cs[a]) || 0) - (parseFloat(cs[b]) || 0) : 0; };
+      const small = [...document.querySelectorAll('.app a, .app button')].filter((el) => { const b = el.getBoundingClientRect(); return b.top < tab && b.bottom > 0 && b.width > 0 && (b.height + grow(el, 'top', 'bottom') < 43.5 || b.width + grow(el, 'left', 'right') < 43.5); }).map((el) => (el.className || el.tagName) + ' ' + Math.round(el.getBoundingClientRect().width) + 'x' + Math.round(el.getBoundingClientRect().height));
+      const wide = [...document.querySelectorAll('.app *')].filter((el) => el.getBoundingClientRect().right > 390.5 && !el.closest('svg')).length;
+      const tiny = [...document.querySelectorAll('.app *')].filter((el) => el.children.length === 0 && el.textContent.trim() && !el.closest('svg') && parseFloat(getComputedStyle(el).fontSize) < 12).length;
+      return { tab, bottom: last.getBoundingClientRect().bottom, small, wide, tiny, hdr: q('.hdr').getBoundingClientRect().height };
+    });
+    checks++;
+    const where = [scenario, theme, density, lang].join('/');
+    if (r.bottom > r.tab + 0.5) problems.push(where + ': first viewport overflows by ' + Math.round(r.bottom - r.tab) + 'px');
+    if (r.small.length) problems.push(where + ': tap targets under 44px: ' + [...new Set(r.small)].slice(0, 4).join(', '));
+    if (r.wide) problems.push(where + ': ' + r.wide + ' elements overflow the 390px width');
+    if (r.tiny) problems.push(where + ': ' + r.tiny + ' text elements under 12px');
+    await ctx.close();
+  }
+
+  /* 2. Every screen: no horizontal overflow, no text under 12px, no undersized targets, at 390px. */
+  const screens = ['home', 'attention', 'item', 'evidence', 'renewal', 'agenda', 'meeting', 'review', 'knowledge', 'wiki', 'history', 'health', 'exam', 'trend', 'visit', 'inbox', 'services', 'service', 'brief', 'log', 'search', 'sources', 'states', 'widget'];
+  for (const screen of screens) for (const density of ['compact', 'comfortable']) {
+    const o = { screen, density, view: 'full', theme: density === 'compact' ? 'grace' : 'winter' };
+    const { ctx, page } = await open(o);
+    const r = await page.evaluate(() => {
+      const wide = [...document.querySelectorAll('.app *')].filter((el) => el.getBoundingClientRect().right > 390.5 && !el.closest('svg') && !el.closest('.wg')).map((el) => el.className || el.tagName);
+      const tiny = [...document.querySelectorAll('.app *')].filter((el) => el.children.length === 0 && el.textContent.trim() && !el.closest('svg') && parseFloat(getComputedStyle(el).fontSize) < 11.5).map((el) => el.className || el.tagName);
+      /* a chip is drawn 36px tall and carries a 44px hit area on ::after */
+      const hit = (el) => { const b = el.getBoundingClientRect(); const cs = getComputedStyle(el, '::after'); const on = cs.position === 'absolute' && cs.content !== 'none'; const g = (x, y) => on ? -(parseFloat(cs[x]) || 0) - (parseFloat(cs[y]) || 0) : 0; return { w: b.width + g('left', 'right'), h: b.height + g('top', 'bottom') }; };
+      /* a word that does not fit its table cell is cut in the middle: measure each cell with breaking inside words switched off */
+      const cut = [...document.querySelectorAll('.app .tbl th, .app .tbl td')].filter((el) => { if (!el.textContent.trim()) return false; el.style.overflowWrap = 'normal'; const cs = getComputedStyle(el), box = el.getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(el); const c = rg.getBoundingClientRect(); const bad = c.right > box.right - parseFloat(cs.paddingRight) + 0.6 || c.left < box.left + parseFloat(cs.paddingLeft) - 0.6; el.style.overflowWrap = ''; return bad; }).map((el) => '"' + el.textContent.trim().slice(0, 28) + '"');
+      const small = [...document.querySelectorAll('.app a.btn, .app button, .app a.li, .app a.more, .app a.hbtn, .app a.tab, .app a.figc, .app .chip, .app a.dec-ev, .app a.seg-b')].filter((el) => { const b = hit(el); return b.w > 0 && (b.h < 43.5 || b.w < 43.5); }).map((el) => (el.className || el.tagName) + ' ' + Math.round(el.getBoundingClientRect().width) + 'x' + Math.round(el.getBoundingClientRect().height));
+      return { wide: [...new Set(wide)], tiny: [...new Set(tiny)], small: [...new Set(small)], cut: [...new Set(cut)] };
+    });
+    checks++;
+    if (r.wide.length) problems.push(screen + '/' + density + ': overflow ' + r.wide.slice(0, 4).join(', '));
+    if (r.tiny.length) problems.push(screen + '/' + density + ': small text ' + r.tiny.slice(0, 4).join(', '));
+    if (r.small.length) problems.push(screen + '/' + density + ': small targets ' + r.small.slice(0, 5).join(', '));
+    if (r.cut.length) problems.push(screen + '/' + density + ': word cut in a table cell ' + r.cut.slice(0, 6).join(', '));
+    await ctx.close();
+  }
+
+  console.log('layout checks: ' + checks + ', script errors: ' + errors.length);
+  errors.slice(0, 10).forEach((e) => console.log(' ! ' + e));
+  if (problems.length) { console.log('PROBLEMS: ' + problems.length); problems.slice(0, 50).forEach((p) => console.log(' - ' + p)); } else console.log('ALL LAYOUT CHECKS PASS');
+
+  if (mode === 'shots') {
+    fs.mkdirSync(out, { recursive: true });
+    const list = [
+      ['01-home-seeded', {}], ['02-home-day02', { scenario: 'day02' }], ['03-home-next-morning', { scenario: 'next' }], ['04-home-five-items', { scenario: 's05' }],
+      ['05-home-quiet', { scenario: 'quiet' }], ['06-home-first-use', { scenario: 'first' }], ['07-home-offline', { scenario: 'offline' }],
+      ['08-home-grace-compact', { theme: 'grace', density: 'compact' }], ['09-home-winter-comfortable', { theme: 'winter', density: 'comfortable' }], ['10-home-zh', { lang: 'zh' }],
+      ['11-home-full', { view: 'full' }], ['12-attention', { screen: 'attention', scenario: 's05', view: 'full' }], ['13-item', { screen: 'item', scenario: 's05', view: 'full' }], ['14-evidence', { screen: 'evidence', scenario: 's05' }],
+      ['15-renewal', { screen: 'renewal', view: 'full' }], ['16-agenda', { screen: 'agenda', view: 'full' }], ['17-meeting-brief', { screen: 'meeting', view: 'full' }], ['18-claim-review', { screen: 'review', view: 'full' }],
+      ['19-knowledge', { screen: 'knowledge', view: 'full' }], ['20-wiki', { screen: 'wiki', view: 'full' }], ['21-history', { screen: 'history', view: 'full' }], ['22-health', { screen: 'health', view: 'full' }],
+      ['23-exam', { screen: 'exam', view: 'full' }], ['24-result-history', { screen: 'trend', view: 'full' }], ['25-visit-brief', { screen: 'visit', view: 'full' }], ['26-inbox', { screen: 'inbox', view: 'full' }],
+      ['27-services', { screen: 'services', view: 'full' }], ['28-service-workspace', { screen: 'service', scenario: 's05', view: 'full' }], ['29-morning-brief', { screen: 'brief', view: 'full' }], ['30-daily-log', { screen: 'log', view: 'full' }],
+      ['31-search', { screen: 'search', view: 'full' }], ['32-sources', { screen: 'sources', view: 'full' }], ['33-states', { screen: 'states', view: 'full' }], ['34-widget', { screen: 'widget', scenario: 's05', view: 'full' }],
+      ['35-tablet-home', { view: 'tablet' }], ['36-desktop-home', { view: 'desktop' }], ['37-desktop-evidence', { view: 'desktop', screen: 'evidence', scenario: 's05' }], ['38-no-access', { screen: 'item', scenario: 'first' }]
+    ];
+    for (const [name, o] of list) {
+      const { ctx, page } = await open(o, 2);
+      await page.screenshot({ path: path.join(out, name + '.png'), fullPage: o.view === 'full' });
+      await ctx.close();
+    }
+    console.log('screenshots: ' + list.length + ' in ' + out);
+  }
+  await browser.close();
+  if (problems.length || errors.length) process.exit(1);
+})();

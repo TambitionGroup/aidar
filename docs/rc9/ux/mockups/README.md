@@ -1,0 +1,89 @@
+# Aidar UX mockups, V1.0 RC1
+
+Viewable mockups of the iPhone-first design. Plain HTML, CSS and JavaScript. No build step, no dependency, no network request, no real data.
+
+They show layout, wording, states and navigation. They are not the product: nothing is stored, no service is called, and a button that would change a record only moves to the next screen.
+
+## Open
+
+Open `index.html` in any current browser, from the file system.
+
+| Control or URL parameter | Values |
+| --- | --- |
+| `scenario` | `seeded` Fri 12 Feb 2027 07:10 · `day02` Fri 12 Feb 09:20 · `next` Sat 13 Feb 07:30 · `s05` Mon 12 Apr 08:35 · `quiet` Sun 14 Feb 08:00 · `first` first use · `offline` stale copy |
+| `theme` | `classical`, `grace`, `winter` |
+| `density` | `compact`, `standard`, `comfortable` |
+| `lang` | `en`, `zh` |
+| `view` | `phone` 390 x 844 · `tablet` 820 x 1180 · `desktop` 1440 x 900 · `full` whole page at 390 wide |
+| `chrome=0` | Hides the prototype controls |
+| Route after `#/` | `home`, `attention`, `item`, `evidence`, `renewal`, `agenda`, `meeting`, `review`, `knowledge`, `wiki`, `history`, `health`, `exam`, `trend`, `visit`, `inbox`, `services`, `service`, `brief`, `log`, `search`, `sources`, `states`, `widget` |
+
+Example: `index.html?scenario=day02&theme=winter&density=compact#/home`
+
+The Screen Catalogue, sections 02, 06 and 07, maps each route and screenshot to its screen ID and fixture.
+
+## Files
+
+| Path | Content |
+| --- | --- |
+| `index.html` | The page and the prototype controls |
+| `css/aidar.css` | All styles. Theme and density arrive as CSS variables. |
+| `js/tokens.js` | The three themes, three densities, status colours and the chart palette |
+| `js/ui.js` | Shared parts: status mark, table, charts, cards |
+| `js/i18n.js` | English and Simplified Chinese interface text |
+| `js/data.js` | The seven scenarios, built on the shared fixtures |
+| `js/screens-home.js`, `js/screens-more.js` | The screens |
+| `js/app.js` | Router, phone, tablet and desktop shells |
+| `tools/smoke.js` | Renders every screen in every scenario and viewport and checks the markup. Needs Node only. |
+| `tools/shots.js` | Layout checks in Chromium and the screenshots. Needs Playwright. |
+| `tools/compress.py` | Reduces the screenshots to 256-colour PNG files. Needs Pillow. |
+| `screenshots/` | 38 PNG files, 780 px wide for the phone |
+
+The screenshots are reduced to a 256-colour palette to keep the repository small. Read them for layout and wording. Take colour and contrast values from `js/tokens.js`.
+
+## Checks
+
+```
+node docs/rc9/ux/mockups/tools/smoke.js
+node docs/rc9/ux/mockups/tools/shots.js shots
+python3 docs/rc9/ux/mockups/tools/compress.py
+```
+
+Results on 2026-12-30. These are checks by the builder. They are not an independent review and not acceptance evidence.
+
+| Check | What it covers | Result |
+| --- | --- | --- |
+| `smoke.js` | 24 screens x 7 scenarios x 4 viewports x 3 combinations of theme, density and language = 2016 renders. No exception, no `undefined`, no class without a style rule, tables and chart labels well formed, token variables complete. Privacy: no health value, meeting text or name of the other household on Today, the widget or the attention list. | All checks pass |
+| `shots.js`, first viewport | Today at 390 x 844 in 7 scenarios x 3 themes x 3 densities x 2 languages: the next-appointment row ends above the tab bar | All checks pass |
+| `shots.js`, layout | 24 screens x 2 densities: tap targets of 44 px or more, no horizontal overflow at 390 px, no text under 12 px, no word cut inside a table cell | 174 checks pass, 0 script errors |
+
+Not checked: a real iPhone or iPad, Safari, VoiceOver, text at 200 percent, landscape, the Scriptable widget on a device.
+
+## Faults found by looking at the screenshots, and fixed
+
+The automated checks passed before each of these was found. Each has been fixed, and a check was added where one was possible.
+
+| Fault | Fix | Check added |
+| --- | --- | --- |
+| Font names in double quotes cut the inline style short, so density and status variables were missing | Style builder corrected | Yes, in `smoke.js` |
+| The attention block collapsed to no height | Children of the main column no longer shrink | First-viewport check |
+| Reset rules were stronger than component rules: invisible search placeholder, dark text on a dark button, lost margins | Resets moved to zero specificity | No |
+| Full-page screenshots were cut to one viewport | Height rule corrected for the full view | No |
+| First viewport overflowed in the comfortable density | Lead card and coverage line shortened, heights measured | First-viewport check |
+| Header date and sub-line truncated or orphaned, also on inner screens | Two-line scope chip, wrapping sub-line | No |
+| "Evidence 2" link stranded on its own row of the lead card | Moved to the card's top row | No |
+| Next-appointment title truncated, counter labels wrapping, coverage note too long, search placeholder clipped | Wording and widths adjusted | Overflow check |
+| Evidence sheet overlapped by the tab bar | Layer order corrected | No |
+| Edge labels of the evidence map hidden behind nodes | Drawing order corrected | No |
+| Two-clock chart: marker over a segment label, last tick label clipped | Label positions corrected | No |
+| LDL chart: point label over the axis tick | Label position corrected | No |
+| Icons in the state table misaligned | Alignment corrected | No |
+| Widget art crossing the numbers, widget text at 11 px | Flat widget background, 12 px minimum | Text-size check |
+| Words cut in the middle in narrow table columns | Column widths | Yes, broken-word check in `shots.js` |
+| Tap targets under 44 px on segment buttons, the Prepare button and chips | Minimum heights, 44 px hit area on chips | Yes, in `shots.js` |
+| Control border of the winter theme under 3:1 on the tinted surface | Border colour darkened | Contrast table, Specification 07.2 |
+| Wording that contradicted a fixture: reminder date, who moved a meeting, meeting claims, sync note | Replaced with fixture wording | No. Compared by reading. |
+
+## Privacy
+
+Synthetic data only. The people, organizations, amounts, dates and results are those of the shared fixtures in `docs/rc9/` of the requirements track, or invented for the mockup and listed in the Specification, section 22.1.
