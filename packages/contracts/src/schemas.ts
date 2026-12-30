@@ -541,6 +541,7 @@ export const Context = object({
   boundaries: z
     .array(
       object({
+        binding: Id.describe("The source in submit_event"),
         source_alias: Label,
         folder_class: FolderClass,
         verified_through: Instant.nullable(),

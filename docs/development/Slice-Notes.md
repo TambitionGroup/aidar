@@ -42,3 +42,25 @@ This file lists what the slice decided where a design left room, where it differ
 | 22 | ops.exception has a column business_key, a digest. A later write of the same record closes the line | Data Design 09, Refused writes |
 | 23 | The expected version of a closure is in the body, and If-Match is not read | Contract v0, CloseExceptionInput |
 | 24 | PATCH /events/{id} still answers CAPABILITY_BLOCKED | It is in contract v0 and in no W step |
+
+## W-03, the operator over MCP
+
+| No. | Decision or difference | Reason |
+| --- | --- | --- |
+| 25 | access.writer_role holds one client for each function (mail_event, mail_slot, morning_brief). The first connected client whose scopes cover a function takes it. Another client takes it only after that connection has ended. The assignment is an audit line | TA MCP-03 asks for one designated writer. No route of the contract assigns or moves the role, so this is a point for the architecture track |
+| 26 | A source that announces each message belongs to mail_event, every other mail or calendar source to mail_slot. A person who writes over REST needs no role | The contract names functions, not sources |
+| 27 | A client that is not the writer gets DENIED and leaves an audit line, no exception | Data Design 09: a refusal for reasons of authorization is an audit event only |
+| 28 | The scope of a tool is checked in the database as well, in access.require_route. A test compares access.tools with the contract | A purpose that another scope brings along must not open a tool |
+| 29 | A refusal of a known caller by the database (SQLSTATE 42501) is reported by the Worker in a second call, for people and clients | The refusal ends its transaction, and an audit row in it would be lost. This is the only case with two database requests |
+| 30 | Token events and refused calls are audit lines that do not move the change number | They change nothing that a person sees, and an hourly refresh would end every open list |
+| 31 | An attempt without a known credential leaves no audit line, and neither does the opening of an original | The first has no workspace. The second is a read, and TA SAFE-02 names source openings, so it is open for a later step |
+| 32 | Context.boundaries has a new field binding | submit_event needs the connection as its source, and no other answer named it. Additive change of contract v0 |
+| 33 | A completed range moves the boundary only when it starts at the stored position, or without a position at or before the boundary in time. A range that starts elsewhere is stored as an outcome and moves nothing | A hole must not look verified |
+| 34 | A report of a read later than now, or of a slot that has not begun, is INVALID | A boundary in the future would hide slots that nobody has read |
+| 35 | A failed, held or partial message of an event source is one open exception for each message. source.coverage.open_failures is the number of those lines | A later success and the decision of a person both lower it |
+| 36 | close_run answers closed only when each folder of the slot was reported as completed, or no message of an event source is open. A brief is always closed_with_gaps until PA-03 stores editions | A closure must not claim more than Aidar can show |
+| 37 | A source with a health mark is not in the coverage of a run, so its slot closes with gaps | The row of the run is shared by all sources |
+| 38 | close_run needs aidar.brief.write, as the contract says, also for a mail run | An operator for mail only cannot close its run. Point for the architecture track |
+| 39 | tools/list names the tools that are built. A tool of the contract that is not built answers CAPABILITY_BLOCKED | A client should not plan with it |
+| 40 | The endpoint answers in JSON and opens no stream. GET and DELETE get 405. Protocol versions 2025-11-25 and 2025-06-18 | MCP allows a server without a stream and without a session. A Worker request stays short |
+| 41 | A redirect address of a client is https, or http on localhost, 127.0.0.1 or [::1] | Architecture track, RFC 8252. The registered address must match exactly, also in its port |

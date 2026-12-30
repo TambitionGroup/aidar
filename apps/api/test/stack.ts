@@ -201,7 +201,7 @@ export class AiClient {
 
   async approvedCode(browser: Browser, scopes = ["aidar.context"], health_subjects: string[] = []): Promise<string> {
     const answer = await browser.post("/api/v1/connections", {
-      request: await this.request(),
+      request: await this.request({ scope: scopes.join(" ") }),
       decision: "approve",
       scopes,
       health_subjects,
@@ -241,12 +241,14 @@ export class AiClient {
     return (await response.json()) as Tokens;
   }
 
-  mcp(token?: string) {
+  /** One message to the MCP endpoint, as a client sends it that knows no more than the protocol. */
+  rpc(token: string | undefined, message: unknown, headers: Record<string, string> = {}) {
     return this.worker.fetch("/mcp", {
       method: "POST",
-      headers: { "content-type": "application/json", ...(token && { authorization: `Bearer ${token}` }) },
-      body: "{}",
+      headers: { "content-type": "application/json", ...(token && { authorization: `Bearer ${token}` }), ...headers },
+      body: typeof message === "string" ? message : JSON.stringify(message),
     });
   }
+  mcp = (token?: string) => this.rpc(token, { jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
 }
 export type Tokens = { access_token: string; refresh_token: string; expires_in: number; scope: string };

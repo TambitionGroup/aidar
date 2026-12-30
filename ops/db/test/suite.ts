@@ -96,7 +96,8 @@ export async function callApi<Result = Answer>(
 export const keepSessions = (admin: pg.Client) =>
   admin.query("update access.session set idle_expires_at = '2030-01-01Z', absolute_expires_at = '2030-01-01Z'");
 
-/** A connected AI client of a person, with the verifier of its access token. */
+/** A connected AI client of a person, with the verifier of its access token. As at a real connection, it becomes the
+ *  writer of each function that its scopes cover and that no other client holds. */
 export async function connectClient(
   admin: pg.Client,
   person: { tenant: string; account: string },
@@ -114,5 +115,6 @@ export async function connectClient(
      values ($1, $2, 'access', $3, 'https://aidar.test/mcp', 1, '2030-01-01Z')`,
     [person.tenant, rows[0].client_grant_id, verifier],
   );
+  await admin.query("select access.assign_writer($1, $2)", [person.tenant, rows[0].client_grant_id]);
   return verifier;
 }

@@ -61,20 +61,16 @@ No connection string, project name or credential belongs in this repository or i
 | External AI client | Pre-registered in `AIDAR_MCP_CLIENTS`, without a secret. Exact redirect address, PKCE S256, resource `/mcp` |
 | Consent | The request travels as a signed value of ten minutes. A health scope needs named people and the person's own right |
 | Tokens | Code 2 minutes, access 1 hour, refresh 30 days. A code or refresh token used twice ends the connection |
-| Not built yet | The route proves the credential and answers CAPABILITY_BLOCKED, as do `/mcp`, the widget and the health batch |
+| Not built yet | The route proves the credential and answers CAPABILITY_BLOCKED, as do the widget and the health batch |
 
 The authorization state sits behind `AuthorizationStore`. The database is the default. Decision OD-A4 changes only that file and its setting.
-
-## Open point for the architecture track, before W-03
-
-Data Design 05 says that `get_receipt` returns the receipt of a caller who may only write health data. Under the present row policy that receipt carries a health mark and is hidden from the caller on a read route. The code fails closed. The design needs one sentence that decides it.
 
 ## Known limits, logged for a later step
 
 | Limit | Effect | Step |
 | --- | --- | --- |
 | No request budget yet (`RATE_LIMITED`) | Somebody with a valid provider account can cause database calls by repeated sign-in, also while registration is closed | W-02 or before public access |
-| No Client ID Metadata Documents, no dynamic registration, no loopback port rule | A client must be registered in the settings first | CP-03, CP-04 |
+| No Client ID Metadata Documents, no dynamic registration, no free port for a loopback address | A client must be registered in the settings first | CP-03, CP-04 |
 | One credential key, without rotation | A change of the key signs everybody out | DD-06 |
 | Expired sessions and tokens stay in the tables | Storage only | W-04 or later |
 | A failed sign-in answers with JSON, not with a page | Plain for a person | UX-01 |
@@ -90,9 +86,9 @@ The review found nothing that blocks and logged seven items ([review](https://gi
 | --- | --- | --- |
 | N1 | Sign-out with a request key that was used before answers UNAVAILABLE and leaves the session open. The revocation must not depend on the receipt | Done in migration 0007: the session is ended first, and the receipt key of a sign-out is the session |
 | N2 | `ops.tenant_clock.change_seq` does not advance. Data Design 07 requires it in every committed write | Done in migration 0007: every transaction that leaves an audit row moves the number by one at commit |
-| N3 | A repeated approval adds a code and leaves the earlier unused one valid until it expires | W-03 |
+| N3 | A repeated approval adds a code and leaves the earlier unused one valid until it expires | Done in migration 0012: the repeated approval revokes the unused codes |
 | N4 | A queued job keeps its scope when an account is suspended or a right ends by date | Before the first step that creates a job |
-| N5 | Refusals and token events leave no audit line (TA SAFE-02) | W-03 |
+| N5 | Refusals and token events leave no audit line (TA SAFE-02) | Done in migration 0012, except attempts without a known credential: see Slice-Notes 29 to 31 |
 | N6 | A new sign-in ends the earlier session but not its widgets | The step that issues widget credentials |
 | N7 | A fresh clone needs the fixtures before the tests | Done: see "Run it" |
 

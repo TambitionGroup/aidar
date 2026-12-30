@@ -47,6 +47,13 @@ const isWebAddress = (text: unknown): text is string =>
   URL.canParse(text) &&
   text.startsWith("https://") &&
   !text.includes("#");
+/** A client on the computer of the person listens on its own machine, where there is no certificate (RFC 8252, 7.3). */
+export function isRedirectAddress(text: unknown): text is string {
+  if (typeof text !== "string" || text.length > 500 || text.includes("#") || !URL.canParse(text)) return false;
+  const { protocol, hostname, username, password } = new URL(text);
+  if (username || password) return false;
+  return protocol === "https:" || (protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(hostname));
+}
 
 function readClients(text: string): Map<string, Client> {
   const list: unknown = JSON.parse(text);
@@ -60,7 +67,7 @@ function readClients(text: string): Map<string, Client> {
       name.length > 0 &&
       name.length <= 200 &&
       Array.isArray(redirect_uris) &&
-      redirect_uris.every(isWebAddress);
+      redirect_uris.every(isRedirectAddress);
     if (!valid || clients.has(id)) return fail("AIDAR_MCP_CLIENTS");
     clients.set(id, { id, name, redirectUris: redirect_uris });
   }

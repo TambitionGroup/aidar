@@ -42,11 +42,12 @@ const REFUSED = {
   stale_cursor: "STALE_CURSOR",
   stale_version: "STALE_VERSION",
 } as const;
-type RefusedOutcome = { outcome: keyof typeof REFUSED } & Partial<Pick<Refusal, "issues" | "current">>;
-const refused = ({ outcome, issues, current }: RefusedOutcome) => new Refusal(REFUSED[outcome], issues, current);
+export type RefusedOutcome = { outcome: keyof typeof REFUSED } & Partial<Pick<Refusal, "issues" | "current">>;
+export const refused = ({ outcome, issues, current }: RefusedOutcome) => new Refusal(REFUSED[outcome], issues, current);
 
-const STORED = { committed: "COMMITTED", replay: "REPLAY", held: "HELD" } as const;
-const isStored = <Data>(result: Stored<Data> | RefusedOutcome): result is Stored<Data> => result.outcome in STORED;
+export const STORED = { committed: "COMMITTED", replay: "REPLAY", held: "HELD" } as const;
+export const isStored = <Data>(result: Stored<Data> | RefusedOutcome): result is Stored<Data> =>
+  result.outcome in STORED;
 /** The receipt of a write, and where its result can be read. */
 function written<Data>(result: Stored<Data> | Refused | RefusedOutcome, readback: (data: Data) => string): Response {
   if (!isStored(result)) throw refused(result);

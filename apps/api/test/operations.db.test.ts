@@ -1,6 +1,8 @@
 // The functions that the Worker calls, against the migrated database.
+import { TOOLS } from "@aidar/contracts";
 import { useDatabase } from "@aidar/db/testing";
 import { expect, it } from "vitest";
+import { TOOL_CALLS } from "../src/mcp.ts";
 import { OPERATIONS } from "../src/operations.ts";
 
 const suite = useDatabase("operations");
@@ -30,4 +32,14 @@ it("names every function that the application role may call without a context", 
       .map((operation) => operation.name)
       .sort(),
   );
+});
+
+it("knows every tool of the contract with the same scope, and says which are ready", async () => {
+  const { rows } = await suite.admin.query("select * from access.tools()");
+  for (const { name, scope, kind } of TOOLS) {
+    const ready = Object.hasOwn(TOOL_CALLS, name);
+    expect(rows.filter((row) => row.tool === name)).toEqual([{ tool: name, scope, writes: kind === "write", ready }]);
+  }
+  const ready = rows.filter((row) => row.ready).map((row) => row.tool);
+  expect(ready.sort()).toEqual(Object.keys(TOOL_CALLS).sort());
 });

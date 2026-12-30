@@ -45,11 +45,12 @@ export function versioned(request: Request, version: string, body: unknown): Res
 }
 export const redirect = (location: string): Response =>
   new Response(null, { status: 302, headers: { ...COMMON, location } });
-export const refusal = ({ code, issues, current }: Refusal): Response =>
-  json(
-    { contract: CONTRACT, code, message_key: `code.${code}`, ...(issues && { issues }), ...(current && { current }) },
-    OUTCOMES[code].http,
-  );
+export const errorBody = ({ code, issues, current }: Refusal) => ({
+  ...{ contract: CONTRACT, code, message_key: `code.${code}` },
+  ...(issues && { issues }),
+  ...(current && { current }),
+});
+export const refusal = (refused: Refusal): Response => json(errorBody(refused), OUTCOMES[refused.code].http);
 
 // Cookies: the __Host- prefix makes the browser refuse one that another host or a plain connection has set.
 export const cookie = (name: string, value: string, maxAge: number): string =>
@@ -89,18 +90,18 @@ export function single(parameters: URLSearchParams): Map<string, string> | null 
   return map.size === [...parameters].length ? map : null;
 }
 
-export async function readBody(request: Request, schema: Schema): Promise<unknown> {
+export async function readJson(request: Request): Promise<unknown> {
   if (!isMediaType(request, "application/json")) throw invalid([], "issue.not_json");
   const text = await readText(request);
   if (text === null) throw invalid([], "issue.out_of_range");
-  let value: unknown;
   try {
-    value = JSON.parse(text);
+    return JSON.parse(text);
   } catch {
     throw invalid([], "issue.not_json");
   }
-  return check(schema, value);
 }
+export const readBody = async (request: Request, schema: Schema): Promise<unknown> =>
+  check(schema, await readJson(request));
 
 export function check<Out>(schema: Schema<Out>, value: unknown, at: string[] = []): Out {
   const result = schema.safeParse(value, { reportInput: true });

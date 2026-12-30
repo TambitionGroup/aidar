@@ -257,6 +257,55 @@ describe("a connected client", () => {
     expect(await opens(first.access)).toBe(false);
   });
 
+  it("has one live code: an approval that is sent again ends the code of the lost answer", async () => {
+    const same = { request_key: randomUUID(), fingerprint: hex() };
+    const [lost, code] = [await connect(same), await connect(same)];
+    expect([lost.answer, code.answer]).toEqual([{ outcome: "approved" }, { outcome: "approved" }]);
+    const early = await exchange(lost);
+    expect(early.result).toEqual({ outcome: "invalid_grant" });
+    const tokens = await exchange(code);
+    expect(tokens.result).toMatchObject({ outcome: "issued" });
+    expect(await opens(tokens.access)).toBe(true);
+  });
+
+  it("leaves an audit line for each token that is issued, refused or revoked, and moves no snapshot", async () => {
+    const { tenant } = owner();
+    const lines = async () => {
+      const { rows } = await db.admin.query(
+        `select action, outcome, reason_code from ops.audit_event
+         where tenant_id = $1 and action like 'token_%' order by audit_id`,
+        [tenant],
+      );
+      return rows.map((row) => Object.values(row).join(" ")).sort();
+    };
+    const sequence = async () =>
+      (await db.admin.query("select change_seq from ops.tenant_clock where tenant_id = $1", [tenant])).rows[0]
+        .change_seq;
+    const code = await connect();
+    const [before, start] = [await lines(), await sequence()];
+    const added = async () => {
+      const left = [...before];
+      return (await lines()).filter((line) => {
+        const at = left.indexOf(line);
+        if (at >= 0) left.splice(at, 1);
+        return at < 0;
+      });
+    };
+    await exchange(code, db.app, { redirect_uri: "https://client.test/other" });
+    expect(await added()).toEqual(["token_refused denied code"]);
+    const second = await exchange(await connect());
+    const changed = await sequence();
+    await call(db.app, "access.revoke_token", { token: second.access, client_ref: "sim" });
+    await call(db.app, "access.revoke_token", { token: second.access, client_ref: "sim" });
+    expect(await added()).toEqual([
+      "token_issued committed code",
+      "token_refused denied code",
+      "token_revoked committed access",
+    ]);
+    // Only the second connection is a change that a person sees.
+    expect([Number(changed) - Number(start), await sequence()]).toEqual([1, changed]);
+  });
+
   it("rotates a refresh token, and of two uses at the same moment at most one is served", async () => {
     const first = await exchange(await connect());
     const clients = [await db.connect("aidar_app"), await db.connect("aidar_app")];

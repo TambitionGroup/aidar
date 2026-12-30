@@ -96,5 +96,13 @@ export const OPERATIONS = {
     Repeatable & { id: string; expected_version: number; reason: string; note?: string },
     Stored<object> | Refused | { outcome: "stale_version"; current: Current }
   >("api.close_exception", "write"),
+  getContext: principalOperation<object, Frame<object>>("api.get_context", "read"),
+  getReceipt: principalOperation<{ lookup: object }, Frame<object> | NotFound>("api.get_receipt", "read"),
+  reportCoverage: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>(
+    "api.report_coverage",
+    "write",
+  ),
+  closeRun: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>("api.close_run", "write"),
+  recordDenial: principalOperation<{ action: string }, unknown>("api.record_denial", "write"),
   checkCredential: principalOperation<object, unknown>("api.check_credential", "read"),
 };
