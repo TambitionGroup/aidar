@@ -152,6 +152,8 @@ Round 1 of that scope at 019a4fd ended as not passed with one blocking point in 
 
 Round 2 at 2266fde passed A-69 with BC-02. A-68 did not pass: one path of B6 was open, proposals of the other kinds. The same fault had come back on a second path, so row BD-01 replaces the list of paths by one function and one register, and states for every kind of record what happens. The items L122 and L123 are N178 and N179.
 
+Round 3, the last, at 104425d passed A-68 with BD-01 and found no blocking point. Rows A-68 and A-69 have both passed. N180 does not block. The items L124 to L129 are N181 to N186. N181 is settled with the first migration of PA-02, N183 and N186 before PA-02 builds the marking.
+
 The fixes were tried on a local PostgreSQL 16 instance by the author. That is a self-check, not acceptance evidence, and every status stays NOT_RUN. Step F-03 repeats the checks on PostgreSQL 18.
 
 | ID | Source | Finding | Class | Fix | Files |
@@ -464,3 +466,9 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N178 | L122. Rule 7 of the family space says the row of the holder is checked before every commit, and rule 10 allows a space with no holder. | The check could refuse a closure | OP-07: the check applies while there is a holder, with that state in the test row |
 | N179 | L123. In a space with no holder nobody can end the access of a viewer who joined by link. | A viewer keeps reading until a holder is back | OP-07 |
 | N180 | A calendar or task change that still waits when its record is marked keeps the text that was proposed. A new one about health carries the neutral word only. | The person sees the text and approves it, and it could go to a shared calendar | XO-05: the marking writes the next revision with the neutral word while the change is in state proposed |
+| N181 | L124. It is not said that a row made later from a row with two persons takes both marker columns: a new version, reminder, proposal, brief section or summary. | Built with health_subject_id only, words of such a row reach a reader of one of the two | First migration of PA-02: marker means both columns everywhere, with a test of one such row |
+| N182 | L125. marker_path has four forms, but a revision and an item of a list are child rows whose reference must mark the parent. A waiting new entry names its case only in its content and is not reached. | A developer must add a form. The waiting entry is seen only by the account that proposed it. | PA-02, with the register: a fifth form, child with a reference |
+| N183 | L126. Rule 4 of When a marker is set later gives the person of the case to a deadline or an expense of another person, while marker rule 5 lets an entry keep its own. | A member with the right to that other person only no longer sees the own deadline and can miss its date | Before PA-02 builds the marking: a record that has a marker of its own keeps it, as an entry does |
+| N184 | L127. A list that is marked as a whole also holds items that have nothing to do with the case. | They wait for an operator with health access | PA-02, with the screen of lists: name it there |
+| N185 | L128. Clearing works on one row at a time. When the first person of a row with two is cleared, the other must move to health_subject_id. | Much work after a wrong marking. A restore could drop the second person. | PA-02, with the marking |
+| N186 | L129. It is not said what the caller of ops.mark_health must hold, although it reaches rows that the caller cannot see. | Built without the check, a member without the right could hide rows from others | Before PA-02 builds the marking, with N114: both health rights for the person that is set |
