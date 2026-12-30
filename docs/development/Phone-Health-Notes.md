@@ -4,6 +4,48 @@ Choices and differences of this track that a reviewer or a later step must know.
 
 Evidence class of everything below: **simulation** (container PostgreSQL, built Worker in miniflare, Chromium with the measures of the phone). A physical iPhone, a real provider and an unattended run are NOT_RUN.
 
+## Where this track stands: stopped on the Owner's word, 2026-12-30 12:52 UTC
+
+Work stops here until the Owner says to continue. Nothing below is merged or deployed.
+
+| Part | State |
+| --- | --- |
+| UX-01, commit f1af792 | Built. In independent review, round 1 of at most 3. GitHub FAILED, see below. |
+| SCR-ALLOW, the page that allows an AI client | UNFINISHED, in the commit after f1af792. The page and its rules are written. Results are in the table of tests. |
+| Lists of clients and of the daily work in SCR-SOURCES | Not built. Only their words stand in `text.ts` (`clients_*`, `client_*`, `work_*`, `take_away*`), and no screen uses them yet. |
+| DD-05, OP-02, OP-01, OP-06, OP-03, DD-06, UX-02, routes of the settings | Not begun. They wait for DD-01, DD-02 or DD-03. |
+
+| Tests, all simulation | Result |
+| --- | --- |
+| f1af792, whole suite on the machine of the development, 12:47 UTC | PASSED, 1,244 of 1,244 |
+| f1af792, GitHub `static`, 12:46 UTC | PASSED |
+| f1af792, GitHub `tests` and `full`, 12:49 UTC | FAILED, both with the same tests: 9 of 1,244 failed, 1,235 passed. At 320 points the figures `1,380.00` and `1,460.00` break into two lines. At the largest text size the name `TaxFinanceAI` in the menu breaks without a hyphen. The faces of the runner are wider. One more failure at the largest type size, in `meeting.interface.test.ts`, was not looked into. |
+| SCR-ALLOW, `apps/web` L1 and L4, 12:54 UTC | FAILED, 3 of 226, 223 passed. All three are in `connect.interface.test.ts`. |
+| Of these, "over while the page is open" and "an answer that did not arrive" | The test itself cannot reach the Worker (`route.fetch` finds no host `aidar.test`). What they are to prove is therefore NOT proven yet. |
+| Of these, "asks for more" | Not looked into. Probably the row is looked up by the name alone, and its header also holds "you look after these records". |
+| SCR-ALLOW, `apps/api`: client-identity, sign-in, client-allow | PASSED, 190 of 190 |
+| SCR-ALLOW: lint, typecheck, scan, contracts, fixtures, build | PASSED, 12:55 UTC |
+| SCR-ALLOW: whole suite, L2, the rest of L3 | NOT_RUN on this machine |
+| Real provider, unattended, physical iPhone | NOT_RUN |
+
+Next actions, in this order:
+
+1. UX-01: repair the two layout defects that GitHub shows, together with what the review finds. The runner has wider faces than the machine of the development, so test with a wider face at 320 points and at the largest type size too.
+2. SCR-ALLOW: bring the failing tests to green, look at the page beside screenshots 59 and 60, and tell thread A of the two changes in `apps/api` (S1, S2).
+3. SCR-SOURCES: build the two lists on `GET /clients`, `DELETE /clients/{id}` and `PUT /clients/writers/{function}`. `store.send` takes the method already.
+
+## SCR-ALLOW: choices so far
+
+| No. | Choice or difference | Reason, and what follows |
+| --- | --- | --- |
+| S1 | `client-identity.ts`: an address is shortened only behind its domain. A document address whose origin takes more than 78 characters is refused as not trusted. | Point N1 of the review of PR 8. Cut at the end, a long host reads as the domain of somebody else. |
+| S2 | `sign-in.ts`: the place to return to may have 2,400 characters, before 1,000. | The signed request of a real assistant is longer than 1,000. The person signed in and landed on Today, and the request was lost. The place travels in the cookie of the sign-in, which holds 4,096 bytes. A longer one still ends on Today. |
+| S3 | `access.ts` counts the lines of the answer and the answer that is sent from the same switches. | The page can never say something else than it sends. |
+| S4 | With several accesses that could be kept, the one that was used last is replaced. | The design names one only. |
+| S5 | A lost reply is not called "not saved". The page says that the outcome is unknown, and the same answer again counts once. | The answer may have arrived. |
+| S6 | The area "What you say" (`aidar.statements.write`) is not on the page, because the contract does not have the scope yet. `access.unit.test.ts` fails as soon as it has. Then the note on health words of UX 21.8 belongs on the page too. | Step that brings `record_statement` |
+| S7 | The provider of the sign-in does not stand in the header. | No route tells it. |
+
 ## UX-01: the shell, the themes and Settings
 
 | No. | Choice or difference | Reason, and what follows |

@@ -3,7 +3,8 @@ import type * as contract from "@aidar/contracts";
 
 type Name =
   | ("Coverage" | "Session" | "Home" | "Attention" | "EventDetail")
-  | ("MeetingBrief" | "Claims" | "ClaimReceipt" | "WikiPage" | "HistoryAnswer");
+  | ("MeetingBrief" | "Claims" | "ClaimReceipt" | "WikiPage" | "HistoryAnswer")
+  | ("Clients" | "ConnectionOffer" | "ConnectionAnswer");
 type Of<Key extends Name> = (typeof contract)[Key]["_zod"]["output"];
 export type Envelope<Data> = {
   as_of: string;
@@ -27,3 +28,9 @@ export type ClaimReceipt = Of<"ClaimReceipt">;
 export type ReviewClaimInput = (typeof contract)["ReviewClaimInput"]["_zod"]["input"];
 export type WikiPage = Envelope<Of<"WikiPage">>;
 export type HistoryAnswer = Envelope<Of<"HistoryAnswer">>;
+export type Clients = Envelope<Of<"Clients">>;
+export type Client = Clients["data"]["clients"][number];
+export type Writer = Clients["data"]["writers"][number];
+export type ConnectionOffer = Of<"ConnectionOffer">;
+export type ConnectionAnswer = Of<"ConnectionAnswer">;
+export type ConnectionDecision = (typeof contract)["ConnectionDecision"]["_zod"]["input"];

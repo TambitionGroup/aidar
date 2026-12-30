@@ -15,7 +15,7 @@ export const BUCKETS = [
 ] as const;
 export type Bucket = (typeof BUCKETS)[number];
 export type Hub = "knowledge" | "health";
-const ALONE = ["inbox", "search", "connect"] as const; // on no list: a tab, a field and a page that a client opens
+const ALONE = ["inbox", "search"] as const; // on no list: a tab and a field
 export type Later = SurfaceName | (typeof ALONE)[number];
 const REASONS = ["disconnected", "moved", "no_permission", "not_found", "unauthenticated"];
 
@@ -28,6 +28,7 @@ export type Route =
   | { screen: "history"; id: string; predicate: string; on: string | null; known: string | null }
   | { screen: "original"; reason: string }
   | { screen: "hub"; hub: Hub }
+  | { screen: "connect"; request: string | null }
   | { screen: "service"; number: number }
   | { screen: "later"; surface: Later };
 
@@ -67,6 +68,11 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
     case "knowledge":
     case "health":
       return { screen: "hub", hub: name };
+    case "connect": {
+      // Opened by an AI client. Null: the service has refused the request and sends nobody back.
+      const request = searchParams.has("problem") ? null : searchParams.get("request");
+      return { screen: "connect", request: request || null };
+    }
     case "agenda":
       return { screen: "attention", bucket: "agenda_today" };
     case "attention": {

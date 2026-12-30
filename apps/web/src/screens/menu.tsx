@@ -140,7 +140,7 @@ export function ServicePage({ number }: { number: number }) {
 
 const areaOf = (surface: Later): string => {
   for (const [hub, names] of Object.entries(HUBS)) if (names.some((name) => name === surface)) return `/${hub}`;
-  return surface === "inbox" ? "/inbox" : surface === "search" || surface === "connect" ? "/" : "/menu";
+  return surface === "inbox" ? "/inbox" : surface === "search" ? "/" : "/menu";
 };
 export function LaterPage({ surface }: { surface: Later }) {
   const { t } = useApp().text;

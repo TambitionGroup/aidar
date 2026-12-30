@@ -1,6 +1,6 @@
 // Everything that the interface holds about the person. It lives in the memory of the open page only and is never
 // stored on the device (PUB-03). The end of the session clears it at once.
-import { ask, Failure, type FailureCode, read, write } from "./api.ts";
+import { ask, Failure, type FailureCode, type Method, read, write } from "./api.ts";
 import { sameContent } from "./counts.ts";
 import { nextCheck } from "./refresh.ts";
 import type { Bucket } from "./route.ts";
@@ -41,7 +41,7 @@ const ACCOUNT = "aidar.account"; // an opaque reference in the storage of this t
 const codeOf = (error: unknown): FailureCode => (error instanceof Failure ? error.code : "UNAVAILABLE");
 
 /** The request may have arrived, or a copy may still be right. */
-const UNCERTAIN = new Set<FailureCode>(["OFFLINE", "UNAVAILABLE"]);
+export const isUnsure = (code: FailureCode): boolean => code === "OFFLINE" || code === "UNAVAILABLE";
 
 export function createStore(onOtherPerson: () => void) {
   let state = EMPTY;
@@ -183,29 +183,41 @@ export function createStore(onOtherPerson: () => void) {
     } catch (error) {
       const failure = codeOf(error);
       // What the person may no longer see leaves the screen at once. A temporary failure keeps the copy.
-      const kept = value !== undefined && UNCERTAIN.has(failure);
+      const kept = value !== undefined && isUnsure(failure);
       put({ failure, ...(kept && { value }) });
     }
   }
 
-  /** Sends one change and then reads again what the screen shows. The same change after a lost answer counts once. */
-  async function send<Value>(path: string, body: object, shown: Question): Promise<Sent<Value> | null> {
-    const change = keyOf({ path, body });
-    const key = unsure.get(change) ?? crypto.randomUUID();
-    let sent: Sent<Value>;
+  /** Sends one change. The same change after a lost answer goes with the same key, so that it counts once. */
+  async function change<Value>(path: string, body?: object, method?: Method): Promise<Sent<Value> | null> {
+    const name = `${method} ${keyOf({ path, body })}`;
+    const key = unsure.get(name) ?? crypto.randomUUID();
     try {
-      unsure.set(change, key);
-      const answer = await forPerson(() => write(path, body, key));
+      unsure.set(name, key);
+      const answer = await forPerson(() => write(path, body, key, method));
       if (!answer?.value) return null;
-      unsure.delete(change);
-      sent = { value: (answer.value.body as { data: Value }).data };
+      unsure.delete(name);
+      return { value: answer.value.body as Value };
     } catch (error) {
       const failure = codeOf(error);
-      if (!UNCERTAIN.has(failure)) unsure.delete(change);
-      sent = { failure, current: error instanceof Failure ? error.current : {} };
+      if (!isUnsure(failure)) unsure.delete(name);
+      return { failure, current: error instanceof Failure ? error.current : {} };
+    }
+  }
+
+  /** Sends one change and then reads again what the screen shows. */
+  async function send<Value>(
+    path: string,
+    body: object | undefined,
+    shown: Question,
+    method?: Method,
+  ): Promise<Sent<Value> | null> {
+    const answer = await change<{ data: Value }>(path, body, method);
+    if (!answer) return null;
+    if ("failure" in answer) {
       // After a lost answer the service says itself whether the change arrived.
-      if (UNCERTAIN.has(failure)) await open(shown);
-      if (failure !== "STALE_VERSION") return sent;
+      if (isUnsure(answer.failure)) await open(shown);
+      if (answer.failure !== "STALE_VERSION") return answer;
     }
     // Every other answer may rest on what was just changed.
     const shownKey = keyOf(shown);
@@ -213,7 +225,7 @@ export function createStore(onOtherPerson: () => void) {
     set({ answers: own ? { [shownKey]: own } : {} });
     await open(shown);
     void running.then(() => check(true));
-    return sent;
+    return "failure" in answer ? answer : { value: answer.value.data };
   }
 
   async function signOut(): Promise<boolean> {
@@ -255,7 +267,7 @@ export function createStore(onOtherPerson: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    ...{ start, openList, open, send, signOut },
+    ...{ start, openList, open, change, send, signOut },
     refresh: () => check(true),
     showNewer: () => state.newer && show(state.newer),
     forgetRecount: () => state.recounted && set({ recounted: null }),

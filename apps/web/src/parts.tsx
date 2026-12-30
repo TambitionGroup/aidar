@@ -2,6 +2,7 @@
 import {
   type AnchorHTMLAttributes,
   createContext,
+  Fragment,
   type MouseEvent,
   type ReactNode,
   use,
@@ -299,6 +300,31 @@ export function Choice<Value extends string>({
     </fieldset>
   );
 }
+
+type SwitchProps = { label: string; on: boolean; toggle: () => void; disabled?: boolean };
+/** One permission. Its state stands in words, and the label says what it permits. */
+export function Switch({ label, on, toggle, disabled = false }: SwitchProps) {
+  const { t } = useApp().text;
+  return (
+    <button type="button" role="switch" className="switch" aria-checked={on} disabled={disabled} onClick={toggle}>
+      <span className="visually-hidden">{label}</span>
+      <span aria-hidden="true">{t(on ? "on" : "off")}</span>
+    </button>
+  );
+}
+
+/** The domain of an address, always as a whole. It breaks into lines behind a dot or a hyphen, and nothing is cut. */
+export const Domain = ({ children }: { children: string }) => (
+  <span className="domain">
+    {children.split(/(?<=[.-])/).map((part, at) => (
+      // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one domain keep their order.
+      <Fragment key={at}>
+        {at > 0 && <wbr />}
+        {part}
+      </Fragment>
+    ))}
+  </span>
+);
 
 /** A choice that the device did not keep goes back to its former value (UX 21.7). */
 export function NotSaved() {

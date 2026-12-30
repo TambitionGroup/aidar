@@ -8,6 +8,7 @@ import { parseRoute, type Route } from "./route.ts";
 import { scrollOf, usePlace } from "./router.ts";
 import { BriefScreen } from "./screens/brief.tsx";
 import { ClaimsScreen } from "./screens/claims.tsx";
+import { Connect, NotTrusted } from "./screens/connect.tsx";
 import { HistoryScreen } from "./screens/history.tsx";
 import { ItemScreen } from "./screens/item.tsx";
 import { List } from "./screens/list.tsx";
@@ -74,6 +75,8 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
       return <Menu copy={copy} />;
     case "settings":
       return <Settings copy={copy} />;
+    case "connect":
+      return route.request ? <Connect key={route.request} request={route.request} /> : <NotTrusted />;
     case "hub":
       return <HubPage key={route.hub} hub={route.hub} />;
     case "service":
@@ -157,7 +160,9 @@ export function AidarApp({ store }: { store: Store }) {
         {text.t("skip")}
       </a>
       <div className="status-band" />
-      {state.phase === "out" ? (
+      {route.screen === "connect" && !route.request ? (
+        <NotTrusted />
+      ) : state.phase === "out" ? (
         <SignIn address={address} />
       ) : signedIn && state.copy ? (
         <Routed route={route} copy={state.copy} from={at.from} />

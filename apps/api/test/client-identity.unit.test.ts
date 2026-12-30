@@ -200,10 +200,20 @@ describe("a metadata document", () => {
     expect(parse({ client_name: "  Assist\u202eant\u0000\nA\u2066  B\u200f " })?.name).toBe("Assistant A B");
     expect([...(parse({ client_name: "\u{1f600}".repeat(100) })?.name ?? "")]).toHaveLength(80);
   });
-  it("has an address of at most 80 characters, from the start", () => {
+  it("has an address of at most 80 characters that is only shortened behind its domain", () => {
+    const shown = (id: string) =>
+      parseDocument(JSON.stringify({ client_id: id, client_name: "A", redirect_uris: [GOOD] }), id)?.address ?? "";
     const long = `${ID}/${"x".repeat(100)}`;
-    const text = JSON.stringify({ client_id: long, client_name: "A", redirect_uris: [GOOD] });
-    const { address, id } = parseDocument(text, long) ?? {};
-    expect([id, address?.length, long.startsWith(address?.slice(0, -1) ?? "?")]).toEqual([long, 80, true]);
+    expect([shown(long).length, long.startsWith(shown(long).slice(0, -1))]).toEqual([80, true]);
+    // The longest domain that is accepted still stands there as a whole.
+    const host = `${"a".repeat(30)}.${"b".repeat(28)}.other.test`;
+    expect(host).toHaveLength(70);
+    expect(isDocumentAddress(`https://${host}/${"x".repeat(100)}`, "https://aidar.test")).toBe(true);
+    expect(shown(`https://${host}/${"x".repeat(100)}`)).toBe(`https://${host}/…`);
+  });
+  it("is refused when its domain is too long to be shown as a whole", () => {
+    // Cut at the end, this one would read as a page of assistant.example.com.
+    const host = `assistant.example.com.sign-in.oauth.client-metadata.secure-verification.other-owner.test`;
+    expect(isDocumentAddress(`https://${host}/client.json`, "https://aidar.test")).toBe(false);
   });
 });

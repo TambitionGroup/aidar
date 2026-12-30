@@ -125,7 +125,9 @@ describe("an address", () => {
     ["/service/14", { screen: "notFound" }],
     ["/service/04", { screen: "notFound" }],
     ["/inbox", { screen: "later", surface: "inbox" }],
-    ["/connect?request=abc", { screen: "later", surface: "connect" }],
+    ["/connect?request=abc", { screen: "connect", request: "abc" }],
+    ["/connect?problem=request_not_trusted", { screen: "connect", request: null }],
+    ["/connect", { screen: "connect", request: null }],
     ["/anything/else", { screen: "notFound" }],
   ])("%s opens its screen", (path, route) => {
     expect(parseRoute(new URL(path, "https://aidar.test"))).toEqual(route);

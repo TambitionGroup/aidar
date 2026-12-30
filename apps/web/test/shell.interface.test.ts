@@ -12,11 +12,10 @@ const phone = usePhone(stack);
 const { clock } = loadFixtures().get("FX-HOME-0412") as unknown as { clock: { as_of: string } };
 
 let a: Browser;
-let _tenant: string;
 beforeAll(async () => {
   await pinClock(stack, clock.as_of);
   const [first, second] = [await newPerson(stack), await newPerson(stack)];
-  [a, _tenant] = [first.browser, first.place.tenant];
+  a = first.browser;
   await seedHome0412(stack.admin, { "WS-A": first.place, "WS-B": second.place });
 });
 

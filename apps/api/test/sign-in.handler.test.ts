@@ -91,6 +91,20 @@ describe("sign-in", () => {
     expect((await one.fetch(callback)).headers.get("location")).toBe(landed);
   });
 
+  it("returns to the page that allows an AI client, whose address holds the whole signed request", async () => {
+    const land = async (wanted: string) => {
+      const one = browser();
+      const query = `?return_to=${encodeURIComponent(wanted)}`;
+      const callback = await one.leaveFor(stack, "google", { subject: randomUUID() }, {}, query);
+      // A browser keeps no cookie of more than 4096 bytes, with its name.
+      expect(Math.max(...[...one.cookies].map(([name, value]) => name.length + value.length))).toBeLessThan(4000);
+      return (await one.fetch(callback)).headers.get("location");
+    };
+    const request = `/connect?request=${"a".repeat(2300)}`;
+    expect(await land(request)).toBe(ORIGIN + request);
+    expect(await land(`${request}${"a".repeat(200)}`)).toBe(`${ORIGIN}/`);
+  });
+
   it("gives a new session at every sign-in and ends the one this browser held", async () => {
     const one = browser();
     const person = { subject: randomUUID() };

@@ -38,10 +38,11 @@ async function send(path: string, init: RequestInit): Promise<Answer | null> {
 /** Reads. The answer is null when the caller already holds this version. */
 export const read = (path: string, etag?: string | null): Promise<Answer | null> =>
   send(path, etag ? { headers: { "if-none-match": etag } } : {});
-const post = (path: string, body: object | undefined, headers: Record<string, string>) =>
+export type Method = "POST" | "PUT" | "DELETE";
+const post = (path: string, body: object | undefined, headers: Record<string, string>, method: Method = "POST") =>
   send(path, {
     ...{
-      method: "POST",
+      method,
       headers: { "x-aidar-request": "1", ...headers, ...(body && { "content-type": "application/json" }) },
     },
     ...(body && { body: JSON.stringify(body) }),
@@ -49,5 +50,9 @@ const post = (path: string, body: object | undefined, headers: Record<string, st
 /** A question that needs a body. It changes nothing. */
 export const ask = (path: string, body: object): Promise<Answer | null> => post(path, body, {});
 /** A change. The same key makes a repeated request count once. */
-export const write = (path: string, body?: object, key: string = crypto.randomUUID()): Promise<Answer | null> =>
-  post(path, body, { "idempotency-key": key });
+export const write = (
+  path: string,
+  body?: object,
+  key: string = crypto.randomUUID(),
+  method?: Method,
+): Promise<Answer | null> => post(path, body, { "idempotency-key": key }, method);

@@ -1139,6 +1139,51 @@ body:has(dialog[open]) {
   color: var(--on-brand);
 }
 
+/* An AI client: who asks, what it gets, and the answer */
+.domain {
+  overflow-wrap: anywhere;
+  hyphens: none;
+  font-weight: 600;
+}
+.table small {
+  overflow-wrap: anywhere;
+}
+.switch {
+  min-width: 52px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 1px solid var(--line2);
+  border-radius: 22px;
+  background: var(--panel);
+  font-size: calc(14 * var(--u));
+  font-weight: 600;
+}
+.switch[aria-checked="true"] {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+.switch:disabled {
+  border-style: dashed;
+  background: var(--panel2);
+  color: var(--ink2);
+}
+.answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.answers + p {
+  margin-top: 8px;
+}
+.block {
+  display: block;
+}
+.pairs.spaced {
+  margin-top: 8px;
+}
+
 /* A brief, claims, a page and a history */
 .figures {
   display: grid;
@@ -1380,6 +1425,9 @@ fieldset.choice {
   .union,
   .appointment .row {
     flex-wrap: wrap;
+  }
+  .answers {
+    grid-template-columns: 1fr;
   }
   .bars {
     display: block;
