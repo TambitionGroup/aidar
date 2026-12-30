@@ -1,6 +1,6 @@
 # Aidar Test Environment Evidence: CP-01 and CP-02
 
-Version 1.0 RC1. Started 30 December 2026. Status: COMPLETE for the parts that can run before step F-03.
+Version 1.0 RC1. Started 30 December 2026. Status: COMPLETE. All parts of CP-01 and CP-02 passed, except the custom hostname, which is not authorized.
 
 ## 01 Scope
 
@@ -29,7 +29,7 @@ This repository is public. Account names, logins, project and account identifier
 | CP-02 | Compute use per wake | PASSED | |
 | CP-02 | CPU time, handler without database | PASSED | |
 | CP-02 | CPU time, handler with database calls | PASSED | |
-| CP-02 | Neon adapter conformance suite (TEST-07) | NOT_RUN | The adapter and suite of step F-03 do not exist yet |
+| CP-02 | Neon adapter conformance suite (TEST-07), with bootstrap, migrations and release check | PASSED | |
 
 ## 03 Environment
 
@@ -87,7 +87,7 @@ Run on GitHub at commit 62bb9ac, 30 December 2026, 06:52 to 06:56 UTC, workflow 
 | Attributes seen from inside that login | No BYPASSRLS, no membership in a superuser role | PASSED |
 | Tenant context set inside a transaction | Present inside the transaction, absent in the next query | PASSED |
 
-The random password given at creation is never used or stored. The probe role and the Worker stay in the test environment so that the run can be repeated. This login read no table, so row security under a separate login is still to be tested on the real schema in step F-03.
+The random password given at creation is never used or stored. The probe role and the Worker stay in the test environment so that the run can be repeated. This login read no table. Section 09 repeats the check on the real schema.
 
 ## 06 CP-01: Worker in the designated account
 
@@ -142,7 +142,26 @@ The probe does far less than a real handler. Two database calls alone take up to
 
 An earlier run was removed from GitHub because its public log printed the test project's identifier, which is not a credential. Its full log is in the private project record. The script now hides such identifiers.
 
-## 09 Findings for the design
+## 09 CP-02: database base of step F-03 on the managed platform
+
+Run on GitHub at commit 85c050e, 30 December 2026, workflow run 52711035977. Code under test: commit 236a078 of draft PR 6, whose independent review has not run yet. The run used a temporary branch of the test project, which the provider deletes after 24 hours, and synthetic data only. The main branch of the test project was not changed.
+
+| Check | Observed | Status |
+| --- | --- | --- |
+| Bootstrap as the project default owner | Complete, deployment check included | PASSED |
+| Passwords of aidar_migrator and aidar_app set by the Neon API | Both roles log in with them | PASSED |
+| Second bootstrap after the API touched the roles | No attribute, setting or membership differs from the design | PASSED |
+| Migrations 0002 to 0006 as aidar_migrator | All applied, deployment check after each | PASSED |
+| Release check as aidar_migrator | No violation | PASSED |
+| Conformance suite through the Neon HTTP adapter, as aidar_app | 25 of 25 tests | PASSED |
+
+The suite covers, among others: two users kept apart on reused connections, no context left behind, refusal of unknown credentials and wrong routes, a failed write that leaves nothing, no write inside a read, and database messages hidden from the caller.
+
+An earlier attempt, run 52710915804, stopped after a successful bootstrap. The runner asked for a second password reset while the provider was still working on the first (HTTP 423). The runner now waits. Tooling that sets several passwords must do the same.
+
+Limits of this evidence: the suite ran in Node on a GitHub runner, not inside a Worker. The four extensions already existed in the parent branch, so the bootstrap did not create them here. The test for a database that does not answer uses a closed local address. The full database tests of step F-03 ran on local PostgreSQL only.
+
+## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
 | --- | --- | --- | --- |
@@ -152,6 +171,8 @@ An earlier run was removed from GitHub because its public log printed the test p
 
 E-1 affects data isolation. The architecture track fixed it in Data Design section 04 at commit cc8aaa3: the schema owner is now aidar_ddl and the bootstrap fails closed. The probes above used neutral names and remain valid.
 
-## 10 Repeatable run
+## 11 Repeatable run
 
 ops/proofs/cp-01-02 holds the probe, and the workflow "Capability proof CP-01 and CP-02" runs it on GitHub. It stops before creating anything unless the token reaches exactly one account, the account matches this project, and it holds no Worker of another product. It then uploads with a setting that Workers Free rejects. If that upload is accepted, the plan is not Free and the run stops with an unpublished Worker and no address. It creates one Worker, one workers.dev address and no schedule. It refuses a Neon key that is not limited to one project. Without the Cloudflare token or the Neon key it reports the affected parts as BLOCKED.
+
+ops/proofs/cp-02-conformance runs section 09 against one pinned commit. Child processes never receive the Neon key, and their output is redacted before it is printed.
