@@ -48,6 +48,8 @@ The architecture track owns the physical design. An entity ID namespace.record o
 | health.health_batch | One accepted, duplicate, held or rejected upload batch and its coverage | TA 13E steps 3 to 5 |
 | ops.usage_bucket | Internal usage ledger in five-minute buckets | TA OPS-05 |
 | ops.capability | Capability register row with status, evidence class and date | BRD COST-05, Capability and Cost Matrix |
+| life.urgent_notice, life.urgent_notice_event | A notice that a source marked as urgent, and its append-only history | BRD MED-07, DOM-09, AMI-06 |
+| health.absence_statement | A dated statement by a person or a source that nothing is known in one field, for example no known allergies | BRD OPH-12, VISIT-02 |
 
 ### Names registered by the requirements track in RC9
 
@@ -330,6 +332,7 @@ Tables that api.widget_counts() reads:
 | --- | --- | --- |
 | life.obligation, life.proposal, ops.exception | widget_count as above | attention, waiting, health_due |
 | life.external_target, life.effect | widget_count on the root, the parent rule on the child | attention, through failed changes |
+| life.urgent_notice | widget_count as above | attention, through due today |
 | life.event, life.event_version | widget_count on the root, the parent rule on the child | agenda, next_local_time |
 | source.intake | widget_count as above | inbox, and attention through failed items |
 | source.source_event | widget_count as above | mail |
@@ -485,6 +488,8 @@ Availability is the single switch for revocation. Revoking a connector, a bindin
 | life.effect | external_target_id, writeback_kind (VOC-15), attempt_no, before_state, attempted_action, provider_readback, state (VOC-13), error_class, receipt_id, legacy columns |
 | life.membership_plan, life.offer, life.reward_statement | Plans, offers and points statements with expiry lots |
 | life.contract, life.invoice | Contracts and receivables with payment_state |
+| life.urgent_notice | tenant_id, notice_id, notice_key, kind (critical_result, urgent_instruction, reported_symptom, vehicle_safety), health_subject_id, source_words, marked_by_kind, marked_by_name, evidence_id, locator_id, record_kind, record_id, issued_at, recorded_at, state, receipt_id |
+| life.urgent_notice_event | tenant_id, notice_id, event_no, from_state, to_state, occurred_at, recorded_at, actor, note, evidence_id. Append-only. |
 | life.contact, life.household | Contacts and household administration. Two people with the same name stay two rows until a reviewed merge. |
 | life.vehicle, life.trip, life.expense, life.maintenance, life.vehicle_notice | Vehicle records. The notice key is in section 02. |
 | life.meeting_claim | tenant_id, claim_id, meeting_revision_id, kind decision or action, statement summary, owner, due date and precision, effective date, locator_id, state (proposed, confirmed, disputed, declined, superseded), row_version, outcome reference |
@@ -505,7 +510,8 @@ What feeds a bucket (BRD NUM-03, fixtures FX-HOME-0412 and FX-DAY-0212):
 
 | Bucket | Members |
 | --- | --- |
-| overdue, due_today | Open obligations by due instant or due date in the selected zone |
+| overdue | Open obligations by due instant or due date in the selected zone |
+| due_today | Open obligations by due instant or due date in the selected zone, and every open urgent notice |
 | waiting | Open obligations with a waiting party |
 | approval | Obligations that wait for a decision, and proposals in state proposed |
 | processing_failure | Approved changes whose latest attempt is failed, intake items that ended in an error, and open exceptions of a processing kind. A refused write of an operator (kind refused_write) is not one of them and stays in Activity. |
@@ -516,6 +522,27 @@ What feeds a bucket (BRD NUM-03, fixtures FX-HOME-0412 and FX-DAY-0212):
 3. For FX-DAY-0212 this gives PROP-PREP under approval and pending_writeback at 09:20, and under processing_failures only at 21:00 with needs_attention 3 and pending_writeback 1.
 
 For the fixture FX-HOME-0412 the four membership buckets hold 7 memberships and the union holds 5 objects. GET /attention pages from the stored snapshot, so a drill-down returns exactly the set that was counted. Overdue, due today and missed slots are computed from stored dates at read time and need no timer (TA JOB-07).
+
+### Urgent notices
+
+BRD MED-07, DOM-09 and AMI-06. A notice stands first on Home until a person or the source closes it.
+
+| Kind | Raised only when | Closed by |
+| --- | --- | --- |
+| critical_result | The laboratory or a clinician marked the result as critical in the source | contact_recorded, corrected, withdrawn |
+| urgent_instruction | A source document carries an instruction that the source itself marks as urgent | contact_recorded, corrected, withdrawn |
+| reported_symptom | The person, or a relative who holds health.write for the person, reported a possibly life-threatening symptom | contact_recorded, corrected |
+| vehicle_safety | A confirmed recall or a reported safety defect is listed for the vehicle (life.vehicle_notice) | confirmed, with a dated confirmation from the retailer or manufacturer. corrected, withdrawn. |
+
+1. health_subject_id is null for vehicle_safety and is required for the other three kinds. A CHECK constraint enforces both directions, so a health notice can never be stored without its marker.
+2. notice_key is the kind, the record identity and its revision. It is unique per tenant. A replay raises no second notice.
+3. The mark comes from the source. source_words holds the marked words only, at most 500 characters. A value outside its reference range, an ordinary laboratory flag and an AI reading never raise a notice.
+4. A notice is raised in the transaction that accepts the submission. It is raised even when the rest of the finding is HELD, provided that the person is established. When the person is in doubt, nothing is raised for anyone and the exception stands first in the review list of the user whose source delivered it.
+5. Writing a health notice needs health.write for the person. A client that the user authorized for mail or Inbox files only may carry the narrower purpose health.urgent instead. The user grants it with the client, for the subject of that connection or folder. It allows one insert into life.urgent_notice and its history, reads nothing and returns the receipt only. Without either purpose the submission is HELD and its exception stands first in the review list.
+6. An open notice is one member of due_today and of the union. It is never overdue. No separate obligation is created for it. It ranks before every other item, newest first.
+7. An operator cannot close a notice. A later report revision without the mark closes it as corrected. A revision that repeats the mark closes the old notice and opens one for the new revision in the same transaction, so that exactly one is open. A person with health.write, or with life.write for a vehicle, may record contact, a confirmation or a wrong mark. The history keeps every step.
+8. When the source loses its authorization the notice stays open and its words are withheld. It says that the source is not available. A forget request removes it like any other row.
+9. Home, the attention list and the widget show no words, value, test, clinic or condition. Only the detail does.
 
 ### Refused and pending writes
 
@@ -861,7 +888,37 @@ where l.verification_status <> 'entered_in_error'
                 and e.availability = 'available');
 ```
 
-Each versioned health table has one such view, named after the table with the suffix _current. Every read function, profile, trend, due list, report view and MCP tool reads the view. Only the history functions read the base table, and they return every version with its state. The row policy of class H depends only on tenant and subject, which are part of the identity. A reader therefore sees every version of an identity or none, and the policy can never hide the latest version and expose an older one. A row with verification_status uncertain_reading or conflict stays current and is shown with that state (TA HLT-03, unresolved conflicts are preserved).
+Each versioned health table has one such view, named after the table with the suffix _current. Every read function, profile, trend, due list, report view and MCP tool reads the view. Only the history functions and the state views below read the base table. The history functions return every version with its state. The row policy of class H depends only on tenant and subject, which are part of the identity. A reader therefore sees every version of an identity or none, and the policy can never hide the latest version and expose an older one. A row with verification_status uncertain_reading or conflict stays current and is shown with that state (TA HLT-03, unresolved conflicts are preserved).
+
+An identity without a current row is not the same as a field that was never recorded. Each versioned table has a second view with the suffix _state. It returns the control columns only and no clinical value:
+
+```sql
+create view health.lab_results_state
+with (security_invoker = true, security_barrier = true) as
+select l.tenant_id, l.subject_id, l.legacy_instance, l.legacy_id, l.row_version, l.recorded_at,
+       case when l.verification_status = 'entered_in_error' then 'no_current_value'
+            when l.superseded_by is not null then 'no_current_value'
+            when not l.source_ok then 'no_current_value'
+            when l.verification_status = 'uncertain_reading' then 'uncertain'
+            when l.verification_status = 'conflict' then 'conflict'
+            else 'valid' end as state,
+       case when l.verification_status = 'entered_in_error' then 'entered_in_error'
+            when l.superseded_by is not null then 'replaced'
+            when not l.source_ok then 'source_unavailable' end as reason,
+       l.superseded_by as replaced_by
+from (select distinct on (r.tenant_id, r.subject_id, r.legacy_instance, r.legacy_id) r.*,
+             exists (select 1 from source.evidence e
+                     where e.tenant_id = r.tenant_id and e.evidence_id = r.primary_source_id
+                       and e.availability = 'available') as source_ok
+      from health.lab_results r
+      order by r.tenant_id, r.subject_id, r.legacy_instance, r.legacy_id, r.row_version desc) l;
+```
+
+1. A screen says no current value for state no_current_value, with the reason. It never says not recorded and never shows the earlier version.
+2. A replaced record is not listed when its replacement is current, because the replacement stands in its place.
+3. The name of the test may stand beside the state on a result series or an examination row. For allergies, medicines, conditions and implants only the number of such records and the reason are shown, because the name itself is the withdrawn content.
+
+A statement that nothing is known needs a record. health.absence_statement is a versioned health table with the control columns above and the columns field_key (allergies, reactions, medicines, conditions, implants, procedures, family_history), statement, reporter and stated_on. A section or field reads recorded_as_none only when it has a current statement, no current row of its own, and no record without a current value that was recorded after stated_on. An old statement therefore never says none again because the source of a later record was withdrawn: the field then says no current value. A current row always wins, and the older statement stays in the history. No reader derives none from an empty table.
 
 Writers:
 
@@ -942,7 +999,7 @@ Family rows are keyed by space, not by one tenant, because a space joins account
 | report.delivery | brief_id, stage requested, accepted, delivered, archived or verified, evidence reference, occurred_at | One Watch closure row at most |
 | report.daily_log | tenant_id, subject_id, event_id, material revision, change_type, occurred_at, recorded_at, business_date, zone, actor, provenance, certainty, supersedes, next_step | Unique on tenant, subject, event, revision and change type |
 | report.projection | tenant_id, kind, scope key, snapshot_id, generation, content, built_from change_seq, built_at | Home snapshot sets, statistics, widget counters |
-| report.projection_history | projection kind, generation, built_at, counts, validation result | Refresh history |
+| report.projection_history | projection kind, scope key, generation, built_at, counts, coverage complete, validation result | Refresh history. For Home a row is kept when a count or the coverage changed. The Daily Log shows these rows for its date. A caller gets only rows whose scope key equals the current scope of the caller, so counts that included health items are not returned after health access ends. |
 | report.* views | Named health, family and statistics views of the register | Views or rebuildable tables. Never a second copy of a fact. |
 | ops.rules, ops.local_rules, ops.config | Live rules, member rules and settings with version rows | |
 | ops.version_history, ops.permission_history | Inherited histories | Append-only |
@@ -985,9 +1042,9 @@ BRD DOM-10 and PAR-38. A financial-product monitor is a row of ops.rules with ty
 
 | Record | Fields |
 | --- | --- |
-| ops.rules, monitor rule | Product name, unit, source address, and a list of limits. Each limit has a key, the side (lower or upper), the limit value, the close band, and for each of these two values its unit, its dated source and the date the Owner verified it. A missing value is stored as missing and never as zero. A change is a new rule version. |
-| report.monitor_result, observation | Rule ID and rule version, brief edition, observed_at, published_at, value (numeric, nullable), unit, value_verified, source address, missing_reason. The published reference figure and the published valuation, each with its own verified mark, where the product has them. previous_result_id and change. |
-| report.monitor_result, one entry per limit | Limit key, the side, the limit and the band as used, distance, state (clear, close, reached, unknown, close check not set) and flag (close, reached or none) |
+| ops.rules, monitor rule | Product name, the list of measured items and a list of limits. A measured item is the product itself or an instrument that the product is linked to, with a key, a name, a unit and a source address. Each limit has a key, the measured item it is judged on, the side (lower or upper), the limit value, the close band, and for each of these two values its unit, its dated source and the date the Owner verified it. A missing value is stored as missing and never as zero. A change is a new rule version. |
+| report.monitor_result, observation | Rule ID and rule version, brief edition, and one entry per measured item: item key, observed_at, published_at, value (numeric, nullable), unit, value_verified, source address, missing_reason, previous result and change. The published reference figure and the published valuation, each with its own date and verified mark, where the product has them. |
+| report.monitor_result, one entry per limit | Limit key, the measured item, the side, the limit and the band as used, distance, state (clear, close, reached, unknown, close check not set) and flag (close, reached or none) |
 
 The rows apply in this order. The first row that matches decides.
 
@@ -1000,10 +1057,10 @@ The rows apply in this order. The first row that matches decides.
 | The distance is at most the band | computed | close | close |
 | Any other case | computed | clear | none |
 
-1. The distance to a lower limit is the value minus the limit. The distance to an upper limit is the limit minus the value, so that a positive distance always means that the limit is not reached. The published cases cover only a lower limit.
+1. The distance to a lower limit is the value minus the limit. The distance to an upper limit is the limit minus the value, so that a positive distance always means that the limit is not reached. The value is the one of the measured item that the limit names. A missing value of one item changes nothing for the limits of another. Every limit is shown with its own state, and no state is derived for the product as a whole.
 2. The arithmetic uses numeric values without rounding.
 3. A value counts as verified only when the operator reports it as read from the product's published source, with the source address and the unit of the rule. A social-media signal or a figure from another site is stored as unverified.
-4. The change is the value minus the latest earlier verified value of the same monitor and unit that an earlier brief showed. It is absent when either value is missing or unverified.
+4. The change is the value minus the latest earlier verified value of the same monitor, measured item and unit that an earlier brief showed. It is absent when either value is missing or unverified.
 5. When the source gives no value, the row keeps the time of the check and the reason. The last verified value may stand beside it with its own date. It never takes the place of today's value.
 6. Every active monitor has a row in each edition. When the author reports nothing for one, Aidar adds a row with missing_reason not_checked and state unknown.
 7. A product without a limit has an empty limit list and no state. That differs from a limit that is known to exist and has no value, which is unknown.
@@ -1035,7 +1092,7 @@ Treatment in the register:
 
 | Treatment | Tables | In an export set |
 | --- | --- | --- |
-| exported | Facts, versions, vehicle notices, monitor results, period summaries, evidence references, decisions, accounts, workspaces, memberships, grants and their state, connectors, bindings and scope rules, family rows, receipts, audit, Daily Log, frozen briefs, rules and settings, suppressions, the tombstones and the journal | Whole row images, without the columns named in excluded_columns |
+| exported | Facts, versions, vehicle notices, urgent notices with their history, monitor results, period summaries, evidence references, decisions, accounts, workspaces, memberships, grants and their state, connectors, bindings and scope rules, family rows, receipts, audit, Daily Log, frozen briefs, rules and settings, suppressions, the tombstones and the journal | Whole row images, without the columns named in excluded_columns |
 | rebuilt | Projections, the notes register, search documents, vectors, Wiki evidence pointers, usage buckets | Never. Rebuilt into a new generation after a restore (TA RET-08). |
 | excluded | Credential verifiers and tokens (access.session, access.client_token, access.service_credential, the verifier columns of device bindings and widget grants), the signing key, pending authorization state, job leases, schemas mig and rst | Never. A restore issues every credential again. |
 
@@ -1187,7 +1244,9 @@ All rows are NOT_RUN. Simulation, real provider, unattended and physical-device 
 | Widget coverage: a mail source that is unverified, disconnected or without a coverage row gives partial and mail null. No source at all gives partial. A health source changes nothing for a grantor without health access. | FX-HOME-0412 both payloads, generated | UX-05 |
 | Failed, uncertain, prepared and unapproved changes are counted as in the seven scenes, each object once | FX-DAY-0212 | PA-02 |
 | Source numbers: two concurrent intakes get two consecutive numbers, a rolled back intake uses none, a replay returns the first number, and the inherited sequence continues | FX-OPH-INTAKE, generated | XO-07, MG-03 |
-| Limit check: each of the eleven published cases gives the expected change, distance, state and flag. Also an upper limit, two limits on one product, a limit in another unit, a product without a limit, a monitor that the author left out, and a rule change after the edition. | FX-PAA-PARITY product_monitor_cases PM-V1 to PM-V11, generated for the others | PA-03 |
+| Limit check: each of the eleven published cases, and each of the five cases of a product linked to two instruments, gives the expected distance, state and flag. Also a limit in another unit, a product without a limit, a monitor that the author left out, and a rule change after the edition. | FX-PAA-PARITY product_monitor_cases PM-V1 to PM-V11, linked_product_cases PM-W1 to PM-W5, generated for the others | PA-03 |
+| Urgent notice: raised once per mark, also when the finding is held, and never by an ordinary flag. First in the order, once in due today and once in the union, for Home and the widget alike. A caller without health access gets no notice, no count and no sign of one. An operator cannot close it. A corrected revision without the mark closes it. A health notice without its marker cannot be stored. | FX-AMI event AM-9, FX-TENANTS, generated | PA-02, OP-02 |
+| State views: entered in error, replaced and source unavailable each give no current value with its reason, a record never written gives nothing, and none is returned only for a current statement. A statement older than a record whose source was withdrawn does not bring none back. | FX-HEALTH-CALC, generated | OP-01 |
 | A refused write leaves one exception per request key and changes no fact. The standing obligation shows the count and the oldest date of the open effects. | generated | W-03, XO-05 |
 | Ten history queries, exclusion constraint rejects an overlapping confirmed version, both published revocation variants, and stored rows equal the replay | FX-NORTHWIND | W-06 |
 | Chain of two corrections with the first correction's only source revoked: one row per query, no Monday answer. Then each other source revoked in turn. | FX-NORTHWIND variant chained_correction_first_source_revoked | W-06 |

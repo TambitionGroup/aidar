@@ -37,6 +37,7 @@ Governing inputs are the RC8 project launch directive of 29 December 2026, BRD R
 | R7-23 | 08 | TIME-04 to TIME-07: coverage per source and folder class, event coverage is not contiguous, limits for sent and junk mail | Register items GAP-008 and CON-006 of the requirements track |
 | R7-24 | 12 | LIFE-05: financial handoff paused | Register item DIS-010 |
 | R7-25 | 15C | WD-06 and WD-07: meaning of complete and partial, and the attention total independent of the Health option | Register items DIS-002 and DIS-024 |
+| R7-26 | 13D | Visit Brief: twelve sections with a state, and none only as a dated statement | Screen Data Contract at 72a5137, points A8 to A11 |
 
 ## 01 / Architecture decision
 
@@ -548,7 +549,7 @@ Keep a curated, versioned source register with publisher, title, URL or PMID, ju
 > BRD 15D and AT-49 to AT-50. This is a read-only projection. It runs independently of AMI, generative models and external evidence retrieval.
 
 1. POST /api/v1/health/{subject}/visit-brief accepts optional date range, visit reference, topic and locale. Resolve current subject rights, the last documented encounter and a consistent snapshot. Return a private no-store response. Do not create a review job.
-2. Use an allowlist of typed facts, source attribution and status fields. Omit narrative advice, AI comments, plan text and mixed free text that cannot be separated safely. Identify missing fields. Never pass through raw report prose. Show prescribed, dispensed and taken separately.
+2. Use an allowlist of typed facts, source attribution and status fields. Omit narrative advice, AI comments, plan text and mixed free text that cannot be separated safely. Return all twelve sections of BRD VISIT-02 every time, each with a state (API 05B). A field without an entry is not recorded. None is shown only for a recorded statement with its reporter and date. Never pass through raw report prose. An urgent notice stays in the record view and on Home, outside the brief. Show prescribed, dispensed and taken separately.
 3. Pair values by comparable test, method, specimen and compatible units. Keep original precision and flags. No scores or interpretation. Use deterministic localized labels and retain original terminology.
 4. Render a one-page summary with clearly marked overflow into dated source rows. Before printing or PDF generation fetch a fresh authorized projection and reject changed scope or stale versions. Strip URLs, tokens and private identifiers from print. No stored export or automatic send. Explain that a downloaded copy cannot be revoked.
 5. Audit minimal generation and export metadata. Test that no model, guidance lookup, clinical write or external action is called. Compare screen and PDF against a synthetic allowlist, including advice embedded in a mixed source field.

@@ -100,6 +100,10 @@ On a timeout the operator calls get_receipt with the same key before anything el
 4. A saved receipt and a verified effect are different states. A missing readback leaves the effect unverified and blocks an automatic repeat.
 5. An update reuses the bound provider object. One active target exists per event, purpose and provider target.
 
+### Urgent marks in R1, R5 and R7
+
+When the source itself marks a result as critical or an instruction as urgent, the operator copies that mark with its words and its locator into urgent_mark (API 05B). It does so even when it cannot complete the rest of the finding. It never derives a mark from a value, a range, a flag or its own reading, and it can neither close nor change a notice.
+
 ### R5 Inbox intake
 
 1. claim_intake grants a bounded lease on one eligible item and returns its authorized source reference.

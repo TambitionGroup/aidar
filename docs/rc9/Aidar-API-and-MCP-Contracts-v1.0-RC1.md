@@ -114,6 +114,7 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | Endpoint | Source | Contract | Surface |
 | --- | --- | --- | --- |
 | GET /home | TA 15 | Snapshot ID, as-of, cutoffs per source, counts per bucket, next decision, brief status, changes since the brief, agenda today, deadlines, 13 service summaries, coverage, next Outlook slot | SUR-HOME |
+| POST /urgent-notices/{id}/resolution | NEW | Records contact, a dated confirmation for a vehicle, or a wrong mark. State, note, evidence where the state needs it, If-Match and Idempotency-Key. Needs health.write for a health notice. Not available to an operator. | SUR-DETAIL |
 | GET /attention | TA 15 | snapshot and bucket. Returns the exact permitted IDs that were counted, total and cursor. A stale snapshot returns STALE_CURSOR. | SUR-ATTENTION |
 | GET /tasks, GET /agenda | NEW | Open obligations with waiting state. Agenda for a date range with source and proposal markers. | SUR-TASKS, SUR-AGENDA |
 | GET /proposals, POST /proposals/{id}/decisions | NEW | List proposed appointments and external changes. Approve, reject or correct against the expected version. Approval creates an effect for an operator and never calls a provider. | SUR-PROPOSALS |
@@ -164,7 +165,8 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | GET /health/{subject}/examinations | NEW | Examinations by date. Two on one day are two rows. | SUR-HEALTH-EXAM |
 | GET /health/{subject}/examinations/{id} | NEW | Every row of the current report revision, paged, with total_rows, declared_row_count, revision chain and locators | SUR-HEALTH-EXAM |
 | GET /health/{subject}/results/history | NEW | normalized test, specimen, method and comparison class. Original values beside converted ones with the conversion rule. | SUR-HEALTH-RESULT-HISTORY |
-| POST /health/{subject}/visit-brief | TA 13D | Optional range, visit reference, topic, locale. Private, no-store, no review job. | SUR-VISIT-BRIEF |
+| POST /health/{subject}/urgent-notices | NEW | A person or a relative with health.write reports a possibly life-threatening symptom in their own words. Idempotency-Key. | SUR-HEALTH-HOME |
+| POST /health/{subject}/visit-brief | TA 13D | Optional range, visit reference, topic, locale and leave_out (sections or rows that the person leaves out). Private, no-store, no review job. | SUR-VISIT-BRIEF |
 | GET /health/{subject}/review-options | TA 13A | Permitted modes, eligible reports, coverage, exclusions | SUR-AMI |
 | POST /health/{subject}/reviews | TA 13A | Selected report revisions, cutoff, mode, locale, expected policy version, Idempotency-Key. Returns ACCEPTED with the review ID and the factual view. | SUR-AMI |
 | GET /reviews/{id}, POST /reviews/{id}/revisions, POST /reviews/{id}/cancel | TA 13A | Reauthorize every contributing grant on each read. Linked revision. Cancellation rejects late returns. | SUR-AMI |
@@ -334,7 +336,7 @@ The Baseline Traceability Matrix RC9 routes 101 baseline functions to a route of
 | --- | --- | --- | --- |
 | brief identity | Local date, subject, edition, attempt, revision, author client, cutoff, source reference. Proposals and write-back lists carry date, attempt and revision in their identifiers. | report.brief, life.proposal | BF-PAA-078 |
 | sections | MB-01 to MB-12 with item marks (VOC-11) and delivery states | report.brief_section, report.delivery | none of the 101 |
-| monitors | Monitor ID, latest published value or status, observed_at, public source address, change since the previous brief, coverage, raw count with a separate empty marker, evidence_only, lead_only for a social-media signal. No level that the source did not publish. For a financial product also value_verified, unit, published_at, missing_reason, last verified value with its date, published reference figure, published valuation, and per limit: key, side, limit, close_band, distance, state (clear, close, reached, unknown, close_check_not_set) and flag (close, reached or null). An unknown limit or band is null and has the word unknown on screen. Rules in Data Design 14. | report.monitor_result, ops.rules | BF-PAA-027, BF-PAA-161, BF-PAA-162 |
+| monitors | Monitor ID, latest published value or status, observed_at, public source address, change since the previous brief, coverage, raw count with a separate empty marker, evidence_only, lead_only for a social-media signal. No level that the source did not publish. For a financial product also, per measured item (the product or an instrument it is linked to), value, value_verified, unit, published_at, missing_reason, change and the last verified value with its date, published reference figure, published valuation, and per limit: key, measured item, side, limit, close_band, distance, state (clear, close, reached, unknown, close_check_not_set) and flag (close, reached or null). An unknown limit or band is null and has the word unknown on screen. Rules in Data Design 14. | report.monitor_result, ops.rules | BF-PAA-027, BF-PAA-161, BF-PAA-162 |
 | due_checks | Date rows inside their lead window, due or overdue, and every row due within 30 days. Rows written during the run are checked again. | life.reminder | BF-PAA-101 |
 | weekly_review | On the Sunday edition, the handle of the weekly period summary | report.period_summary | BF-PAA-131 |
 | log entries | Kind (VOC-09), domain, what happened, linked record or open item, case links, last-reviewed date, memory-candidate tag. The three inherited operational kinds are shown from run history with their run reference. | report.daily_log, knowledge.case_link, ops.run, ops.exception | BF-PAA-058, BF-PAA-128, BF-PAA-130 |
@@ -434,7 +436,7 @@ Every one of the 101 matrix rows that carry GAP-007 appears in at least one grou
 
 ## 05B / Fields returned to the screens
 
-The iPhone design track lists 113 data blocks in its Screen Data Contract and asks seven points, A1 to A7 (Specification 22.3). 46 blocks were covered by this file. The 58 blocks that were named in part and the 9 that were not named are covered here. The rules of section 05A apply to every group below.
+The iPhone design track lists 124 data blocks in its Screen Data Contract and asks eleven points, A1 to A11 (Specification 22.3, state 72a5137). The blocks that this file named in part or not at all are covered here. The rules of section 05A apply to every group below.
 
 | Point | Answer |
 | --- | --- |
@@ -445,6 +447,12 @@ The iPhone design track lists 113 data blocks in its Screen Data Contract and as
 | A5 Lines of a Wiki page | Every statement carries effective_from, effective_to with precision, recorded_at, source reference and label. |
 | A6 Units and methods | A series is identified by metric, specimen, unit and method. The answer is a list of series. Points of two units or two methods never share a series. |
 | A7 Widget | Section 05, widget summary. |
+| A8 Urgent notices | GET /home and GET /attention return urgent_notices, newest first, before every other item: ID, area (health or vehicle), neutral text key, ID of the item it opens, issued_at (may be missing) and recorded_at. The list is left out whenever the caller has nothing to see in it, so its absence says nothing. Records and rules in Data Design 09. |
+| A9 Visit Brief and card | All sections and all fields are always returned, each with a state. See Section and field state below. |
+| A10 No current value | State valid, uncertain, conflict or no_current_value, with a reason: entered_in_error, replaced or source_unavailable. The earlier value is never returned in its place. Data Design 12, state views. |
+| A11 Document confirmation | Per revision: first_reported_by with source alias and time, recorded_at, and verified_on with source alias and time, or null. Derived from the evidence rows of that revision. A mail reference reports, a read of the file itself verifies. While verified_on is null the fact carries the mark reported, not verified on every screen. Both rows belong to one revision, so nothing is counted twice. |
+
+Offline copy. GET /home already carries the coverage gaps and the urgent notices, so a copy shows them unchanged with its time. The client computes no coverage. Answers are sent with no-store and the service worker keeps static files only, so the copy lives in the memory of the open app. After the app was closed and is started again without a connection, there is no copy and the screen says so.
 
 ### Coverage gap and count
 
@@ -462,11 +470,25 @@ The iPhone design track lists 113 data blocks in its Screen Data Contract and as
 
 state is disconnected, expired, paused, not_permitted, delayed or never_checked. Which count depends on which source is fixed in Data Design 05. A source that is covered by events is not a gap while its connection works. It is listed with the word event_only and its last event time in coverage.event_only (TA TIME-05), so that nobody reads the counts as a full mailbox. sources_total counts only the sources that the caller may know of. A source bound to Health is left out of both numbers and of the gaps for a caller without a health scope, so coverage never hints at a hidden source.
 
+### Section and field state
+
+| State | Meaning |
+| --- | --- |
+| recorded | At least one current row. With the number of rows shown and left out. |
+| not_recorded | Aidar holds no entry and every source of the field is available. It never means none. |
+| no_current_value | Entries exist and none of them is current, with the reason and the number |
+| recorded_as_none | A current statement by a person or a source, with reporter and date (health.absence_statement), that is later than every entry without a current value |
+| left_out | The person left it out of this brief |
+| not_available | A source of this field is not available, with the reason and since when |
+
+When several could apply, the order is left_out, recorded, recorded_as_none, no_current_value, not_available, not_recorded. recorded_as_none applies only under its condition above. A recorded section whose source is unavailable stays recorded and carries the gap beside it.
+
 ### GET /home
 
 | Group | Fields | Screen blocks |
 | --- | --- | --- |
 | header | Scope label and permitted scopes, local date, zone, as_of, coverage as above. The display name comes from GET /session. | SCR-HOME Header, Coverage line |
+| urgent_notices | As in A8. next_items follow after them and do not repeat them. | Urgent notices |
 | next_items | At least the first three when they exist: ID, rank, title or neutral title, service, bucket memberships, status, deadline, reason, next action (label key and kind), secondary action, evidence count | Lead card and next actions |
 | next_appointment | Occurrence ID, start, end, title or neutral title, calendar alias, conflict (other occurrence ID and overlap in minutes), meeting_brief_available, calendar snapshot time | Next appointment |
 | changes | Two lists, since_brief and since_last_visit: observed_at, change text key with parameters, record ID, source alias, next action, in_brief. last_visit_at. | What changed |
@@ -476,7 +498,7 @@ state is disconnected, expired, paused, not_permitted, delayed or never_checked.
 | inbox_counts | Open, pending review, failed, latest activity, destinations | Inbox counts |
 | knowledge_counts | New connections, unresolved suggestions, conflicts, unavailable references, pages changed since the last visit | Knowledge counts |
 | log_summary | Entries today, unfinished items by outcome, state of the closing Watch | Daily Log and Watch |
-| monitors | Name, value, unit, as_of with zone, public source address, market_closed, missing reason. For a financial product also change and the limit entries of section 05A. From report.monitor_result. | News, FX and monitors |
+| monitors | Name, value, unit, as_of with zone, public source address, market_closed, missing reason. For a financial product also the measured items with their change and the limit entries of section 05A. From report.monitor_result. | News, FX and monitors |
 
 The last visit is one marker per account and device class in ops.config. PATCH /settings with last_seen moves it to the snapshot that the screen showed. GET /home never moves it, because a read changes nothing. The PWA sends it once per visit, in the time window in which the database is already awake.
 
@@ -486,6 +508,10 @@ The last visit is one marker per account and device class in ops.config. PATCH /
 | --- | --- | --- |
 | GET /attention, rows | Snapshot, bucket, total, cursor. Per row the fields of next_items and the waiting party. | SCR-ATTENTION List behind one count |
 | GET /attention, not counted | bucket active_reminders, and bucket open_undated for open items without a date. The answer says counted_in_attention false. | Also open, not counted |
+| GET /events/{id}, urgent notice | Words of the source, who marked it, record and status, issued_at, recorded_at, region of the guidance, and the resolution (contact_recorded, confirmed, corrected, withdrawn) with time, actor and note. Words are withheld when the source is not available. | Urgent notice |
+| GET /events/{id}, document confirmation | As in A11, per revision | Document confirmation |
+| GET /events/{id}, trip | One trip ID. Per part (outbound, hotel, return) the value before, the current value, the state and the source of the change. | Trip itinerary |
+| GET /events/{id}, travel document check | Return date, expiry date, months of margin asked for, the date until which the document is needed, days of margin, and the mark planning_check. Computed by the service. It is not a ruling on entry. | Travel document check |
 | GET /events/{id}, facts | Label key, value, unit, origin, state, evidence references | SCR-DETAIL Facts by origin |
 | GET /events/{id}, comparison | One set per currency: for each term or quote its kind (term, quote, payment), amount, document date, revision, payment evidence or missing. Difference as amount and percent, computed by the service. No difference across currencies. | Comparison |
 | PATCH /events/{id} | A4 for a refused correction. due and next_reminder are separate fields, both returned after a change. Moving a reminder never moves the due date. | Correct a value, Defer a reminder |
@@ -498,7 +524,7 @@ The last visit is one marker per account and device class in ops.config. PATCH /
 | Route and group | Fields | Screen blocks |
 | --- | --- | --- |
 | POST /meetings/brief | Occurrence, prepared_at, last meeting date. Items by kind (decision, obligation, waiting, question, document) with text, state and source, and one count per kind. People with display name, role in this meeting and a distinguishing fact when two share a name. Suggestions in a list of their own, each with its reason. | SCR-MEETING-BRIEF Brief, People, Suggestions |
-| POST /meetings/brief, coverage | Per source alias, what was read, state, window and cutoff. One failure code: restricted_folder, binding_changed, outside_window, rate_limited or folder_filter_unavailable. A code never carries a title or a count of what was not read. | Coverage and failure mode |
+| POST /meetings/brief, coverage | Per source alias, what was read, state, first readable date of the notes (the later of the source limit and the start of the binding window) and cutoff. One failure code: restricted_folder, binding_changed, outside_window, rate_limited or folder_filter_unavailable. A code never carries a title or a count of what was not read. | Coverage and failure mode |
 | GET /meetings/claims (NEW) | Claims that wait for review, by occurrence and note revision: claim ID, kind, text, locator, state, expected revision, and the last confirmed state beside a changed claim | SCR-MEETING-REVIEW Claims of one note revision |
 | POST /meetings/claims/review, effects | Decisions recorded, knowledge versions, proposals created, tasks created, calendar occurrences moved, earlier briefs changed | What the review did |
 | POST /knowledge/history, versions | Every permitted version of the fact: value, effective interval, recorded_at, superseded_at, change kind (correction or later change), approving actor. Rows come from the replay of Data Design 10, so a withdrawn source leaves no trace. | SCR-HISTORY Versions kept |
@@ -523,12 +549,16 @@ Every group of this table is H.
 | views/trends, tracked tests | Per series key of A6 the previous and the latest value with date, laboratory flag and reference text | Key results compared |
 | examinations/{id}, rows | Panel and order, test, raw value, comparator, unit, reference text, laboratory flag, missing reason, corrected marker, locator, and the previous value of the same series key with its date. No previous value across units or methods. | SCR-EXAM Results by panel |
 | results/history | List of series by test, specimen, method and unit. Per point collected_at, raw value, comparator, flag, reference_low, reference_high, examination ID, revision, locator, change against the previous point of the same series. | SCR-RESULT-HISTORY One result over time |
-| visit-brief | Range used with its label, results since the last visit with previous values, incomplete records with what is and is not recorded, own questions, ai_summary_available, locale variants | SCR-VISIT-BRIEF Brief |
+| visit-brief | Person, range used with its label, prepared_at with zone, own questions, ai_summary_available, locale variants | SCR-VISIT-BRIEF Brief |
+| visit-brief, sections | Always all twelve, in this order: reason, symptoms, clinician diagnoses, procedures, allergies, reactions, medicines (prescribed, dispensed and used apart), measurements, results now and before, imaging findings, orders, family history. Per section its state, the rows shown and the rows left out. An urgent notice is not part of the brief (VISIT-03). | Sections and their state |
+| visit-brief, result rows | Every row of each examination in the range, missing rows included: test, value, comparator, unit, reference text, laboratory flag, laboratory, report status and revision, collected_at, reported_on, previous value of the same series with date and flag, and the earlier value when the report was corrected | Result rows |
+| visit-brief, evidence | Per source its name, date and state, with a handle to open the original in the signed-in view only. Print time with zone and the list of what was left out. | Evidence appendix and print |
+| examinations/{id} and views/trends, state | As in A10 | Record without a current value |
 | views/medications | Identity, strength, form. Prescribed, dispensed, in use and stopped as separate dated facts. Computed run-out date with its inputs, null when an input is missing. | SCR-HEALTH-MEDS |
 | views/due | Due items with the source of each date, appointments with their changes, orders | SCR-HEALTH-DUE |
-| views/card | Section 05A. Record references show type, issuer and last digits only when the source is not a government identifier. | SCR-HEALTH-CARD |
+| views/card | Section 05A, with a state for every field, and refreshed_at. Always present: name and year of birth, allergies and reactions, medicines in use, prescribed with use not recorded, conditions, implants, emergency contact, doctor, record reference. Chinese and English together. Record references show type, issuer and last digits only when the source is not a government identifier. | SCR-HEALTH-CARD |
 | views/expenses | Per invoice amount, discount, provider receipts, write-offs, outstanding, with patient and insurer amounts apart | SCR-HEALTH-EXPENSES |
-| views/intake | Per file status (done, duplicate, another person, on hold, partial, skipped, in progress), issue, question, next step | SCR-HEALTH-INTAKE |
+| views/intake | Per file status (done, duplicate, another person, on hold, partial, error, skipped, in progress), issue, question, next step | SCR-HEALTH-INTAKE |
 | views/summaries | Section 05A, with the version of the question sheet | SCR-HEALTH-SUMMARIES |
 
 ### Inbox, services, log and settings
@@ -544,11 +574,16 @@ Every group of this table is H.
 | GET /series, daily activity | Per day the entry count and has_record. A day without a record is null, never zero. | SCR-LOG Activity over five weeks |
 | GET /briefs/{date} | Date, cutoff, edition, canonical, list of editions, 12 sections in order. Per item its mark (VOC-11). shown_in_part when permitted sections are missing for a reason that the caller may know. | SCR-BRIEF Edition and sections |
 | GET /daily-log, outcomes | Items by outcome (completed, waiting, failed, deferred, pending, approval) with what happens next | SCR-LOG What remains unfinished |
+| GET /daily-log, counts | Per kept snapshot of the day its time, the eight counters, the union and whether coverage was complete. Only snapshots with the current scope of the caller. | Counts through the day |
 | GET /daily-log, entries | Event time, recording time, kind, what changed, actor, evidence, outcome, next action, predecessor of a correction | Entries |
 | GET /settings, PATCH /settings | Adds, per device class, card order, hidden optional cards, theme, density and last_seen. A critical warning cannot be hidden. | SCR-HOME Card order and visibility, SCR-SETTINGS |
 | GET /widget/summary | Section 05 | SCR-WIDGET Widget payload |
 
 shown_in_part is false when the only missing content is a health item that the caller may not see. The section is then returned as if the item did not exist (fixture FX-HOME-0412, variant life_scope_without_health_scope).
+
+### Urgent mark
+
+urgent_mark is optional on submit_event, submit_findings and submit_health_revision: kind, source_words (at most 500 characters), marked_by, issued_at when the source gives one, and the locator. The operator copies a mark that the source itself carries. It never derives one from a value, a range or its own reading. A mark without a locator is INVALID, and the operator corrects the input. When Aidar cannot establish the person, the submission is HELD and no notice is raised (Data Design 09).
 
 ## 06 / MCP authorization profile
 
@@ -587,7 +622,7 @@ Tool names use letters, digits and underscores only, because not every client ac
 
 | Tool | Source | Kind | Input | Result |
 | --- | --- | --- | --- | --- |
-| get_context | TA 07 | Read | none | Contract version, actor role, permitted scope, policy digest, allowed capabilities, effective writer role, expected slots. For the brief author also the active monitors with rule ID, source address and unit. |
+| get_context | TA 07 | Read | none | Contract version, actor role, permitted scope, policy digest, allowed capabilities, effective writer role, expected slots. For the brief author also the active monitors with rule ID and, per measured item, key, source address and unit. |
 | search_records | TA 07 | Read | Query, filters, effective_at, known_at, limit | Redacted structured facts with evidence references and coverage |
 | knowledge_search | TA 07B knowledge.search | Read | Query, resource filters, as-of time, maximum size | Permitted matches, reasons, coverage, references |
 | knowledge_expand | TA 07B knowledge.expand | Read | Node, relation filter, cursor | One hop with evidence type, confidence class and provenance |
@@ -597,14 +632,14 @@ Tool names use letters, digits and underscores only, because not every client ac
 | get_receipt | TA 07, 07B receipt.read | Read | request_key or receipt_id | The stored receipt within the same principal and scope |
 | get_event | TA 07 | Read | event_id | Current permitted fields and version |
 | report_coverage | TA 07 | Write | Account alias, slot or trigger identity, folder class, mode (range or message), covered interval, opaque start and end position for mode range, count per disposition, outcome, request_key | Coverage receipt with the resulting verified_through per folder class. Mode message never advances it (TA TIME-05). |
-| submit_event | TA 07, 07A | Write | aidar.event.v1 payload | COMMITTED, REPLAY or HELD with receipt |
+| submit_event | TA 07, 07A | Write | aidar.event.v1 payload, optional urgent_mark | COMMITTED, REPLAY or HELD with receipt, and the notice ID when one was raised |
 | memory_propose | TA 07B memory.propose | Write | Typed proposed fact or correction, evidence reference, event key, expected version, request_key | HELD proposal for the decision gate |
 | claim_intake | TA 07 | Write | Destination or item hint | Bounded lease on one eligible item with its authorized source reference |
-| submit_findings | TA 07 | Write | Lease, expected revision, page coverage, typed findings, request_key | COMMITTED or HELD |
-| submit_health_revision | TA 07 | Write | Subject, source locator, prior version, reason, typed fields, request_key | Appended version or an opened issue on conflict |
+| submit_findings | TA 07 | Write | Lease, expected revision, page coverage, typed findings, optional urgent_mark per finding, request_key | COMMITTED or HELD, and the notice ID when one was raised |
+| submit_health_revision | TA 07 | Write | Subject, source locator, prior version, reason, typed fields, optional urgent_mark, request_key | Appended version or an opened issue on conflict |
 | list_pending_actions | TA 07 | Read | Operator role | Exact approved operations with target, intended version and effect ID |
 | report_effect | TA 07 | Write | Effect ID, before state, attempted action, provider readback, request_key | Effect receipt. A missing readback leaves the effect unverified. |
-| publish_brief | TA 07 | Write | Local date, scope, edition, 12 ordered sections, actual coverage, optional monitor_results, request_key. A monitor result carries rule ID, observed_at, published_at, value, unit, source address, verified mark, missing_reason, reference figure and valuation, the last two each with their own date and verified mark. A change, distance, state or flag in the input is rejected with INVALID. | Edition receipt with the computed monitor states. A second original for the date returns CONFLICT_KEY. |
+| publish_brief | TA 07 | Write | Local date, scope, edition, 12 ordered sections, actual coverage, optional monitor_results, request_key. A monitor result carries rule ID, per measured item its key, observed_at, published_at, value, unit, source address, verified mark and missing_reason, and the reference figure and valuation, the last two each with their own date and verified mark. A change, distance, state or flag in the input is rejected with INVALID. | Edition receipt with the computed monitor states. A second original for the date returns CONFLICT_KEY. |
 | close_run | TA 07 | Write | Run identity, closing evidence, request_key | Run closure receipt, separate from the frozen content |
 | submit_meeting_claims | TA 08B | Write | Binding, note reference, revision digest, meeting time and zone, typed claims with locators, request_key | HELD claims for review. Full text is rejected with INVALID. |
 | claim_review | TA 13B | Write | Review ID, reviewer role | Short lease bound to review, actor, role, purpose and manifest |
@@ -667,7 +702,9 @@ All rows are NOT_RUN.
 | Two units or two methods give two series, and a value never gets a previous value from another series | FX-EXAM | OP-02, OP-03 |
 | Every field group of section 05B is returned by its route | the fixture that the Screen Data Contract names for the block | The step that builds the surface |
 | Every field group of section 05A is returned by its route, and a group marked H is absent without a health scope | FX-PAA-PARITY and FX-OPH-INTAKE, FX-HOME-0412 | The PA, KD, OP and UX step that builds the surface |
-| Monitor states and flags are computed by Aidar, equal the published cases, and cannot be sent by an operator. Every active monitor appears in the edition. | FX-PAA-PARITY product_monitor_cases | PA-03 |
+| Monitor states and flags are computed by Aidar, equal the published cases, and cannot be sent by an operator. Every active monitor appears in the edition. | FX-PAA-PARITY product_monitor_cases, linked_product_cases | PA-03 |
+| An urgent notice comes first on Home and in the list, carries no content there, and is left out with no trace for a caller without the scope. No operator scope can resolve one. | FX-AMI event AM-9, FX-HOME-0412 | PA-02, OP-02 |
+| The Visit Brief returns twelve sections and the card every field, with not_recorded for a missing one and never none without a statement | FX-EXAM | OP-05 |
 | No route or tool submits, drafts, posts, approves, pays or files in a financial system | the published schemas | F-02, PA-02 |
 | Same event through REST and MCP yields one event and two receipts | FX-RENEWAL | W-03 |
 | History answers through REST and get_history are identical | FX-NORTHWIND, AT-83 | W-06 |

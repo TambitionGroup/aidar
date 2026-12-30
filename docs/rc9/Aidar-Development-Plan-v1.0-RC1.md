@@ -132,8 +132,8 @@ Local and CI only. Two unrelated synthetic users, simulated providers, one work 
 | Step | Deliverable | Depends on | Exit criteria |
 | --- | --- | --- | --- |
 | PA-01 | One Inbox with two delivery paths, intake items and their processing states | DD-02 | Browser, direct placement and mail evidence of one occurrence converge on one event. |
-| PA-02 | Events, obligations, tasks, reminders, proposals, approvals and pending writeback | DD-02 | No effect leaves without an approval. A paused or uncertain effect is visible as pending, a failed one as a processing failure, and neither is repeated automatically. The counts of FX-DAY-0212 and FX-HOME-0412 come out as published. |
-| PA-03 | Morning Brief with its sections, the 06:00 freeze and Watch | PA-02, XO-04 | A change after the cutoff does not alter the frozen brief. An empty or failed slot is shown as a gap. Each active monitor appears with its computed limit state. |
+| PA-02 | Events, obligations, tasks, reminders, proposals, approvals and pending writeback | DD-02 | No effect leaves without an approval. A paused or uncertain effect is visible as pending, a failed one as a processing failure, and neither is repeated automatically. The counts of FX-DAY-0212 and FX-HOME-0412 come out as published. An urgent notice stands first, counts once and is closed only by a person or its source. |
+| PA-03 | Morning Brief with its sections, the 06:00 freeze and Watch | PA-02, XO-04 | A change after the cutoff does not alter the frozen brief. An empty or failed slot is shown as a gap. Each active monitor appears with the computed state of each of its limits. |
 | PA-04 | Daily Log and Activity | DD-02 | One entry per business change. Corrections append and never rewrite. |
 | PA-05 | The thirteen services of the catalogue on their surfaces, with filing through source.filing | PA-01, PA-02, UX-02 | Each service answers its catalogue question from live records with a drill-down to evidence. |
 | PA-06 | Baseline parity checks for PAA | PA-01 to PA-05, parity fixtures from the requirements track | Every effective R10-C01 function has a passing case or a recorded gap. No candidate rule decides a result. |
@@ -142,11 +142,11 @@ Local and CI only. Two unrelated synthetic users, simulated providers, one work 
 
 | Step | Deliverable | Depends on | Exit criteria |
 | --- | --- | --- | --- |
-| OP-01 | Health Profile parts on the version chain | DD-02 | A correction supersedes display and keeps the earlier row. A second person is denied. |
-| OP-02 | Examination chain and integrity: encounter, examination, report revision, panel, results, locator | DD-02 | A corrected revision supersedes display. A cancelled or entered-in-error latest revision shows no current results. For versioned rows the highest version is selected first and then suppressed: a latest version that is entered in error, replaced or without an available source gives no current row and never shows an earlier value (HLT-03). An ambiguous identity is held, never merged. |
+| OP-01 | Health Profile parts on the version chain, state views and absence statements | DD-02 | A correction supersedes display and keeps the earlier row. A second person is denied. |
+| OP-02 | Examination chain and integrity: encounter, examination, report revision, panel, results, locator | DD-02 | A corrected revision supersedes display. A cancelled or entered-in-error latest revision shows no current results. For versioned rows the highest version is selected first and then suppressed: a latest version that is entered in error, replaced or without an available source gives no current row and never shows an earlier value (HLT-03). An ambiguous identity is held, never merged. A mark of the source raises one urgent notice, and an ordinary flag raises none. |
 | OP-03 | Medications, timeline and trend series | OP-01, OP-02 | Trends compare only comparable units and methods. Unknown stays unknown. |
 | OP-04 | Medical review: one request with a pinned manifest and one result row per report section | OP-02, XO-07 | A result cites only evidence in its manifest. A missing section is shown as missing. |
-| OP-05 | Visit Brief projection | OP-01 to OP-03 | Facts only, one subject, rebuilt on change. |
+| OP-05 | Visit Brief projection | OP-01 to OP-03 | Facts only, one subject, rebuilt on change. All twelve sections and every field of the emergency card are present, each with its state. |
 | OP-06 | Apple Health through iPhone Shortcuts: device binding, batch route, sync slots, overlap and revocation, with a simulated uploader | DD-02 | A replayed batch returns the earlier receipt. Overlapping windows create no duplicate. A revoked device is refused. Slot expectations hold across a clock change. |
 | OP-07 | Family space and exclusions | OP-01 | A member outside the space sees nothing. Family history never enters another member's personal record. |
 | OP-08 | Policy check for health content through an AI operator | OP-04 | The vendor's current terms are read and dated. Real clinical use stays BLOCKED_POLICY until the Owner authorizes it. |
