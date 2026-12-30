@@ -1,0 +1,109 @@
+/* Export every mock view as a static artboard for the design canvas, with the canvas index.
+   Usage: node tools/canvas.js <out dir> <stylesheet url>
+   The stylesheet url is the address of css/aidar.css after it is uploaded to the canvas. */
+'use strict';
+const path = require('path');
+const fs = require('fs');
+const { chromium } = require('playwright');
+if (process.argv.length < 4) { console.error('usage: node tools/canvas.js <out dir> <stylesheet url>'); process.exit(2); }
+const root = path.resolve(__dirname, '..');
+const out = path.resolve(process.argv[2]);
+const blob = process.argv[3];
+fs.mkdirSync(path.join(out, 'project'), { recursive: true });
+const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], full: [390, 844] };
+const B = [
+  /* file, title, options, page */
+  ['Main', 'Today · Fri 12 Feb 07:10 · first screen', {}, 0],
+  ['02-today-at-work', 'Today · Fri 12 Feb 09:20 · calendar changed', { scenario: 'day02' }, 0],
+  ['03-today-next-morning', 'Today · Sat 13 Feb 07:30 · next morning', { scenario: 'next' }, 0],
+  ['04-today-five-items', 'Today · Mon 12 Apr 08:35 · five items', { scenario: 's05' }, 0],
+  ['05-today-quiet', 'Today · verified quiet day', { scenario: 'quiet' }, 0],
+  ['06-today-first-use', 'Today · first use, nothing connected', { scenario: 'first' }, 0],
+  ['07-today-offline', 'Today · offline, stale copy', { scenario: 'offline' }, 0],
+  ['12-attention-list', 'Attention list · the five counted items', { screen: 'attention', scenario: 's05', view: 'full' }, 1],
+  ['13-item-detail', 'Item detail', { screen: 'item', scenario: 's05', view: 'full' }, 1],
+  ['14-evidence', 'Evidence sheet', { screen: 'evidence', scenario: 's05', view: 'full' }, 1],
+  ['15-renewal-comparison', 'Home insurance renewal · comparison', { screen: 'renewal', view: 'full' }, 1],
+  ['31-search', 'Search · strongest verified match', { screen: 'search', view: 'full' }, 1],
+  ['16-agenda', 'Agenda', { screen: 'agenda', view: 'full' }, 2],
+  ['17-meeting-brief', 'Meeting Brief', { screen: 'meeting', view: 'full' }, 2],
+  ['18-claim-review', 'Meeting claim review', { screen: 'review', view: 'full' }, 2],
+  ['19-knowledge', 'Knowledge', { screen: 'knowledge', view: 'full' }, 2],
+  ['20-wiki-page', 'Wiki page · Northwind project', { screen: 'wiki', view: 'full' }, 2],
+  ['21-two-clock-history', 'Two-clock history', { screen: 'history', view: 'full' }, 2],
+  ['22-health', 'Health', { screen: 'health', view: 'full' }, 3],
+  ['23-examination', 'One examination', { screen: 'exam', view: 'full' }, 3],
+  ['24-result-history', 'Result history', { screen: 'trend', view: 'full' }, 3],
+  ['25-visit-brief', 'Visit Brief', { screen: 'visit', view: 'full' }, 3],
+  ['26-inbox', 'Inbox', { screen: 'inbox', view: 'full' }, 4],
+  ['27-all-of-aidar', 'All of Aidar · 13 services', { screen: 'services', view: 'full' }, 4],
+  ['28-service-workspace', 'Service workspace · home insurance', { screen: 'service', scenario: 's05', view: 'full' }, 4],
+  ['29-morning-brief', 'Morning Brief', { screen: 'brief', view: 'full' }, 4],
+  ['30-daily-log', 'Daily Log', { screen: 'log', view: 'full' }, 4],
+  ['32-sources', 'Sources', { screen: 'sources', view: 'full' }, 4],
+  ['33-state-designs', 'State designs', { screen: 'states', view: 'full' }, 5],
+  ['34-widget', 'Home Screen widget', { screen: 'widget', scenario: 's05', view: 'full' }, 5],
+  ['08-theme-grace-compact', 'Today · Grace & Light, compact', { theme: 'grace', density: 'compact' }, 5],
+  ['09-theme-winter-comfortable', 'Today · Toronto Winter, comfortable', { theme: 'winter', density: 'comfortable' }, 5],
+  ['10-today-chinese', 'Today · 中文界面', { lang: 'zh' }, 5],
+  ['38-no-access', 'Outside the scope · not found', { screen: 'item', scenario: 'first' }, 5],
+  ['35-ipad-today', 'iPad · Today, two columns', { view: 'tablet' }, 6],
+  ['36-desktop-today', 'Desktop · Today, three columns', { view: 'desktop' }, 6],
+  ['37-desktop-evidence', 'Desktop · list, detail, evidence', { view: 'desktop', screen: 'evidence', scenario: 's05' }, 6],
+  ['11-today-whole-page', 'Today · the whole page', { view: 'full' }, 7]
+];
+const PAGES = [['today', 'Today'], ['evidence', 'Count to evidence'], ['knowledge', 'Agenda and knowledge'], ['health', 'Health'], ['services', 'Inbox and services'], ['states', 'States and themes'], ['large', 'iPad and desktop'], ['whole', 'Today, whole page']];
+const ROUTE = { home: 'Main', attention: '12-attention-list', item: '13-item-detail', evidence: '14-evidence', renewal: '15-renewal-comparison', agenda: '16-agenda', meeting: '17-meeting-brief', review: '18-claim-review', knowledge: '19-knowledge', wiki: '20-wiki-page', history: '21-two-clock-history', health: '22-health', exam: '23-examination', trend: '24-result-history', visit: '25-visit-brief', inbox: '26-inbox', services: '27-all-of-aidar', service: '28-service-workspace', brief: '29-morning-brief', log: '30-daily-log', search: '31-search', sources: '32-sources', states: '33-state-designs', widget: '34-widget' };
+const url = (o) => 'file://' + path.join(root, 'index.html') + '?chrome=0&scenario=' + (o.scenario || 'seeded') + '&theme=' + (o.theme || 'classical') + '&density=' + (o.density || 'standard') + '&lang=' + (o.lang || 'en') + '&view=' + (o.view || 'phone') + '#/' + (o.screen || 'home');
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+(async () => {
+  const browser = await chromium.launch();
+  const boards = {}; const order = []; const report = [];
+  const made = [];
+  for (const [file, title, o, row] of B) {
+    const [w, h] = SIZE[o.view || 'phone'];
+    const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+    const page = await ctx.newPage();
+    await page.goto(url(o));
+    await page.waitForSelector('.app');
+    const r = await page.evaluate((ROUTE) => {
+      const app = document.querySelector('.app');
+      const height = Math.ceil(app.getBoundingClientRect().height);
+      const width = Math.ceil(app.getBoundingClientRect().width);
+      const c = app.cloneNode(true);
+      const vars = c.getAttribute('style') || '';
+      c.removeAttribute('style');
+      let links = 0, dead = 0;
+      c.querySelectorAll('a[href]').forEach((a) => {
+        const hr = a.getAttribute('href');
+        if (hr.charAt(0) !== '#') return;
+        const seg = hr.replace(/^#\/?/, '').split(/[/?]/)[0] || 'home';
+        if (ROUTE[seg]) { a.setAttribute('href', ROUTE[seg] + '.dc.html'); links++; } else { a.setAttribute('href', '#'); dead++; }
+      });
+      c.querySelectorAll('script, style').forEach((n) => n.remove());
+      const handlers = []; c.querySelectorAll('*').forEach((n) => { for (const a of Array.from(n.attributes)) { if (/^on/i.test(a.name)) { handlers.push(a.name); n.removeAttribute(a.name); } } });
+      const inlineVars = c.querySelectorAll('[style*="--"]').length;
+      return { height, width, vars, html: c.outerHTML, links, dead, handlers: handlers.length, inlineVars, lang: app.getAttribute('lang') };
+    }, ROUTE);
+    await ctx.close();
+    const W = o.view === 'tablet' ? 820 : o.view === 'desktop' ? 1440 : 390;
+    const H = (o.view === 'full') ? r.height : h;
+    const doc = '<!doctype html>\n<html lang="' + (r.lang === 'zh' || o.lang === 'zh' ? 'zh-Hans' : 'en') + '">\n<head>\n<meta charset="utf-8">\n<title>' + esc(title) + '</title>\n<script src="./support.js"></script>\n<link rel="stylesheet" href="' + blob + '">\n</head>\n<body>\n<x-dc>\n<helmet>\n<style>\nbody{margin:0}\n.app .main,.app .col{scrollbar-width:none}\n.app{' + r.vars.replace(/\s+/g, ' ').trim() + '}\n</style>\n</helmet>\n<div style="width: ' + W + 'px; height: ' + H + 'px; position: relative; overflow: hidden">\n' + r.html + '\n</div>\n</x-dc>\n<script type="text/x-dc" data-dc-script data-props=\'{"$preview":{"width":' + W + ',"height":' + H + '}}\'>\nclass Component extends DCLogic {\nrenderVals() {\nreturn {};\n}\n}\n</script>\n</body>\n</html>\n';
+    if (/\{\{/.test(doc)) throw new Error(file + ' contains {{');
+    const name = file + '.dc.html';
+    fs.writeFileSync(path.join(out, 'project', name), doc);
+    made.push({ name, title, W, H, row, links: r.links });
+    report.push([name, W + 'x' + H, 'bytes ' + doc.length, 'links ' + r.links, 'dead ' + r.dead, 'handlers ' + r.handlers, 'inlineVars ' + r.inlineVars].join(' | '));
+  }
+  await browser.close();
+  /* layout: one canvas page per group, frames in a row, 80 px apart */
+  PAGES.forEach(([id], n) => {
+    let x = 0;
+    made.filter((m) => m.row === n).forEach((m) => { boards[m.name] = { x: x, y: 0, w: m.W, h: m.H, title: m.title, page: id, is_interactive: true }; order.push(m.name); x += m.W + 80; });
+  });
+  const canvas = { v: 3, createdOnFiles: { v: 1, at: new Date().toISOString().replace(/\.\d+Z$/, 'Z') }, title: 'Aidar iPhone-first mockups V1.0 RC1', launch: { view: 'canvas', page: 'today' }, pages: PAGES.map(([id, name]) => ({ id: id, name: name })), boards: boards, order: order, notes: {}, designSystems: [] };
+  fs.writeFileSync(path.join(out, 'project', 'canvas.json'), JSON.stringify(canvas, null, 1));
+  console.log(report.join('\n'));
+  console.log('artboards: ' + made.length);
+})().catch((e) => { console.error(e); process.exit(1); });

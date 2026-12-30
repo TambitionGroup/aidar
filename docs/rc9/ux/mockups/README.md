@@ -37,6 +37,7 @@ The Screen Catalogue, sections 02, 06 and 07, maps each route and screenshot to 
 | `tools/smoke.js` | Renders every screen in every scenario and viewport and checks the markup. Needs Node only. |
 | `tools/shots.js` | Layout checks in Chromium and the screenshots. Needs Playwright. |
 | `tools/compress.py` | Reduces the screenshots to 256-colour PNG files. Needs Pillow. |
+| `tools/canvas.js` | Exports 38 views as static artboards for the Owner's private design canvas. Run it again after a change to the mock. Needs Playwright. |
 | `screenshots/` | 38 PNG files, 780 px wide for the phone |
 
 The screenshots are reduced to a 256-colour palette to keep the repository small. Read them for layout and wording. Take colour and contrast values from `js/tokens.js`.
