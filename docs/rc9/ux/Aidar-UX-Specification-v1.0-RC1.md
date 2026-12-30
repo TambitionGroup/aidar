@@ -1114,7 +1114,11 @@ Both are reached from Health home.
 | Rule | Requirement |
 | --- | --- |
 | Outstanding is the discounted invoice minus provider receipts minus write-offs. An invoice is counted once, whatever number of papers mention it. | CARE-03 |
+| What the insurer pays to the patient stands apart from provider receipts, as "Paid back to you". It never lowers the outstanding amount. | CARE-03 |
 | Service year and payment year are two columns in the opened row. An approval is not a payment. | CARE-03 |
+| A claim is waiting for a decision, not fully paid, or paid. Without a decision its approved amount is a dash, never zero, and it is not counted as "not fully paid". A claim sent on to a second plan is a row of its own and names the first one. | CARE-03, NUM-02 |
+| "Used" is only what the insurer states, with its date. "Left" needs a limit and a stated use. Without one of them it reads "Not recorded", never the full limit. | CARE-03, NUM-02 |
+| A tax choice reads Use with its payment year, Do not use, or Not chosen. Aidar fills in none and suggests no amount. | CARE-03 |
 | The expenses are visible in Health only. No total of them enters Statistics or a service card. | AHL-04, PUB-03 |
 
 ### 20.6 Emergency card (SCR-HEALTH-CARD)
@@ -1709,7 +1713,7 @@ Q1 to Q6 are settled by the requirements track in `3f32257` and unchanged since.
 | Q5 | No trip in the day | Scene DAY-T1 at 13:10, for AT-64 only | Section 05.5, Walkthrough 06A |
 | Q6 | GAP-016, screen IDs | Closed by the Screen Catalogue | Screen Catalogue 04 |
 
-Q7 to Q10 are answered in draft pull request 1 at `4e870ab`, which passed its review. The Screen Catalogue and the Data Contract follow it. Q11 is open. None blocks the build.
+Q7 to Q10 are answered in draft pull request 1 at `4e870ab`, which passed its review. The Screen Catalogue and the Data Contract follow it. Q11 is answered at `a2c44b8`, which is not reviewed yet. None blocks the build.
 
 | No. | Wish | Answer at `4e870ab` |
 | --- | --- | --- |
@@ -1717,7 +1721,7 @@ Q7 to Q10 are answered in draft pull request 1 at `4e870ab`, which passed its re
 | Q8 | A surface key for the monitors screen, for example SUR-MONITORS | SUR-MONITORS |
 | Q9 | A fixture for the emergency card with one field in each state of section 20.6. | FX-FIELD-STATE. It has the date of birth on the card, and section 20.6 follows. |
 | Q10 | A surface key and a fixture for the page that allows an AI client (section 21.8) | SUR-ALLOW-CLIENT and FX-CLIENT-ALLOW. The rules of section 21.8 agree with it. The mockup keeps its own request and time (U19). |
-| Q11 | Fixture values for health expenses beside invoice HI-1: receipts by patient and by insurer, one claim with an approval that is not fully paid, one benefit with a limit and one without, and a tax choice. Without them no test can check blocks 3 to 6 of section 20.5. | Open |
+| Q11 | Fixture values for health expenses beside invoice HI-1: receipts by patient and by insurer, one claim with an approval that is not fully paid, one benefit with a limit and one without, and a tax choice. Without them no test can check blocks 3 to 6 of section 20.5. | FX-HEALTH-CALC, block `health_expenses`, at `a2c44b8`, which is not reviewed yet. Its values for HI-1 are those of the mockup. The rules of section 20.5 agree with its other rows, which the mockup does not show. |
 
 ### 22.3 Points for the architecture track
 

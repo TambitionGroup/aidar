@@ -124,8 +124,8 @@
           ['You' + sub('Tue 2 Mar'), m(I.paidByPatient), num('2027'), num('2027')], ['Insurer' + sub('Wed 10 Mar'), m(I.paidByInsurer), num('2027'), num('2027')]
         ] })) +
         U.sec('Benefits', '<span>as the insurer states, 8 Mar</span>', U.tbl({ cls: 'tbl-last', caption: 'Benefits of the plan year', cols: [{ h: 'Cover', w: 34 }, { h: 'Limit', w: 22, a: 'r' }, { h: 'Used', w: 22, a: 'r' }, { h: 'Left', w: 22, a: 'r' }], rows: [
-          ['Dental' + sub('1 Jan to 31 Dec 2027'), m(100000), m(I.approved), '<b class="num">' + money(100000 - I.approved) + '</b>'], ['Vision' + sub('period not recorded'), mut('Unknown'), mut('Unknown'), mut('Unknown')]
-        ] }) + U.asof('The insurer counts what it approved, so its “used” is higher than what it paid. A limit that is not recorded is unknown, never zero.')) +
+          ['Dental' + sub('1 Jan to 31 Dec 2027'), m(100000), m(I.approved), '<b class="num">' + money(100000 - I.approved) + '</b>'], ['Vision' + sub('period not recorded'), mut('Not recorded'), dash, mut('Not recorded')]
+        ] }) + U.asof('The insurer counts what it approved, so its “used” is higher than what it paid. Without a limit and a stated use Aidar does not say what is left.')) +
         U.sec('Your choice for tax', U.st('approval', 'Not chosen', P1), U.tbl({ cls: 'tbl-last', caption: 'Tax selection per invoice', cols: [{ h: 'Invoice', w: 36 }, { h: 'Paid by you', w: 26, a: 'r' }, { h: 'Your choice', w: 38 }], rows: [
           ['Riverbend Dental' + sub('payment year 2027'), m(I.paidByPatient), mut('Not chosen')]
         ] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Use for tax', { small: true }) + U.btn('Do not use', { small: true }) + '</div>' + U.asof('Aidar records your choice. It does not decide or advise what can be claimed.')) +

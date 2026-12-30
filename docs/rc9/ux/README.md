@@ -45,7 +45,7 @@ Open `mockups/index.html` in a browser. There is no build step, no server and no
 | Item | Count | Where |
 | --- | --- | --- |
 | Values the fixtures do not give and the mockups had to choose | 20 | Specification 22.1, U4 to U23 |
-| Wishes for the requirements track, none blocks the build | 1 | Specification 22.2, Q11. Q1 to Q10 are answered. |
+| Wishes for the requirements track | 0 | Specification 22.2. Q1 to Q10 are answered. Q11 is answered at `a2c44b8`, not reviewed yet. |
 | Points for the architecture track | 4 | Specification 22.3, A27 to A30. A1 to A26 are answered. |
 | Review points of `72a5137` still open | 0 | Specification 22.4 |
 | Data blocks the contracts name only in part | 6 of 163 | Data Contract, column `In_Arch_Contract` = PARTLY |
