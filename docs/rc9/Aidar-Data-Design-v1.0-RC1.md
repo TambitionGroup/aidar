@@ -33,7 +33,7 @@ The architecture track owns the physical design. An entity ID namespace.record o
 | access.widget_grant | CONFIRMED | Read-only display grant, TA 15B |
 | access.device_binding | CONFIRMED | Stays in access because it is a credential. The earlier RC7 draft listed it under health. |
 | source.meeting_revision | CONFIRMED | No separate meeting namespace |
-| life.meeting_claim | CONFIRMED | Holds the review state. No separate claim_review or occurrence_link record. |
+| life.meeting_claim | CONFIRMED | Holds the review state. No separate claim_review or occurrence_link record. The answers stand in life.claim_decision. |
 | health.examination, health.report_revision, health.panel | CONFIRMED | Section 12 fixes how they join the Mapping records |
 | health.review, health.review_result | CONFIRMED | review is one request with a pinned evidence manifest. review_result is one returned section per row, MR-01 to MR-12. |
 
@@ -50,6 +50,12 @@ The architecture track owns the physical design. An entity ID namespace.record o
 | ops.capability | Capability register row with status, evidence class and date | BRD COST-05, Capability and Cost Matrix |
 | life.urgent_notice, life.urgent_notice_event | A notice that a source marked as urgent, and its append-only history | BRD MED-07, DOM-09, AMI-06 |
 | health.absence_statement | A dated statement by a person or a source that nothing is known in one field, for example no known allergies | BRD OPH-12, VISIT-02 |
+| life.proposal_revision, life.proposal_item, life.proposal_decision | The immutable revisions of a proposal, the items of a list, and every decision on them | BRD ACT-04, ACT-09, ACT-11 |
+| life.effect_check | A read at the provider that says whether an unconfirmed change was written | BRD ACT-04 |
+| life.claim_decision | Every answer to a meeting claim, with deferral and undo | BRD MTG-07 |
+| life.odometer_reading | One dated reading of one vehicle with its evidence | BRD DOM-08 |
+| health.topic, health.question_sheet | A tracking topic with merge and stop, and a question sheet with the person's own items | BRD CARE-04, CARE-05 |
+| access.export_request, access.closure_request | State of a personal export and of an account closure | BRD PUB-02 |
 
 ### Names registered by the requirements track in RC9
 
@@ -312,7 +318,7 @@ A widget credential carries the purpose life.count only, plus health.due_count f
 A user can grant a client health.write for a person without health.read, and a relative can hold the same. Such a caller appends and never sees what is stored. An append still has to find the earlier version and to recognize a replay, so the write itself needs to see the row.
 
 1. resolve_credential fills the list health.read from read grants only. On a write route, and only there, it adds the subjects that the caller holds for health.write alone, for this one transaction. It also names them in a second list, write_only.
-2. The write routes are rows of access.write_route, a class C table that only a migration fills: submit_event with its REST form, submit_findings, submit_health_revision and POST /health/{subject}/urgent-notices. No read route and no route that changes or decides on an existing record is in it.
+2. The write routes are rows of access.write_route, a class C table that only a migration fills: submit_event with its REST form POST /events, submit_findings, submit_health_revision and POST /health/{subject}/urgent-notices. No read route, no route that changes or decides on an existing record, and no route for a record that a person enters (section 12) is in it.
 3. The route is part of the signed context. Every api function first calls access.require_route with the routes that it serves, and ends with DENIED when the signed route is another one. A read function therefore never runs with the wider list, also when the Worker pairs the two statements wrongly.
 4. For a subject in write_only the answer of a write holds the outcome, the identifiers, the row version, the reason code and a digest of the fields that this caller sent. It holds no stored value. STALE_VERSION and an opened issue name the version or the issue, without current values. get_receipt returns the same content. This receipt is the readback of such a caller.
 5. Correcting, closing or deciding on an existing record or notice needs health.read and health.write for the subject. A caller with health.write alone gets NOT_FOUND there, as for any row that it cannot read.
@@ -423,6 +429,11 @@ Health follow-ups, health appointments, filings of health documents, their file 
 
 The grant epoch is one integer per tenant, raised by every change to a grant, membership, connector scope, meeting binding or closure. A context older than the current epoch is rebuilt, never reused.
 
+Two helper records serve the settings screen. access.export_request holds request_id, account_id, tenant_id, areas, health_subject_ids, requested_at, ready_until, state (open, closed, failed) and the change number of the tenant at the request. access.closure_request holds request_id, tenant_id, requested_by, requested_at, cancel_until, state (requested, cancelled, running, done). Both are class C and reached through api functions of the account itself.
+
+1. An export for a person is not a file on the server. The request fixes the areas and the people. The app then reads page after page, each with the present rights of the caller, and puts the file together on the device. Aidar stores no copy. A health area is included only when the person chose it, one subject at a time, and only while the caller holds health.read. The last page returns the number of rows per area, and whether the data changed since the request. One open request per account, valid for 24 hours (architecture default). This has nothing to do with the recovery export of section 14.
+2. A closure needs the owner of the workspace, a sign-in of the last ten minutes and the typed word. It waits 14 days (architecture default, to be confirmed before public registration opens). Until cancel_until the workspace works as before and the owner can cancel. Then a job revokes every credential and binding, raises the epoch and deletes the content of the tenant in bounded parts with tombstones. Records of another member's workspace, rows that others contributed to a family space, and every file at a provider stay. After a restore an open request starts its waiting time again, so that a request cancelled after the restore point deletes nothing, and a closure that was already done is applied again before anything opens.
+
 access.client_token holds, per client grant, the verifiers that begin_request accepts. Under option A of Owner decision OD-A4 the authorization library keeps OAuth tokens in Workers KV and this table holds one binding credential per grant. Under option B it holds the access and refresh token verifiers themselves. No other table changes with that decision.
 
 access.service_credential holds the credentials that are not a person's: the scheduled handler, the recovery export, the migration loader and the restore utility. Columns: credential_id, kind (job_service, export, loader or restore), verifier, session_role, state, created_at and rotated_at. Class C. access.resolve_credential accepts a service credential only when the session user equals session_role, so the export credential presented by aidar_app resolves to nothing. Resolving a service credential writes nothing, so the export can run in a read-only transaction. No service credential is ever exported (section 14).
@@ -463,7 +474,7 @@ create table ops.receipt (
 | ops.audit_event | tenant_id, audit_id, actor, principal_kind, action, object_kind, object_id, outcome, reason_code, occurred_at. Identifiers only, no values. | T, append-only |
 | ops.outbox | tenant_id, outbox_id, kind, object reference, created_by_receipt, state | T |
 | ops.job | tenant_id, job_id, kind, scope, due_at, state, attempt, lease_verifier, lease_generation, lease_expires_at, grant_epoch, error_class | T, lease columns C |
-| ops.exception | tenant_id, exception_id, kind, object reference, first_seen, last_seen, state, next_action | T |
+| ops.exception | tenant_id, exception_id, kind, object reference, owner_account_id, first_seen, last_seen, state, next_action, closed_by, closed_reason | T |
 | ops.run | tenant_id, run_id, domain, kind, trigger, origin, scope, slot_local_date, slot_local_time, zone, started_at, ended_at, status, coverage, counts, outputs, rule_version, summary, next_step, next_review_on, legacy_fields, legacy columns. Section 14 maps the inherited run fields. | T |
 | ops.tenant_clock | tenant_id, change_seq, changed_at. One row per tenant, helper table. | T |
 
@@ -519,7 +530,7 @@ Availability is the single switch for revocation. Revoking a connector, a bindin
 | life.event_version | event_id, version_no, fields, amount and currency, dates with precision, actor, reason, receipt_id, recorded_at |
 | life.obligation | tenant_id, obligation_id, event_id, owner, due_at or due_date, state, waiting_on_contact_id, last_check, closure_evidence_id. One open row per verified obligation. |
 | life.reminder | obligation_id or event_id, remind_on, lead_days, state |
-| life.proposal | tenant_id, proposal_id, kind, target description, expected provider version, state, decided_by, decided_at |
+| life.proposal | tenant_id, proposal_id, kind (VOC-14), current_revision_no, state (proposed, approved, rejected, declined, dropped, withdrawn, closed), first_proposed_at, expires_at. The content is in its revisions, described below. |
 | life.external_target | tenant_id, event_id, purpose, provider, provider_object_ref, intended_version. One active row per tenant, event, purpose and provider target. |
 | life.effect | external_target_id, writeback_kind (VOC-15), attempt_no, before_state, attempted_action, provider_readback, state (VOC-13), error_class, receipt_id, legacy columns |
 | life.membership_plan, life.offer, life.reward_statement | Plans, offers and points statements with expiry lots |
@@ -528,7 +539,8 @@ Availability is the single switch for revocation. Revoking a connector, a bindin
 | life.urgent_notice_event | tenant_id, notice_id, event_no, kind of event (raised, contact_recorded, confirmed, corrected, withdrawn, replaced, mark_absent), from_state, to_state, occurred_at, recorded_at, actor, note, evidence_id. Append-only. |
 | life.contact, life.household | Contacts and household administration. Two people with the same name stay two rows until a reviewed merge. |
 | life.vehicle, life.trip, life.expense, life.maintenance, life.vehicle_notice | Vehicle records. The notice key is in section 02. |
-| life.meeting_claim | tenant_id, claim_id, meeting_revision_id, kind decision or action, statement summary, owner, due date and precision, effective date, locator_id, state (proposed, confirmed, disputed, declined, superseded), row_version, outcome reference |
+| life.meeting_claim | tenant_id, claim_id, meeting_revision_id, kind decision or action, statement summary, owner, due date and precision, effective date, locator_id, state (proposed, confirmed, disputed, declined, superseded), review_on, row_version, outcome reference |
+| life.claim_decision | tenant_id, claim_id, decision_no, disposition (accept, correct, defer, reject, undo), expected revision, corrected fields, change_kind (correction or later_change), effective_date, review_on, reason, actor, decided_at, receipt_id. Append-only. |
 
 Home counts (BRD NUM-01 to NUM-03, fixture FX-HOME-0412). api.home computes every bucket at one instant in the selected zone and stores the permitted ID sets under one snapshot ID in report.projection. The attention total is the count of the distinct union:
 
@@ -581,6 +593,73 @@ BRD MED-07, DOM-09 and AMI-06. A notice stands first on Home until a person clos
 7. An operator cannot close a notice. A missing mark never closes one: a later revision, a correction or a partial reading that says nothing about the mark leaves the notice open and unchanged. When an operator has read a newer revision completely and the mark is gone from it, it says so with urgent_mark_absent (API 05B). That adds the event mark_absent with the revision and its locator, and the notice stays open with the text that a newer report no longer carries the mark. A person then decides. A revision that repeats the mark replaces the open notice of the same record by one for the new revision in the same transaction, so that exactly one is open. A person with health.read and health.write, or with life.read and life.write for a vehicle, closes a notice as contact_recorded, confirmed, corrected or withdrawn. The history keeps every step.
 8. When the source loses its authorization the notice stays open and its words are withheld. It says that the source is not available. A forget request removes it like any other row.
 9. Home, the attention list and the widget show no words, value, test, clinic or condition. Only the detail does.
+
+### Proposals, revisions and lists
+
+BRD ACT-04, ACT-06, ACT-09 to ACT-11. A proposal is an identity. What is decided is one of its revisions.
+
+| Entity | Key and main columns |
+| --- | --- |
+| life.proposal_revision | tenant_id, proposal_id, revision_no, content (before, after, both time windows with zone, one occurrence or the series, target, notice to other people), expected provider version, evidence_id, digest, made_by, made_at. Append-only. |
+| life.proposal_item | tenant_id, proposal_id, revision_no, item_no, writeback_kind (VOC-15), object reference, waiting_since, content. Append-only. Only for a write-back list. |
+| life.proposal_decision | tenant_id, proposal_id, decision_no, revision_no, decision (approve, correct, reject, decline, drop, check, retry, withdraw, close), actor, reason, decided_at, receipt_id. Append-only. |
+
+1. Every decision names the proposal and the revision. The function locks the life.proposal row, compares the revision with current_revision_no and tests the state. Another revision returns STALE_VERSION. A revision is never changed.
+2. correct inserts the next revision and leaves the proposal in state proposed. The new revision needs its own approval.
+3. approve writes one life.effect per item, or one for a single change, with attempt_no 1 and state prepared. life.effect carries revision_no and item_no, which is 0 for a single change. Unique on tenant, proposal, revision_no, item_no and attempt_no, so an approval that is sent twice writes once. A confirmed appointment also creates its event, one reminder and one open item in the same transaction, and an effect only when a target calendar was chosen.
+4. A proposed appointment expires seven days after it was first proposed (PAR-16). A correction does not move that date. From expires_at on it is in no count, and approve and correct return STALE_VERSION with state dropped, also when the job that writes the drop and its log entry has not run yet. Other kinds do not expire.
+5. Finding the same item again adds an evidence row to the proposal. The number shown is the number of evidence rows after the first. A rejected or declined proposal is not made again from evidence that it already carries.
+6. After an attempt that failed or ended uncertain, a person can ask for a check. It is a read at the provider and writes nothing there. The check is one row of life.effect_check: effect, asked_at, checked_at, outcome (absent, present, different, unavailable), readback. present sets the effect to verified. different sets it to failed with error_class target_changed, and a new revision is needed.
+7. retry is accepted only when the latest check of the latest attempt says absent. It inserts the next attempt. Without that check it returns INVALID and names the missing check. An attempt in state prepared has not been reported yet, so it can be neither checked nor retried. The operator receives it again in its next run and looks for the intended state before it writes.
+8. A correction after an approval is accepted only for a single change whose latest attempt is on hold, or failed with a check that says absent or different. The proposal then returns to state proposed with the next revision. In any other case two versions of one change could reach the provider. After a verified change a further change is a new proposal.
+9. withdraw ends an approved change before its first attempt was reported, and close ends one that failed. Neither writes to a provider. An operator that reports an attempt after a withdrawal gets its report stored, and the effect then shows what the provider holds, because the outside world decides what is true.
+
+A list. A write-back list is one proposal whose revision holds the items. Leaving an item out, or adding one, makes the next revision. Once a revision is approved the list is closed for new items. What was left out and what is found later form the next list, a proposal of its own. An item is in at most one list that is proposed or has an open effect. The function that builds a list holds the lock on the standing obligation row, so two runs cannot place one item twice. A list holds unmarked items only, or items of one person's health only, because the row carries one marker.
+
+| Result of one item | Condition |
+| --- | --- |
+| written | The latest attempt is verified |
+| already_done | The operator found the intended state before it wrote, and reported it with no attempted action. The effect is verified. |
+| needs_approval | The target changed. The item goes into the next list, and its effect in this list is closed in the same transaction, so that it counts once. |
+| blocked | The latest attempt is hold, or failed for another reason, with that reason |
+| outcome_unknown | The latest attempt is uncertain |
+| waiting | The latest attempt is prepared |
+
+A list counts as one object. It is a processing failure while any item is failed, otherwise pending while any item is prepared, uncertain or on hold.
+
+### Answers to a meeting claim
+
+BRD MTG-03, MTG-07. Every answer names the claim and its expected row_version, and adds one row to life.claim_decision.
+
+1. accept and correct close the claim as confirmed. A decision claim first needs change_kind, correction or later_change, and the effective date. It then runs the correction transaction of section 10. correct keeps the extracted words beside the changed fields. An action claim creates a proposal or an obligation without an invented owner or date. A missing one stays missing.
+2. defer keeps the state proposed and sets review_on, seven days ahead unless the person chose another day. Until that day the claim is on no list of Today and in no count. It stays in the list of the meeting with its review date. It creates no task.
+3. reject closes the claim as declined and writes one knowledge.suppression row with the claim identity and the note revision, so the same revision does not bring it again. A later revision may.
+4. undo takes back the latest defer or reject of the claim. The claim is proposed again, and the suppression row of that reject is removed. An accepted claim has no undo, because it is already part of what Aidar knew at that time. It is corrected like any other fact, and both versions stay in the history.
+5. A new note revision that changes a deferred claim ends the deferral.
+
+### Records that a person enters
+
+BRD LOG-02, DATE-01, DOM-03, DOM-08, STAT-01. A signed-in person enters a record on one sheet. Its evidence is one source.evidence row of kind user_statement with the actor and the time, written in the same transaction.
+
+| Kind | Written to |
+| --- | --- |
+| event, decision, review, case, experience | life.event with its first version, report.daily_log, and knowledge.case_link when a case was chosen. A decision entered here is a log entry. It changes no fact of the knowledge model. |
+| deadline | life.obligation with due date and amount, and life.reminder when a reminder was set |
+| expense | life.expense with amount, tax, currency, payer and service, and evidence_status no_receipt |
+| odometer | life.odometer_reading: tenant_id, reading_id, vehicle_id, km, read_on, evidence_id, state (entered or withdrawn), recorded_at |
+| home_measurement, medicine_in_use, symptom | Health only, section 12 |
+
+1. A field that was not filled in is stored as null with the reason not_recorded. The service fills in nothing.
+2. Before saving, the service looks for a similar record among those that the caller may read: the same kind and the same person, vehicle or service, on the same date. For an expense it is the same currency and amount within three days (architecture default, kept in ops.config). The save names the similar records that the person saw. When the service finds another one, it saves nothing and returns STALE_VERSION with the present list.
+3. link_to saves no second record. It adds the statement as evidence to the chosen record and changes no value there. A difference is shown beside the value.
+4. When the receipt of an expense arrives later, intake finds the entered expense by the same rule and holds the finding with the question whether it is the same one. The answer links both. One purchase is therefore never counted twice, and never merged without a person.
+5. An entered expense without a receipt is listed, and is not part of an actual total, because only paid and verified rows enter it (VOC-27). It appears among the rows not counted with the reason no_receipt and its own sum.
+6. A reading that is below an earlier one or above a later one is in conflict, and so is the other one. Neither is the latest reliable odometer, which is the reading with the latest date that is in no conflict. The conflict is computed at each read. When the person withdraws the wrong reading, the others count again.
+7. When the service is Health, or the person says that the entry concerns someone's health, the row carries the marker of that person and the caller needs health.read and health.write for them. Without a marker the row is visible to everyone with the life purpose, and the sheet says so.
+
+### Exceptions of one source owner
+
+ops.exception carries owner_account_id. It is set for marked_urgent_unplaced to the account that owns the source, and is null for a kind that every member with the purpose may see. The row policy adds: owner_account_id is null or equals access.ctx_actor(), a function that reads the actor of the signed context like the functions of section 05. A row with an owner is therefore listed, counted, opened and closed for that account only. api.widget_counts applies the same condition with the account of the grant, so that the two totals stay equal. Only a signed-in person closes such a row, never a client or a job, apart from the transaction that files the item.
 
 ### Refused and pending writes
 
@@ -894,7 +973,7 @@ The Wiki page is computed. It stores no page text. A historical date in a Wiki r
 
 ### Version chain and the current row (TA HLT-03, BRD OPH-11)
 
-Every health table bound to a Mapping row carries the same control columns: tenant_id, subject_id, a UUID key, legacy_instance, legacy_id, row_version, superseded_by, dedup_key, primary_source_id, verification_status, recorded_at and run_id. primary_source_id names a source.evidence row. An entry that a member reports without a document uses an evidence row of kind user_statement.
+Every health table bound to a Mapping row carries the same control columns: tenant_id, subject_id, a UUID key, legacy_instance, legacy_id, row_version, superseded_by, dedup_key, primary_source_id, statement_evidence_id, verification_status, recorded_at and run_id. primary_source_id names a source.evidence row. statement_evidence_id names the statement of a person who corrected the record, and is null otherwise. An entry that a member reports without a document uses an evidence row of kind user_statement.
 
 | Column | Meaning |
 | --- | --- |
@@ -908,7 +987,7 @@ A health row is never updated. A correction appends the next row_version of the 
 The current row of an identity is defined in two steps, in this order:
 
 1. Take the version with the highest row_version.
-2. Show it only when it is not entered in error, carries no superseded_by, and its primary source is available.
+2. Show it only when it is not entered in error, carries no superseded_by, and its primary source is available, as well as the statement when it has one.
 
 An identity whose latest version fails step 2 has no current row. An earlier version is never shown in its place. Filtering first and taking the highest of what remains is forbidden: it would show again a value that a later version corrected, withdrew or replaced. The inherited correction rule only works this way, because a version marked entered in error is how a wrong record is taken out of the current view. This differs on purpose from the knowledge model of section 10, where a fact falls back to its remaining support: a clinical value that was corrected is not valid again because the correction lost its source.
 
@@ -923,7 +1002,11 @@ where l.verification_status <> 'entered_in_error'
   and l.superseded_by is null
   and exists (select 1 from source.evidence e
               where e.tenant_id = l.tenant_id and e.evidence_id = l.primary_source_id
-                and e.availability = 'available');
+                and e.availability = 'available')
+  and (l.statement_evidence_id is null
+       or exists (select 1 from source.evidence s
+                  where s.tenant_id = l.tenant_id and s.evidence_id = l.statement_evidence_id
+                    and s.availability = 'available'));
 ```
 
 Each versioned health table has one such view, named after the table with the suffix _current. Every read function, profile, trend, due list, report view and MCP tool reads the view. Only the history functions and the state views below read the base table. The history functions return every version with its state. The row policy of class H depends only on tenant and subject, which are part of the identity. A reader therefore sees every version of an identity or none, and the policy can never hide the latest version and expose an older one. A row with verification_status uncertain_reading or conflict stays current and is shown with that state (TA HLT-03, unresolved conflicts are preserved).
@@ -947,7 +1030,11 @@ select l.tenant_id, l.subject_id, l.legacy_instance, l.legacy_id, l.row_version,
 from (select distinct on (r.tenant_id, r.subject_id, r.legacy_instance, r.legacy_id) r.*,
              exists (select 1 from source.evidence e
                      where e.tenant_id = r.tenant_id and e.evidence_id = r.primary_source_id
-                       and e.availability = 'available') as source_ok
+                       and e.availability = 'available')
+             and (r.statement_evidence_id is null
+                  or exists (select 1 from source.evidence s
+                             where s.tenant_id = r.tenant_id and s.evidence_id = r.statement_evidence_id
+                               and s.availability = 'available')) as source_ok
       from health.lab_results r
       order by r.tenant_id, r.subject_id, r.legacy_instance, r.legacy_id, r.row_version desc) l;
 ```
@@ -994,6 +1081,62 @@ Rules held by constraints and functions:
 5. api.result_history selects by normalized_test_id, subject, specimen, method and comparison class, and returns value_text beside any converted value with the conversion rule.
 6. A limit result such as "< 0.5" stores comparator and value_num separately. A missing value is null with result_status. A qualitative or text result has value_text only.
 
+### What a person writes in Health
+
+BRD MED-03, MED-04, DETAIL-05, CARE-04 to CARE-06. Every write below comes from a signed-in person with health.read and health.write for the subject (section 05). None of these routes is a write route for a caller without reading. Each function appends the next version by writer rule 1 of this section and compares the expected version.
+
+| Action | Record | Rule |
+| --- | --- | --- |
+| Correct a record | Next version of the same identity | The new version keeps primary_source_id and names the statement of the person in statement_evidence_id, with the list of changed fields. |
+| Say that a record is wrong | Next version, entered_in_error | As above. The record then has no current value. |
+| Home measurement | health.observations, measurement_context home, with device or method | Its primary source is the statement. It is never a laboratory result and never joins the series of one. |
+| Symptom that is not marked as severe | health.observations, in the words of the person, with since | It raises no notice. A severe or worsening one goes through the urgent notice of section 09. |
+| Medicine in use | health.medication_use, first version: medicine, amount, times a day, since, stated by | It changes no prescription and no dispensation. |
+| Stop a medicine | health.medication_use, next version: stopped_on, decided_by, reason when given | stopped_on is not before since and not in the future. A stop is a fact, not an error, so the version stays current and stands in the stopped list. A new use after a stop is a new record. |
+| Answer an intake question | ops.issues: answer, answered_by, answered_at, state answered, or closed_unfixed with a reason | The answer changes no clinical row. The next intake pass applies it. An answer that the file belongs to another person needs both rights for that person as well. Without them the file stays on hold and nothing says whether that person has records. |
+| Topics | health.topic, a versioned table: topic_key, title, state (active, merged, stopped), merged_into, reason | merge writes a next version of the merged topic. Statements stay with the topic that they were made under, and the page of the remaining topic lists both. A stopped topic stays readable. No refresh starts it again. |
+| Question sheet | health.question_sheet, a versioned table: sheet for a topic or a visit, language, items with text, origin (assistant or person) and kept | An item that a person wrote or edited is kept by every refresh. The assistant fills up to eight items in all (PAR-31) and never edits a kept one. The sheet carries the label prepared by AI while it holds an item of the assistant. |
+
+Losing a source. A correction usually changes one field, and the others still come from the document. The version therefore depends on both rows. When the document loses its authorization, the record has no current value, corrected or not. statement_evidence_id is a control column of every versioned table, null for a version without a statement, and the current view and the state view test it exactly like primary_source_id.
+
+An operator after a person. When the latest version of an identity carries a statement of a person, or rests on one because the person entered it, submit_health_revision for that identity opens an issue, returns HELD and changes nothing. The person then decides. When they accept the new reading, it becomes the next version with its own source and without the statement. A corrected report of the laboratory is a new report revision with rows of its own, so it is never blocked by this rule.
+
+Propose to a calendar. One appointment, order or follow-up at a time, on request only (CARE-06). The function creates a life.proposal with the marker of the person, the text Appointment unless the person typed another one, the start and the end. It copies no place, clinic, doctor or test. The approval follows section 09. An operator sees the approved change only when its client holds health.read for the person. The answer says whether such a client exists, and the change waits otherwise.
+
+### Which result stands for a day
+
+BRD MED-06, NUM-02, fixture FX-EXAM. A chart shows one point per series and day. The service chooses it when it reads and stores nothing.
+
+```sql
+select x.*,
+       case when not x.eligible then false
+            else x.rnk = 1 and x.ties = 1 end as chosen
+from (select r.*,
+             dense_rank() over w as rnk,
+             count(*) over (partition by r.series_key, r.local_day, r.eligible,
+                                         r.status_class, r.collected_at, r.issued_at) as ties
+      from rows_of_series r
+      window w as (partition by r.series_key, r.local_day, r.eligible
+                   order by r.status_class, r.collected_at desc nulls last,
+                            r.issued_at desc nulls last)) x;
+```
+
+1. rows_of_series holds the current rows of one person, each from the current revision of its report. series_key is test, specimen, method and unit. local_day is the date of collection in the zone of the facility, or in the zone of the person when the facility has none.
+2. status_class is 0 for final, corrected and amended and 1 for preliminary. issued_at is the time of the report revision.
+3. A row is eligible when it has a value and is not marked conflict. The only row of a day is eligible as soon as it has a value, and stands for the day with its own mark, also when it is in conflict.
+4. The reason is the first rule that separates the chosen row from the next one: only_result, final_before_preliminary, latest_collection or latest_report. When rows are equal in all three, or when several rows are all in conflict, none is chosen and the reason is no_choice or in_conflict.
+5. Rows that are not chosen stay in the answer. No average exists. A choice that the person makes instead is kept in the open view only.
+
+### What was read
+
+A sentence such as nothing was marked urgent is true only when everything was read. The service decides it, not the screen and not an assistant.
+
+1. The read state of a report revision is full when its intake item has complete page coverage and the number of stored rows equals declared_row_count, where the report declares one. It is partial when a page or a row is missing. It is not_known for a revision that arrived without page coverage, and for inherited rows unless the source ledger holds pages total and pages done and they are equal.
+2. ops.run_log holds the number of files that a run could not open and the folders that it could not read. An inherited run without these figures has null.
+3. The figures of a person at an instant count the files of the health folders bound to that person, and the files there whose person is not established yet. A file that was read later in full leaves the count.
+4. no_urgent_mark is true only when every report of the manifest is full, no such file is partly read or unopened, every health folder class of the person was read completely in its last run, no urgent notice of the person is open, and no exception of kind marked_urgent_unplaced is open that the caller may see. In every other case it is null with the reasons, and the page says what was not read. It is never false: an open notice is shown instead.
+5. The review pins these figures in its manifest. A read of the review shows the pinned ones, and beside them the present ones when they differ.
+
 ### Medical review (TA 13A and 13B)
 
 | Entity | Key and main columns |
@@ -1014,6 +1157,12 @@ A review never writes to a clinical table. Cancelling sets the state and rejects
 | health.health_period | subject_id, binding_id, metric, origin, grain, zone, period_start, period_end, revision_no, value, unit_original, content_digest, batch_id. Unique on those identity columns and revision_no. |
 
 Expected uploads are computed at read time: the local dates in the requested range crossed with the slot definitions valid on each date, converted with the binding zone, then compared with accepted batches. This handles daylight saving changes without stored instances and without a timer. Same content digest returns the earlier receipt. Changed content inserts the next revision. A batch whose base revision is older than the stored one is rejected. The current sample or period is the row with the highest revision_no of its identity. No pointer column decides it. Samples and period snapshots of one metric are never added together.
+
+What a day shows (AHL-04). For one metric and day the answer lists every source with its own value. The value shown is the daily total that Apple Health itself computed (origin device_aggregate). Without one it is the only source there is. With several sources and no such total no value is chosen, and the row says so. Sources are never added.
+
+Why a type has no value. A batch may carry type_states, one per enabled type: read_empty, not_available_on_device or not_permitted, as the Shortcut reported it. The latest one is kept on the batch. An empty read says unknown, never not permitted and never zero, because the phone does not always say why it returned nothing. A measured zero is a value.
+
+End of a pairing. DELETE /health/devices/{id} revokes the binding in the transaction that raises the grant epoch, so a running upload ends as refused. The stored values stay until the person decides, and the question stays open on the screen. keep closes the question. delete writes one knowledge.suppression row with the scope of this binding. Every read of samples and periods tests it, so the values are gone from the screens at once. A job then deletes the rows in bounded parts, each with its tombstone (section 14). Values of another binding are not touched. A deletion cannot be undone. Recovery sets made before it still hold the values until they expire, and a restore applies the suppression before anything opens.
 
 ## 13 / family
 
@@ -1041,7 +1190,7 @@ Family rows are keyed by space, not by one tenant, because a space joins account
 | report.* views | Named health, family and statistics views of the register | Views or rebuildable tables. Never a second copy of a fact. |
 | ops.rules, ops.local_rules, ops.config | Live rules, member rules and settings with version rows | |
 | ops.version_history, ops.permission_history | Inherited histories | Append-only |
-| ops.run_log | run_id, subject_id, platform, request, files seen, done, duplicate, hold, partial, error, views updated, summary, next step | Health run detail, class H |
+| ops.run_log | run_id, subject_id, platform, request, files seen, done, duplicate, hold, partial, error, not_opened, folders_unreadable, views updated, summary, next step | Health run detail, class H |
 | ops.source_ledger, ops.issues | Inherited health source ledger and issue ledger. Unique on tenant, subject, legacy_instance and source number. | Class H |
 | ops.usage_bucket | bucket_start, route class, requests, database round trips, bytes out, cold starts | No tenant data. Rolled up daily. |
 | ops.capability | capability key, audience owner or public, status, evidence class, checked_at, source reference | Mirrors the Capability and Cost Matrix |
@@ -1105,6 +1254,18 @@ The rows apply in this order. The first row that matches decides.
 8. The stored result does not change when the rule changes later. The next edition uses the new version.
 9. A flag stays in every edition while its condition holds. It is information. It creates no obligation, proposal, reminder or effect and does not change a Home count.
 
+### Saving a rule
+
+BRD RULE-05, RULE-06, DOM-10. A person with the owner role of the workspace saves limits and bands and decides on proposed rules. No client and no job can.
+
+1. The save names the rule and the version that the screen showed. The function locks the ops.rules row, compares, and writes the next version. The version before goes to ops.version_history unchanged. Another version returns STALE_VERSION.
+2. A limit has the measured item, the side, the value, the unit, the source and the date on which the person checked that source, which is not in the future. The date is the verified mark. Without source or date the limit is stored as unverified, and its state is unknown.
+3. The unit must equal the unit of the measured item, otherwise the save returns INVALID. A band is positive or absent. Zero is INVALID, because it would switch the close check off without saying so. The band has a source and a date of its own.
+4. publish_brief reads the active version with a share lock and stores its number in report.monitor_result. The new version therefore applies from the next edition, and an edition never mixes two versions. No stored result changes.
+5. A decision on a proposed or paused rule is activate, reject or pause, against the expected version. A function that the capability register holds as blocked, such as the financial handoff, returns CAPABILITY_BLOCKED and stays paused.
+
+The terms of a monitor are four separate rows: limit, close band, published reference figure and published valuation. Each has value, unit, source, date checked and verified. The first two come from the rule version, the last two from the latest result. A series over the editions reads report.monitor_result only, with the limit and band stored there, so the line of a limit moves on the edition in which it changed.
+
 ### Source numbers
 
 Register item DIS-018. A health source number is allocated inside the database transaction that registers the source, never by a client.
@@ -1130,9 +1291,9 @@ Treatment in the register:
 
 | Treatment | Tables | In an export set |
 | --- | --- | --- |
-| exported | Facts, versions, vehicle notices, urgent notices with their history, monitor results, period summaries, evidence references, decisions, accounts, workspaces, memberships, grants and their state, connectors, bindings and scope rules, family rows, receipts, audit, Daily Log, frozen briefs, rules and settings, suppressions, the tombstones and the journal | Whole row images, without the columns named in excluded_columns |
+| exported | Facts, versions, vehicle notices, urgent notices with their history, monitor results, period summaries, evidence references, decisions, accounts, workspaces, memberships, grants and their state, connectors, bindings and scope rules, family rows, receipts, audit, Daily Log, frozen briefs, rules and settings, suppressions, proposal revisions, items, decisions and checks, claim decisions, odometer readings, topics, question sheets, closure requests, the tombstones and the journal | Whole row images, without the columns named in excluded_columns |
 | rebuilt | Projections, the notes register, search documents, vectors, Wiki evidence pointers, usage buckets | Never. Rebuilt into a new generation after a restore (TA RET-08). |
-| excluded | Credential verifiers and tokens (access.session, access.client_token, access.service_credential, the verifier columns of device bindings and widget grants), the signing key, pending authorization state, job leases, schemas mig and rst | Never. A restore issues every credential again. |
+| excluded | Credential verifiers and tokens (access.session, access.client_token, access.service_credential, the verifier columns of device bindings and widget grants), the signing key, pending authorization state, job leases, export requests of a person, schemas mig and rst | Never. A restore issues every credential again. |
 
 ```sql
 create function ops.stamp_row() returns trigger
@@ -1294,6 +1455,17 @@ All rows are NOT_RUN. Simulation, real provider, unattended and physical-device 
 | Concurrent corrections of one fact: one commits, the other receives conflict, knowledge time increases | FX-TWO-CLOCK-CONFLICT | W-06 |
 | Examination row count equals returned rows. Corrected revision supersedes display and keeps earlier rows. Second person denied. | FX-EXAM | W-02, OP-02 |
 | Health version chain: a latest version that is entered in error, replaced by another record, or resting on a revoked source gives no current row and does not show an earlier value. An inherited chain shows only its latest version, a blank version counts as 1, and a pointer on an old version hides nothing. Current-row counts equal staging after load pass P3. A cancelled latest report revision shows no current results. | FX-HEALTH-CALC | OP-02, MG-03 |
+| A person corrects a health record: the correction shows, the earlier version stays in the history, and the record has no current value once its document or the statement loses its authorization. A later submission of an operator for the same record opens an issue and changes nothing. A caller with one of the two health rights only is refused. | FX-HEALTH-CALC, FX-TENANTS, generated | OP-01, OP-02 |
+| No urgent mark: a partial report, a report without page coverage, an unopened file, an unreadable folder, a file whose person is unknown and an open notice each prevent the statement. A field with one current entry and one that lost its source is recorded with complete false, on the card, the profile and the brief. | FX-AMI, FX-HEALTH-CALC, FX-OPH-INTAKE, generated | OP-01, OP-04, OP-05 |
+| One point per series and day: single row, final before preliminary, latest collection, latest report, equal rows, rows in conflict, a row without a time, two units | FX-EXAM, generated | OP-02, OP-03 |
+| Medicine stop, topic merge and stop, and a question sheet whose kept items survive a refresh with at most eight items in all | generated | OP-03, OP-04 |
+| End of a pairing: a running upload is refused, values stay without a decision, delete hides them at once and removes the rows of that binding only, and a restore from an earlier set does not show them | FX-AHL, generated | OP-06, DD-06 |
+| Proposals: a decision on an older revision changes nothing, an approval sent twice writes one effect per item, an expired appointment cannot be approved before the job ran, a retry without a check that says absent is refused, and so is a correction while an attempt is open or after it was verified. A corrected revision can be approved and written. Two runs put no item on two lists. | FX-DAY-0212, FX-MORNING-SEED, generated | PA-02, XO-05 |
+| Entered records: a similar record found after the sheet was opened stops the save, a link creates no second record, a receipt that arrives later adds no second purchase, an expense without a receipt is in no actual total, and a lower odometer reading does not become the latest | FX-FINVEH, generated | PA-02, PA-05 |
+| Rule versions: a save against an older version changes nothing, an edition uses one version, a unit other than that of the value and a band of zero are refused, a limit without a checked date gives unknown | FX-PAA-PARITY, generated | PA-03 |
+| Claim answers: a deferred claim is in no count until its day, undo of a reject brings the claim back once, and an accepted claim has no undo | FX-NORTHWIND, generated | W-06, XO-06 |
+| An exception with an owner is listed, counted and closed for that account only, on Home and on the widget alike | FX-TENANTS, generated | PA-02, UX-05 |
+| Account closure: a cancelled request deletes nothing, also after a restore, and records of another member stay | FX-TENANTS, generated | DD-04, DD-06 |
 | Same batch digest returns the earlier receipt. Slot expectation across a daylight saving change. | FX-AHL | OP-06 |
 | Family editor sees shared summaries only | FX-TENANTS | OP-07 |
 | Recovery export: exported counts equal the census in the same snapshot, for a full and an incremental set. An update in place, a delete and a row committed after the previous snapshot are in the next increment. A table without a register row fails the release. | FX-TENANTS and generated changes | DD-05, drill D1 |

@@ -107,17 +107,22 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | POST /session/logout | NEW | Revoke the session and its dependent widget grants where policy says so | SUR-SETTINGS |
 | GET /clients, DELETE /clients/{id} | NEW | List and revoke external AI client grants with their scopes and last use | SUR-SOURCES |
 | GET /settings, PATCH /settings | NEW | Language, zone, theme, density, privacy and retention. If-Match. | SUR-SETTINGS |
-| POST /account/export, POST /account/closure | NEW | Start a user export or a closure. Each returns ACCEPTED with a status resource. | SUR-SETTINGS |
+| POST /account/export, GET /account/export/{id}, GET /account/export/{id}/pages | NEW | Start a personal export, read its state, read its pages. No file is stored by Aidar. Section 05C. | SUR-SETTINGS |
+| POST /account/closure, DELETE /account/closure | NEW | Request the closure of the workspace, or cancel it before the last day. ACCEPTED with the state. | SUR-SETTINGS |
+| POST /settings/retention/preview | NEW | What a shorter time would remove. Saves nothing. | SUR-SETTINGS |
 
 ### Today and work
 
 | Endpoint | Source | Contract | Surface |
 | --- | --- | --- | --- |
+| POST /events | TA 07A | REST form of submit_event for a test client or an own integration, same payload and answers. Not used by a screen. | none |
+| POST /records/similar, POST /records | NEW | A record that a person enters. The first returns similar records and saves nothing. The second saves, with the similar records seen, or links to one of them. Section 05C. | SUR-INBOX, SUR-SVC-02 to SUR-SVC-12 |
 | GET /home | TA 15 | Snapshot ID, as-of, cutoffs per source, counts per bucket, next decision, brief status, changes since the brief, agenda today, deadlines, 13 service summaries, coverage, next Outlook slot | SUR-HOME |
 | POST /urgent-notices/{id}/resolution | NEW | Records contact, a dated confirmation for a vehicle, or a wrong mark. State, note, evidence where the state needs it, If-Match and Idempotency-Key. Needs health.read and health.write for a health notice. Not available to an operator. | SUR-DETAIL |
 | GET /attention | TA 15 | snapshot and bucket. Returns the exact permitted IDs that were counted, total and cursor. A stale snapshot returns STALE_CURSOR. | SUR-ATTENTION |
 | GET /tasks, GET /agenda | NEW | Open obligations with waiting state. Agenda for a date range with source and proposal markers. | SUR-TASKS, SUR-AGENDA |
-| GET /proposals, POST /proposals/{id}/decisions | NEW | List proposed appointments and external changes. Approve, reject or correct against the expected version. Approval creates an effect for an operator and never calls a provider. | SUR-PROPOSALS |
+| POST /exceptions/{id}/closure | NEW | A person closes an item that could not be filed or read, with a reason. Not available to a client. | SUR-HOME, SUR-ATTENTION |
+| GET /proposals, POST /proposals/{id}/decisions | NEW | List proposed appointments, external changes and write-back lists. A decision names one revision: approve, correct, reject, decline, check, retry, withdraw or close. Approval creates an effect for an operator and never calls a provider. Section 05C. | SUR-PROPOSALS |
 | GET /services, GET /services/{svc} | NEW | The 13 services SVC-01 to SVC-13 with dashboard, timeline and detail handles. A service is a view of shared records. | SUR-SVC-01 to SUR-SVC-13 |
 | GET /events/{id} | TA 15 | Current fields, evidence panels, original actions, version history, related nodes, open proposal, receipt | SUR-DETAIL |
 | PATCH /events/{id} | TA 15 | If-Match, correction reason, Idempotency-Key. Returns the new version or STALE_VERSION. | SUR-DETAIL |
@@ -125,6 +130,8 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | GET /briefs/{date}, GET /daily-log | TA 15 | Immutable original with its 12 sections and delivery states. Material changes paged by business date. | SUR-BRIEF, SUR-LOG |
 | GET /series | TA 15A | Snapshot, service, allowlisted metric, period, unit, grouping. Aggregate and detail come from one query. | SUR-STATS and charts |
 | GET /activity, GET /rules, GET /capabilities | NEW | Runs, receipts, exceptions and audit identifiers. Live rules and paused functions. Capability register rows for this user. | SUR-ACTIVITY, SUR-RULES |
+| POST /rules/{id}/versions, POST /rules/{id}/decisions | NEW | Save the limits and bands of a monitor as the next version. Activate, reject or pause a rule. Both against the expected version, by the owner of the workspace only. | SUR-RULES |
+| GET /monitors/{id} | NEW | Terms of one monitor and its values over the editions | SUR-BRIEF, SUR-RULES, SUR-STATS |
 
 ### Inbox and sources
 
@@ -151,7 +158,7 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | PATCH /wiki/sections/{id} | TA 14C | Caller's own authored section, If-Match, immutable revision | SUR-WIKI |
 | POST /meetings/brief | TA 08B | Authorized occurrence ID, optional project ID, two clocks. No model call. | SUR-MEETING-BRIEF |
 | GET /meetings/claims | NEW | Claims that wait for review, by occurrence and note revision, with the last confirmed state beside a changed claim | SUR-MEETING-REVIEW |
-| POST /meetings/claims/review | TA 08B | Claim ID, expected revision, disposition, corrected fields, effective date. A confirmation runs the correction transaction of the Data Design section 10. | SUR-MEETING-REVIEW |
+| POST /meetings/claims/review | TA 08B | Claim ID, expected revision, disposition (accept, correct, defer, reject or undo), corrected fields, change_kind, effective date, review date. A confirmation runs the correction transaction of the Data Design section 10. | SUR-MEETING-REVIEW |
 | POST /meetings/proposals | TA 08B | Candidate envelope from a validated external client. REST form of the submit_meeting_claims tool. | none |
 
 ### Health and family
@@ -166,11 +173,18 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | GET /health/{subject}/examinations/{id} | NEW | Every row of the current report revision, paged, with total_rows, declared_row_count, revision chain and locators | SUR-HEALTH-EXAM |
 | GET /health/{subject}/results/history | NEW | normalized test, specimen, method and comparison class. Original values beside converted ones with the conversion rule. | SUR-HEALTH-RESULT-HISTORY |
 | POST /health/{subject}/urgent-notices | NEW | A person or a relative with health.write reports a possibly life-threatening symptom in their own words. Idempotency-Key. | SUR-HEALTH-HOME |
+| POST /health/{subject}/records/similar, POST /health/{subject}/records | NEW | Home measurement, medicine in use or symptom, entered by a person. As POST /records. | SUR-INBOX, SUR-HEALTH-MEDS |
+| POST /health/{subject}/records/{kind}/{id}/versions | NEW | Correct a record, mark it as wrong, or record the stop of a medicine. Expected version, reason, Idempotency-Key. | SUR-HEALTH-PROFILE, SUR-HEALTH-MEDS |
+| POST /health/{subject}/issues/{id}/answer | NEW | Answer an intake question, or close it without a fix with the reason | SUR-HEALTH-INTAKE |
+| POST /health/{subject}/topics/{id}/decisions, PATCH /health/{subject}/question-sheets/{id} | NEW | Merge or stop a topic. Save the person's own items of a question sheet as the next version. | SUR-HEALTH-SUMMARIES |
+| POST /health/{subject}/calendar-proposals | NEW | Propose one appointment, order or follow-up to a calendar, on request | SUR-HEALTH-DUE |
 | POST /health/{subject}/visit-brief | TA 13D | Optional range, visit reference, topic, locale and leave_out (sections or rows that the person leaves out). Private, no-store, no review job. | SUR-VISIT-BRIEF |
 | GET /health/{subject}/review-options | TA 13A | Permitted modes, eligible reports, coverage, exclusions | SUR-AMI |
+| GET /health/{subject}/reviews | NEW | Earlier reviews of one person: ID, date, mode, state, revision | SUR-AMI |
 | POST /health/{subject}/reviews | TA 13A | Selected report revisions, cutoff, mode, locale, expected policy version, Idempotency-Key. Returns ACCEPTED with the review ID and the factual view. | SUR-AMI |
 | GET /reviews/{id}, POST /reviews/{id}/revisions, POST /reviews/{id}/cancel | TA 13A | Reauthorize every contributing grant on each read. Linked revision. Cancellation rejects late returns. | SUR-AMI |
 | POST /health/devices, DELETE /health/devices/{id} | NEW | Pair or revoke an iPhone Shortcut uploader from the authorized Health session. The pairing secret is shown once. | SUR-HEALTH-SYNC |
+| POST /health/devices/{id}/stored-values | NEW | After the end of a pairing: keep or delete the values that this device sent | SUR-HEALTH-SYNC |
 | POST /health/batches | TA 13E | Device credential. Section 05 gives the schema. | none |
 | GET /health/sync-status | TA 13E | Expected local slots against verified receipts, gaps, last coverage | SUR-HEALTH-SYNC |
 | GET /family/{space}, POST /family/{space}/changes | NEW | Shared tree and history summary of one permitted space. A change needs the editor role and writes the change log. | SUR-FAMILY |
@@ -261,11 +275,12 @@ The synthetic payload of TA 07A is normative: schema aidar.event.v1, request_key
   "periods": [
     { "metric": "step_count", "grain": "day", "start": "2027-03-01", "value": "8421", "unit": "count", "origin": "device_aggregate" }
   ],
-  "samples": []
+  "samples": [],
+  "type_states": [ { "metric": "heart_rate", "state": "read_empty" } ]
 }
 ```
 
-The subject and the grant epoch come from the device binding, never from the body. A batch that mixes identities, exceeds 200 items or names a type that is not enabled returns INVALID and stores nothing. Values are synthetic.
+The subject and the grant epoch come from the device binding, never from the body. A batch that mixes identities, exceeds 200 items or names a type that is not enabled returns INVALID and stores nothing. type_states is optional: read_empty, not_available_on_device or not_permitted for an enabled type without a value (Data Design 12). Values are synthetic.
 
 ### Widget summary, fixtures FX-WIDGET and FX-HOME-0412
 
@@ -436,7 +451,7 @@ Every one of the 101 matrix rows that carry GAP-007 appears in at least one grou
 
 ## 05B / Fields returned to the screens
 
-The iPhone design track lists 124 data blocks in its Screen Data Contract and asks eleven points, A1 to A11 (Specification 22.3, state 72a5137). The blocks that this file named in part or not at all are covered here. The rules of section 05A apply to every group below.
+The iPhone design track lists 154 data blocks in its Screen Data Contract and asks 25 points, A1 to A25 (Specification 22.3, state 03007bc). The blocks that this file named in part or not at all are covered here and, for A12 to A25, in section 05C. A24 completes the state of a section below. The rules of section 05A apply to every group below.
 
 | Point | Answer |
 | --- | --- |
@@ -482,6 +497,17 @@ state is disconnected, expired, paused, not_permitted, delayed or never_checked.
 | not_available | A source of this field is not available, with the reason and since when |
 
 When several could apply, the order is left_out, recorded, recorded_as_none, no_current_value, not_available, not_recorded. recorded_as_none applies only under its condition above. A recorded section whose source is unavailable stays recorded and carries the gap beside it.
+
+The state alone does not say that a list is complete (A24). Every state except left_out therefore comes with these fields, on every route that returns it: the profile, the emergency card, the Visit Brief, the medicines, the summaries and the medical review:
+
+| Field | Content |
+| --- | --- |
+| rows_shown, rows_left_out | Number of current rows returned, and of rows that the person left out |
+| without_current_value | Number per reason: entered_in_error, replaced, source_unavailable. A replaced record whose replacement is current is not counted. |
+| unavailable_sources | Per source of the field: alias, state and unavailable_since. Empty when all are available. |
+| complete | True only when no record has lost its source and unavailable_sources is empty. The service computes it. A screen or a print never shows a list with complete false without saying so beside the list. |
+
+An entry that a person or a source marked as wrong is counted and does not make a list incomplete. An entry whose source was lost does.
 
 ### GET /home
 
@@ -587,6 +613,92 @@ urgent_mark is optional on submit_event, submit_findings and submit_health_revis
 
 Leaving urgent_mark out never closes a notice. urgent_mark_absent is a separate optional field of submit_findings and submit_health_revision: the kind of mark, the new revision and its locator. Aidar finds the open notice of the same record itself and returns no detail of it. The field is accepted only with complete page coverage of that revision. It records that the mark is gone and leaves the notice open for a person to close.
 
+## 05C / Writes by a person, and fields of the full screens
+
+Points A12 to A25 of the iPhone design track at 03007bc. The rules of section 05A apply. The records and their rules are in the Data Design sections named here.
+
+| Point | Answer |
+| --- | --- |
+| A12 Change a rule | POST /rules/{id}/versions and POST /rules/{id}/decisions. Data Design 14, Saving a rule. |
+| A13 Enter a record | POST /records and POST /health/{subject}/records, each with a route that looks for similar records first. Data Design 09, Records that a person enters, and 12. |
+| A14 Answers to a claim | accept, correct, defer, reject and undo. undo takes back a defer or a reject. An accepted claim is corrected, not undone. Data Design 09, Answers to a meeting claim. |
+| A15 One point per day | The chosen row, the reason and the rows not chosen. Data Design 12, Which result stands for a day. |
+| A16 Marked urgent, not filed | The group unfiled_urgent on GET /home and GET /attention, and POST /exceptions/{id}/closure. Data Design 09, Exceptions of one source owner. |
+| A17 Writes in Health | Six routes under /health/{subject} and one for stored device values. Data Design 12, What a person writes in Health. |
+| A18 One monitor | GET /monitors/{id} |
+| A19 Proposals and lists | Fields and decisions below. Data Design 09, Proposals, revisions and lists. |
+| A20 Medical review | Fields of GET /reviews/{id} and the list GET /health/{subject}/reviews |
+| A21 Apple Health values | Fields of GET /health/sync-status and of the trends view |
+| A22 Settings | Widget grant, export, closure and retention |
+| A23 Rows not counted, folder classes | not_counted on GET /series, folder_classes on GET /sources |
+| A24 Incomplete lists | Section 05B, Section and field state |
+| A25 What was not read | Fields of views/intake and GET /reviews/{id} below. Data Design 12, What was read. |
+
+### Common rules of these writes
+
+1. Each write comes from a signed-in browser session. No client, device, widget or job credential is accepted, and no MCP tool reaches these functions.
+2. Each carries an Idempotency-Key. A write on an existing record also carries the expected version and returns STALE_VERSION with current values as in A4.
+3. A health write needs health.read and health.write for the subject. Without reading, the subject is NOT_FOUND. With reading and without writing, the answer is DENIED.
+4. The answer holds the receipt, the ID and the new version. The screen then reads the record back.
+5. entered_by and entered_at come from the session and the server clock, never from the body. A field that is missing is stored as not recorded. Nothing is guessed.
+6. No route here calls a provider.
+
+### Request bodies
+
+| Route | Body |
+| --- | --- |
+| POST /records/similar | The same body as POST /records without similar_seen and link_to. Returns at most five similar records with ID, kind, title, date, amount and evidence state. |
+| POST /records | kind; the fields of the kind; similar_seen (the IDs that the screen showed, may be empty); link_to (one of them) or absent; concerns_health_of (subject) or absent |
+| kind event, decision, review, case or experience | what; when with precision day or instant; person or service; note; case |
+| kind deadline | what; type (VOC-17); due date; person it is about; reminder date; amount with currency |
+| kind expense | what; date; amount paid; tax; currency; paid by; service. An amount without a currency is INVALID. |
+| kind odometer | vehicle; km; date, not in the future |
+| POST /health/{subject}/records | kind home_measurement: what, value, unit, time, device or method. kind medicine_in_use: medicine, amount, times a day, since. A symptom uses POST /health/{subject}/urgent-notices when the person says that it is severe or getting worse, and kind symptom here otherwise: own words, since. |
+| POST /health/{subject}/records/{kind}/{id}/versions | expected version; action correct, mark_wrong or stop; changed fields; change_kind (correction or later_change); reason. For stop: stopped_on, decided_by, and the reason when given. |
+| POST /health/{subject}/issues/{id}/answer | expected version; answer (one of the offered keys or a text), or closed_unfixed with a reason |
+| POST /health/{subject}/topics/{id}/decisions | expected version; merge with the ID of the topic that remains, or stop; reason when given |
+| PATCH /health/{subject}/question-sheets/{id} | If-Match; the items in order, each with its ID or as a new one, text, and kept. At most eight. |
+| POST /health/{subject}/calendar-proposals | record ID; target calendar; text, by default the neutral word. Returns the proposal and operator_available. |
+| POST /health/devices/{id}/stored-values | keep or delete. delete also carries the number of values that the screen showed. Accepted only after the pairing ended. |
+| POST /rules/{id}/versions | expected version; per limit: key or new, measured item, side, value, unit, source, checked_on, or removed; per band: value or none, unit, source, checked_on. Fields that are left out stay as they are. |
+| POST /rules/{id}/decisions | expected version; activate, reject or pause; reason |
+| POST /exceptions/{id}/closure | expected version; reason: handled_elsewhere, not_urgent, filed_by_hand or not_needed; note when given |
+| POST /proposals/{id}/decisions | revision; decision; for correct the changed fields or, for a list, the items left out; reason when given |
+| POST /account/closure | the typed word. Needs a sign-in of the last ten minutes. |
+
+### Fields returned
+
+| Route and group | Fields | Screen blocks |
+| --- | --- | --- |
+| GET /home and GET /attention, unfiled_urgent | Directly after urgent_notices: exception ID, version, neutral text key, source alias, evidence reference that opens the original, recorded_at, counted_as processing_failure. No person, topic or word of the source. Never overdue and not in due today. It cannot be hidden. Left out when there is none. | SCR-HOME Marked urgent, not filed |
+| GET /rules, live_rules | Adds version, revisions with date and source, successor, open decision with what happens until it is answered, and may_change for this caller | SCR-RULES |
+| GET /monitors/{id}, terms | Rule ID and version. Per term (limit, close_band, reference_figure, valuation): measured item, side, value or null with reason, unit, source, checked_on, verified. | SCR-MONITORS Terms and values on record |
+| GET /monitors/{id}, series | Per measured item and edition: date, value or null with reason, value_verified, change, and per limit the limit and band that applied then, distance, state, flag and rule version. From stored results only. | SCR-MONITORS Value against the limit by morning |
+| POST /meetings/claims/review, result | State, review_on, undo_available, and the effects of section 05B | SCR-MEETING-REVIEW Review one claim |
+| GET /proposals, proposal | ID, kind, state, revision, before and after per field, both time windows with zone, scope (one occurrence or series), target, notice_to_others, source line reference, found_again, first_proposed_at, expires_at for an appointment, decisions allowed now | SCR-PROPOSALS One proposal |
+| GET /proposals, stages | proposed, approved, sent and read_back, each with time and state. error class. last check: checked_at, outcome (absent, present, different, unavailable) and the present state at the provider when it differs. retry is allowed only after absent. | Stages of an approved change |
+| GET /proposals, list | Revision, number of items, and per item: ID, writeback kind, title, waiting_since, result (waiting, written, already_done, needs_approval, blocked, outcome_unknown), reason | List approved as one revision |
+| results/history, representative | Per series and day: chosen row ID or null, reason (only_result, final_before_preliminary, latest_collection, latest_report, no_choice, in_conflict), IDs of the rows not chosen. Every row stays in the list. | SCR-RESULT-HISTORY |
+| profile, part and versions | Per record: ID, kind, version, fields of the part, reporter, source, date with precision, state, may_correct. versions: number, recorded_at, what happened (recorded, corrected, marked wrong, replaced), who. For a record without a current value the number and the reason only (Data Design 12, state views). | SCR-HEALTH-PROFILE |
+| views/medications, stops | medicine, stopped_on, decided_by, reason, source | SCR-HEALTH-MEDS |
+| views/intake, questions | issue ID, version, kind, question, file label, answers offered, blocking, state | SCR-HEALTH-INTAKE Questions |
+| views/intake, runs | Per run: files_not_fully_read, files_not_opened, folders_unreadable (alias, reason, since), finished. A number that the run did not report is null and never zero. | SCR-HEALTH-INTAKE |
+| views/summaries, topics and sheet | Topic: ID, version, title, state, merged_into, statements by voice (VOC-37), with the label tracking topic, not a diagnosis. Sheet: ID, version, language, items with text, origin and kept. | SCR-HEALTH-SUMMARIES Topics and question sheet |
+| GET /reviews/{id}, review | ID, revision, supersedes and superseded_by, mode, locale, cutoff, state (prepared, awaiting_assistant, partial, returned, sources_verified, superseded, blocked with reason, cancelled), sections_affected by a newer report | SCR-AMI |
+| GET /reviews/{id}, reading | Per report of the manifest: read_state (full, partial or not_known), rows read and rows declared. For the person at the cutoff: files_not_fully_read, files_not_opened, folders_unreadable. no_urgent_mark: true only under the condition of Data Design 12, otherwise null with the reasons. | SCR-AMI |
+| GET /reviews/{id}, sections | MR-01 to MR-12, always all twelve in order, each with state content, not_available, not_recorded, withheld or pending, and the reason. Per claim: text or values, row ID, report and revision, locator, voice (VOC-37). A contributing grant that ended turns the section into not_available on the next read. | The twelve sections |
+| GET /reviews/{id}, agreement | Only when two assistants answered: per topic the reading of each, same or different. No merged reading and no vote. | Agreement table |
+| GET /health/sync-status, slots | Per day: slots expected and verified, each slot verified, missed or not_yet_due, late_data_arrived. A missed slot stays missed. next_slot, last_verified_upload. | SCR-HEALTH-SYNC Status, slots |
+| GET /health/sync-status, types | Per enabled type: latest value, unit, day, source, or null with reason unknown, not_available_on_device or not_permitted. A measured zero is 0. | What is uploaded |
+| views/trends, daily by source | Per day and metric: value shown with its source or null with no_choice, the value of every source beside it, revisions of a corrected value. Never a sum over sources. | Steps per day |
+| GET /health/sync-status, pairing | Binding ID, paired_since, types, times, first upload state, ended_at, stored values: number, and decision keep, delete, deleting or open | Pair and unpair |
+| GET /settings, widget_grants | Per grant: ID, device context, granted_at, fields granted, health_count included, last read | SCR-SETTINGS Home Screen widget |
+| GET /settings, retention | Per kind of record: kept for, next review. The preview returns per kind the number of records and the earliest date that a shorter time removes. | Retention |
+| GET /account/export/{id} | Areas, health chosen per subject (off by default), state (not_requested, open, closed, failed), ready_until, rows per area, changed_since_request. The app shows preparing while it reads the pages. | Export |
+| GET /settings, closure | State none, requested, cancelled or running, requested_at, cancel_until | Close account |
+| GET /series, not_counted | Per reason (transfer, released_hold, rebated_fee, quote, payment_not_verified, no_receipt): number, sum per currency or null, and the record IDs. From the same query as the total and never part of it. unknown_parts: rows whose amount is not recorded. | SCR-STATS |
+| GET /sources, folder_classes | Per class: mode (slot, event, on_request, not_connected), verified_through, last_outcome with time, open_failures, next slot | SCR-SOURCES |
+
 ## 06 / MCP authorization profile
 
 | Element | Contract |
@@ -639,8 +751,8 @@ Tool names use letters, digits and underscores only, because not every client ac
 | claim_intake | TA 07 | Write | Destination or item hint | Bounded lease on one eligible item with its authorized source reference |
 | submit_findings | TA 07 | Write | Lease, expected revision, page coverage, typed findings, optional urgent_mark per finding, optional urgent_mark_absent, request_key | COMMITTED or HELD, and the notice ID when one was raised |
 | submit_health_revision | TA 07 | Write | Subject, source locator, prior version, reason, typed fields, optional urgent_mark or urgent_mark_absent, request_key | Appended version or an opened issue on conflict |
-| list_pending_actions | TA 07 | Read | Operator role | Exact approved operations with target, intended version and effect ID |
-| report_effect | TA 07 | Write | Effect ID, before state, attempted action, provider readback, request_key | Effect receipt. A missing readback leaves the effect unverified. |
+| list_pending_actions | TA 07 | Read | Operator role | Exact approved operations with target, intended version, revision and effect ID, one per item of a list, and the checks that a person asked for, marked read only |
+| report_effect | TA 07 | Write | Effect ID, before state, attempted action (none when the intended state was already there), provider readback, request_key. For a check: check ID and outcome (absent, present, different, unavailable) with the readback. | Effect receipt. A missing readback leaves the effect unverified. A check never starts a new attempt. |
 | publish_brief | TA 07 | Write | Local date, scope, edition, 12 ordered sections, actual coverage, optional monitor_results, request_key. A monitor result carries rule ID, per measured item its key, observed_at, published_at, value, unit, source address, verified mark and missing_reason, and the reference figure and valuation, the last two each with their own date and verified mark. A change, distance, state or flag in the input is rejected with INVALID. | Edition receipt with the computed monitor states. A second original for the date returns CONFLICT_KEY. |
 | close_run | TA 07 | Write | Run identity, closing evidence, request_key | Run closure receipt, separate from the frozen content |
 | submit_meeting_claims | TA 08B | Write | Binding, note reference, revision digest, meeting time and zone, typed claims with locators, request_key | HELD claims for review. Full text is rejected with INVALID. |
@@ -703,6 +815,8 @@ All rows are NOT_RUN.
 | Every count is verified or names its gap. A health-bound source never appears in the coverage of a caller without a health scope. | FX-HOME-0412 with its variants | W-02 |
 | Two units or two methods give two series, and a value never gets a previous value from another series | FX-EXAM | OP-02, OP-03 |
 | Every field group of section 05B is returned by its route | the fixture that the Screen Data Contract names for the block | The step that builds the surface |
+| Every write of section 05C is refused for a client, device, widget and job credential, needs its rights, replays once, and returns the current values for an older version | FX-TENANTS, generated | The step that builds the surface |
+| Every field group of section 05C is returned by its route. The twelve review sections are always present. A list with a lost source or an unavailable one has complete false, and no_urgent_mark is null while anything was not read. The representative row and the rows not counted come from the query of the series. | FX-EXAM, FX-AMI, FX-AHL, FX-PAA-PARITY | OP-02 to OP-06, PA-02, PA-03, UX-02 |
 | Every field group of section 05A is returned by its route, and a group marked H is absent without a health scope | FX-PAA-PARITY and FX-OPH-INTAKE, FX-HOME-0412 | The PA, KD, OP and UX step that builds the surface |
 | Monitor states and flags are computed by Aidar, equal the published cases, and cannot be sent by an operator. Every active monitor appears in the edition. | FX-PAA-PARITY product_monitor_cases, linked_product_cases | PA-03 |
 | An urgent notice comes first on Home and in the list, carries no content there, and is left out with no trace for a caller without the scope. No operator scope can resolve one, and a submission without urgent_mark changes no open notice. | FX-AMI event AM-9, FX-HOME-0412 | PA-02, OP-02 |
