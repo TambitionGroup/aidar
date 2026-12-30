@@ -132,6 +132,8 @@ Round 1 of that scope at 5cade84 passed A-49 to A-54 and found three blocking po
 
 Round 2 of that scope at 1c1cee6 passed A-56 and found one more point in A-55, R2-1, brought by the fix of B2. Row AZ-04 fixes it. A-57 and A-58 passed in their first round at dfea695. The items L92 to L98 are N144 to N150.
 
+Round 3, the last, passed at 82e2e16 on 30 December 2026 with no blocking finding open. With it all rows A-49 to A-58 are reviewed. The items L99 to L102 are N151 to N154. The contract must still be built before the steps that it names.
+
 The fixes were tried on a local PostgreSQL 16 instance by the author. That is a self-check, not acceptance evidence, and every status stays NOT_RUN. Step F-03 repeats the checks on PostgreSQL 18.
 
 | ID | Source | Finding | Class | Fix | Files |
@@ -395,3 +397,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N148 | L96. For a dose with felt_now yes both ways end the proposal without a record of the dose. The line on Home rests on the felt_now of the assistant. | A dose is missing from the list | OP-03: offer to save the dose as well |
 | N149 | L97. A record that was marked as wrong or replaced after an edition is not in rule 3 of A kept report. | An old edition shows a wrong value without a mark | Before OP-03: show it in the edition with that mark |
 | N150 | L98. A translation holds at most 20 texts of 500 characters. | A longer document is cut without a word | OP-03: mark it as partly translated |
+| N151 | L99. The values to put back are those from before one approval. When an earlier approval was not written either, the provider holds an older value. | After approve, correct, approve and withdraw, Aidar shows the first new time and the calendar the old one | Before PA-02: put back what the provider holds |
+| N152 | L100. Rule 6 of A calendar or task change and rule 8 of Proposals differ for a waiting correction that is rejected. | The approved change can no longer be sent | PA-02: say which holds |
+| N153 | L101. close without a late report always puts the old value back, also when the person made the change at the provider by hand. | Aidar shows the old time until it is corrected | PA-02: let the person keep the value |
+| N154 | L102. A withdrawn completion withdraws the successor, also one that a person has changed. | The edit stays in the history only | PA-02: keep it, as for a create |
