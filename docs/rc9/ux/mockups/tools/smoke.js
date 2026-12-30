@@ -85,6 +85,11 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       if ((html.match(/<span>Not recorded<\/span>/g) || []).length < 3 || />\s*(None|No known allergies|无)\s*</.test(html)) note(where, 'card turns an empty field into "none"');
       if (/health.card number: |version code/i.test(html)) note(where, 'card shows a health-card number');
     }
+    /* an accepted claim is corrected, never undone (Specification 17.2) */
+    if (screen === 'review' && scenario !== 'first') {
+      const acc = html.slice(html.indexOf('Accepted 16:20'), html.indexOf('Rejected 16:20'));
+      if (/<span>Undo<\/span>/.test(acc) || !/<span>Correct<\/span>/.test(acc)) note(where, 'an accepted claim offers Undo or lacks Correct');
+    }
     /* a gap is never hidden by what is recorded (Specification 20.7) */
     if (screen === 'card' && scenario !== 'first' && !/Allergy A \(invented\)[\s\S]{0,200}1 more entry has no current value[\s\S]{0,300}Not available: Clinic portal/.test(html)) note(where, 'card does not show gaps beside a recorded entry');
     if (screen === 'profile' && scenario !== 'first' && !/1<\/b> current[\s\S]{0,120}1 without a current value/.test(html)) note(where, 'profile does not show a gap beside a recorded entry');

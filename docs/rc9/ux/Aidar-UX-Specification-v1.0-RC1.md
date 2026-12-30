@@ -264,7 +264,8 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 | What it never says | No person, no topic, no word from the source, no hint that it is about health | PUB-03 |
 | Opens | The original at the provider, for the owner of that source | DETAIL-03 |
 | Count | One processing failure, and once in the union. Not in Due today and never overdue. | NUM-01, REL-03 |
-| Leaves | When the item is filed, or when the person closes it. When it is filed with its mark, the urgent notice takes its place. | ACT-06 |
+| Who sees it | Only the owner of the source. For anyone else there is no line, no count and no hint. | PUB-03 |
+| Leaves | When the item is filed, or when the owner of the source closes it with one of four reasons: handled elsewhere, not urgent, filed by hand, not needed. A note is optional. When it is filed with its mark, the urgent notice takes its place. | ACT-06 |
 
 The absence of an urgent notice says nothing by itself. Aidar never writes "No urgent notice" on Today.
 
@@ -791,9 +792,10 @@ One card per proposal, newest decision needed first. Filters: Waiting, Failed, C
 | State | Text | What the person can do |
 | --- | --- | --- |
 | Awaits you | "Awaits you", with the revision | The three actions |
-| Approved, not yet confirmed | "Approved 09:25. Waiting for the read-back." | Nothing. It cannot be approved twice. |
+| Approved, not yet confirmed | "Approved 09:25. Waiting for the read-back." | Withdraw, until a first attempt is reported. It cannot be approved twice. |
+| Approved, no connection may write it | "Approved 09:25. No connection may write this yet. Nothing was written." | Withdraw, or open Sources |
 | Confirmed | The time of the read-back at the provider | Open the item |
-| Failed | A table of stages: proposed, approved, sent, read back, each with its time and state | Check first. "Try again" becomes available only when the check shows that nothing was written. |
+| Failed | A table of stages: proposed, approved, sent, read back, each with its time and state | Check first, or Cancel change. The check has four answers: nothing written, then "Try again" becomes available; already there, then it is confirmed; different, then a new revision to approve; provider not available, then check later. |
 | Outcome unknown | Same table, last row "Outcome unknown" | Check first. No second attempt by itself. |
 | Target changed meanwhile | "The entry changed at 10:40. Nothing was written." with the new state beside the proposal | A new revision to approve |
 | Rejected, declined, dropped | The reason and one log line. A rejected proposal is not made again from the same evidence. | Open the source |
@@ -801,7 +803,7 @@ One card per proposal, newest decision needed first. Filters: Waiting, Failed, C
 | Rule | Requirement |
 | --- | --- |
 | An approval binds exactly one revision. Correct makes a new revision that needs its own approval. An approved revision is never edited. | ACT-11 |
-| **A list is one revision.** The button names the revision and the number of items. Leaving one out, or a new item, makes the next revision, and the earlier one stays as it was. The items are then written one after the other, and each reports its own result: written, already done, needs approval, blocked. One failure does not hide the others. | ACT-06, ACT-09, ACT-11 |
+| **A list is one revision.** The button names the revision and the number of items. Leaving one out, or a new item, makes the next revision, and the earlier one stays as it was. The items are then written one after the other, and each reports its own result: waiting, written, already done, needs approval, blocked, outcome unknown. One failure does not hide the others. After the approval the list takes no new item. What was left out, what needs a new approval and what is found later form the next list. | ACT-06, ACT-09, ACT-11 |
 | Before a write the operator checks owner, current state, both time windows, zone, place, guests and duplicates. A difference stops the write. | ACT-04 |
 | A yes in another chat counts only after the person confirms the exact proposal and revision here. | ACT-11 |
 | Until it is confirmed, a found appointment is in no list, no count and no reminder. Confirming makes one record, one dated reminder and one open item. | ACT-10 |
@@ -873,8 +875,9 @@ In every failure mode the calendar facts, recorded decisions and open obligation
 | Decision claim | Before accepting, the person answers one question: does this correct what Aidar knew, or is it a later change. The answer sets the effective date. | TKG-03 |
 | Four answers | Every claim offers Accept, Correct, Defer and Reject, one claim at a time. | MTG-03, MTG-07 |
 | Correct | Opens the text, the owner and the date for editing. The words of the note stay beside the correction. Saving accepts the corrected claim and records that the person changed it. | MTG-07, DETAIL-05 |
-| Defer | Asks for a review date, seven days later by default. The claim stays pending, leaves Today until that date and is in no list of tasks. | MTG-07, ACT-02 |
+| Defer | Asks for a review date, seven days later by default. The claim stays pending, leaves Today and its counts until that date and is in no list of tasks. The meeting still lists it with that date. Undo is offered. | MTG-07, ACT-02 |
 | Reject | Asks for no reason and offers one. The claim is not proposed again from the same note revision. Undo is offered on the same screen. | MTG-07 |
+| Accepted claim | No Undo, because it is already part of what Aidar knew at that time. The card offers Correct. Both versions stay in the history. | MTG-07, TKG-01 |
 | Action claim | Accept as mine, Correct, Defer, Reject. No owner or date is invented. A pending action is shown once on Today and is not a task. | MTG-03, MTG-07 |
 | Changed claim | After a later note revision, the changed claim is shown beside the confirmed state. The confirmed decision does not change until the new claim is reviewed. | MTG-07 |
 | Effects table | Decisions recorded, knowledge versions, proposals created, tasks created, calendar occurrences moved, earlier briefs changed. The last three are zero unless the person approved them. | MTG-07, TKG-01 |
@@ -992,7 +995,7 @@ A line chart of one test over time with the reference range as a band, the same 
 | On the chart | One point per test and day in each series. The table marks the chosen row "Shown on the chart" with the reason, for example "Latest collection of the day" or "Final report before preliminary". | MED-06 |
 | Order of the choice | A final or corrected report before a preliminary one; then the latest collection time; then the latest report revision. When these are equal the point is not drawn, the day shows "Two results, no choice made" and the person may choose. | MED-06, NUM-02 |
 | Another choice | "Show this one instead" on the row. It changes the chart in this view only, and no record. | MED-06, DETAIL-05 |
-| Results in conflict | Both rows carry "In conflict". No average is computed. | MED-06 |
+| Results in conflict | Each such row carries "In conflict". A row in conflict is not chosen while the day has another one. When every row of the day is in conflict, no point is drawn and the day says "Two results, in conflict". No average is computed. | MED-06 |
 | Another unit or method | Never the same series, so there is nothing to choose | MED-06 |
 
 ### 20.4 Visit Brief (SCR-VISIT-BRIEF)
@@ -1182,7 +1185,7 @@ Fixture FX-OPH-INTAKE, ten files.
 | --- | --- |
 | The urgent findings, each with the words of its source | A source marked at least one. The line about unread files below follows when it applies. |
 | "No urgent finding was marked by a source." | Only when every page of every file of the run was read, no reading is uncertain, and every configured folder could be read |
-| "No urgent mark in the pages read. 3 files are not fully read, 1 was not opened." | In every other case without a finding. Partial, on hold, error and in progress count as not fully read. A folder that could not be read is named too. |
+| "No urgent mark in the pages read. 3 files are not fully read, 1 was not opened." | In every other case without a finding. Partial, on hold, error and in progress count as not fully read. A folder that could not be read is named too. A number that a run did not report says "not known", never 0. |
 
 An urgent mark on an unread page is unknown, not absent. A file of another person and a file that is not a health file are not counted here. A file that was held back unopened is counted, because nobody knows what it holds (OPH-04, OPH-12).
 
@@ -1216,6 +1219,7 @@ The stopped list has four columns: medicine, stopped on, who said so, source. Th
 | Rule | Requirement |
 | --- | --- |
 | A health appointment, order or follow-up reaches an external calendar or task list only when the person asks for it here, one item at a time. The entry says "Appointment" and nothing more, unless the person chooses another text. | CARE-06 |
+| The proposal holds no place, clinic, doctor or test. Only a connection that may read this person's health can write it. When there is none, the screen says so at once and the approved entry waits (section 16.2). | CARE-06, PUB-03 |
 | A date that has passed closes the slot only. It is no proof that the person was there. | ACT-10 |
 | An item without a date asks for one and is never overdue. | ACT-02 |
 | On Today only the number appears. | HOME-03 |
@@ -1257,12 +1261,13 @@ Fixture FX-AMI, events AM-1 to AM-10. Two profiles: "Records and education" is o
 | Sources verified | Every claim points to a row of this review. "This is not a clinical validation, also when two assistants agree." | AM-5 |
 | Superseded | A newer or corrected report arrived. The affected sections are named and a new revision is linked. | AM-7 |
 | Blocked | Access ended or a source was withdrawn. No section is shown. | AM-8 |
+| Cancelled | The person stopped it. An answer that arrives later is not shown. | AM-2 |
 
 | Rule | Requirement |
 | --- | --- |
 | The facts-only review is built in Aidar at once and needs no AI. | AMI-04, AMI-06 |
 | Every section is always present. "Not available", "Not recorded", "Withheld" and "Pending" are four different words. None of them means normal. | AMI-06 |
-| Negative sentences, such as "No source marked anything as urgent", "No result was flagged" and "Nothing new", are printed only when every report of the review was read in full and every source was available. Otherwise the sentence is limited to what was read and names the rest: "No urgent mark in the pages read. 1 of 3 reports is not fully read." | AMI-06, OPH-04, OPH-12 |
+| Negative sentences, such as "No source marked anything as urgent", "No result was flagged" and "Nothing new", are printed only when every report of the review was read in full and every source was available. Otherwise the sentence is limited to what was read and names the rest: "No urgent mark in the pages read. 1 of 3 reports is not fully read." A report for which this is not known counts as not fully read and says "not known". | AMI-06, OPH-04, OPH-12 |
 | Files of the person in Intake that are not fully read or not opened are listed under "Before you start" as not used, with their number. | AMI-01, OPH-04 |
 | With two assistants each gets the same data apart. A table then shows: topic, assistant 1, assistant 2, agreement. Agreement is no validation. One answer is never called a dual review. | AMI-03 |
 | The words of the clinician, the person, the family summary, a computed value, guidance and an AI hypothesis are always told apart by a label. | AMI-10 |
@@ -1362,10 +1367,10 @@ Fixture FX-FAMILY. Views: Tree, By condition, By member.
 
 | Kind | Fields | Where it goes | Requirement |
 | --- | --- | --- | --- |
-| Event, decision, review, case or experience | What; when (day, or day and time); person or service; note | Daily Log, and the case that was chosen | LOG-02 |
+| Event, decision, review, case or experience | What; when (day, or day and time); person or service; note | Daily Log, and the case that was chosen. A decision entered here is a log entry and changes no fact in Knowledge. | LOG-02 |
 | Date or deadline | What; due date; person it is about; reminder; amount with currency | Tasks and dates | DATE-01 |
-| Expense | What; date; amount paid; tax; currency; paid by whom; service | The service. "No receipt" until one is linked. | DOM-03, STAT-01 |
-| Odometer reading | Vehicle; reading in kilometres; date | Vehicle care | DOM-08 |
+| Expense | What; date; amount paid; tax; currency; paid by whom; service | The service. "No receipt" until one is linked. Until then it is in no total and stands under "Seen, but not counted" with its own sum. The sheet says so before saving. | DOM-03, STAT-01 |
+| Odometer reading | Vehicle; reading in kilometres; date, not in the future | Vehicle care. A reading that contradicts an earlier or a later one is marked "In conflict", and so is the other one. | DOM-08 |
 | Symptom, only in Health | In the person's own words; since when; "Is it severe or getting worse now?" | Health. With "yes" the emergency guidance of section 03.7 is shown at once, and saving raises an urgent notice. | MED-04, MED-07 |
 | Home measurement, only in Health | What; value; unit; time; device or method | Health, labelled as measured at home | MED-04 |
 | Medicine I take, only in Health | Medicine; amount; times a day; since when | Medicines, as "in use, by you" | MED-03 |
@@ -1373,8 +1378,9 @@ Fixture FX-FAMILY. Views: Tree, By condition, By member.
 | Rule | Requirement |
 | --- | --- |
 | Every record says who entered it and when. "By you" is the source, and a file can be linked now or later. | DETAIL-02 |
+| Outside Health the sheet says above Save who can see the entry, and offers "This is about someone's health" with the person. The entry is then private to that person's health records. | PUB-03, FAM-01 |
 | No field is filled in from a guess. An empty field is saved as "Not recorded". | NUM-02 |
-| When a similar record exists, the sheet shows it before saving: "Looks like the same item. Link to it, or save as new." | BOX-04, NUM-03 |
+| When a similar record exists, the sheet shows it before saving: "Looks like the same item. Link to it, or save as new." A similar record that appears in the meantime is shown first, and nothing is saved before the person has seen it. | BOX-04, NUM-03 |
 | Save, or Cancel. Leaving with text asks once. The record can be corrected later with its history. | DETAIL-05 |
 | Nothing goes to a calendar or a task list. The saved record offers "Propose to my calendar" (section 16.2). | ACT-11 |
 
@@ -1424,7 +1430,7 @@ Period: Week, Month, Year. Filters: service, source, status, person. Fixture FX-
 | --- | --- | --- | --- |
 | 1 | Three figures | The totals of the period, each opens its rows | STAT-01 |
 | 2 | One block per measure | Chart, then its rows with a total line. The total and its rows come from one query. Unknown parts are named beside the total. | STAT-01, NUM-01 |
-| 3 | Seen, but not counted | Row, amount, why not: transfer, released hold, rebated fee, quote, payment not verified | STAT-01, DOM-02 |
+| 3 | Seen, but not counted | Row, amount, why not: transfer, released hold, rebated fee, quote, payment not verified, no receipt. Each reason has its own sum, one currency each. | STAT-01, DOM-02 |
 | 4 | Compared with the period before | Measure, earlier, now, difference. When the earlier period is not verified or not complete: "Not comparable" with the reason, a table and no chart. | STAT-01, VIS-07 |
 | 5 | Reviews and summaries | Review, when, last and next | STAT-02, STAT-03 |
 
@@ -1488,10 +1494,10 @@ The new version applies from the next edition. Earlier editions and stored resul
 
 | Action | Steps | States |
 | --- | --- | --- |
-| Export | Choose areas, health as its own choice and off at first; read what is in the file; confirm | Not requested, Preparing, Ready until a date, Failed |
+| Export | Choose areas, health as its own choice and off at first; read what is in the file; confirm. The file is put together on this device, so the screen says "Keep Aidar open until it is ready". Aidar keeps no copy. Records that changed meanwhile are named. | Not requested, Preparing, Ready until a time, Failed |
 | Retention | Table: kind of record, kept for, next review. A shorter time shows what would be removed before it is saved. | Saved, with the date |
 | Notes for reading | On or off, last built, number per kind, "a derived copy" | Off, Built, Building, Failed |
-| Close account | Three screens: what stays at the providers, what Aidar removes and what belongs to other members; export offer; type the word shown and confirm | Requested, with the last day to cancel |
+| Close account | Three screens: what stays at the providers, what Aidar removes and what belongs to other members; export offer; type the word shown and confirm, after a recent sign-in. Only the owner of the workspace sees the action. Nothing is deleted for 14 days. Until then everything works as before, and Cancel stands at the top of Settings. | Requested, with the last day to cancel; Cancelled; Running |
 | End a connection | What stops at once, what stays, what Aidar removes | Section 21.2 |
 
 The language of the interface and the language of a source are independent. A new zone never makes a second brief and never moves an all-day date (PUB-01). A setting that could not be saved goes back to its former value with "Not saved. Try again."
@@ -1560,7 +1566,7 @@ Three wishes. None blocks the build.
 
 A1 to A11 are answered by section 05B of the contracts and sections 05, 08, 09 and 12 of the Data Design at `942c08a`. The design follows those answers.
 
-A12 to A25 are new. They come from the screens that this revision writes in full.
+A12 to A25 are new. They come from the screens that this revision writes in full. The architecture track answered them at `8de3624`. That answer is not reviewed yet, so the Data Contract still measures against `942c08a`. The behaviour it settles is written into sections 03.7, 16.2, 17.2, 20.3, 20.9, 20.11, 20.12, 21.1, 21.5 and 21.7.
 
 | No. | Point |
 | --- | --- |

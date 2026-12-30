@@ -57,7 +57,7 @@
         claim('Decision', 'ok', 'Accepted 16:20', 'Weekly review moves to Monday, effective Mon 8 Feb', 'Note revision 2 · locator: section “Decisions”, item 1',
           '<p class="dec-l"><b>How does this relate to what Aidar knew?</b></p>' + U.seg(['Corrects earlier knowledge', 'A later change'], 0) +
           '<p class="small muted" style="margin-top: 6px">As a correction: Friday stays true for 1 to 7 Feb, Monday is true from 8 Feb, and Aidar records that it learned this today at 16:20. Earlier briefs keep what they said.</p>',
-          U.btn('Open history', { small: true, href: '#/history' }) + U.btn('Undo', { small: true, kind: 'quiet' })) +
+          U.btn('Open history', { small: true, href: '#/history' }) + U.btn('Correct', { small: true, aria: 'Correct the accepted decision. Both versions stay in the history' })) +
         claim('Action', 'unavailable', 'Rejected 16:20', 'Book a room for Mondays', 'Suggested from note revision 2 · no supporting line in the note',
           '<p class="small muted" style="margin-top: 4px">Rejected: nothing in the note supports it. A rejected claim stays rejected if the note is read again.</p>', U.btn('Undo', { small: true, kind: 'quiet' })) +
         claim('Action', 'pending', 'Pending', 'Send the revised schedule', 'Note revision 2 · locator: section “Actions”, item 1 · no owner · no due date',
