@@ -183,7 +183,7 @@ Count: 54 surface keys (41 single keys and the 13 service keys). 40 are drawn in
 | SCR-SOURCES | One disconnected source; connected and never read; state per folder class; two AI clients, one with health | Paused; cleanup in progress |
 | SCR-WIDGET | Fresh, stale | Private start tile; partial with a dash |
 | SCR-TASKS | Open, waiting, no date; 14 dated items; changed bill; planning checks; vehicle estimate | Overdue item; lapsed and retired dates; Todoist not available |
-| SCR-PROPOSALS | Awaits you; approved and failed at the provider; found in mail; list approved as one revision | Superseded revision; expired after seven days; duplicate found before the write |
+| SCR-PROPOSALS | Awaits you; approved and failed at the provider; found in mail; list approved as one revision; a correction that waits beside the approved appointment | Superseded revision; expired after seven days; duplicate found before the write |
 | SCR-MONITORS | Clear, close, reached, no limit, several limits on one product, market closed, derived rate | Value missing or not verified; limit not verified; close check switched off. The words are fixed in Specification 15.3 and the 16 fixture cases are checked in code. |
 | SCR-ACTIVITY | Complete, partial, blocked, failed; verified, uncertain and prepared effects; open exceptions; refused request | No runs yet; filter by effect, receipt |
 | SCR-STATS | Total with its rows; rows not counted; not comparable; summary schedule | Partial refresh with the last verified snapshot; period without data |

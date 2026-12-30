@@ -107,6 +107,10 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       if (heads !== 12) note(where, 'review shows ' + heads + ' of 12 sections');
       if (html.indexOf('call 911') < 0 || html.indexOf('call 911') > html.indexOf('Before you start')) note(where, 'emergency line is not first');
     }
+    if (screen === 'proposals' && scenario !== 'first') {
+      const c = html.slice(html.indexOf('<h2>A corrected appointment'), html.indexOf('<h2>A list approved'));
+      if (!/Revision 1 stays in force/.test(c) || !/Keep revision 1/.test(c) || /Drops /.test(c)) note(where, 'a waiting correction hides the approved appointment or gives it a drop date');
+    }
     /* sign-in and the pages that allow an AI client (Specification 21.3, 21.8) */
     if (['signin', 'allow', 'allow-more'].includes(screen)) {
       if (/class="tabbar|class="side"|href="#\/(?!signin)/.test(html)) note(where, 'a page outside the session leads into Aidar');
