@@ -239,7 +239,7 @@ Test concurrent first submissions, crash before commit, crash after commit, diff
 
 | Tool family | Contract |
 | --- | --- |
-| get_context, search_records | Return current authorized scope, compatible contract version, policy digest, allowed capabilities, evidence references and redacted structured facts only. |
+| get_context, search_records | Return current authorized scope, compatible contract version, policy digest, allowed capabilities, evidence references and redacted structured facts only. RC7: on request also a published Morning Brief or a kept edition as it was, and the rows of a shared family record for a client with that scope (API 07). |
 | report_coverage, submit_event | Accept an account alias, provider reference, occurrence, permitted evidence, structured disposition and request key. No raw email text. |
 | record_statement | RC7. Accept a short typed statement of the person from an interactive conversation. Write one reported log entry with its client named. It changes no fact, item, amount or approval. No transcript. |
 | propose_entry | RC7. Accept one typed entry that the person asks for in an interactive conversation: a new entry or stated fact, a health statement or request, a family change, a rule, a calendar or task change. The list is in API 07. Store it as a proposal only. A signed-in person confirms it in Aidar through the function of the entry sheet. Health needs both health scopes for that person. An answer about a symptom always carries a fixed safety text. |
