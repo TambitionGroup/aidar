@@ -102,6 +102,44 @@ beforeAll(async () => {
   reader = await connectClient(db.admin, a, ["aidar.context", "aidar.search", "aidar.events.write"]);
 });
 
+describe("the neutral title of a marked event", () => {
+  // Finding N10 of the slice review: a policy renewal from a health source was called an appointment.
+  it("says appointment for a calendar entry only, on Home, in a list and in the detail", async () => {
+    const titles: Record<string, unknown[]> = {};
+    for (const kind of ["calendar_entry", "policy_renewal"]) {
+      const event = id(`neutral/${kind}`);
+      const own = { tenant_id: a.tenant, event_id: event };
+      await put(db.admin, "life.event", {
+        ...{ ...own, domain: "health", kind, state: "confirmed", health_subject_id: a.self },
+      });
+      await put(db.admin, "life.event_version", {
+        ...{ ...own, version_no: 1, title: "Synthetic words", state: "confirmed", change_key: "event.created" },
+        ...{ starts_at: "2027-02-12T09:00:00-05:00", actor: a.account, actor_kind: "user" },
+      });
+      const user = (route: string, name: string, args: object = {}) =>
+        callApi<{ snapshot: string; data: Record<string, never> & { rows: { record_id: string; title: unknown }[] } }>(
+          db.app,
+          ["user", a.session, `rest:${route}`],
+          `api.${name}`,
+          args,
+          { now: AT },
+        );
+      const home = await user("getHome", "home");
+      const list = await user("listAttention", "list_attention", { snapshot: home.snapshot, bucket: "agenda_today" });
+      titles[kind] = [
+        list.data.rows.find((row) => row.record_id === event)?.title,
+        (home.data.next_appointment as { title: unknown }).title,
+        (await user("getEvent", "get_event", { id: event })).data.title,
+      ];
+      await db.admin.query("update life.event set state = 'withdrawn' where event_id = $1", [event]);
+    }
+    expect(titles).toEqual({
+      calendar_entry: Array(3).fill({ neutral_key: "title.health_appointment" }),
+      policy_renewal: Array(3).fill({ neutral_key: "title.health_follow_up" }),
+    });
+  });
+});
+
 describe("a submission from a health source", () => {
   it.each([
     ["a mail connection", "MAIL-HEALTH", "clinic-message-1"],
@@ -121,7 +159,7 @@ describe("a submission from a health source", () => {
         { now: AT },
       );
     expect(await detail(reader)).toEqual({ outcome: "not_found" });
-    expect((await detail(health)).data).toMatchObject({ title: { neutral_key: "title.health_appointment" } });
+    expect((await detail(health)).data).toMatchObject({ title: { neutral_key: "title.health_follow_up" } });
     await asPrincipal(db.app, ["client", reader, "mcp:get_event"], async () => {
       const seen = await db.app.query(
         `select (select count(*)::int from life.event where event_id = $1) as events,
