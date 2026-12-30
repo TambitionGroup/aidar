@@ -130,10 +130,10 @@ describe("the census in every other context", () => {
       [actor.tenant, actor.account, actor.self, device, actor.sessionId],
     );
     await db.admin.query(
-      `insert into ops.job (tenant_id, kind, scope, due_at, state, lease_verifier, lease_expires_at, grant_epoch)
-       select tenant_id, 'probe', '{"purposes": ["access.read"]}', now(), 'leased', $2, now() + interval '1 hour', grant_epoch
+      `insert into ops.job (tenant_id, kind, scope, due_at, state, lease_verifier, lease_expires_at, grant_epoch, account_id)
+       select tenant_id, 'probe', '{"purposes": ["access.read"]}', now(), 'leased', $2, now() + interval '1 hour', grant_epoch, $3
        from access.tenant where tenant_id = $1`,
-      [actor.tenant, lease],
+      [actor.tenant, lease, actor.account],
     );
 
     expect(await probe()).toBe("0");

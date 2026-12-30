@@ -14,6 +14,8 @@ export const ORIGIN = "https://aidar.test";
 
 export type TestWorker = {
   fetch(path: string, init?: RequestInit): Promise<MfResponse>;
+  /** Runs the scheduled handler as the hourly trigger would at this instant. */
+  scheduled(at: string): Promise<void>;
   compatibilityDate: string;
   stop(): Promise<void>;
 };
@@ -41,6 +43,12 @@ export async function startWorker(bindings: Record<string, string> = {}, outboun
   await miniflare.ready;
   return {
     fetch: (path, init) => miniflare.dispatchFetch(new URL(path, ORIGIN).href, { redirect: "manual", ...init }),
+    scheduled: async (at) => {
+      const { outcome } = await (await miniflare.getWorker()).scheduled({
+        ...{ scheduledTime: new Date(at), cron: "4 * * * *" },
+      });
+      if (outcome !== "ok") throw new Error(`the scheduled handler ended with ${outcome}`);
+    },
     compatibilityDate: compatibility_date,
     stop: () => miniflare.dispose(),
   };

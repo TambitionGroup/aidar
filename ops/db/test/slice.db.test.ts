@@ -63,6 +63,7 @@ describe("the seed of the slice", () => {
       "source.evidence",
       "source.item_revision",
       "source.locator",
+      "source.scan_checkpoint",
       "source.source_event",
     ]);
   });

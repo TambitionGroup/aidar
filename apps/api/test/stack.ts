@@ -1,7 +1,13 @@
 // The Worker bundle with a database of its own and simulated identity providers. Synthetic people only.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { cloneDatabase, dropDatabase } from "@aidar/db/testing";
-import { createIdentityProvider, type IdentityProvider, type Tamper } from "@aidar/simulators/identity";
+import {
+  createIdentityProvider,
+  type IdentityProvider,
+  type SimulatedRequest,
+  type SimulatedResponse,
+  type Tamper,
+} from "@aidar/simulators/identity";
 import { createNeonHttp, type NeonHttp } from "@aidar/simulators/neon-http";
 import { Response as MfResponse } from "miniflare";
 import pg from "pg";
@@ -40,7 +46,13 @@ export async function placeOf(browser: Browser) {
   return { account: data.account_id, tenant: data.workspace.id, self, session: Buffer.alloc(0), sessionId: "" };
 }
 
-export function useStack(label: string): Stack {
+/** A further service that answers for its own host. */
+export type Simulator = {
+  serves(url: string): boolean;
+  handle(request: SimulatedRequest): SimulatedResponse | Promise<SimulatedResponse>;
+};
+
+export function useStack(label: string, { simulators = [] }: { simulators?: Simulator[] } = {}): Stack {
   const stack = {} as Stack;
   const workers: TestWorker[] = [];
   let database = "";
@@ -82,7 +94,7 @@ export function useStack(label: string): Stack {
             headers: { "content-type": "application/json" },
           });
         }
-        const provider = Object.values(stack.providers).find((candidate) => candidate.serves(address));
+        const provider = [...Object.values(stack.providers), ...simulators].find((one) => one.serves(address));
         if (!provider) return null;
         const answer = await provider.handle({ method, url: address, headers, body });
         return new MfResponse(answer.body, { status: answer.status, headers: answer.headers });

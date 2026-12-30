@@ -1,11 +1,12 @@
 // The settings of one deployment. The values are secrets or belong to the deployment, so the repository names only
 // the keys. A deployment with a missing or malformed setting serves nothing.
 import { createNeonDataAccess, type DataAccess } from "@aidar/data-access";
+import type { SweepEnv } from "@aidar/worker";
 import { type AuthorizationStore, createDatabaseStore } from "./authorization-store.ts";
 import { createVault, type Vault } from "./credential.ts";
 import { createProviders, type Providers } from "./identity.ts";
 
-export type Env = {
+export type Env = SweepEnv & {
   AIDAR_ORIGIN?: string;
   AIDAR_DATABASE_URL?: string;
   /** 32 random bytes or more, base64url. */

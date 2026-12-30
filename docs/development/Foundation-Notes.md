@@ -87,7 +87,7 @@ The review found nothing that blocks and logged seven items ([review](https://gi
 | N1 | Sign-out with a request key that was used before answers UNAVAILABLE and leaves the session open. The revocation must not depend on the receipt | Done in migration 0007: the session is ended first, and the receipt key of a sign-out is the session |
 | N2 | `ops.tenant_clock.change_seq` does not advance. Data Design 07 requires it in every committed write | Done in migration 0007: every transaction that leaves an audit row moves the number by one at commit |
 | N3 | A repeated approval adds a code and leaves the earlier unused one valid until it expires | Done in migration 0012: the repeated approval revokes the unused codes |
-| N4 | A queued job keeps its scope when an account is suspended or a right ends by date | Before the first step that creates a job |
+| N4 | A queued job keeps its scope when an account is suspended or a right ends by date | Done in migration 0013: a job acts for one person and holds only what that person holds now |
 | N5 | Refusals and token events leave no audit line (TA SAFE-02) | Done in migration 0012, except attempts without a known credential: see Slice-Notes 29 to 31 |
 | N6 | A new sign-in ends the earlier session but not its widgets | The step that issues widget credentials |
 | N7 | A fresh clone needs the fixtures before the tests | Done: see "Run it" |

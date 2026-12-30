@@ -1,13 +1,15 @@
 // The functions that the Worker calls, against the migrated database.
 import { TOOLS } from "@aidar/contracts";
 import { useDatabase } from "@aidar/db/testing";
+import { JOB_OPERATIONS } from "@aidar/worker";
 import { expect, it } from "vitest";
 import { TOOL_CALLS } from "../src/mcp.ts";
 import { OPERATIONS } from "../src/operations.ts";
 
+const ALL = [...Object.values(OPERATIONS), ...Object.values(JOB_OPERATIONS)];
 const suite = useDatabase("operations");
 
-it.each(Object.values(OPERATIONS))("$name exists as the Worker calls it", async ({ name, mode, access }) => {
+it.each(ALL)("$name exists as the Worker calls it", async ({ name, mode, access }) => {
   const { rows } = await suite.admin.query(
     `select p.provolatile as volatility, p.prosecdef as definer, has_function_privilege('aidar_app', p.oid, 'execute') as callable,
             pg_get_function_arguments(p.oid) as arguments, pg_get_function_result(p.oid) as result
@@ -27,11 +29,7 @@ it("names every function that the application role may call without a context", 
      where n.nspname in ('access', 'api') and has_function_privilege('aidar_app', p.oid, 'execute')
        and pg_get_function_arguments(p.oid) = 'p jsonb' order by 1`,
   );
-  expect(rows.map((row) => row.name)).toEqual(
-    Object.values(OPERATIONS)
-      .map((operation) => operation.name)
-      .sort(),
-  );
+  expect(rows.map((row) => row.name)).toEqual(ALL.map((operation) => operation.name).sort());
 });
 
 it("knows every tool of the contract with the same scope, and says which are ready", async () => {

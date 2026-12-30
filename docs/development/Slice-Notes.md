@@ -64,3 +64,22 @@ This file lists what the slice decided where a design left room, where it differ
 | 39 | tools/list names the tools that are built. A tool of the contract that is not built answers CAPABILITY_BLOCKED | A client should not plan with it |
 | 40 | The endpoint answers in JSON and opens no stream. GET and DELETE get 405. Protocol versions 2025-11-25 and 2025-06-18 | MCP allows a server without a stream and without a session. A Worker request stays short |
 | 41 | A redirect address of a client is https, or http on localhost, 127.0.0.1 or [::1] | Architecture track, RFC 8252. The registered address must match exactly, also in its port |
+
+## W-04, the sweep of a drive
+
+| No. | Decision or difference | Reason |
+| --- | --- | --- |
+| 42 | ops.job has account_id, object_id and recurring. A job acts for one person, and at every request it holds what was handed to it cut to what the person holds then | Finding N4. A suspended account, a changed role and a right that ends by date all count at once |
+| 43 | Each selected root brings one recurring job, for the owner of the source. Nobody else can select a root of that source | One lease for each root, and no authority that the owner does not have |
+| 44 | A recurring job gets the grant epoch of now at each claim and waits while its person or workspace is suspended. Any other job is still blocked when the epoch changed | Its scope is cut to the rights of now, so a new epoch must not end the sweeps for good |
+| 45 | The claim takes the oldest job of every workspace before the second one of any | TA JOB-02, fairness |
+| 46 | The boundary of a sweep is its start, not its end, also when it was interrupted for hours. Slots that passed meanwhile are due at once | A file that came during the sweep may have been missed |
+| 47 | A folder class is as complete as its least complete active root. A paused root is not waited for | Data Design 08, rule 5. The person paused it |
+| 48 | Only documents directly under the root are registered. Folders and shortcuts are left out, and a file that is no longer listed is not marked as removed | Scope rules and exclusions come with KD-01, removal with KD-03. Until then the slice claims neither |
+| 49 | A file that moved between a health folder and another one is not registered. The sweep ends as partial and the gap stays visible | What happens to its older revisions is not decided. Point for KD-01 |
+| 50 | A failed read waits 50, 100, 200 and then 400 minutes. There is no jitter | The sweep runs once an hour, so jitter would have no effect. 50 minutes let the next sweep find the job due |
+| 51 | One invocation takes at most 9 roots and stays under 50 outgoing requests. Roots beyond that wait for the next hour | TA EDGE-07. With more than 9 due roots at one slot some are verified after the grace of 60 minutes and show as delayed until then |
+| 52 | A sweep moves the change number only when it registered something or when the state of the source changed | An hourly sweep without news must not end every open list |
+| 53 | The reader of Google Drive accepts only a simulator, on a name under .test. A OneDrive source answers not_connected and shows as a gap | No step has stored a token for a connection yet. A real provider is NOT_RUN |
+| 54 | No schedule is configured. The handler does nothing without AIDAR_JOB_CREDENTIAL and AIDAR_ACTIVE_ZONES | A production schedule needs the Owner's authorization |
+| 55 | Each finished sweep leaves one row in ops.run, about 15 a day for an hourly root | Retention belongs to the daily maintenance run |
