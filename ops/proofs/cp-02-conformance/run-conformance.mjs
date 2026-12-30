@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { appendFileSync, readFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 import { projectFromScopeRefusal, redact } from "../cp-01-02/guards.mjs";
 
 const PREVIOUS = resolve(process.env.PREVIOUS_DIR);
@@ -65,6 +66,7 @@ function step(check, base, args, env) {
 class Stop extends Error {}
 
 const CLI = "ops/db/src/cli.ts";
+const CLIENT_ROWS = fileURLToPath(new URL("client-rows.mjs", import.meta.url));
 // The conformance suite leaves its test schema behind. The release check refuses it, so it goes before a check.
 // Its synthetic rows stay. This runs only on the temporary branch.
 const DROP_TEST_SCHEMA = `import pg from "pg";
@@ -146,10 +148,12 @@ async function upgrade(project) {
   conformance("upgrade, previous version", PREVIOUS, logins);
   const env = { AIDAR_DB_URL: logins.migrator };
   const drop = ["--input-type=module", "-e", DROP_TEST_SCHEMA];
+  step("upgrade: rows of AI clients added with the previous version", PREVIOUS, [CLIENT_ROWS, "add"], env);
   step("upgrade: test schema removed, synthetic rows kept", CURRENT, drop, env);
   step("upgrade: bootstrap of the new version changes nothing", CURRENT, [CLI, "bootstrap"], { AIDAR_DB_URL: target.owner });
   step("upgrade: new migrations as aidar_migrator", CURRENT, [CLI, "migrate"], env);
   step("upgrade: release check as aidar_migrator", CURRENT, [CLI, "check"], env);
+  step("upgrade: rows of AI clients carried over", CURRENT, [CLIENT_ROWS, "look"], env);
   conformance("upgrade", CURRENT, logins);
 }
 async function fresh(project) {
