@@ -2,20 +2,20 @@
 
 AIDAR-TA-1.0-RC7 • 30 December 2026 • Public technical draft
 
-Companion to AIDAR-BRD-1.0-RC8 and AIDAR-MIG-1.0-RC3. Supersedes AIDAR-TA-1.0-RC6, which stays reproducible under docs/rc8 at baseline commit ede85bf8f26d721188772ea8c5f21d46859f93b4. Intended for the Owner and Claude implementation team. Proposed design, not deployment evidence.
+Companion to AIDAR-BRD-1.0-RC8, AIDAR-IDS-1.0-RC9 and AIDAR-MIG-1.0-RC3. Supersedes AIDAR-TA-1.0-RC6, which stays reproducible under docs/rc8 at baseline commit ede85bf8f26d721188772ea8c5f21d46859f93b4. Intended for the Owner and Claude implementation team. Proposed design, not deployment evidence.
 
 ## 00 / RC7 change summary
 
 RC7 is the complete RC6 text with the revisions below applied in place. No RC6 function, control or identifier is removed or renumbered. New identifiers continue the existing series. Every changed or added paragraph starts with the marker RC7.
 
-Governing inputs are the RC8 project launch directive of 29 December 2026, BRD RC8, the RC8 acceptance register with 83 active cases, and platform documents re-read on 30 December 2026 (section 21D). The companion documents in this folder are the Capability and Cost Matrix, the Data Design, the API and MCP Contracts, the External Operator Contracts, the Migration, Recovery and Test Approach, and the Development Plan.
+Governing inputs are the RC8 project launch directive of 29 December 2026, BRD RC8, the RC8 acceptance register with 83 active cases, and platform documents re-read on 30 December 2026 (section 21D). The companion documents in this folder are the Capability and Cost Matrix, the Data Design, the API and MCP Contracts, the External Operator Contracts, the Migration, Recovery and Test Approach, and the Development Plan. Entity, module, surface and fixture identifiers come from AIDAR-IDS-1.0-RC9 in this folder. BRD RC9 is in preparation by the requirements track and keeps every RC8 identifier. Its additions are taken up at the first joint review.
 
 | Change | Section | Revision | Reason |
 | --- | --- | --- | --- |
 | R7-01 | 01 | ARC-10 to ARC-14: compute budget rule, 10 ms handler rule, database-derived request context, account and hostname prerequisite, Owner pilot separated from public users | Free limits verified on 30 December. The launch directive requires separate Owner and public status. |
 | R7-02 | 02 | Scheduled handler limited to two Cron expressions, none under 60 minutes | Neon scale-to-zero budget, EDGE-06 |
 | R7-03 | 04 | IAM-07 and IAM-08 | The runtime role cannot assert a tenant. No CPU-heavy credential hashing. |
-| R7-04 | 05 | meeting namespace added, Health sync and examination records named, Data Design made the normative physical model | 08B, 13E and 13F had no namespace rows |
+| R7-04 | 05 | Meeting, filing, Health sync, examination, widget, device and client records named under the existing namespaces. Family records take the Migration Mapping names. Data Design made the normative physical model. | 08B, 13E, 13F and 15B had no namespace rows. Shared entity register AIDAR-IDS-1.0-RC9. |
 | R7-05 | 07 | MCP-04 to MCP-06 | Authorization profile, tool annotations, proof of unattended writes |
 | R7-06 | 08A | Status paragraph from the 30 December sources | Scheduled-task and approval limits |
 | R7-07 | 10 | INB-08 and INB-09 | Google testing-status expiry and scope classes |
@@ -185,16 +185,15 @@ All logical tables below inherit tenant and subject keys, row isolation, audit h
 
 | Namespace | Main records and identity |
 | --- | --- |
-| access | account, identity, tenant, membership, subject, grant, session, connector, consent_event. A subject never stands for a login. |
-| source | folder_binding, drive_item, item_revision, evidence, locator, intake, coverage, source_event. Separate item and revision IDs. One fact may have multiple supporting sources. |
-| life | event, event_version, obligation, reminder, proposal, external_target, effect, membership_plan, offer, reward_statement, contract, invoice, contact, household, vehicle, trip and expense. |
+| access | account, identity, tenant, membership, subject, grant, session, connector, consent_event. A subject never stands for a login. RC7: also widget_grant (15B), device_binding (13E) and client_grant (07). |
+| source | folder_binding, drive_item, item_revision, evidence, locator, intake, coverage, source_event. Separate item and revision IDs. One fact may have multiple supporting sources. RC7: also meeting_binding and meeting_revision (08B), and filing, the record of a filed document whether or not a business event exists. |
+| life | event, event_version, obligation, reminder, proposal, external_target, effect, membership_plan, offer, reward_statement, contract, invoice, contact, household, vehicle, trip and expense. RC7: also meeting_claim (08B). |
 | health | clinical and care entities, observations, reports, medication stages, dental and specialty facts, payments, claims, source ledger, issue and version chain. One subject per private fact. |
-| family | shared_space, participant, relationship, history_summary, change_log and visibility. Never join private histories automatically. |
+| family | RC7. shared_space, family_members, family_relationships, family_medical_history, family_change_log and visibility. Never join private histories automatically. These are the Migration Mapping names. The RC6 names participant, relationship, history_summary and change_log are retired. |
 | knowledge | node, typed_edge, edge_basis, decision, case, important_memory, experience, search_document and rebuild state. |
-| meeting | RC7. meeting_binding, meeting_revision, meeting_claim, claim_review and occurrence_link. Workspace, folder and note scope with its own epoch. Section 08B. |
 | report and ops | brief, brief_section, delivery, daily_log, rules, projection, run, receipt, job, outbox, exception and audit_event. Migration crosswalks are private. |
 
-RC7. The health namespace also holds device_binding, sync_slot, health_batch, health_sample and health_period for 13E, and examination, report_revision, panel, observation and locator for 13F. The knowledge namespace holds the two-clock relations of 14B and the Wiki relations of 14C. The Data Design in this folder is the normative physical model for every namespace.
+RC7. The health namespace also holds sync_slot, health_batch, health_sample and health_period for 13E, examination, report_revision and panel for 13F, and review and review_result for 13A. The uploader credential of 13E is access.device_binding. A record name is the entity ID namespace.record of AIDAR-IDS-1.0-RC9 and is also the table name. The knowledge namespace holds the two-clock relations of 14B and the Wiki relations of 14C. The Data Design in this folder is the normative physical model for every namespace.
 - DB-01 | Use internal UUIDs and retain original IDs under their namespace. Store timestamps as UTC instants plus source zone and event local date where known. Use a separate partial-date structure for year or month precision. Never turn a date-only fact into a fabricated time.
 - DB-02 | Use exact numeric amounts with currency code, explicit payment status, original units and precision. Retain original laboratory wording, comparator and interpretation class in structured fields. Null is unknown. No mixed-unit or mixed-currency aggregate without an explicit, dated conversion.
 - DB-03 | Keep the current pointer and immutable versions. Enforce a unique version per scoped object. Reject stale edits against the current version. User-confirmed changes outrank late AI suggestions. Keep source claims and correction decisions separately.
