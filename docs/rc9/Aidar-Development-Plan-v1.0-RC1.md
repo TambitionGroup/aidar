@@ -25,7 +25,7 @@ This plan turns TA RC7 section 19 into steps that can run in parallel. It starts
 | --- | --- | --- | --- | --- |
 | IV-01 | Independent review of the RC9 design set | The three design tracks are pushed | 1 | No |
 | F | Foundation for the slice: repository, contracts, database base, sign-in | IV-01 has no open blocker | F-01 to F-04 | No |
-| W | Isolated two-user working slice and first integrated acceptance slice | F-01 | W-01 to W-08 | No |
+| W | Isolated two-user working slice and first integrated acceptance slice | F-03 | W-01 to W-08 | No |
 | DD | Data and durability: full schema, commands, projections, jobs, export, restore, usage ledger | W-08 | DD-01 to DD-07 | No |
 | KD | Knowledge, documents and search | W-08 | KD-01 to KD-09 | No, on simulators |
 | PA | Personal administration, the PAA functions | W-08 | PA-01 to PA-06 | No |
@@ -79,9 +79,9 @@ flowchart LR
 
 | Step | Deliverable | Depends on | Exit criteria | Fixtures and cases |
 | --- | --- | --- | --- | --- |
-| F-01 | Repository layout of TA 03. Pinned toolchain and Workers compatibility date. Local stack: local Workers runtime and a PostgreSQL container with the four extensions. Fast and full workflows (MRT 09). Forbidden-content scan. One fixture loader that reads the published JSON. | IV-01 | Both workflows pass on an empty handler. The container reports the recorded PostgreSQL and extension versions. The fixture checker passes. No secret is needed by either workflow. | Fixture file as published |
+| F-01 | Repository layout of TA 03. Pinned toolchain and Workers compatibility date. Local stack: local Workers runtime and a PostgreSQL container with the four extensions. Fast and full workflows (MRT 09). Forbidden-content scan. One fixture loader that reads the published JSON. | IV-01 | Both workflows pass on an empty handler. The container runs PostgreSQL 18, the major version step CP-02 found on the Neon test project, and reports the recorded extension versions. The fixture checker passes. No secret is needed by either workflow. | Fixture file as published |
 | F-02 | Contracts v0 in packages/contracts: one source that generates the OpenAPI 3.1 document, the JSON Schemas and the MCP tool schemas. Envelope, outcome codes, error dictionary, localization keys. | F-01 | Generated files are in step with the source. Published examples validate. Unknown properties are rejected. | FX-HOME-0412, FX-RENEWAL, FX-NORTHWIND wire samples |
-| F-03 | Database base: bootstrap, SQL-created roles, schemas, migration sets 1 and 2 of Data Design 16, request context and row security, receipts, audit, tenant clock, ops.clock_now. The data-access port, its test adapter and the conformance suite. | F-01 | Forged context, missing context, reused connection and copied context each return zero rows. No role except the project default owner bypasses row security. The runtime role owns nothing. Every tenant table is forced. Conformance suite passes on the test adapter. | FX-TENANTS, Data Design 17 |
+| F-03 | Database base: fail-closed bootstrap, SQL-created roles, the ownership assertion, schemas, migration sets 1 and 2 of Data Design 16, request context and row security, receipts, audit, tenant clock, ops.clock_now. The data-access port, its test adapter and the conformance suite. | F-01 | Forged context, missing context, reused connection and copied context each return zero rows. The bootstrap aborts and creates nothing when a design role name already exists with other attributes. No design role and no owner of an Aidar object can bypass row security, also when the platform owner is named after the database. The runtime role owns nothing. Every tenant table is forced. Conformance suite passes on the test adapter. | FX-TENANTS, Data Design 17 |
 | F-04 | Sign-in: simulated Google and Microsoft identity providers, opaque session credentials stored as verifiers, the MCP authorization profile with PKCE, opaque access tokens and rotating refresh tokens. Authorization state behind one store interface, with the database store as the default. | F-02, F-03 | Two unrelated users sign in. Browser, MCP, widget and device credentials are each rejected on the other routes. Missing PKCE, redirect mismatch and a reused refresh token are rejected. No unauthenticated request reaches the database (EDGE-09). | FX-TENANTS, AT-01 to AT-05 in simulation |
 
 ## 05 / Track W • Isolated two-user working slice
@@ -198,7 +198,7 @@ Each proof uses synthetic content, a test account and the smallest resource that
 | Step | Proves | Needs | Evidence class | Functions that wait for it |
 | --- | --- | --- | --- | --- |
 | CP-01 | The designated Cloudflare account can host the Worker and, if chosen, the hostname | OD-A1, OD-A6 | Real provider | Every other proof on a deployed Worker |
-| CP-02 | Neon test project: role model, extensions, the Neon adapter conformance suite, handler CPU time and compute use per wake | OD-A6, OD-A9 | Real provider | Confidence in ARC-10 and ARC-11 figures |
+| CP-02 | Neon test project: role model with the fail-closed bootstrap and the ownership assertion, extensions, the Neon adapter conformance suite, handler CPU time and compute use per wake | OD-A6, OD-A9 | Real provider | Confidence in ARC-10 and ARC-11 figures |
 | CP-03 | ChatGPT connector: authorization, tool calls, readback, behavior of scheduled runs | CP-01 | Real provider, then unattended | Operator routes through ChatGPT |
 | CP-04 | Claude connector: the same | CP-01 | Real provider, then unattended | Operator routes through Claude |
 | CP-05 | Gmail event route end to end | CP-03 or CP-04, OD-A2 | Unattended | Mail-driven intake at event time |

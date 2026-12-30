@@ -91,3 +91,14 @@ None of them blocks the working slice.
 ## 07 / Privacy check of these files
 
 No account name, login, account or project identifier, credential, real personal data or PAA and OPH text appears in this folder's files from this track. Connection checks are reported without identifiers. Private details are kept in project memory only.
+
+## 08 / Changes after the first complete push
+
+The independent review started from commit 669bc3f. Later rounds review only what this table lists.
+
+| ID | Source | Finding | Class | Fix | Files |
+| --- | --- | --- | --- | --- | --- |
+| R1-01 | Step CP-02 on the Neon test project, 30 December 2026, finding E-1 of the test environment evidence. Confirmed by this track the same day with a read-only listing of the test project's database and roles, and against the Neon page "Manage database access", last updated 22 December 2026. | Neon names the role it creates with a project after the database. A database named aidar receives aidar_owner, an administrator that bypasses row security. The Data Design gave the same name to the schema owner, which must not bypass it. A bootstrap that skipped an existing role would have left every table owned by the bypassing role. | Security hole, blocking | Schema owner renamed aidar_ddl. No design role name may end in _owner. The bootstrap fails closed on any existing role whose attributes or memberships differ. An ownership assertion runs after the bootstrap, after every migration and at every release. | Data Design 04, 16, 17. Approach 06 step 4 and 11. Plan F-03 and CP-02. |
+| R1-02 | Step CP-02, same run | Versions on the Neon test project: PostgreSQL 18.7, btree_gist 1.8, pgcrypto 1.4, pg_trgm 1.6, pgvector 0.8.7 | Information | Recorded. Container pinned to PostgreSQL 18. Open point DD-O3 settled on the built-in uuidv7(). | Data Design 18. Approach ENV-02. Plan F-01. |
+| R1-03 | Self-check of this track | The plan cited steps IV-02 to IV-08 without defining them. The working slice was listed as starting at F-01 although its first step depends on F-03. | Not blocking | Steps defined in plan section 08. Start corrected. | Plan 02 and 08. |
+

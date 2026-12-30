@@ -44,7 +44,7 @@ The One-Time Migration Plan RC3 stays the governing procedure for the switch fro
 | E5 | Trusted machine | Local encrypted PostgreSQL for staging and restore drills | None | Real data during an authorized rehearsal, cutover or drill | Owner's own machine and custody |
 
 - ENV-01 | Real data exists in one cloud project only, the production project. The test project never receives real data, so the AI connections that can reach it (OD-A10) never reach real data.
-- ENV-02 | E1 and E2 use the same PostgreSQL major version as the Neon projects and an image that carries the four extensions of Data Design section 16. The versions are recorded in step F-01 and compared with Neon in step CP-02.
+- ENV-02 | E1 and E2 use the same PostgreSQL major version as the Neon projects and an image that carries the four extensions of Data Design section 16. The versions are recorded in step F-01 and compared with Neon in step CP-02. Step CP-02 reported PostgreSQL 18.7 on the Neon test project on 30 December 2026, with btree_gist 1.8, pgcrypto 1.4, pg_trgm 1.6 and pgvector 0.8.7, so the container is pinned to PostgreSQL 18.
 - ENV-03 | The application reaches the database through one data-access port with two adapters. The production adapter is the Neon serverless driver's HTTP transaction. The test adapter is a standard PostgreSQL wire driver against the container. Both run the same SQL and the same one-transaction contract. One conformance suite must pass on both (TEST-07). Parity on real Neon is UNPROVEN until step CP-02.
 - ENV-04 | No environment shares a credential, signing key, OAuth client or provider account with another. E3 uses provider test accounts created for Aidar testing, never the Owner's live mailboxes or drives.
 
@@ -163,7 +163,7 @@ A restore is a production action. The Owner authorizes it and holds the private 
 | 1 | Freeze. Set the application role to no login, stop the scheduled trigger, pause every operator task. Record the time. | Nothing writes while the state is uncertain |
 | 2 | Choose the path. A: instant restore, when the fault is inside six hours and the project is intact. B: the manual snapshot, after a failed migration or cutover step. C: the export chain, for project loss or an older fault. | Smallest loss that fits |
 | 3 | Paths A and B: restore to a branch, inspect it, then promote it. Delete the inspection branch afterwards, because branch compute draws on the same allowance (REC-06). Continue at step 6. | Inspect before trusting |
-| 4 | Path C: create a new project in the designated account. Run the bootstrap and the migrations up to the manifest's version. The application role stays without login. | Empty, correct schema |
+| 4 | Path C: create a new project in the designated account. Run the fail-closed bootstrap and the migrations up to the manifest's version. A new project again carries a platform owner named after its database, so the ownership assertion of Data Design 04 must pass before any data is loaded. The application role stays without login. | Empty, correct schema, owned by the right roles |
 | 5 | Path C: on the trusted machine, decrypt the last full set and every later increment. Verify each digest and the continuity of change-sequence ranges. Load in dependency order. Outbox rows load as held. | Data back, nothing dispatched |
 | 6 | Apply the revocation journal from the newest export available, not from the copy being restored. Every revocation, suppression and forget request recorded after the restore point is applied again. | A restore must never resurrect withdrawn content (Data Design 10, restore note) |
 | 7 | Re-verify source bindings against the providers. A binding whose grant is revoked, expired or unreachable is marked unverified, and its evidence stops supporting any fact until it is verified. | Authority is checked at the present, not at backup time |
@@ -276,7 +276,7 @@ Nothing below is implied by a passed test. Each line needs its own authorization
 | Accounts and hostname | OD-A1 settled, resources created by or for the Owner | Owner decision |
 | Connector reach | OD-A10: no AI connection can reach the production project | Owner decision |
 | Recovery | OD-A3 and OD-A8 settled. Export running, set verified, drill D2 passed. | Owner decision and evidence |
-| Roles | Only SQL-created roles in use. No role except the project default owner bypasses row security. The default owner's password is with the Owner and in no runner. | Evidence, step F-03 on E4 |
+| Roles | Only SQL-created roles in use. The fail-closed bootstrap and the ownership assertion of Data Design 04 pass on the production project: no design role and no owner of an Aidar object can bypass row security. The platform owner's password is with the Owner and in no runner. | Evidence, step F-03 on E4 |
 | Limits | Compute, storage and transfer of the R1 rehearsal projected onto the production allowances, with the thresholds of EDGE-05 and OPS-02 configured | Evidence, MG-03 and DD-07 |
 | Capability proofs | Each capability the pilot relies on is PASSED in the class it needs, or the dependent function is switched off | Evidence, CP steps |
 | Independent verification | Working slice and each increment in scope passed within three rounds, with no open blocker | Evidence |
