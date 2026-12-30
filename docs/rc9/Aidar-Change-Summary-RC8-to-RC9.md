@@ -11,18 +11,18 @@
 
 ## 01 / Result
 
-RC9 keeps all of RC8 and adds what the two live systems do and RC8 did not say. Of 274 functions in the effective baselines, 150 were already required and 80 are covered only with the RC9 additions. No baseline function is dropped. The functions marked GAP are kept as requirements, and the register says what is still missing for each.
+RC9 keeps all of RC8 and adds what the two live systems do and RC8 did not say. Of 276 functions in the effective baselines, 149 were already required and 80 are covered only with the RC9 additions. No baseline function is dropped. The functions marked GAP are kept as requirements, and the register says what is still missing for each.
 
 | Coverage | OPH V5.0 | PAA V3.4 R10-C01 | PAA V3.4 R10-C02 CANDIDATE |
 | --- | --- | --- | --- |
-| COVERED | 67 | 83 | 0 |
+| COVERED | 66 | 83 | 0 |
 | COVERED_RC9 | 10 | 70 | 0 |
-| CHANGED | 23 | 14 | 0 |
+| CHANGED | 24 | 16 | 0 |
 | CONFLICT | 4 | 1 | 0 |
 | GAP | 1 | 0 | 0 |
 | OUT_OF_SCOPE | 0 | 1 | 0 |
 | CANDIDATE | 0 | 0 | 5 |
-| Total | 105 | 169 | 5 |
+| Total | 105 | 171 | 5 |
 
 Covered means that a requirement and a test exist. It does not mean that the function works.
 
@@ -48,8 +48,8 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | Change | Subject | What changed | Where |
 | --- | --- | --- | --- |
 | CHG-RC9-01 | Shared IDs | One ID scheme for requirements, cases, journeys, scenes, services, entities, modules, surfaces and fixtures | New file |
-| CHG-RC9-02 | Baseline reconciliation | 279 functions of the two live systems traced to requirement, module, data structure, interface, surface and test | New matrix; BRD 01B |
-| CHG-RC9-03 | Gaps and conflicts | 55 items: 20 gaps, 9 conflicts, 26 discrepancies | New register; BRD 01B |
+| CHG-RC9-02 | Baseline reconciliation | 281 functions of the two live systems traced to requirement, module, data structure, interface, surface and test | New matrix; BRD 01B |
+| CHG-RC9-03 | Gaps and conflicts | 57 items: 21 gaps, 10 conflicts, 26 discrepancies | New register; BRD 01B |
 | CHG-RC9-04 | Requirements | 34 requirements added. All 213 RC8 requirement lines are unchanged, word for word | BRD, blocks named Added in RC9 |
 | CHG-RC9-05 | Product charter | Baseline rule, conflict rule and the list of Owner authorizations added | BRD 01 |
 | CHG-RC9-06 | Service catalogue | Each of the 13 services names the inherited functions it keeps | BRD 07 and the catalogue file |
@@ -65,6 +65,7 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | CHG-RC9-16 | Refunds, statements in an AI client, writer of a function | Four refund cases, the total of approved and not yet paid amounts, and the state of a limit. The tool record_statement with its scope, its daily limit PAR-42, and the structure name access.writer_role | FX-HEALTH-CALC; BRD 03 and appendix G; matrix; Shared IDs 06 |
 | CHG-RC9-17 | What a person says in a conversation | Checked against both live systems and RC8. What could not start in a conversation now starts there as a proposal with the tool propose_entry (GAP-020). The confirmation in Aidar is a change that the Owner accepts or loosens before the switch (CON-009). Twelve matrix rows get a new coverage. New fixture cases for statements of one day from two clients, and receipts by payer in the refund cases | KNOW-06; BPC-OPH-16; BPC-PAA-24; register; matrix; VOC-14; PAR-36; PAR-42; FX-OPH-INTAKE; FX-HEALTH-CALC |
 | CHG-RC9-18 | The complete list of what a person can start by saying it | One full pass over both baselines, with a row for each kind of request and its way in Aidar. Further requests got a way in (GAP-020). More matrix rows are CHANGED, because the entry waits for the person. CON-009 states the price of confirming first. The stopped medicine of FX-OPH-INTAKE names its record and its day, and two states of the emergency card show the price | BRD appendix I; register; matrix; PAR-42; FX-OPH-INTAKE; Shared IDs 06 |
+| CHG-RC9-19 | The last gaps in the list of what a person can start by saying it | Points X1 to X6 of the last review and a further reading of both baselines. Two more functions are traced: a report or an analysis to keep, and a deletion for good only on explicit words. Eight more rows in appendix I. The reading of an earlier report and of the family record is confirmed. What an assistant does outside Aidar is a question for the Owner before the switch (CON-010). A change that is taken back before it was written at a provider is open (GAP-021) | BRD 03, KNOW-06 and appendix I; matrix; register; BPC-PAA-24; BPC-PAA-33; Shared IDs 06 |
 
 ## 04 / Requirements added
 
@@ -118,36 +119,37 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | CON-007 | Current health value when the latest version is withdrawn | The architecture reading is right and is adopted. RC9 OPH-13 states the order: latest version first, then the test, with no fallback to an earlier version. OPH-11 keeps its text and is read with OPH-13. BPC-OPH-06 and FX-HEALTH-CALC now expect no current value. Mapping RC2 checks the count of current rows by the same rule. | RESOLVED_IN_RC9 |
 | CON-008 | A fresh sign-in before closing an account | RC8 is the higher source and is applied. A valid session is enough. The closure stays protected by the typed word, by the fourteen days in which nothing is deleted (PAR-41), and by a visible notice with Cancel during that time. When the session has expired, the person signs in at the common entrance as usual. An extra sign-in for this one action would need an Owner decision. The notice stands inside Aidar only. The Owner decides, together with PAR-41, whether that is enough. | RESOLVED_IN_RC9 |
 | CON-009 | Confirming in Aidar what was said in a conversation | The confirmation is built first, because an assistant can mishear or take words from a mail or a page, and a proposal can be undone without a trace in the facts. Whether some kinds may later be written at once is a choice of the Owner, before the switch from PAA and OPH. Options: A, always confirm. B, confirm by default, with a switch for each kind and assistant that starts off and exists for facts, dates and open items only, never for health, money, completion, rules or calendar changes. C, write at once as today. This track recommends B. Without a decision A applies. Whether the PAA rule is active is part of GAP-003. | OWNER_BEFORE_SWITCH |
+| CON-010 | Sending, sharing, booking and paying on request in a conversation | Interim rule, which keeps the function as it is: the assistant does it with its own connection when the person asks for it, under the confirmation of that product. Aidar starts none of it, forbids none of it, and keeps what the person says was done as reported. The Owner decides before the switch. Options: A, keep it so. B, each such action goes through a proposal that the person approves in Aidar, and an operator carries it out. C, never. That drops the OPH function. This track recommends A. Without a decision A applies. None of the options needs a new paid service. B needs additional work in the architecture and in the operator. | OWNER_BEFORE_SWITCH |
 
 ## 06 / What remains open
 
 | Who closes it | Items |
 | --- | --- |
-| Architecture track | GAP-008 |
+| Architecture track | GAP-008, GAP-021 |
 | UX track | none |
 | Private material must be read at the migration step | GAP-001, GAP-002, GAP-003, GAP-004 |
 | Migration step | GAP-006, GAP-015 |
-| Owner, before the switch from PAA and OPH | CON-009 |
+| Owner, before the switch from PAA and OPH | CON-009, CON-010 |
 | Owner, before public registration opens | GAP-018. The export time and the closure wait (PAR-40, PAR-41). Whether the notice of a requested closure inside Aidar is enough, or should also go out of Aidar (CON-008) |
 | Owner, before live use | The close band of each monitored product (PAR-38) |
 | Next version | GAP-019 |
 
 The register explains each item. 36 items are resolved in RC9 and 9 are deliberate changes kept in view.
 
-The independent review of the first scope passed in round 3 at commit 780d474. Change CHG-RC9-13 passed its own review in round 1 at commit 4e870ab. Change CHG-RC9-14 passed its own review in round 1 at commit a2c44b8. Change CHG-RC9-15 passed its own review in round 1 at commit 6af9165. Change CHG-RC9-16 passed its own review in round 1 at commit 70553cf. Change CHG-RC9-17 passed its own review in round 1 at commit b05f185. Change CHG-RC9-18 is a new scope and needs its own review. It closes the points W1 to W5 of the last review and reads the architecture draft at 82e2e16, which passed its review. Point S5, older surface keys for two screens in the UX data contract, is closed in pull request 4 at commit c5e3bcc.
+The independent review of the first scope passed in round 3 at commit 780d474. Change CHG-RC9-13 passed its own review in round 1 at commit 4e870ab. Change CHG-RC9-14 passed its own review in round 1 at commit a2c44b8. Change CHG-RC9-15 passed its own review in round 1 at commit 6af9165. Change CHG-RC9-16 passed its own review in round 1 at commit 70553cf. Change CHG-RC9-17 passed its own review in round 1 at commit b05f185. Change CHG-RC9-18 passed its own review in round 1 at commit b9c10bb. Change CHG-RC9-19 is a new scope and needs its own review. It closes the points X1 to X6 of the last review and reads the architecture draft at 0d5687b. Rows A-59 to A-64 and A-66 of that draft passed their review. Row A-67 holds the interim rule of CON-010. Row A-65 is open, and what rests on it is GAP-021. Point S5, older surface keys for two screens in the UX data contract, is closed in pull request 4 at commit c5e3bcc.
 
 Points that do not block and are kept for the next version:
 
 | ID | What to change |
 | --- | --- |
 | N2 | FX-DATES compares the bill with the last amount only. Name the comparator, and add a row where the comparison with the same month last year gives another flag |
-| N3 | Trace the inherited rule that a permanent deletion needs an explicit instruction |
 | N4 | Add a failed file to FX-OPH-INTAKE |
 | N5 | Say whether the school message in FX-MAIL is a request or an event, and make its expected result agree with FX-DATES TA-1 |
 | N6 | State in FX-AHL that the weekly count and the revoked pairing are separate scenarios |
 | N7 | List AT-90 for the Personal Wiki as well, in section 07 and in the acceptance register |
 | N8 | Widen the text of BF-OPH-018 to symptoms that the member reports |
-| N9 | Add to FX-DATES a move that is approved and then withdrawn before it reached the provider, with the values that Aidar puts back. Due before PA-02 |
+| N9 | Add to FX-DATES a move that is approved and then withdrawn before it reached the provider, with what Aidar then shows. The rule is open (GAP-021). Due before PA-02 |
+| N10 | Name the route by which a person creates or joins a shared family space. The architecture draft names only the reading of its state. Due before OP-07 |
 | T6 | Consider a computed benefit figure, always shown as "at most", for a cover whose use the insurer has not stated |
 
 ## 07 / Acceptance and the three RC8 enhancements
@@ -178,7 +180,7 @@ AT-91 is listed three times. It names the meeting and the Wiki directly. That it
 | MM-121 | Linked notes | report.notes_export | REBUILD_AND_COMPARE |
 | MM-122 | Rule release folders | ops.version_history; source.folder_binding | MAP_CONTROL |
 
-All 122 rows are UNVERIFIED until the installed headers are read. 31 data structures have no mapping row, because setup, operation or the load of another record fills them: access.subject, family.shared_space, family.visibility, health.absence_statement, health.family_exclusion, health.health_period, health.health_sample, health.question_sheet, health.report_edition, health.topic, health.topic_page, health.tracked_test, knowledge.memory_entry, life.effect_check, life.event_version, life.meeting_claim, life.odometer_reading, life.proposal_decision, life.proposal_item, life.proposal_revision, life.record_version, life.urgent_notice, ops.audit_event, ops.receipt, report.brief, report.projection, source.connection, source.evidence, source.locator, source.meeting_revision, source.scope_rule.
+All 122 rows are UNVERIFIED until the installed headers are read. 33 data structures have no mapping row, because setup, operation or the load of another record fills them: access.subject, family.shared_space, family.visibility, health.absence_statement, health.family_exclusion, health.health_period, health.health_sample, health.question_sheet, health.report_edition, health.topic, health.topic_page, health.tracked_test, knowledge.memory_entry, knowledge.suppression, life.effect_check, life.event_version, life.meeting_claim, life.odometer_reading, life.proposal_decision, life.proposal_item, life.proposal_revision, life.record_version, life.urgent_notice, ops.audit_event, ops.receipt, report.brief, report.kept_edition, report.projection, source.connection, source.evidence, source.locator, source.meeting_revision, source.scope_rule.
 
 ## 09 / Answers to the other tracks
 

@@ -67,7 +67,7 @@ The three enhancements and retained Shortcut introduce no new legacy transfer ro
 | Baseline | Standing | Material read in full | Functions traced |
 | --- | --- | --- | --- |
 | OPH V5.0 | Effective | Project instruction, workflow, data rules, health and family rules, table reference | 105 |
-| PAA V3.4 R10-C01 | Effective, limited | Business operations rulebook, preserved business controls, data dictionary, workbench instruction, scheduled-operator prompt. Statistics template at header level | 169 |
+| PAA V3.4 R10-C01 | Effective, limited | Business operations rulebook, preserved business controls, data dictionary, workbench instruction, scheduled-operator prompt. Statistics template at header level | 171 |
 | PAA V3.4 R10-C02 | Candidate, design input only | Candidate rulebook and workbench instruction | 5, never counted as parity |
 
 Read at header level only: the statistics workbook template (GAP-005). Not read, and therefore not traced: the private live-rule rows, the member's local rules, the installed workbooks, and the texts of the inherited check list and business-item list. See GAP-001 to GAP-004 and GAP-006.
@@ -76,16 +76,16 @@ Read at header level only: the statistics workbook template (GAP-005). Not read,
 
 | Coverage | Meaning | OPH V5.0 | PAA R10-C01 | PAA R10-C02 |
 | --- | --- | --- | --- | --- |
-| COVERED | RC8 already requires it | 67 | 83 | 0 |
+| COVERED | RC8 already requires it | 66 | 83 | 0 |
 | COVERED_RC9 | Required once the RC9 additions are counted | 10 | 70 | 0 |
-| CHANGED | Kept, with a deliberate change of form recorded as a discrepancy or a conflict | 23 | 14 | 0 |
+| CHANGED | Kept, with a deliberate change of form recorded as a discrepancy or a conflict | 24 | 16 | 0 |
 | CONFLICT | Sources conflict. The higher source is applied and the function is kept | 4 | 1 | 0 |
 | GAP | No requirement, transfer rule or interface existed. Recorded as a gap | 1 | 0 | 0 |
 | OUT_OF_SCOPE | Outside Aidar by an existing boundary | 0 | 1 | 0 |
 | CANDIDATE | Exists only in the R10-C02 candidate. Conditional, never parity | 0 | 0 | 5 |
-| Total | | 105 | 169 | 5 |
+| Total | | 105 | 171 | 5 |
 
-Each row of the Baseline Traceability Matrix names the requirement, module, data structure, interface, surface, test and fixture. 159 rows name an interface of Technical Architecture RC6. 33 rows name a tool that only the draft of the architecture track has. 86 rows had none there. They take the route that API and MCP Contracts RC1 gives for their surface, and they keep GAP-007 until the architecture track confirms the fields that route returns. 1 row is a storage rule with no interface. Every test is NOT_RUN.
+Each row of the Baseline Traceability Matrix names the requirement, module, data structure, interface, surface, test and fixture. 156 rows name an interface of Technical Architecture RC6. 41 rows name a tool that only the draft of the architecture track has. 83 rows had none there. They take the route that API and MCP Contracts RC1 gives for their surface, and they keep GAP-007 until the architecture track confirms the fields that route returns. 1 row is a storage rule with no interface. Every test is NOT_RUN.
 
 ### Conflicts and how RC9 applies the higher source
 
@@ -100,16 +100,17 @@ Each row of the Baseline Traceability Matrix names the requirement, module, data
 | CON-007 | Current health value when the latest version is withdrawn | The architecture reading is right and is adopted. RC9 OPH-13 states the order: latest version first, then the test, with no fallback to an earlier version. OPH-11 keeps its text and is read with OPH-13. BPC-OPH-06 and FX-HEALTH-CALC now expect no current value. Mapping RC2 checks the count of current rows by the same rule. | OPH-13, OPH-11, TKG-04, TKG-06 |
 | CON-008 | A fresh sign-in before closing an account | RC8 is the higher source and is applied. A valid session is enough. The closure stays protected by the typed word, by the fourteen days in which nothing is deleted (PAR-41), and by a visible notice with Cancel during that time. When the session has expired, the person signs in at the common entrance as usual. An extra sign-in for this one action would need an Owner decision. The notice stands inside Aidar only. The Owner decides, together with PAR-41, whether that is enough. | ID-05, ID-06, PUB-02, PUB-05 |
 | CON-009 | Confirming in Aidar what was said in a conversation | The confirmation is built first, because an assistant can mishear or take words from a mail or a page, and a proposal can be undone without a trace in the facts. Whether some kinds may later be written at once is a choice of the Owner, before the switch from PAA and OPH. Options: A, always confirm. B, confirm by default, with a switch for each kind and assistant that starts off and exists for facts, dates and open items only, never for health, money, completion, rules or calendar changes. C, write at once as today. This track recommends B. Without a decision A applies. Whether the PAA rule is active is part of GAP-003. | RULE-01, KNOW-04, KNOW-06, ENTRY-01, ENTRY-02, ENTRY-03, OPH-07, ACT-11 |
+| CON-010 | Sending, sharing, booking and paying on request in a conversation | Interim rule, which keeps the function as it is: the assistant does it with its own connection when the person asks for it, under the confirmation of that product. Aidar starts none of it, forbids none of it, and keeps what the person says was done as reported. The Owner decides before the switch. Options: A, keep it so. B, each such action goes through a proposal that the person approves in Aidar, and an operator carries it out. C, never. That drops the OPH function. This track recommends A. Without a decision A applies. None of the options needs a new paid service. B needs additional work in the architecture and in the operator. | ACT-05, ENTRY-03, DOM-01, FAM-01, VISIT-04, OPH-07 |
 
 ### What remains open
 
 | Who closes it | Items |
 | --- | --- |
-| Architecture and capability track | GAP-008 Sent and junk mail coverage under push-only Gmail is unproven. |
+| Architecture and capability track | GAP-008 Sent and junk mail coverage under push-only Gmail is unproven. GAP-021 A change that is taken back before it was ever written at a provider. |
 | iPhone UX track | None. |
 | Owner's private sources, at binding | GAP-001 Text of the 62 inherited PAA checks is not available. GAP-002 The 111-item PAA business-requirement list is not available. GAP-003 Private live-requirement rows are not available. GAP-004 Contents of the eight OPH local rules are not available. |
 | Migration step | GAP-006 Installed headers and values of both systems are unverified. GAP-015 Vehicle workbook tab headers are known only in part. |
-| Owner, before the switch from PAA and OPH | CON-009 Confirming in Aidar what was said in a conversation. |
+| Owner, before the switch from PAA and OPH | CON-009 Confirming in Aidar what was said in a conversation. CON-010 Sending, sharing, booking and paying on request in a conversation. |
 | Owner, before public registration opens | GAP-018 No retention period for audit rows that reference revoked evidence. |
 | Requirements track, next version | GAP-019 Eight acceptance cases have no synthetic fixture. |
 
@@ -117,7 +118,7 @@ Items closed by RC9 itself, and discrepancies kept by design, are in the Baselin
 
 ### Decisions taken from the architecture track
 
-RC9 was written beside the architecture track's draft (pull request 2 at commit 82e2e16: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
+RC9 was written beside the architecture track's draft (pull request 2 at commit 0d5687b: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
 
 | Point | Decision | Recorded as |
 | --- | --- | --- |
@@ -129,7 +130,8 @@ RC9 was written beside the architecture track's draft (pull request 2 at commit 
 | Audit rows that reference revoked evidence | Kept as minimal metadata, hidden from Activity and exports. No fixed period yet | GAP-018 |
 | An expense entered without a receipt | In no actual total. Listed under Seen, but not counted, with its own sum per currency. It counts once when its receipt arrives | VOC-27, FX-FINVEH |
 | Similar entries, personal export, account closure | Three days, 24 hours and fourteen days, as reference values | PAR-39 to PAR-41 |
-| What the person says in an external AI client | Written once as a reported entry of the Daily Log, with the client named. It changes no fact, item, amount, count or approval, and the person can confirm, correct or withdraw it. Everything else that both live systems accept in a conversation starts there as a proposal and waits for the person: a changed fact, a finished item, a deadline, a case, an expense, a stated fact, a health statement, a family change, a rule, a calendar change. Appendix I lists every request | KNOW-06, MEM-01, PAR-42, GAP-020, CON-009 |
+| What the person says in an external AI client | Written once as a reported entry of the Daily Log, with the client named. It changes no fact, item, amount, count or approval, and the person can confirm, correct or withdraw it. Everything else that both live systems accept in a conversation starts there as a proposal and waits for the person: a changed fact, a finished item, a deadline, a case, an expense, a stated fact, a health statement, a family change, a rule, a calendar change, a report or an analysis to keep. Appendix I lists every request | KNOW-06, MEM-01, PAR-42, GAP-020, CON-009 |
+| What the person asks an external AI client to do outside Aidar: send, share, book, pay, or change a permission | Aidar starts none of these and does not forbid them. The assistant does them with its own connection, under the confirmation of that product. What the person says was done is kept as reported | ACT-05, CON-010 |
 | A source-marked urgent notice in the counts | One member of due today and of the attention total until a person closes it. Never overdue | NUM-03, FX-URGENT |
 | Nothing is known in a health field | Shown only from a dated statement by a person or a source, and never from an empty table | OPH-12, FX-FIELD-STATE |
 | Run summaries of real-provider proofs | Kept privately. Only status, evidence class, commit and time are published | DIS-022 |
@@ -614,7 +616,7 @@ From the baseline reconciliation. Sources and matrix rows are in appendix H.
 
 From the baseline reconciliation. Sources and matrix rows are in appendix H.
 
-- KNOW-06 | Mark an important memory when a verified fact meets an inherited criterion: it creates, changes or ends an obligation, right or deadline in law, tax, finance, immigration, health, education, employment or contract; a payment, charge, refund or balance change at or above the reference amount, or any new recurring commitment; a decision that changes a case; a reusable obstacle, failure, fix or outcome; a new relationship that needs future contact; a date within 30 days that needs preparation; or the user asks. Exclude marketing, routine notices without effect and duplicates. A fact captured from conversation is written once, read back, and reported as not saved when the store is unavailable. Whatever a person can state or ask for in a conversation with the two live systems can start there in Aidar too, at least as a proposal that the person confirms: a deadline, an open item, a case, an expense, an odometer reading, a health statement, a condition of a relative, a correction, a completion, a rule, and a calendar or task change. A proposal is in no total and closes nothing.
+- KNOW-06 | Mark an important memory when a verified fact meets an inherited criterion: it creates, changes or ends an obligation, right or deadline in law, tax, finance, immigration, health, education, employment or contract; a payment, charge, refund or balance change at or above the reference amount, or any new recurring commitment; a decision that changes a case; a reusable obstacle, failure, fix or outcome; a new relationship that needs future contact; a date within 30 days that needs preparation; or the user asks. Exclude marketing, routine notices without effect and duplicates. A fact captured from conversation is written once, read back, and reported as not saved when the store is unavailable. Whatever a person can state or ask for in a conversation with the two live systems can start there in Aidar too, at least as a proposal that the person confirms: a deadline, an open item, a case, an expense, an odometer reading, a health statement, a condition of a relative, a correction, a completion, a rule, a calendar or task change, and a report or an analysis to keep. A proposal is in no total and closes nothing. A kept analysis is labelled as the text of an assistant and is never used as a source.
 - KNOW-07 | Keep one living case per ongoing matter with timeline, decisions, obstacles, fixes, outcome, evidence links and open questions. Write an experience only once a case is closed and has a real outcome, with procedure, actual lead times, lessons, warnings, triggers and a re-verify date. Each trigger becomes a dated reminder when more than 30 days away, otherwise an open item. Review experience maturity and triggers monthly.
 - STAT-03 | Provide weekly (Monday to Sunday) and calendar-monthly summaries as separate derived reports. They cite the daily originals and never change them.
 
@@ -1117,7 +1119,7 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | BPC-PAA-21 PAA memberships and offers | Membership details and categories are kept. Offer reminders fire once per milestone and revision. The four annual-fee evidence kinds stay separate and a fee reminder exists only for a supported next charge date. |
 | BPC-PAA-22 PAA points and documents | Each points expiry date has one reminder row. Nothing is redeemed, transferred or bought. A travel document is identified without its number, reminded at the inherited lead days, and its expiry says nothing about entry permission. |
 | BPC-PAA-23 PAA contracts and people | Contracts keep term, rate and notice period. An invoice stays open until settlement evidence. One waiting item exists per outstanding ask. The contact cadence applies to the confirmed list only and any verified exchange resets it. |
-| BPC-PAA-24 PAA memory, cases and experience | An important memory is marked only on an inherited criterion. A fact captured from conversation is written once and read back. Each kind of record named in KNOW-06 can start in a conversation, at least as a proposal that changes nothing until the person confirms it. One living case exists per matter. An experience is written only after a case closes with a real outcome. |
+| BPC-PAA-24 PAA memory, cases and experience | An important memory is marked only on an inherited criterion. A fact captured from conversation is written once and read back. Each kind of record named in KNOW-06 can start in a conversation, at least as a proposal that changes nothing until the person confirms it. One living case exists per matter. An experience is written only after a case closes with a real outcome. Nothing is deleted for good without the explicit act of the person. |
 | BPC-PAA-25 PAA review calendar | The weekly, monthly, year-end and March reviews run on their inherited days with their inherited content. Weekly and monthly summaries are separate derived reports that never change a daily original. |
 | BPC-PAA-26 PAA vehicle costs | Vehicle intake matches the inherited fields. Completed work is never inferred from a quote, a recommendation, an appointment or a promotion, and a preauthorization is not a transaction. Fuel, parking and other costs keep their rules. Only paid and verified rows enter totals. |
 | BPC-PAA-27 PAA maintenance and safety | Each component has one rule with source, interval, last work and next due. Status follows the inherited bands and a stale odometer is stated. A safety concern goes first. A model-level recall check never clears a vehicle. Alerts are not repeated. |
@@ -1126,7 +1128,7 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | BPC-PAA-30 PAA statistics | Each refresh makes an immutable snapshot. The dashboard shows one verified complete snapshot and a partial refresh discloses its gap. Row counts are not event counts. No message body, credential or file content enters statistics. |
 | BPC-PAA-31 PAA monitors and live rules | Each rule, monitor and answered question keeps its identifier, status and approval date. A monitor reports the latest published value, the change, the source and the time, with no invented level. The two product monitors run every morning. Each limit has its own state. A verified value close to its limit, and one at or past it, are flagged in the brief. An unknown value or limit is shown as unknown, nothing is calculated from it and no condition is claimed (DOM-10). Capacity is called available only on a fresh positive value. A reference-profile parameter is owner configuration with a dated source, and changing one is a live-rule change. |
 | BPC-PAA-32 PAA source channels | Each channel item carries its channel and provider identifier. A channel that is not connected is listed as pending integration. Sources on the never-read list are not opened, listed or counted. |
-| BPC-PAA-33 PAA chat jobs | Full mail processing by month, on-demand write-back, brief retrieval and the rebuild of linked notes work from a conversational client with the same rules and one effect per event. |
+| BPC-PAA-33 PAA chat jobs | Full mail processing by month, on-demand write-back, brief retrieval and the rebuild of linked notes work from a conversational client with the same rules and one effect per event. A report about a vehicle and an analysis are kept only when the person asks for it and confirms it. |
 | BPC-PAA-34 PAA candidate functions stay inactive | Each capability whose only source is the R10-C02 candidate is present behind a paused switch that shows its reason, performs nothing until the Owner activates it, and is not counted as parity. |
 
 ## 22 / Owner decisions and release boundaries
@@ -1181,7 +1183,7 @@ The Owner selected R10. The private release record identifies R10-C01 as EFFECTI
 
 The inherited 62 checks (AC-1 through AC-50 and V33-AC01 through V33-AC12) retain applicable, historical or superseded status. AC-31 and V33-AC10 do not revive old schedules. Map each check to evidence or a reviewed successor before cutover. The 83 Aidar cases and the 58 baseline parity checks of Acceptance Register RC9 supplement those checks. The parity checks are derived from the R10-C01 rules, because the texts of the inherited checks are not in the project Library (GAP-001).
 
-RC9 traces 169 R10-C01 functions one by one in the Baseline Traceability Matrix. The item texts of the 111 inherited business items are not in the project Library, so their crosswalk stays at group level (GAP-002).
+RC9 traces 171 R10-C01 functions one by one in the Baseline Traceability Matrix. The item texts of the 111 inherited business items are not in the project Library, so their crosswalk stays at group level (GAP-002).
 
 ## B / OPH V5.0 functional coverage
 
@@ -1395,8 +1397,8 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | DOM-08 | PAA 04 s13 | BF-PAA-132, BF-PAA-138, BF-PAA-139, BF-PAA-140, BF-PAA-145 |
 | DOM-09 | PAA 04 s13 | BF-PAA-027, BF-PAA-141, BF-PAA-142, BF-PAA-146 |
 | DOM-10 | PAA 04 s16, s20 | BF-PAA-162 |
-| KNOW-06 | PAA 04 s9, s20 | BF-PAA-124, BF-PAA-125, BF-PAA-166 |
-| KNOW-07 | PAA 04 s9 | BF-PAA-126, BF-PAA-127, BF-PAA-132 |
+| KNOW-06 | PAA 04 s9, s20 | BF-PAA-124, BF-PAA-125, BF-PAA-166, BF-PAA-170 |
+| KNOW-07 | PAA 04 s9 | BF-PAA-126, BF-PAA-127, BF-PAA-132, BF-PAA-170 |
 | STAT-03 | PAA 04 s8 | BF-PAA-079 |
 | TKG-06 | Launch directive (Northwind); TA 14D; cases AT-83 and AT-90 | None. Not a baseline function |
 | TKG-07 | Architecture open point MRT-O1; OPH 02 common columns; PAA 04 s6 | BF-OPH-064 |
@@ -1430,11 +1432,11 @@ RC8 words some of these as retained. The project instructions make R10-C02 a des
 | ID | What a person can start by saying it | Baseline | Matrix rows | In Aidar | Way | Difference |
 | --- | --- | --- | --- | --- | --- | --- |
 | SAY-01 | Ask a question, look something up, or ask for statistics | OPH, PAA | BF-OPH-016; BF-OPH-045; BF-PAA-002; BF-PAA-003 | KEPT | search_records, knowledge_search, get_history |  |
-| SAY-02 | Ask what is due, or for status, trends, medicines, the emergency card or the family record | OPH | BF-OPH-034; BF-OPH-036; BF-OPH-037; BF-OPH-039; BF-OPH-040; BF-OPH-102 | KEPT | search_records with the health scope |  |
+| SAY-02 | Ask what is due, or for status, trends, medicines, the emergency card or the family record | OPH | BF-OPH-034; BF-OPH-036; BF-OPH-037; BF-OPH-039; BF-OPH-040; BF-OPH-102 | KEPT | search_records with the health scope. The family record has its own scope, aidar.family.read, given for each space |  |
 | SAY-03 | Ask for a public medical fact in general terms | OPH | BF-OPH-094 | KEPT | The assistant itself. Aidar stores nothing |  |
 | SAY-04 | Ask for a report, a summary, a translation or a combined review, and keep it | OPH | BF-OPH-035; BF-OPH-041; BF-OPH-042; BF-OPH-096 | CHANGED | propose_entry | The conversation shows it at once. The edition to keep waits for the person in Aidar |
 | SAY-05 | Ask for a visit sheet or for questions to the clinician | OPH | BF-OPH-038; BF-OPH-095 | CHANGED | search_records and memory_recall show both. propose_entry keeps the questions. The visit brief to keep is made on its screen | The questions wait for the person in Aidar |
-| SAY-06 | Ask for an earlier report as it was | PAA | BF-PAA-167 | KEPT | search_records. The original stands at GET /briefs/{date} |  |
+| SAY-06 | Ask for an earlier report as it was | PAA | BF-PAA-167 | KEPT | search_records returns it as it was published. Its marked sections need the health scope |  |
 | SAY-07 | Ask for a system check | OPH | BF-OPH-047 | KEPT | get_system_check |  |
 | SAY-08 | Ask for a full check | OPH | BF-OPH-048 | CHANGED | get_system_check | It repairs nothing, and there is no workbook to register |
 | SAY-09 | Ask for a rebuild of the linked notes | PAA | BF-PAA-168 | CHANGED | The assistant names the screen | A note is made from the present facts each time it is opened, so no rebuild is needed |
@@ -1463,5 +1465,13 @@ RC8 words some of these as retained. The project instructions make R10-C02 a des
 | SAY-32 | Have a task of the provider marked as completed | PAA | BF-PAA-083 | CHANGED | propose_entry | Waits for the person in Aidar. It names the date of its occurrence. The approval also ends the open item of Aidar |
 | SAY-33 | Change the priority or the waiting state of an open item, or cancel it | PAA | BF-PAA-067 | CHANGED | memory_propose | Waits for the person in Aidar |
 | SAY-34 | Have one named file read or filed | OPH, PAA | BF-OPH-022; BF-PAA-042 | CHANGED | claim_intake with the name or the reference | A file in an Inbox destination needs no confirmation, because the file is the evidence. One in another allowed place waits until a person says in Aidar whose it is and whether it concerns health. A move or a rename still needs its approval |
+| SAY-35 | Have a named calendar event read and recorded | OPH | BF-OPH-044 | KEPT | submit_event with the health mark |  |
+| SAY-36 | Have an old text file converted into a document | OPH | BF-OPH-052 | CHANGED | claim_intake reads it as it is | No second document is made, because the records stand in the database |
+| SAY-37 | Create or join the shared family record | OPH | BF-OPH-103 | CHANGED | The screen Family | It is done in Aidar only |
+| SAY-38 | Have an analysis, or a report about a vehicle, made and kept | PAA | BF-PAA-170 | CHANGED | propose_entry | The conversation shows it at once. The edition to keep waits for the person in Aidar. A report can also be kept on its screen |
+| SAY-39 | Correct or withdraw a condition of a relative | OPH | BF-OPH-100 | CHANGED | propose_entry | Waits for the person in Aidar. The person who confirms needs the editor role |
+| SAY-40 | State a visit that took place, or something about one's own health that fits no other kind | OPH | BF-OPH-033 | CHANGED | propose_entry | Waits for the person in Aidar. Shown as reported. What fits no other kind stands on no list, card or visit sheet |
+| SAY-41 | Have something deleted for good | PAA | BF-PAA-171 | CHANGED | The assistant names the screen | A person forgets an entry in Aidar after a preview of what goes and what stays. Aidar deletes nothing at a provider |
+| SAY-42 | Have something sent, shared, booked or paid, or a permission changed, outside Aidar | OPH | BF-OPH-009 | KEPT | The assistant with its own connection. record_statement keeps what the person says was done | Aidar starts none of it. The Owner decides whether it stays so (CON-010) |
 
 Whatever is not in this list was not found as a request in a baseline. A new one is added here first.
