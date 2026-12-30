@@ -11,7 +11,7 @@ This file fixes the identifiers and the synthetic test data that every Aidar tra
 | Item | Value |
 | --- | --- |
 | Design baseline | Repository TambitionGroup/aidar, branch docs/rc7-health-meetings-photos-wiki, head ede85bf8f26d721188772ea8c5f21d46859f93b4, verified 30 December 2026 |
-| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit 060fa6c. |
+| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit 9b1e055. |
 | Functional baselines | OPH V5.0 and PAA V3.4-R10-C01 (effective). PAA R10-C02 is a candidate and a design input only. |
 | Machine-readable fixtures | Aidar-Synthetic-Fixtures-v1.0-RC9.json in this folder |
 | Traceability | Aidar-Baseline-Traceability-Matrix-v1.0-RC9.csv and Aidar-Baseline-Gap-and-Conflict-Register-v1.0-RC9.csv in this folder. Section 08A gives their conventions. |
@@ -235,6 +235,7 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | health.sync_slot, health.health_batch | Expected upload slots of a device binding. One accepted, duplicate, held or rejected upload batch. | ARCH, TA 13E |
 | health.absence_statement | A dated statement by a person or a source that nothing is known in one field | ARCH, OPH-12, VISIT-02 |
 | health.topic, health.question_sheet | A tracking topic with merge and stop. A question sheet with the person's own items | ARCH, CARE-04, CARE-05 |
+| health.interaction_check | A dated check of the medicines of one person that somebody else made against a named source. Aidar records it and never makes one | ARCH, MED-03, AMI-10 |
 | health.review, health.review_result | Medical review job and its returned sections, one row per MR section | CONFIRMED, TA 13A–13B |
 
 ### family
@@ -287,7 +288,7 @@ Naming decisions. The architecture track settled these in Data Design RC1. They 
 - ops.run and ops.run_log both stay. Inherited PAA run history loads into ops.run. Inherited OPH run history loads one ops.run row and one ops.run_log row (DIS-004).
 - A filed-evidence index row becomes source.drive_item, source.item_revision and source.filing. It becomes life.event only for a verified occurrence. Cloud documents reads source.filing (GAP-009).
 - Six names added with the matrix are CONFIRMED in Data Design RC1 section 02: life.vehicle_notice, report.monitor_result, report.period_summary, report.notes_export, report.trip_summary and report.vehicle_dashboard (GAP-017).
-- Fourteen names of Data Design RC1 section 02 at commit 060fa6c are registered here with status ARCH. They hold urgent notices, statements that nothing is known, proposal revisions, entered records and account requests. No earlier name changed its meaning.
+- Fifteen names of Data Design RC1 section 02 at commit 9b1e055 are registered here with status ARCH. They hold urgent notices, statements that nothing is known, proposal revisions, entered records, account requests and interaction checks. health.interaction_check serves the RC8 case AT-44 and has no matrix row, because no baseline function in the matrix names such a check. No earlier name changed its meaning.
 
 ## 07 / Modules
 
@@ -384,7 +385,7 @@ The Acceptance Register RC9 keeps the twelve RC8 columns, with every value of th
 | RC9_Evidence_Addendum | Evidence RC9 adds to an RC8 case without changing its RC8 text. Used by AT-03 and AT-90 only. |
 | Baseline_Functions | Matrix rows whose Tests column names the case |
 | Fixtures, Fixtures_On_Matrix_Rows | Fixtures that list the case in section 09, then other fixtures named on the matrix rows of the case |
-| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit 060fa6c |
+| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit 9b1e055 |
 | Evidence_Class_Named_In_Case | An evidence class only where the case text itself names one. Blank means none is named, and the evidence classes of that plan apply when the case is run. |
 | RC8_Enhancement | The RC8 enhancement that the case proves: Graphiti temporal knowledge, Personal Wiki or Granola meetings. Filled for the fifteen cases the launch directive names: AT-36, AT-70 to AT-72, AT-76, AT-77 and AT-83 to AT-91. AT-91 covers all three. Its text names the meeting and the Wiki history, and the two-clock model is exercised through that history, which is this track's reading. |
 
@@ -418,7 +419,7 @@ All values are invented. The JSON file is the binding definition. EXACT fixtures
 | FX-SEARCH-SET | Sixteen invented records in two households and two languages with an answer key for nine queries, two of them time-qualified | OUTLINE | AT-35 to AT-37, AT-57 |
 | FX-AMI | One medical review request over FX-EXAM with the twelve sections, three modes with the dual review variants, population fit, the review states and ten events | OUTLINE | AT-39 to AT-44 |
 | FX-PAA-PARITY | Small sets for the parity checks no other fixture carries: records index, masking, run stages and end states, effects, the review calendar of 2027, live rules, monitors with two exact sets of limit-alert cases, and expected statistics | OUTLINE | AT-20, AT-29, BPC-PAA-04, BPC-PAA-07 to BPC-PAA-10, BPC-PAA-13, BPC-PAA-16, BPC-PAA-24, BPC-PAA-25, BPC-PAA-30, BPC-PAA-31 |
-| FX-URGENT | Two source-marked urgent notices and one item that could not be filed, added to the morning of FX-HOME-0412, and a third notice for the order. Seven scenes with counts, sets and order, ten cases that do or do not raise a notice, eight closing cases, one notice over three report revisions, and eighteen cases for the line of an item that was not filed | EXACT | AT-17, AT-44, BPC-OPH-21, BPC-PAA-27 |
+| FX-URGENT | Two source-marked urgent notices and one item that could not be filed, added to the morning of FX-HOME-0412, and a third notice for the order. Seven scenes with what is open, what the caller sees, counts, sets and order, another account that sees nothing, ten cases that do or do not raise a notice, eight closing cases, one notice over three report revisions, and eighteen cases for the line of an item that was not filed | EXACT | AT-17, AT-44, BPC-OPH-21, BPC-PAA-27 |
 | FX-FIELD-STATE | Fourteen cases for the six states of a health field, with dated statements that nothing is known, lost sources and withdrawn rows, and one emergency card with a state in every field | EXACT | AT-17, AT-49, AT-50, BPC-OPH-13, BPC-OPH-14 |
 | FX-CLIENT-ALLOW | One access request of an external AI client: what the page shows, twelve answers with the access each one gives, six ways to identify a client, six receiving addresses, more access with and without carrying the present access over, and five special views | EXACT | AT-51 |
 

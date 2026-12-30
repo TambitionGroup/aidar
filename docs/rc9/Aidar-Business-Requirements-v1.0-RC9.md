@@ -115,7 +115,7 @@ Items closed by RC9 itself, and discrepancies kept by design, are in the Baselin
 
 ### Decisions taken from the architecture track
 
-RC9 was written beside the architecture track's draft (pull request 2 at commit 060fa6c: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
+RC9 was written beside the architecture track's draft (pull request 2 at commit 9b1e055: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
 
 | Point | Decision | Recorded as |
 | --- | --- | --- |

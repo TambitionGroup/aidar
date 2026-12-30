@@ -12,7 +12,7 @@
     "verified_on": "2026-12-30",
     "requirements": "AIDAR-BRD-1.0-RC9 (revises RC8)",
     "architecture": "Technical Architecture V1.0 RC6 (sections cited as TA nn)",
-    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit 060fa6c",
+    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit 9b1e055",
     "acceptance": "Acceptance Register V1.0 RC9 (83 active AT cases with unchanged IDs, and 58 baseline parity checks BPC-OPH-01 to 24 and BPC-PAA-01 to 34)"
   },
   "conventions": {
@@ -4042,7 +4042,7 @@
               "2027-12-31"
             ],
             "limit": "1000.00",
-            "used_as_the_insurer_states": "200.00",
+            "used_as_the_insurer_states": "260.00",
             "stated_on": "2027-03-08",
             "currency": "CAD"
           },
@@ -4165,7 +4165,7 @@
           "per_benefit": [
             {
               "benefit": "HB-1",
-              "left": "800.00"
+              "left": "740.00"
             },
             {
               "benefit": "HB-2",
@@ -4196,6 +4196,10 @@
               "insurer_to_patient": "60.00"
             }
           },
+          "benefits_without_a_figure": [
+            "HB-2",
+            "HB-3"
+          ],
           "tax_choice_missing_for": [
             "HI-1"
           ],
@@ -4204,7 +4208,8 @@
         "rules": [
           "Provider receipts are what the provider received, from the patient or from the insurer. A payment of the insurer to the patient is shown apart and does not change what is outstanding.",
           "An approval is not a payment. A claim without a decision has no approved amount, which is not zero.",
-          "What is used of a benefit is what the insurer states, with its date. Aidar does not derive it from its own claims. What is left needs both a limit and a stated use. Otherwise it is not recorded, and never the full limit. This is the reading of RC9.",
+          "The figure of claims that are not fully paid counts claims with an approval only. HC-3 has no decision and is counted apart. The figure of benefits left says how many covers have none, here two of three.",
+          "What is used of a benefit is what the insurer states, with its date. Aidar does not derive it from its own claims. What is left needs both a limit and a stated use. Otherwise it is not recorded, and never the full limit. For HB-1 the insurer states 260.00, while the approved claim that Aidar knows is 200.00. The statement decides. Data Design RC1 section 12 has the same rule.",
           "Service year and payment year stand apart. HI-2 was a service of 2026 and was paid in 2027.",
           "Aidar shows the amounts and records what the person chose. It never proposes a tax choice, a tax year or an amount.",
           "One line per currency. The amounts are visible under the health right only and enter no total outside Health."
@@ -4215,6 +4220,7 @@
           "the approval of 200.00 is shown as paid",
           "HC-3 shows an approved amount of zero",
           "HB-2 or HB-3 shows an amount as left",
+          "HB-1 shows 800.00 as left, which is the limit less the claims that Aidar knows",
           "CAD and USD are added",
           "a tax choice is filled in for HI-1",
           "an amount of these invoices appears outside Health"
@@ -7307,11 +7313,21 @@
         "An open notice belongs to due today and counts once in the attention total. It is never overdue and no second item is made for it.",
         "Notices stand before every other item, newest recorded first, then by ID. The recorded time decides, because the issue time may be missing.",
         "Home, the attention list and the widget show no word of the source, no value, test, clinic, person or condition. Only the opened notice shows the words of the source, who marked it, its time, and where to get medical help promptly.",
-        "The unfiled line follows directly after the notices. It counts as a processing failure and once in the attention total. It is not due today and never overdue. Only the owner of the source gets the line and its count.",
+        "The unfiled line follows directly after the notices. It counts as a processing failure and once in the attention total. It is not due today and never overdue. Only the account that owns the source gets the line and its count, also through its own assistant connection.",
         "The line closes when its item is filed with the mark, so that a notice is raised, or when the owner of the source closes it. A filing or a newer revision without the mark leaves it as it is.",
         "Closing the line is not filing its item. It leaves the list and the counts, and nothing was marked urgent is still not said, unless the owner answers that the source carries no mark or that the item concerns nobody's health.",
         "When the source loses its authorization, the notice stays open and its words are withheld."
       ],
+      "how_to_read_a_scene": "open_notices and open_unfiled_lines are what a test must create. visible_to_the_caller is what the caller may see of it.",
+      "another_account": {
+        "caller": "U-A2",
+        "open": [
+          "UN-1",
+          "UN-2",
+          "UX-1"
+        ],
+        "expected": "No notice, no line and no count of either, although U-A2 edits the family space FAM-A."
+      },
       "scenes": [
         {
           "id": "UR-1",
@@ -7321,6 +7337,12 @@
             "UN-1"
           ],
           "open_unfiled_lines": [],
+          "visible_to_the_caller": {
+            "notices": [
+              "UN-1"
+            ],
+            "unfiled_lines": []
+          },
           "expected": {
             "counts": {
               "needs_attention": 6,
@@ -7382,6 +7404,14 @@
           "open_unfiled_lines": [
             "UX-1"
           ],
+          "visible_to_the_caller": {
+            "notices": [
+              "UN-1"
+            ],
+            "unfiled_lines": [
+              "UX-1"
+            ]
+          },
           "expected": {
             "counts": {
               "needs_attention": 7,
@@ -7450,6 +7480,15 @@
           "open_unfiled_lines": [
             "UX-1"
           ],
+          "visible_to_the_caller": {
+            "notices": [
+              "UN-1",
+              "UN-2"
+            ],
+            "unfiled_lines": [
+              "UX-1"
+            ]
+          },
           "expected": {
             "counts": {
               "needs_attention": 8,
@@ -7516,8 +7555,14 @@
           "id": "UR-4",
           "title": "The health notice is open and the caller has no health access",
           "caller": "CG-A-LIFE",
-          "open_notices": [],
+          "open_notices": [
+            "UN-1"
+          ],
           "open_unfiled_lines": [],
+          "visible_to_the_caller": {
+            "notices": [],
+            "unfiled_lines": []
+          },
           "expected": {
             "counts": {
               "needs_attention": 4,
@@ -7567,9 +7612,16 @@
           "title": "Both notices are open and the caller has no health access",
           "caller": "CG-A-LIFE",
           "open_notices": [
+            "UN-1",
             "UN-2"
           ],
           "open_unfiled_lines": [],
+          "visible_to_the_caller": {
+            "notices": [
+              "UN-2"
+            ],
+            "unfiled_lines": []
+          },
           "expected": {
             "counts": {
               "needs_attention": 5,
@@ -7621,25 +7673,36 @@
         },
         {
           "id": "UR-6",
-          "title": "The health notice and the unfiled line are open, and the caller owns neither the source nor a health right",
+          "title": "The health notice and the unfiled line are open, and the caller has no health access",
           "caller": "CG-A-LIFE",
-          "open_notices": [],
-          "open_unfiled_lines": [],
+          "open_notices": [
+            "UN-1"
+          ],
+          "open_unfiled_lines": [
+            "UX-1"
+          ],
+          "visible_to_the_caller": {
+            "notices": [],
+            "unfiled_lines": [
+              "UX-1"
+            ]
+          },
           "expected": {
             "counts": {
-              "needs_attention": 4,
+              "needs_attention": 5,
               "overdue": 1,
               "due_today": 1,
               "waiting_on_others": 2,
               "approval_needed": 2,
-              "processing_failures": 0
+              "processing_failures": 1
             },
             "sets": {
               "needs_attention": [
                 "A",
                 "B",
                 "D",
-                "E"
+                "E",
+                "UX-1"
               ],
               "overdue": [
                 "A"
@@ -7655,19 +7718,24 @@
                 "B",
                 "E"
               ],
-              "processing_failures": []
+              "processing_failures": [
+                "UX-1"
+              ]
             },
             "order_of_needs_attention": [
+              "UX-1",
               "A",
               "B",
               "E",
               "D"
             ],
             "urgent_notices": "left out",
-            "unfiled_urgent": "left out",
-            "widget_attention": 4
+            "unfiled_urgent": [
+              "UX-1"
+            ],
+            "widget_attention": 5
           },
-          "note": "UN-1 and UX-1 are open. The line belongs to U-A1, the owner of the source. The answer equals UR-4 and gives no hint."
+          "note": "CG-A-LIFE acts for U-A1, the owner of the source, so it sees the line. The line names no person and no topic. UN-1 leaves no trace. The one difference from UR-4 is the line."
         },
         {
           "id": "UR-7",
@@ -7679,6 +7747,14 @@
             "UN-3"
           ],
           "open_unfiled_lines": [],
+          "visible_to_the_caller": {
+            "notices": [
+              "UN-1",
+              "UN-2",
+              "UN-3"
+            ],
+            "unfiled_lines": []
+          },
           "expected": {
             "counts": {
               "needs_attention": 8,
@@ -8516,7 +8592,8 @@
         "the unfiled line names a person, a topic or a word of the source",
         "a filing without the mark closes the line",
         "nothing was marked urgent is said after LC-04 to LC-08",
-        "UR-6 gives another answer than UR-4"
+        "UR-6 shows a sign of the health notice",
+        "U-A2 sees the line or its count"
       ]
     },
     {

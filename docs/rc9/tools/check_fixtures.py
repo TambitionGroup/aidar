@@ -427,6 +427,10 @@ def check_health_expenses(h, hi1):
     for b, r in zip(h["benefits"], exp["per_benefit"]):
         known = b["limit"] is not None and b["used_as_the_insurer_states"] is not None
         check(r["benefit"] == b["id"] and (dec(r["left"]) == dec(b["limit"]) - dec(b["used_as_the_insurer_states"]) if known else (r["left"] is None and r["shown"] == "not recorded")), f"{name}: benefit {b['id']}")
+    first = h["benefits"][0]
+    known_claims = sum((dec(x["approved"]) for x in h["claims"] if x["approved"] and x["plan"] == first["plan"] and invoices[x["invoice"]]["service_date"] >= first["period"][0]), dec("0"))
+    check(dec(first["used_as_the_insurer_states"]) != known_claims > 0, f"{name}: the stated use of {first['id']} differs from the claims that Aidar knows")
+    check(exp["benefits_without_a_figure"] == [r["benefit"] for r in exp["per_benefit"] if r["left"] is None], f"{name}: benefits without a figure")
     year = exp["paid_in_2027_per_currency"]["CAD"]
     for key, who, to in (("patient_to_provider", "patient", "provider"), ("insurer_to_provider", "insurer", "provider"), ("insurer_to_patient", "insurer", "patient")):
         check(dec(year[key]) == sum(dec(p["amount"]) for p in h["payments"] if p["payer"] == who and p["recipient"] == to and p["currency"] == "CAD" and p["paid_on"].startswith("2027")), f"{name}: paid in 2027, {key}")
@@ -710,21 +714,26 @@ def check_urgent(fx, allfx):
         exp, no_health = s["expected"], s["caller"] != "U-A1"
         items = [i for i in home["items"] if not (no_health and i["id"] in hidden)]
         sets = {label: {i["id"] for i in items if b in i["buckets"]} for b, label in labels.items()}
-        check(not no_health or all(notices[n]["area"] != "health" for n in s["open_notices"]), f"{name} {s['id']}: a caller without health access is given a health notice")
-        sets["due_today"] |= set(s["open_notices"])
-        sets["processing_failures"] |= set(s["open_unfiled_lines"])
+        seen = {"notices": [n for n in s["open_notices"] if not (no_health and notices[n]["area"] == "health")], "unfiled_lines": s["open_unfiled_lines"]}
+        check(s["visible_to_the_caller"] == seen, f"{name} {s['id']}: what the caller may see")
+        sets["due_today"] |= set(seen["notices"])
+        sets["processing_failures"] |= set(seen["unfiled_lines"])
         union = set().union(*sets.values())
         for label, ids in sets.items():
             check(sorted(ids) == exp["sets"][label] and len(ids) == exp["counts"][label], f"{name} {s['id']}: {label}")
         check(sorted(union) == exp["sets"]["needs_attention"] and len(union) == exp["counts"]["needs_attention"] == exp["widget_attention"], f"{name} {s['id']}: attention on Home and the widget")
-        first = sorted(sorted(s["open_notices"]), key=lambda n: ts(notices[n]["recorded_at"]), reverse=True)
+        first = sorted(sorted(seen["notices"]), key=lambda n: ts(notices[n]["recorded_at"]), reverse=True)
         check(exp["order_of_needs_attention"] == first + s["open_unfiled_lines"] + [x for x in base_order if x in {i["id"] for i in items}], f"{name} {s['id']}: order")
         check(exp["urgent_notices"] == (first or "left out") and exp["unfiled_urgent"] == (s["open_unfiled_lines"] or "left out"), f"{name} {s['id']}: groups")
     plain = home["variants"]["life_scope_without_health_scope"]["expected"]
     quiet = next(s for s in fx["scenes"] if s["id"] == "UR-4")["expected"]
     check(all(quiet["counts"][k] == plain["counts"][k] for k in quiet["counts"]) and quiet["order_of_needs_attention"] == [x.strip() for x in plain["order_of_needs_attention"].split(",")], f"{name}: UR-4 equals the variant without health access")
-    other = next(s for s in fx["scenes"] if s["id"] == "UR-6")
-    check(other["expected"] == quiet and other["caller"] != fx["unfiled_line"]["source_owner"], f"{name}: UR-6 equals UR-4")
+    other = next(s for s in fx["scenes"] if s["id"] == "UR-6")["expected"]
+    line = fx["unfiled_line"]["id"]
+    check(home["variants"]["life_scope_without_health_scope"]["caller"]["kind"].endswith(fx["unfiled_line"]["source_owner"]), f"{name}: the caller of UR-6 is a connection of the owner of the source")
+    check(other["order_of_needs_attention"] == [line] + quiet["order_of_needs_attention"] and other["urgent_notices"] == quiet["urgent_notices"]
+          and {k: v - quiet["counts"][k] for k, v in other["counts"].items() if v != quiet["counts"][k]} == {"needs_attention": 1, "processing_failures": 1}, f"{name}: UR-6 differs from UR-4 by the line only")
+    check(fx["another_account"]["caller"] != fx["unfiled_line"]["source_owner"], f"{name}: another account")
     reasons = {r["reason"]: r["settles"] for r in fx["unfiled_line_closed_by"]["a_person"]}
     used = set()
     for c in fx["line_cases"]:
