@@ -240,13 +240,15 @@ All rows are NOT_RUN. Step IDs are defined in the Development Plan.
 | W Working slice | First integrated acceptance slice, ten steps, then the independent run | FX-FIRST-SLICE | As listed in the fixture | W-07, W-08 |
 | 0 Capability proof | One proof per external dependency | Synthetic content in test accounts | AT-45 to AT-48, AT-66, AT-68, AT-69 | CP-01 to CP-13 |
 | 1 Foundation | Sign-in for two unrelated users, session and client grant life cycle, MCP authorization profile, recovery drill D1 | FX-TENANTS | AT-01 to AT-05, AT-19, AT-61, AT-62 | F-01 to F-04, DD-05, DD-06 |
-| 2 Core write path | Source identity, event revisions, duplicate suppression, lost receipt, stale edit, convergence of browser, direct placement and mail evidence | FX-RENEWAL, FX-DUPLICATE, FX-MAIL when published | AT-06 to AT-18, AT-21 to AT-28 | DD and KD steps, XO-02, XO-03 |
-| 3 Product | Thirteen services, two levels, Morning Brief freeze at 06:00, Watch, Daily Log, search and recall | FX-MORNING-SEED, FX-DAY-0212, FX-SEARCH-SET when published | AT-31 to AT-38, AT-57 to AT-60, AT-63, AT-64, AT-76, AT-77, AT-86, AT-91 | PA, KD, UX, XO-04 to XO-06 |
-| 4 Health | Version chains, examination integrity, medical review sections, Apple Health overlap and revocation, family exclusions | FX-EXAM, FX-HEALTH-CALC, FX-AHL, FX-FAMILY when published | AT-39 to AT-44, AT-49, AT-50, AT-66, AT-68, AT-69, AT-78 | OP steps |
+| 2 Core write path | Source identity, event revisions, duplicate suppression, lost receipt, stale edit, convergence of browser, direct placement and mail evidence | FX-RENEWAL, FX-DUPLICATE, FX-MAIL | AT-06 to AT-18, AT-21 to AT-28 | DD and KD steps, XO-02, XO-03 |
+| 2 Core write path | Account and folder policy: several accounts of one provider, Inbox only, protected folders, moves and shortcuts, revocation and restore without resurrection | FX-SCOPE, FX-TENANTS | AT-52 to AT-56 | KD-01 to KD-04, PA-01, DD-03, DD-06 |
+| 3 Product | Thirteen services, two levels, Morning Brief freeze at 06:00, Watch, Daily Log, search and recall | FX-MORNING-SEED, FX-DAY-0212, FX-SEARCH-SET | AT-31 to AT-38, AT-57 to AT-60, AT-63, AT-64, AT-76, AT-77, AT-86, AT-91 | PA, KD, UX, XO-04 to XO-06 |
+| 3 Product | One piece of work continued in several entrances. Meeting eligibility, decision, revision, failure modes and reconciliation. In simulation. | FX-RENEWAL, FX-MEETING, FX-DAY-0212 | AT-51, AT-70 to AT-72, AT-88, AT-89 | PA-02, W-06, KD-07, XO-01, XO-06. Real clients in CP-03, CP-04 and CP-09. |
+| 4 Health | Version chains, examination integrity, medical review sections, Apple Health overlap and revocation, family exclusions | FX-EXAM, FX-HEALTH-CALC, FX-AHL, FX-FAMILY | AT-39 to AT-44, AT-49, AT-50, AT-66, AT-68, AT-69, AT-78 | OP steps |
 | 4A Enhancements | Widget grant and revocation, hybrid search, charts, capacity guardrails | FX-WIDGET, FX-SEARCH-SET | AT-31 to AT-34, AT-82 | UX-04, UX-05, KD-06, DD-07 |
-| 5 Transition | R1 rehearsal, baseline parity checks, cutover dry run | FX-PAA-PARITY, FX-OPH-INTAKE when published | AT-20, AT-29, AT-30, BPC cases | MG steps |
+| 5 Transition | R1 rehearsal, baseline parity checks, cutover dry run | FX-PAA-PARITY, FX-OPH-INTAKE | AT-20, AT-29, AT-30, BPC cases | MG steps |
 
-A fixture marked "when published" is reserved in the shared register and not yet in the JSON file. Its suite is BLOCKED on the fixture, not on code.
+All 24 fixtures of the shared register are in the JSON file since 30 December 2026. Some are published as an outline. The step that uses an outline asks the requirements track for the exact values first. Only the FX-NORTHWIND variant multi_valued_value_replaced is still asked for.
 
 ## 09 / CI design
 

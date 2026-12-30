@@ -83,13 +83,13 @@ None of them blocks the working slice.
 | Item | For | Where |
 | --- | --- | --- |
 | DD-O1, DD-O2 | Requirements | Data Design 18 |
-| DD-O6: three fixture cases that follow from review round 1 | Requirements | Data Design 18 |
-| DD-O7: current row when the latest version is entered in error, and the expected result of FX-HEALTH-CALC | Requirements, conflict register | Data Design 12 and 18 |
+| DD-O6: one fixture case is still asked, the FX-NORTHWIND variant multi_valued_value_replaced. The others are published. | Requirements | Data Design 18 |
+| DD-O7: settled by BRD OPH-13 and conflict CON-007 | Closed | Data Design 12 and 18 |
 | MRT-O6: list of access suspended after a restore, a convenience for a later version | iPhone UX | Approach 12 |
 | MRT-O1, MRT-O4 | Requirements | Approach 12 |
 | Mapping RC2: targets for run history and for filed-evidence index rows | Requirements | Data Design 02, naming notes 2 and 3 |
-| Fixtures reserved and not yet published | Requirements | Approach 08 |
-| Home and navigation design as input to step W-05 | iPhone UX | Plan 05 |
+| Exact values for the fixtures that are published as an outline, before the step that uses them | Requirements | Approach 08 |
+| Home and navigation design as input to step W-05. The data needs of that design are answered. | iPhone UX | Plan 05, API 05B |
 
 ## 07 / Privacy check of these files
 
@@ -97,7 +97,9 @@ No account name, login, account or project identifier, credential, real personal
 
 ## 08 / Changes after the first complete push
 
-The independent review started from commit 669bc3f. Round 1 ended on 30 December 2026 as not passed, with seven blocking findings B1 to B7 and fifteen further items N1 to N15, published as a comment on the pull request of this track. Rows R1-04 to R1-13 are the fixes, in commit 95a6b02. Round 2 ended the same day as not passed: B1, B2, B5, B6 and B7 are closed, and one narrow part each of B3 and B4 stayed open. Rows R2-01 to R2-04 are the fixes. Round 3 is the last round and covers only those rows. Section 09 logs what is left for the next version.
+The independent review started from commit 669bc3f. Round 1 ended on 30 December 2026 as not passed, with seven blocking findings B1 to B7 and fifteen further items N1 to N15, published as a comment on the pull request of this track. Rows R1-04 to R1-13 are the fixes, in commit 95a6b02. Round 2 ended the same day as not passed: B1, B2, B5, B6 and B7 are closed, and one narrow part each of B3 and B4 stayed open. Rows R2-01 to R2-04 are the fixes, in commit 72c3a47. Round 3, the last round, passed the same day at that commit with no blocking finding open. The multi-valued correction was closed by test. The restore procedure was closed by reading, because it has no SQL in the design, so drills D1 and D2 still have to cover family records, source bindings, settings and the suspension path. Section 09 logs what is left for the next version.
+
+Rows A-01 to A-06 came after commit 72c3a47 and are not covered by those three rounds.
 
 The fixes were tried on a local PostgreSQL 16 instance by the author. That is a self-check, not acceptance evidence, and every status stays NOT_RUN. Step F-03 repeats the checks on PostgreSQL 18.
 
@@ -120,6 +122,12 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | R2-02 | Review round 2, B4 remainder, wrong result | Replacing one value of a multi-valued fact left the old value confirmed. Reproduced. | Blocking | The same decision also writes the withdrawal of the old value, an assertion with negative polarity on the corrected interval. An entity and predicate has one edge row, or one per target node, so a value cannot sit on a second row that a correction misses. A fixture variant is specified and asked of the requirements track. Self-check: the variant and 6,000 random point queries, no wrong answer. Without the rule the same test gave 174 wrong answers. | Data Design 10 and 17. TA 14D step 3. Plan W-06. Approach 08. |
 | R2-03 | Review round 2, N16 | The journal is copied whole in every set, but an incremental set compared it with the count of changed rows, so every incremental run after the first revocation would have failed | Not blocking, fixed on request with R2-01 | The journal is compared with the count of all rows in both kinds of set. | Data Design 14 and 17. Approach RSTO-08. Plan DD-05. |
 | R2-04 | Review round 2, N17 | Journal entries were compared by a number that a restored database can issue again | Not blocking, settled by the rewrite of R2-01 | Each entry has a UUID, and the restore compares state, not numbers. | Data Design 14 |
+| A-01 | Requirements register, GAP-007, GAP-017, DIS-006, DIS-014, DIS-018 | 101 baseline functions had a route without named fields. Six record names were provisional. Refused writes, inherited run fields and source numbers had no fixed place. | Register item | Field groups for every route. All six names confirmed with keys and export treatment. Three refusal cases kept apart. Every inherited run field mapped. Source numbers allocated in the intake transaction. | API 05A. Data Design 02, 07, 09, 14, 17. |
+| A-02 | Requirements register, DIS-002, DIS-024 | Meaning of a partial widget, and whether the attention total moves with the Health option | Register item | Rule for complete and partial. The total equals the grantor's Home total and is computed by a function that returns numbers only. The function is owned by aidar_census, which so far owned one function. Self-check on the local instance passed. | Data Design 04, 05, 17. TA 15C WD-06 and WD-07. API 05. |
+| A-03 | Requirements register, GAP-008, CON-006 | Coverage under Gmail events and Outlook slots, and sent and junk mail | Register item | Coverage per source and folder class. A Gmail event never proves contiguous coverage. Sent and junk in Gmail are read on request until CP-05 proves the trigger. | TA 08 TIME-04 to TIME-07. Data Design 08. API 07. Operator Contracts 03, 04, 08, 10. Matrix 08. Plan CP-05. |
+| A-04 | Requirements register, DIS-010, DIS-023 | Financial handoff pause as a rule, and eleven acceptance cases without a suite | Register item | LIFE-05 and a BLOCKED_POLICY row. AT-51 to AT-56, AT-70 to AT-72, AT-88 and AT-89 assigned to increments 2 and 3. | TA 12. Matrix 08. Approach 08. |
+| A-05 | iPhone design track, Screen Data Contract and points A1 to A7 | 58 of 113 screen blocks were named in part and 9 not at all. A partial count gave no reason, STALE_VERSION carried no current value, and two units could have shared a series. | Correctness for A2, A4 and A6, otherwise completeness | Section 05B covers the 67 blocks. A Home count is now an object with value, verified and gap references, under the key names of the fixture. | API 03, 04, 05, 05B, 09 |
+| A-06 | Steps CP-01 and CP-02 on the test environment, 30 December 2026 | First real-provider results, and the answer to DD-O5 | Information | Results listed apart from the document review, with their limits | Matrix 01 and 03. Data Design 18. |
 
 ## 09 / Logged for the next version
 
@@ -128,18 +136,21 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | ID | Item | Effect if left | Planned handling |
 | --- | --- | --- | --- |
 | N1 | Reads run in a read-only transaction, while credential resolution updates the last-use time | Reads fail, or idle expiry is not tracked | Step F-03. The export path is not affected: a service credential writes nothing on resolution. |
-| N2 | No access-class predicate admits the Apple Health batch scope or the widget count scope | Uploads and widget counts are refused. Fails closed. | Steps OP-06 and UX-04 |
+| N2 | No access-class predicate admits the Apple Health batch scope or the widget count scope | Uploads are refused. Fails closed. The widget part is specified by A-02 in section 08. | Step OP-06 for the batch scope, UX-05 for the widget |
 | N3 | The export transfer estimate uses compressed size, and database egress is uncompressed | Transfer against the 5 GB allowance is understated | Measured in step CP-13 |
 | N4 | The change sequence is per tenant | A family-space change by another tenant may not refresh a viewer until reload | Step OP-07 |
 | N5 | Meeting claims have no unique claim identity across principals | Two operators can create duplicate review items for one note revision | Step KD, meeting claims |
 | N6 | TA JOB-06 allows one more SQL call after a write, while ARC-11 promises one round trip | Cost and latency estimate may be off | Step F-02, with a measured figure |
 | N7 | Parent of health.observations | Home and migrated readings without a report or an encounter may not be storable | Step OP-02 and Mapping RC2 |
-| N8 | Widget request flow: approving a handle that someone else created | A user can be led to share counts | Before live data, step UX-04: a visible matching code and single-use redemption |
+| N8 | Widget request flow: approving a handle that someone else created | A user can be led to share counts | Before live data, step UX-05: a visible matching code and single-use redemption |
 | N9 | FX-NORTHWIND has ten queries, and the design said eight | Settled in this round | Data Design 10 and 17, Plan W-06, Approach 08 |
-| N10 | Home count keys in the API example differ from fixture FX-HOME-0412 | Client and tests disagree | Before step F-02 |
+| N10 | Home count keys in the API example differed from fixture FX-HOME-0412 | Settled by A-05 in section 08, because step F-02 generates the schemas from this file | API 05 |
 | N11 | Two Granola statements in the matrix are not on the cited page | A limit in the matrix is unsupported | Matrix recheck with step CP-08 |
 | N12 | ChatGPT task figures were not verified again | A missing expected write must be treated as a gap | Steps CP-03 and CP-04 |
 | N13 | Masking of account, card and member references in runtime writes (BRD PUB-04) | An operator write could store a full number in free text | Before live data, steps W-02 and XO-02 |
-| N14 | Monitors and active live requirements have no named entity | Storage place is not confirmed | Requirements track, register |
+| N14 | Monitors and active live requirements have no named entity | Settled by A-01 in section 08: rows of ops.rules, with results in report.monitor_result | Data Design 02 |
 | N15 | The family write contract does not state the inherited opt-in rule for sensitive condition categories | Sensitive items could reach the family view | Requirements track, then step OP-07 |
 | N18 | Review round 2. Some table definitions (knowledge.typed_edge, ops.receipt, source.evidence) do not list the health marker that Data Design 05 requires | Confusion at build time. The deployment check fails until the column exists. | Step F-03 and W-06, when the tables are created |
+| N19 | Review round 3. family.shared_space has a state but is not in the restricting list of Data Design 14 | After a restore a closed or suspended family space could be open again | Step DD-06, before live data |
+| N20 | Review round 3. Setting the application role to no login does not end sessions that are already open | A connection that is still open could write between the freeze and the capture | Step DD-06: end those sessions after recovery step 1 and before step 2 |
+| N21 | Review round 3. The design does not say what the restore kit does with an added exclusion or family record whose parent is missing in the restored copy, or with a journal entry for a suppression whose row was destroyed | The kit could stop, or skip a restriction without a report | Step DD-06, with a case in drill D1 |

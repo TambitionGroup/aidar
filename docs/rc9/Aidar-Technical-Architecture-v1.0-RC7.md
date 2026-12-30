@@ -34,6 +34,9 @@ Governing inputs are the RC8 project launch directive of 29 December 2026, BRD R
 | R7-20 | 04 | IAM-07 revised: owner of the context functions, fixed search path, no temporary objects for the runtime role. IAM-09 added: health content outside the health tables. | Independent review round 1, 30 December 2026: the runtime role could shadow a type inside a definer function, and health content in life, source and report rows was readable without a health scope |
 | R7-21 | 14D | Step 7: visible history after support is withdrawn. Step 3: replacing one value of a multi-valued fact. | Review round 1: a revoked intermediate correction gave two confirmed values. Round 2: the replaced value stayed confirmed. |
 | R7-22 | 18 | REC-04 revised, REC-07 added | Review round 1: export completeness, change capture, and revocations and credentials at restore. Round 2: reduced permissions, exclusions, forget requests and health markers at restore. |
+| R7-23 | 08 | TIME-04 to TIME-07: coverage per source and folder class, event coverage is not contiguous, limits for sent and junk mail | Register items GAP-008 and CON-006 of the requirements track |
+| R7-24 | 12 | LIFE-05: financial handoff paused | Register item DIS-010 |
+| R7-25 | 15C | WD-06 and WD-07: meaning of complete and partial, and the attention total independent of the Health option | Register items DIS-002 and DIS-024 |
 
 ## 01 / Architecture decision
 
@@ -313,6 +316,15 @@ HTTP statuses apply to REST. The MCP adapter returns corresponding structured re
 - TIME-02 | Use a unique local slot identity including policy version, account and date. A zone change recomputes future slots only and reconciles overlap. Record UTC start, actual finish and coverage per source. Failed scans do not advance contiguous coverage. At 08:00 include the overnight gap and unresolved prior folders.
 - TIME-03 | Keep the 06:00 brief. It reports the last verified Outlook boundary and next 08:00 slot. It does not read Outlook. Include verified Gmail facts through cutoff. If the trigger fires during freeze, its commit position determines original versus live-only display.
 
+### Coverage accounting under event and slot timing
+
+RC7. The inherited assistant read inbox, sent, junk, drafts and archive of every mailbox in one daily run and counted the whole inbox as a queue. Push for Gmail and hourly slots for Outlook replace that run (BRD MAIL-01 to MAIL-06). The accounting rules IN-02, IN-04 and IN-08 stay. Register items GAP-008 and CON-006.
+
+- TIME-04 | Keep coverage per source and folder class: inbox, sent, junk, drafts, archive. Each has a mode: slot, event, on_request or not_connected. A class that is not read is listed with its mode and its last verified time, never as scanned and never as zero.
+- TIME-05 | Contiguous coverage advances only when the operator read a range that starts at the stored position and ended without a failure. One Outlook slot is such a range. One Gmail event is a message, not a range, so it proves that message and nothing about the others. Show "event only" with the last event time. If a provider event or a user-requested recovery gives a change range from the stored position, that range counts. Google documents that push notifications can be delayed or dropped in rare cases (S19). MAIL-02 forbids a timed search, so missed Gmail messages between events are a known limit of this policy, shown and not hidden.
+- TIME-06 | Outlook slots read inbox, sent and junk with one position per folder, within the authorized folders. Drafts and archive are read on request. Gmail sent and junk are on_request until step CP-05 shows that the event trigger covers them. Until then a waiting item is closed by a reply that arrives, by the user or by a requested scan, and the handled-by-you and junk functions name this limit on their surface (MAIL-06). No mailbox permission is widened to close the gap.
+- TIME-07 | Nothing depends on a daily full read. Age, overdue and the seven-day waiting rule are computed from stored dates at read time. Each item ends in one disposition, and a slot reports its counts per disposition. The 08:00 slot covers the night. At transfer, coverage starts from the verified completed position of each source (Mapping MM-118), and a missing position is a recorded gap.
+
 ### Platform constraint
 
 OpenAI documents Gmail triggers in Work, timing variability and rate limits. A trigger is not proof of named-dot delivery, unattended writes, lossless coverage or permitted processing of protected health data. Verify eligibility first. Where unsupported, show a visible capability gap and keep the mailbox outside Aidar. Source S1.
@@ -439,6 +451,8 @@ Open Drive Inbox takes the user to the selected folder. A file placed there from
 - LIFE-02 | A rule carries stable identity, owner, scope, priority, effective interval, version, authority and retirement history. Evaluate only activated rules. Rebuild reference data from approved migration input. Candidate policies and past approvals do not silently enable actions. Conflicts hold only the affected action.
 - LIFE-03 | One open item per verified obligation. Advance lead windows on the same record. A missed deadline remains unresolved. Snoozing changes only reminder timing. Waiting records preserve dependency, start and follow-up. The due list includes all next 30 days independently of reminder thresholds.
 - LIFE-04 | Snapshot external calendar and Todoist state from the operator. Aidar edits create a proposed effect with exact target, desired version and current state. A qualified external operator checks provider state, collisions, time zone and notification impact, acts once and reports readback. Do not declare completion from calendar time alone.
+
+- LIFE-05 | RC7. The financial handoff is paused, as in the inherited release. No route, tool, job or effect kind submits, drafts, posts, approves, pays or files in a financial system. New evidence is only found and saved. Historical statuses stay readable. The rules surface shows the pause with its reason, and a request receives CAPABILITY_BLOCKED. Activation needs the Owner's explicit authorization recorded in ops.rules, a new contract version with its own review, and a row in the capability matrix. Register item DIS-010.
 
 ### Domain services
 
@@ -722,9 +736,12 @@ Return only selected safe fields after a fresh grant check. Use the same scoped 
 
 - WD-01 | Keep theme and size responsive. Label the mail measure as processed or requiring review according to its definition. Never imply unread mailbox coverage. Optional personal health data is an integer update count only. No member-level breakdown or medical chart on an unattended screen.
 - WD-02 | Request a reasonable earliest refresh using refreshAfterDate. iOS determines actual timing. Set a proposed stale threshold of one hour on successful data and display the absolute as-of time. A previously rendered image can remain visible while offline. On a failed refresh replace figures with Unavailable or Sign in when the host runs. No sensitive persistent cache.
-- WD-03 | Route taps to allowlisted generic Aidar HTTPS paths such as /home, /attention?bucket=waiting or /inbox. Use a whole-tile URL on small and test separate stack URLs on larger sizes. If unsupported, use one protected overview. Accept Safari opening the website. Do not claim a guaranteed installed PWA launch. Recheck session, rights, current totals and freshness.
+- WD-03 | Route taps to allowlisted generic Aidar HTTPS paths such as /home, /attention?bucket=waiting_on_others or /inbox. Use a whole-tile URL on small and test separate stack URLs on larger sizes. If unsupported, use one protected overview. Accept Safari opening the website. Do not claim a guaranteed installed PWA launch. Recheck session, rights, current totals and freshness.
 - WD-04 | Measure actual refresh intervals, unavailable states, tap destinations and sign-out behavior on hardware. Never use a widget for emergency delivery. Active API revocation is immediate. Removal of existing OS images is outside server control. Explain how to remove the widget from the device.
 - WD-05 | RC7. Every widget refresh performs the fresh grant check in Neon. Personalized widget data is never edge-cached. Ask for a refresh no earlier than the next hour boundary, and after 23:00 local no earlier than 06:00. One isolated refresh costs about five minutes of Neon compute. Owner pilot: allowed inside the EDGE-06 budget. Public users: the live widget is BLOCKED_COST on the Free plan beyond the pilot allowance, and the neutral launcher remains.
+
+- WD-06 | RC7. coverage is complete only when every source that feeds a shown counter is verified through its last expected slot at as_of. Otherwise it is partial, and each counter that depends on an unverified source is null. A counter whose sources are verified keeps its number. The example above is the partial form of fixture FX-HOME-0412. The complete form has coverage complete and mail 18. Gmail that is covered by events only makes the mail counter null unless the counter is limited to items that Aidar processed. The label then says processed. Register item DIS-002.
+- WD-07 | RC7. The attention total equals the Home total of the person who granted the widget, with the Health option on or off. The option adds only health_due. The count is made inside the database by a function that returns numbers only (Data Design 05). Register item DIS-024.
 
 ### Native compatibility
 

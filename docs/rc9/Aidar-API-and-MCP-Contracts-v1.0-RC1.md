@@ -81,10 +81,10 @@ valid_until is the earliest instant at which a time-derived value in the snapsho
 | ACCEPTED | 202 | Asynchronous work recorded, for example a medical review | Poll the returned resource |
 | UNAUTHENTICATED | 401 | Missing, malformed, expired or revoked credential | Sign in again. For /mcp the response carries the protected resource metadata pointer. |
 | DENIED | 403 | Visible record, action not permitted | Do not retry |
-| CAPABILITY_BLOCKED | 403 | The function is paused or blocked in the capability register | Show the capability gap and the PWA route |
+| CAPABILITY_BLOCKED | 403 | The function is paused or blocked in the capability register, for example the financial handoff (TA LIFE-05) | Show the capability gap and the PWA route |
 | NOT_FOUND | 404 | No such record in the caller's scope | Do not infer existence |
 | CONFLICT_KEY | 409 | Request key reused with different content | Re-read, then submit under a new key if justified |
-| STALE_VERSION | 412 | Expected version is not current | Re-read permitted facts, review, submit an explicit revision |
+| STALE_VERSION | 412 | Expected version is not current. The answer carries the current version and the present values of the refused fields (section 05B, A4). | Show both values, review, submit an explicit revision |
 | STALE_CURSOR | 409 | Cursor or snapshot belongs to an older epoch or generation | Restart from the first page |
 | INVALID | 422 | Schema, policy or reference check failed | Correct the input |
 | RATE_LIMITED | 429 | Budget for this principal exceeded | Honor Retry-After |
@@ -149,6 +149,7 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | POST /wiki/resolve, POST /wiki/index | TA 14C | Page for one subject at two clocks. Index of permitted topics, aliases, pins and changed-since counts. | SUR-WIKI, SUR-WIKI-INDEX |
 | PATCH /wiki/sections/{id} | TA 14C | Caller's own authored section, If-Match, immutable revision | SUR-WIKI |
 | POST /meetings/brief | TA 08B | Authorized occurrence ID, optional project ID, two clocks. No model call. | SUR-MEETING-BRIEF |
+| GET /meetings/claims | NEW | Claims that wait for review, by occurrence and note revision, with the last confirmed state beside a changed claim | SUR-MEETING-REVIEW |
 | POST /meetings/claims/review | TA 08B | Claim ID, expected revision, disposition, corrected fields, effective date. A confirmation runs the correction transaction of the Data Design section 10. | SUR-MEETING-REVIEW |
 | POST /meetings/proposals | TA 08B | Candidate envelope from a validated external client. REST form of the submit_meeting_claims tool. | none |
 
@@ -179,7 +180,7 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | POST /widget/requests | TA 15B | No user binding. Returns a public handle and a single-use private polling secret, both expiring within five minutes. Stateless and signed. No database call. |
 | POST /widget/requests/{handle}/grant | NEW | Signed-in session, protected POST. Shows device context and the exact fields, then records the grant. |
 | POST /widget/requests/redeem | NEW | The helper redeems its secret once in the request body. Returns the widget credential. |
-| GET /widget/summary | TA 15B | Counters and as-of only. The fresh grant check runs on every call (TA WD-05). |
+| GET /widget/summary | TA 15B | Counters, coverage and as-of only, as in section 05. The fresh grant check runs on every call (TA WD-05). |
 | DELETE /widget/grants/{id} | NEW | Revoke by device |
 
 ## 05 / Selected schemas
@@ -193,22 +194,22 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
   "snapshot": "opaque",
   "data": {
     "counts": {
-      "attention": 5,
-      "overdue": 1,
-      "due_today": 2,
-      "waiting": 2,
-      "approval": 2,
-      "active_reminders": 3,
-      "agenda_today": 4,
-      "pending_writeback": 1,
-      "processing_failures": 0
+      "needs_attention": { "value": 5, "verified": true, "gap_refs": [] },
+      "overdue": { "value": 1, "verified": true, "gap_refs": [] },
+      "due_today": { "value": 2, "verified": true, "gap_refs": [] },
+      "waiting_on_others": { "value": 2, "verified": true, "gap_refs": [] },
+      "approval_needed": { "value": 2, "verified": true, "gap_refs": [] },
+      "active_reminders": { "value": 3, "verified": true, "gap_refs": [] },
+      "agenda_today": { "value": 4, "verified": true, "gap_refs": [] },
+      "pending_writeback": { "value": 1, "verified": true, "gap_refs": [] },
+      "processing_failures": { "value": 0, "verified": true, "gap_refs": [] }
     },
     "attention_rule": "distinct_union"
   }
 }
 ```
 
-attention is the distinct union of the overdue, due-today, waiting, approval and processing-failure sets. For the fixture those sets hold 7 memberships and 5 objects. GET /attention with bucket=attention and this snapshot returns exactly those 5 IDs.
+The keys are those of the fixture, and the bucket parameter of GET /attention uses the same names. needs_attention is the distinct union of the overdue, due-today, waiting, approval and processing-failure sets. For the fixture those sets hold 7 memberships and 5 objects. GET /attention with bucket=needs_attention and this snapshot returns exactly those 5 IDs.
 
 ### Temporal history, fixture FX-NORTHWIND
 
@@ -264,6 +265,290 @@ The synthetic payload of TA 07A is normative: schema aidar.event.v1, request_key
 
 The subject and the grant epoch come from the device binding, never from the body. A batch that mixes identities, exceeds 200 items or names a type that is not enabled returns INVALID and stores nothing. Values are synthetic.
 
+### Widget summary, fixtures FX-WIDGET and FX-HOME-0412
+
+| Field | Rule |
+| --- | --- |
+| schema, as_of | Schema number and the instant of the counts with its offset |
+| counts.attention | The Home total of the person who granted the widget. The same number with the Health option on or off (Data Design 05, widget counts). |
+| counts.waiting, agenda, inbox | The Home counts of the same names, in the same way |
+| counts.mail | Mail items processed or requiring review. null when a mail source that feeds it is not verified through its last expected slot. |
+| counts.health_due | Present only with the Health option on: one integer for the chosen person. Absent otherwise, never null or zero in its place. |
+| coverage | complete when every source that feeds a shown counter is verified, otherwise partial (TA WD-06). Never partial because of a health record that the grantor may not see. |
+| brief, next_local_time, theme | State of today's brief, the time of the next appointment without a title, and the chosen theme |
+
+FX-HOME-0412 gives both payloads: complete with mail 18, and partial with mail null. No other field may appear.
+
+## 05A / Fields returned by the surface routes
+
+The Baseline Traceability Matrix RC9 routes 101 baseline functions to a route of section 04 by surface key, because TA RC6 named no interface for them (register item GAP-007). This section fixes what those routes return, so that each of the 101 rows has a field group to test against. A group names the records it reads and the matrix rows it serves. Nothing here adds a capability. Every group is a read of records that the Data Design already holds, through a route that section 04 already lists.
+
+| Subject | Rule for every group |
+| --- | --- |
+| Identity | Every item carries an opaque id, kind, row_version and state. An item that came from the one-time transfer also carries legacy: system, instance and the original identifier as a label in its inherited form. |
+| Evidence | Every fact carries evidence references: opaque id, kind, availability and observed_at. Never a provider link and never text of the original. |
+| Enumerations | Named by their vocabulary ID in BRD RC9 appendix F (VOC-01 to VOC-40) and not repeated here. An inherited value outside the list is returned unchanged with legacy_value true. |
+| Parameters | Lead times, thresholds and intervals are named by their ID in BRD RC9 appendix G (PAR). The response returns the value in force and the rule it comes from. |
+| Money | amount, currency and payment_state. A converted amount carries estimated true and the dated rate that was used. Units and currencies are never added together. |
+| Unknown | A blank is null with a reason code. It is never zero and never the word none. |
+| Health | Rows of a class H table, and rows of any other table that carry a health marker, are returned only with a health scope for that subject (Data Design 05). Without it the group is absent, as if no such record existed. Such groups are marked H below. |
+| Paging | Lists are paged under the rules of section 03. A count comes from the snapshot that lists the same set. |
+
+### GET /rules • SUR-RULES
+
+| Group | Fields | Reads | Matrix rows |
+| --- | --- | --- | --- |
+| rule_versions | Version label, installed_at, state (active, kept beside the active one, reinstalled), data_effect, which is always none | ops.version_history, ops.config | BF-OPH-002, BF-OPH-060, BF-OPH-072 |
+| live_rules | Rule ID, date, type (rule, monitor, answered question), what it is, how it is run, its output, status (VOC-18), owner_approved_on, implemented (false keeps an approved change in status proposed), claim evidence class (VOC-19) | ops.rules | BF-PAA-093, BF-PAA-160, BF-PAA-161, BF-PAA-169 |
+| reference_facts | Fact key, value, learned_on, the answer it came from, and at most one pending question per item with the action that depends on it | ops.rules | BF-PAA-129 |
+| local_rules H | Rule ID, text, scope, status, date added, source, notes (VOC-39), and the precedence level in force: current request, active local rule, project instruction, reference file | ops.local_rules | BF-OPH-020, BF-OPH-046, BF-OPH-071 |
+| paused_functions | Function key, reason, paused_since, what would activate it, capability status. The financial handoff of TA LIFE-05 is one row here. | ops.rules, ops.capability | BF-PAA-153 |
+| open_owner_decisions | Decision key, question, raised_on, state | ops.rules, ops.permission_history | BF-PAA-169 |
+| unattended_claims | Function key, consecutive real core passes, passes required (three), last pass. Manual and synthetic runs are listed and not counted. | ops.run | BF-PAA-064 |
+
+### GET /activity • SUR-ACTIVITY
+
+| Group | Fields | Reads | Matrix rows |
+| --- | --- | --- | --- |
+| runs | Run ID and inherited run label, domain, kind, trigger, origin (scheduled, manual, synthetic), slot, zone, started_at, ended_at, markers and end state (VOC-10), scope, coverage per source, counts, outputs, rule version, summary, next step, next review date. The field map is in Data Design 14. | ops.run | BF-PAA-058, BF-PAA-064 |
+| health_run_detail H | Platform, request, files seen, done, duplicate, on hold, partial, failed (VOC-38), views updated. One row per processing, maintenance or upgrade run. A question or a report has none. | ops.run_log | BF-OPH-074 |
+| exceptions | Exception ID, kind, object reference, first_seen, last_seen, state, next_action. A refused write is one kind (Data Design 09). | ops.exception | BF-PAA-058 |
+| health_issues H | Issue ID, type and status (VOC-33), opened_at, the manual action asked for, blocking, which is always false | ops.issues | BF-OPH-056, BF-OPH-075 |
+| system_check H | Five items: configured sources reachable, every inbox item registered, unfinished ledger rows, issues that can close or are waiting, stale views refreshed. The full check adds row counts per table, rows entered twice with the later one marked, rows whose source no registry lists, and unregistered sources. | ops.config, ops.source_ledger, ops.issues | BF-OPH-047, BF-OPH-048 |
+| control_records H | The bound control record, copies found at transfer and how each was treated, and a pending question for the member when two copies held data | ops.config | BF-OPH-059 |
+| receipts, audit | Identifiers, operation, outcome and time. No values. | ops.receipt, ops.audit_event | none of the 101 |
+
+### GET /tasks and GET /agenda • SUR-TASKS, SUR-AGENDA
+
+| Group | Fields | Reads | Matrix rows |
+| --- | --- | --- | --- |
+| date_rows | Type (VOC-17), item, person, due or expiry date with precision, rule, lead days, in_lead_window, due_within_30_days, amount with its currency as the source states it, status (VOC-16), source record, notes. An item is unique within its type. | life.reminder, life.obligation | BF-PAA-090, BF-PAA-099, BF-PAA-100, BF-PAA-101, BF-PAA-102 |
+| open_items | Status and priority (VOC-12), waiting_on, last_check, closure evidence, and the store the item belongs to: log entry, record, open item, date, points, case or experience | life.obligation, report.daily_log, knowledge.case, knowledge.experience | BF-PAA-128 |
+| maintenance_items | Component, status with its qualifier (VOC-23), threshold reached, stale odometer flag, passed date | life.maintenance, life.obligation | BF-PAA-139 |
+| standing_writeback | Count of pending write-backs, oldest date, priority | life.obligation, life.effect | none of the 101 |
+| agenda_entries | Start, end, zone, kind, source marker, proposal marker, and the date rows that fall on the day | life.event, life.proposal, life.reminder | BF-PAA-099, BF-PAA-101, BF-PAA-102 |
+
+### GET /briefs/{date} and GET /daily-log • SUR-BRIEF, SUR-LOG
+
+| Group | Fields | Reads | Matrix rows |
+| --- | --- | --- | --- |
+| brief identity | Local date, subject, edition, attempt, revision, author client, cutoff, source reference. Proposals and write-back lists carry date, attempt and revision in their identifiers. | report.brief, life.proposal | BF-PAA-078 |
+| sections | MB-01 to MB-12 with item marks (VOC-11) and delivery states | report.brief_section, report.delivery | none of the 101 |
+| monitors | Monitor ID, latest published value or status, observed_at, public source address, change since the previous brief, coverage, raw count with a separate empty marker, evidence_only, lead_only for a social-media signal. No level that the source did not publish. | report.monitor_result, ops.rules | BF-PAA-027, BF-PAA-161, BF-PAA-162 |
+| due_checks | Date rows inside their lead window, due or overdue, and every row due within 30 days. Rows written during the run are checked again. | life.reminder | BF-PAA-101 |
+| weekly_review | On the Sunday edition, the handle of the weekly period summary | report.period_summary | BF-PAA-131 |
+| log entries | Kind (VOC-09), domain, what happened, linked record or open item, case links, last-reviewed date, memory-candidate tag. The three inherited operational kinds are shown from run history with their run reference. | report.daily_log, knowledge.case_link, ops.run, ops.exception | BF-PAA-058, BF-PAA-128, BF-PAA-130 |
+| period links | Handles of the weekly and monthly summaries that cite the day. A summary never changes a daily original. | report.period_summary | BF-PAA-079 |
+
+### GET /events/{id} and POST /wiki/resolve • SUR-DETAIL, SUR-WIKI
+
+| Group | Fields | Reads | Matrix rows |
+| --- | --- | --- | --- |
+| identifiers | Event ID, and the inherited row ID, source number and run ID as labels in their original forms | life.event, ops.source_ledger, ops.run_log | BF-OPH-063 |
+| filing | Sensitivity (VOC-04), record status (VOC-05), typed note links (VOC-06) with the inherited note as read-only text, name label, and the revision list with version label and date. Older copies stay listed. | source.filing, source.item_revision | BF-PAA-039, BF-PAA-040, BF-PAA-041, BF-PAA-047 |
+| evidence panels | Evidence class and evidence status (VOC-25). An empty value is returned as not established. | life.maintenance, life.expense, source.evidence | BF-PAA-147 |
+| decisions | One dated decision line that names the assistant used, and for a rule change the state proposed until it is implemented | knowledge.decision, ops.rules | BF-PAA-093 |
+| case | Timeline, decisions, obstacles, fixes, outcome, evidence links, open questions | knowledge.case, knowledge.case_link | BF-PAA-126 |
+| experience | Procedure, actual lead times, lessons, warnings, triggers, re-verify date, and the date rows or open items made from the triggers | knowledge.experience, life.reminder, life.obligation | BF-PAA-127 |
+| health history H | Earlier evidence register rows, read-only. Record links and label equivalences, which stay active. | health.historical_evidence, health.record_links, health.label_equivalence | BF-OPH-076 |
+| wiki page | The case and experience parts as page sections, each with its evidence and the two clocks | knowledge.case, knowledge.experience | BF-PAA-126, BF-PAA-127 |
+| linked note | With format note: one note of kind daily, case, person, organization, vehicle, membership, trip or index, with header, links, the label derived copy and its match status. GET /settings returns the notes export state: enabled, last generation, built_at and counts per kind. | report.notes_export | BF-PAA-168 |
+
+### GET /inbox and GET /sources • SUR-INBOX, SUR-SOURCES
+
+| Group | Fields | Reads | Matrix rows |
+| --- | --- | --- | --- |
+| inbox items | Name label with its parts (date, domain, type, issuer, description), masked reference showing the last three characters, destination by year of the document date and domain, intake state | source.item_revision, source.folder_binding | BF-PAA-045, BF-PAA-048 |
+| vehicle evidence | Vehicle tag, evidence category (VOC-26), odometer reading | source.item_revision, life.vehicle | BF-PAA-046 |
+| family space binding | For each family space: found, reached through a shortcut, shared with the caller, or created by the caller, with the caller's role and the member reference state | family.shared_space, family.family_members, ops.config | BF-OPH-103 |
+
+### GET /family/{space} • SUR-FAMILY
+
+| Group | Fields | Reads | Matrix rows |
+| --- | --- | --- | --- |
+| space | Label, caller role, state. Whoever holds the space may read and write. There is no consent step. | family.shared_space, family.visibility | BF-OPH-097, BF-OPH-103 |
+| members | Alias, kind, partial birth and death dates, status, merged marker, writer instance. Two rows for one person are both returned. | family.family_members | BF-OPH-098, BF-OPH-099, BF-OPH-104 |
+| relationships | From, to, type, recorded in one direction, biological status, which is unknown unless stated, basis | family.family_relationships | BF-OPH-099 |
+| history | Condition, source class, age at onset when known, certainty, contributor, status (VOC-40). Rows marked revoked or withdrawn are left out. A restricted topic appears only when the member asked for it. | family.family_medical_history | BF-OPH-097, BF-OPH-099, BF-OPH-100, BF-OPH-101 |
+| change_log | Change ID, target, change type, field, basis, requested by, writer instance. A correction to another member's row is the next version plus one change-log row. | family.family_change_log | BF-OPH-099, BF-OPH-104 |
+| views | Family tree and family history summary. No inheritance calculation and no genetic interpretation. | report.family_tree, report.family_history_summary | BF-OPH-102 |
+| never returned | Originals, links, contact details, ID numbers, expenses, and anything from another member's private workspace | none | BF-OPH-098 |
+
+### Health routes • SUR-HEALTH-*
+
+Every group of this table is H.
+
+| Route and group | Fields | Reads | Matrix rows |
+| --- | --- | --- | --- |
+| GET /health/{subject}/profile | Parts HP-01 to HP-11 with source references, and for each view refreshed_at, the fact change that triggers a refresh, and a stale flag. Profile, timeline, trends, emergency card and the family views refresh on change. The others refresh on request. | report.profile, report.timeline, report.health_trends, report.emergency_card, report.family_tree, report.family_history_summary | BF-OPH-080 |
+| views/card | Name, birth date, allergies, medicines, conditions, implants, main doctor, emergency contact, in Chinese and English. A field with no data is not_recorded. | report.emergency_card | BF-OPH-040 |
+| views/timeline | Date, type, event, institution, source, newest first | report.timeline | BF-OPH-082 |
+| views/intake, ledger | Source number, archive name with its parts (source date, source code VOC-30, institution or doctor, short description, source number), source status (VOC-29), pages total and done, hold reason, run. An existing archive name is returned as stored. | ops.source_ledger, source.item_revision | BF-OPH-031 |
+| views/intake, checks | The system_check and health_issues groups of GET /activity | ops.config, ops.source_ledger, ops.issues | BF-OPH-047, BF-OPH-048, BF-OPH-056, BF-OPH-075 |
+| views/summaries | The summary kinds on offer: topic, overview of topics, one disease domain, examinations, medicines, dental care, vision, care team, open orders, source index, summary for a doctor, dated health report, combined review. For each: as_of, coverage, uncertainties, gaps, sections, the voice of every statement (VOC-37) with the AI label on the assistant's own reading, a translation marker with the original terms in brackets, and questions for the clinician. Names carry no platform, version or batch. | report.health_report, report.topics_and_translations, report.visit_prep, report.profile, report.timeline, report.health_trends | BF-OPH-007, BF-OPH-017, BF-OPH-035, BF-OPH-041, BF-OPH-042, BF-OPH-095, BF-OPH-096 |
+| views/expenses | Yearly totals per currency with their rows | report.expense_summary | BF-OPH-041 |
+| GET /health/{subject}/examinations | Report status and result marks (VOC-36), accession, link to the report a later one supersedes, flag and the source of the flag, date basis, and the linked appointment events, inbound messages and tasks with their provider fields | health.diagnostic_reports, health.lab_results, health.appointment_events, health.inbound_messages, health.tasks | BF-OPH-105 |
+| POST /health/{subject}/visit-brief | Facts with their voices, questions for the clinician, coverage. No diagnosis, prescribing or advice. | report.visit_prep, report.health_report | BF-OPH-007 |
+
+The family consent, scope, revocation and writer columns that BF-OPH-105 lists belong to the history group of GET /family/{space}.
+
+### GET /series • SUR-STATS
+
+| Group | Fields | Reads | Matrix rows |
+| --- | --- | --- | --- |
+| snapshot | Snapshot ID, generation, scope, stage, verified_complete, the gap list of a partial refresh, and the last verified complete snapshot, which is the one shown | report.projection, report.projection_history, report.dashboard | BF-PAA-154, BF-PAA-158 |
+| points | Period, value or null with a reason, unit, currency, estimated flag, source zone, local business date, and row class evidence or projected. A row is counted in one class only. | report.projection | BF-PAA-052, BF-PAA-103, BF-PAA-159 |
+| event index | One row per event and snapshot. A second source adds evidence, never a second event. | report.event_index | BF-PAA-155 |
+| views | Memberships, offers, dates, points, contracts, receivables, contacts, family administration and vehicle, each built from verified events only | report.h_membership_subscription, report.h_offers, report.l_dates, report.l_points, report.m_contracts, report.m_receivables, report.m_contacts, report.m_family, report.vehicle_view | BF-PAA-107, BF-PAA-111, BF-PAA-121, BF-PAA-157 |
+| period summaries | Period kind (week from Monday to Sunday, calendar month, year, March review), period, edition, sections, and the daily originals cited. Sections of the weekly review: the past seven days, the plan for the next seven and 30, case refinement, the waiting list by age, up to three overdue contacts. Monthly: experience maturity and trigger audit, yearly subscription total in the home currency, points balances, an odometer request when no reading is newer than 30 days. Year end: spending by domain labelled as from filed records, subscription total, vehicle business-use share, deadlines met and missed, missing documents, compliance roll-overs. | report.period_summary, knowledge.experience, life.obligation | BF-PAA-079, BF-PAA-131, BF-PAA-132, BF-PAA-133 |
+
+### GET /services/{svc} • SUR-SVC-02 to SUR-SVC-12
+
+Every service returns a dashboard of counters with their coverage, a timeline and typed records with detail handles. GET /home repeats the first vehicle alert of SVC-06 in its service summary.
+
+| Service and group | Fields | Reads | Matrix rows |
+| --- | --- | --- | --- |
+| SVC-02 trip check | Traveller, travel document validity date, return date, result of the six-month check, labelled a planning check | life.reminder, life.trip | BF-PAA-105 |
+| SVC-02 points | Program, holder, masked member number, balance, unit, tier, as_of, which is the statement date, source record. One row per program and holder. No transactions. One reminder per expiry date, 90 days ahead. | life.reward_statement, life.reminder | BF-PAA-117, BF-PAA-118 |
+| SVC-02, SVC-09 travel documents | Jurisdiction, category, holder, document instance, validity dates, reminders at 180, 90 and 30 days, link from a renewal to the document it replaces. Never the document number. | life.reminder | BF-PAA-119 |
+| SVC-03 tax slips and registered accounts | Issuer deadline, slips still missing, contribution deadline with its reminder start dates, room as stated with its source date, the label not advice | life.reminder | BF-PAA-106, BF-PAA-107 |
+| SVC-03, SVC-07 annual fee | Advertised, posted, waived and rebated amounts (VOC-22), each dated, with the linked charge and rebate and the supported net amount. A bill row only for a supported next charge date. | life.membership_plan, life.reminder | BF-PAA-116 |
+| SVC-04, SVC-06 renewals | Insurance and registration renewals as date rows. Service due comes from the maintenance rules. | life.reminder, life.maintenance | BF-PAA-145 |
+| SVC-06 ledgers | Fuel, parking and other-cost rows with payment and evidence status (VOC-27). Totals come from the ledgers. The summary is derived and never written. | life.expense, life.maintenance, report.vehicle_totals, report.vehicle_dashboard | BF-PAA-134 |
+| SVC-06 maintenance | Per component: official source, standard interval, severe interval only with documented qualifying use, last completed date and distance, latest reliable odometer with its date, status (VOC-23), stale odometer flag | life.maintenance, life.vehicle | BF-PAA-138, BF-PAA-139 |
+| SVC-06 notices | Notice kind (VOC-24), check level model or vehicle, checked_at, vehicle status, which stays unverified until a dated confirmation, notice key, reason raised, and duplicate_suppression verified or unverified | life.vehicle, life.vehicle_notice | BF-PAA-142, BF-PAA-146 |
+| SVC-06 trips | Date, distance, the app's class beside the verified class (VOC-28), documented purpose, awaiting confirmation | life.trip, report.trip_summary | BF-PAA-151 |
+| SVC-06 evidence | Vehicle tag, evidence category, odometer, as in GET /inbox | source.item_revision, life.vehicle | BF-PAA-046 |
+| SVC-07 returns | Return window, and assumed true when it comes from the seller's standard policy | life.reminder | BF-PAA-108 |
+| SVC-07 memberships | Category (VOC-21), issuer, program, holder, masked account, tier, fee and currency, renewal, expiry, benefits, how to cancel, source. One row per issuer, program or service, holder and account instance. An unknown holder or account is a separate unresolved row. | life.membership_plan | BF-PAA-112, BF-PAA-113 |
+| SVC-07 offers | Identity by the provider's identifier, or by issuer, program and core terms. Relevance basis, expiry verified or unknown, milestones reminded, closure reason. | life.offer, life.reminder | BF-PAA-114, BF-PAA-115 |
+| SVC-07, SVC-08 bills | Last amount, change flag above ten per cent, new recurring charge flag, same month last year or no_record, membership renewal as a bill row | life.reminder, life.membership_plan | BF-PAA-109 |
+| SVC-09 compliance | Done on confirmation, rolled forward once, next date checked by the January review | life.reminder | BF-PAA-104 |
+| SVC-10 contacts | One confirmed person per lookup, never a bulk export. Cadence of 90 days, last exchange, birthday, and up to three overdue, oldest first. | life.contact, life.reminder | BF-PAA-022, BF-PAA-111, BF-PAA-123 |
+| SVC-11 handoff lists | Historical status, the new evidence states found and saved, everything not closed including items marked not for the household ledger, and the paused state with its reason | source.filing, ops.rules | BF-PAA-153 |
+| SVC-12 contracts and invoices | Contract start, end, rate and notice period. Invoice amount, tax charged, due date, settlement evidence, part payments and amount owed. Flags: unverified 30 days after issue, contract inside its notice window. Billed, settled and outstanding only after a verified reconciliation in one currency. | life.contract, life.invoice, life.reminder | BF-PAA-110, BF-PAA-120, BF-PAA-121 |
+
+### Coverage of the 101 rows
+
+Every one of the 101 matrix rows that carry GAP-007 appears in at least one group above. A row that the matrix routes to two surfaces appears under each. The matrix may therefore replace the basis ARCH_RC1_BY_SURFACE with this section. Exact JSON property names are generated with the schemas in step F-02 and follow the group and field names used here.
+
+## 05B / Fields returned to the screens
+
+The iPhone design track lists 113 data blocks in its Screen Data Contract and asks seven points, A1 to A7 (Specification 22.3). 46 blocks were covered by this file. The 58 blocks that were named in part and the 9 that were not named are covered here. The rules of section 05A apply to every group below.
+
+| Point | Answer |
+| --- | --- |
+| A1 Order and reasons | GET /home and GET /attention return items in the order the service computed, with rank, reason, next action and bucket memberships. The screen sorts nothing. |
+| A2 Why a count is partial | Every count is an object with value and verified. When verified is false, value is null or a lower bound marked at_least, and gap_refs points to entries of coverage.gaps, each with source alias, state, unverified_since and what it affects. |
+| A3 Origin of a fact | Every fact carries origin: original, computed, ai_inference, user_correction, decision or verified_outcome. |
+| A4 Refused correction | STALE_VERSION carries current: the row_version and the present values of the fields that the request tried to change, read in the same transaction under the caller's own rights. If the caller may no longer see the record the answer is NOT_FOUND and nothing else. The refused values are not stored. |
+| A5 Lines of a Wiki page | Every statement carries effective_from, effective_to with precision, recorded_at, source reference and label. |
+| A6 Units and methods | A series is identified by metric, specimen, unit and method. The answer is a list of series. Points of two units or two methods never share a series. |
+| A7 Widget | Section 05, widget summary. |
+
+### Coverage gap and count
+
+```json
+{
+  "coverage": { "complete": false, "sources_verified": 5, "sources_total": 6,
+    "gaps": [ { "ref": "g1", "source_alias": "Mail B", "state": "disconnected",
+                "unverified_since": "2027-04-12T06:00:00-04:00",
+                "affects": ["processing_failures", "mail"] } ] },
+  "data": { "counts": { "processing_failures": { "value": null, "verified": false, "gap_refs": ["g1"] },
+                        "overdue": { "value": 1, "verified": true, "gap_refs": [] } } }
+}
+```
+
+state is disconnected, expired, paused, not_permitted, delayed or event_only (TA TIME-05). sources_total counts only the sources that the caller may know of. A source bound to Health is left out of both numbers and of the gaps for a caller without a health scope, so coverage never hints at a hidden source.
+
+### GET /home
+
+| Group | Fields | Screen blocks |
+| --- | --- | --- |
+| header | Scope label and permitted scopes, local date, zone, as_of, coverage as above. The display name comes from GET /session. | SCR-HOME Header, Coverage line |
+| next_items | At least the first three when they exist: ID, rank, title or neutral title, service, bucket memberships, status, deadline, reason, next action (label key and kind), secondary action, evidence count | Lead card and next actions |
+| next_appointment | Occurrence ID, start, end, title or neutral title, calendar alias, conflict (other occurrence ID and overlap in minutes), meeting_brief_available, calendar snapshot time | Next appointment |
+| changes | Two lists, since_brief and since_last_visit: observed_at, change text key with parameters, record ID, source alias, next action, in_brief. last_visit_at. | What changed |
+| brief | Edition date, cutoff, state, delivered_at, lead paragraph, coverage note at the cutoff | Morning Brief status |
+| work | Task counts by state, deadlines of the next 30 days | Tasks and deadlines |
+| health_counts H | For the person in view: follow-ups due, new or corrected results. Absent without the scope, not null. | Health counts |
+| inbox_counts | Open, pending review, failed, latest activity, destinations | Inbox counts |
+| knowledge_counts | New connections, unresolved suggestions, conflicts, unavailable references, pages changed since the last visit | Knowledge counts |
+| log_summary | Entries today, unfinished items by outcome, state of the closing Watch | Daily Log and Watch |
+| monitors | Name, value, unit, as_of with zone, public source address, market_closed, missing reason. From report.monitor_result. | News, FX and monitors |
+
+The last visit is one marker per account and device class in ops.config. PATCH /settings with last_seen moves it to the snapshot that the screen showed. GET /home never moves it, because a read changes nothing. The PWA sends it once per visit, in the time window in which the database is already awake.
+
+### Work, detail and evidence
+
+| Route and group | Fields | Screen blocks |
+| --- | --- | --- |
+| GET /attention, rows | Snapshot, bucket, total, cursor. Per row the fields of next_items and the waiting party. | SCR-ATTENTION List behind one count |
+| GET /attention, not counted | bucket active_reminders, and bucket open_undated for open items without a date. The answer says counted_in_attention false. | Also open, not counted |
+| GET /events/{id}, facts | Label key, value, unit, origin, state, evidence references | SCR-DETAIL Facts by origin |
+| GET /events/{id}, comparison | One set per currency: for each term or quote its kind (term, quote, payment), amount, document date, revision, payment evidence or missing. Difference as amount and percent, computed by the service. No difference across currencies. | Comparison |
+| PATCH /events/{id} | A4 for a refused correction. due and next_reminder are separate fields, both returned after a change. Moving a reminder never moves the due date. | Correct a value, Defer a reminder |
+| GET /evidence/{id}/open | On failure a reason: disconnected, moved or no_permission. For a record outside the caller's scope only NOT_FOUND. | SCR-EVIDENCE Open original |
+| GET /agenda, entries | Occurrence ID, start, end, title or neutral title, calendar alias, source, proposal marker, conflict with overlap minutes, snapshot time per calendar | SCR-AGENDA Today and next seven days |
+| GET /tasks, tasks | ID, title, state, owner, due, waiting party, provider, snapshot time, and the standing write-back obligation with count and oldest date | SCR-TASKS Tasks |
+
+### Meetings and knowledge
+
+| Route and group | Fields | Screen blocks |
+| --- | --- | --- |
+| POST /meetings/brief | Occurrence, prepared_at, last meeting date. Items by kind (decision, obligation, waiting, question, document) with text, state and source, and one count per kind. People with display name, role in this meeting and a distinguishing fact when two share a name. Suggestions in a list of their own, each with its reason. | SCR-MEETING-BRIEF Brief, People, Suggestions |
+| POST /meetings/brief, coverage | Per source alias, what was read, state, window and cutoff. One failure code: restricted_folder, binding_changed, outside_window, rate_limited or folder_filter_unavailable. A code never carries a title or a count of what was not read. | Coverage and failure mode |
+| GET /meetings/claims (NEW) | Claims that wait for review, by occurrence and note revision: claim ID, kind, text, locator, state, expected revision, and the last confirmed state beside a changed claim | SCR-MEETING-REVIEW Claims of one note revision |
+| POST /meetings/claims/review, effects | Decisions recorded, knowledge versions, proposals created, tasks created, calendar occurrences moved, earlier briefs changed | What the review did |
+| POST /knowledge/history, versions | Every permitted version of the fact: value, effective interval, recorded_at, superseded_at, change kind (correction or later change), approving actor. Rows come from the replay of Data Design 10, so a withdrawn source leaves no trace. | SCR-HISTORY Versions kept |
+| POST /knowledge/history, effects | For each decision the counts of the review answer above. They are counted from rows that carry the receipt of the decision. A zero is a counted zero. | What the correction touched |
+| POST /wiki/index | Changes: page, what changed, learned_at. Counts of statements by label: source-confirmed, authored, proposed, disputed. | SCR-KNOWLEDGE Changed today, Facts by label |
+| GET /knowledge/health | Sources verified, pending changes, ambiguous pairs, unsupported claims, outdated references, missing expected evidence. Per open item its ID and next step. | Knowledge Health |
+| POST /wiki/resolve | Subject, aliases, current status, what changed, next obligation, waiting party. The value at the chosen knowledge time beside the current value. Statements as in A5 with a pin. Upcoming occurrence, open proposals, people, linked pages. | SCR-WIKI Status and then-and-now, Facts on this page, Related |
+| GET /graph/{id} | Filters provider, type, date range, subject and evidence state. One hop, breadcrumb and list equivalent. | SCR-GRAPH Cross-drive graph |
+| POST /search, first match | Record ID, title, the alias or identifier that matched, matched facts, what changed, gaps | SCR-SEARCH Strongest verified match |
+| POST /search, sources | Per source alias, method and state: searched, excluded_by_settings, disconnected or indexing_delayed. Methods unavailable. | What was searched |
+| POST /search, health_redirect | Marker true when the words of the query belong to a fixed health vocabulary. It is decided from the query text alone, before any search, and is returned only to a caller with a health scope. It carries no result and no count. | Health redirect |
+
+### Health screens
+
+Every group of this table is H.
+
+| Route and group | Fields | Screen blocks |
+| --- | --- | --- |
+| profile, critical_first | Critical result or urgent instruction only when the source marked it so: text as the source wrote it, source, date. Aidar never raises a value to critical by itself. | SCR-HEALTH Critical first |
+| profile, areas | Per area the record count, latest date and one status line | Health records |
+| views/timeline | Kind, date with precision, institution, source, state (corrected, incomplete, prescribed_only, ordered), count outside the reference as the laboratory flagged it | New since yesterday, SCR-HEALTH-TIMELINE |
+| views/trends, tracked tests | Per series key of A6 the previous and the latest value with date, laboratory flag and reference text | Key results compared |
+| examinations/{id}, rows | Panel and order, test, raw value, comparator, unit, reference text, laboratory flag, missing reason, corrected marker, locator, and the previous value of the same series key with its date. No previous value across units or methods. | SCR-EXAM Results by panel |
+| results/history | List of series by test, specimen, method and unit. Per point collected_at, raw value, comparator, flag, reference_low, reference_high, examination ID, revision, locator, change against the previous point of the same series. | SCR-RESULT-HISTORY One result over time |
+| visit-brief | Range used with its label, results since the last visit with previous values, incomplete records with what is and is not recorded, own questions, ai_summary_available, locale variants | SCR-VISIT-BRIEF Brief |
+| views/medications | Identity, strength, form. Prescribed, dispensed, in use and stopped as separate dated facts. Computed run-out date with its inputs, null when an input is missing. | SCR-HEALTH-MEDS |
+| views/due | Due items with the source of each date, appointments with their changes, orders | SCR-HEALTH-DUE |
+| views/card | Section 05A. Record references show type, issuer and last digits only when the source is not a government identifier. | SCR-HEALTH-CARD |
+| views/expenses | Per invoice amount, discount, provider receipts, write-offs, outstanding, with patient and insurer amounts apart | SCR-HEALTH-EXPENSES |
+| views/intake | Per file status (done, duplicate, another person, on hold, partial, skipped, in progress), issue, question, next step | SCR-HEALTH-INTAKE |
+| views/summaries | Section 05A, with the version of the question sheet | SCR-HEALTH-SUMMARIES |
+
+### Inbox, services, log and settings
+
+| Route and group | Fields | Screen blocks |
+| --- | --- | --- |
+| GET /inbox, items | Display name, destination, state, next step, provider link reference, revision, duplicate_of. A duplicate link is given only when the caller may see both items. | SCR-INBOX Open items |
+| GET /inbox, period_counts | Counts by state for a stated period | This week |
+| GET /inbox, bindings | State, unverified_since, result of the last check now | Disconnected drive |
+| GET /sources | Alias, provider, state, use, allowed folders, exclusions, Inbox destination, verified_through per folder class, last scan, backlog, errors as classes | SCR-SOURCES Connected sources |
+| GET /services/{svc} | Headline, open items, as_of, and no_data_reason when a view is empty: nothing_recorded, source_unverified or not_in_scope_of_release | SCR-SERVICE Dashboard |
+| GET /series | Snapshot, metric, unit, period, grouping, series list as in A6 with reference band where the metric has one, rows with record IDs, complete, comparable with a reason when false. The PWA draws no chart when comparable is false and shows the table. | Chart and its table, SCR-STATS |
+| GET /series, daily activity | Per day the entry count and has_record. A day without a record is null, never zero. | SCR-LOG Activity over five weeks |
+| GET /briefs/{date} | Date, cutoff, edition, canonical, list of editions, 12 sections in order. Per item its mark (VOC-11). shown_in_part when permitted sections are missing for a reason that the caller may know. | SCR-BRIEF Edition and sections |
+| GET /daily-log, outcomes | Items by outcome (completed, waiting, failed, deferred, pending, approval) with what happens next | SCR-LOG What remains unfinished |
+| GET /daily-log, entries | Event time, recording time, kind, what changed, actor, evidence, outcome, next action, predecessor of a correction | Entries |
+| GET /settings, PATCH /settings | Adds, per device class, card order, hidden optional cards, theme, density and last_seen. A critical warning cannot be hidden. | SCR-HOME Card order and visibility, SCR-SETTINGS |
+| GET /widget/summary | Section 05 | SCR-WIDGET Widget payload |
+
+shown_in_part is false when the only missing content is a health item that the caller may not see. The section is then returned as if the item did not exist (fixture FX-HOME-0412, variant life_scope_without_health_scope).
+
 ## 06 / MCP authorization profile
 
 | Element | Contract |
@@ -310,7 +595,7 @@ Tool names use letters, digits and underscores only, because not every client ac
 | memory_recall | TA 07B memory.recall | Read | Case or subject, date range, purpose | Small cited evidence bundle with as-of date |
 | get_receipt | TA 07, 07B receipt.read | Read | request_key or receipt_id | The stored receipt within the same principal and scope |
 | get_event | TA 07 | Read | event_id | Current permitted fields and version |
-| report_coverage | TA 07 | Write | Account alias, slot or trigger identity, covered interval, outcome, request_key | Coverage receipt |
+| report_coverage | TA 07 | Write | Account alias, slot or trigger identity, folder class, mode (range or message), covered interval, opaque start and end position for mode range, count per disposition, outcome, request_key | Coverage receipt with the resulting verified_through per folder class. Mode message never advances it (TA TIME-05). |
 | submit_event | TA 07, 07A | Write | aidar.event.v1 payload | COMMITTED, REPLAY or HELD with receipt |
 | memory_propose | TA 07B memory.propose | Write | Typed proposed fact or correction, evidence reference, event key, expected version, request_key | HELD proposal for the decision gate |
 | claim_intake | TA 07 | Write | Destination or item hint | Bounded lease on one eligible item with its authorized source reference |
@@ -375,6 +660,13 @@ All rows are NOT_RUN.
 | Wrong audience, missing PKCE, redirect mismatch and reused refresh token are rejected | simulated client | F-04 |
 | A malformed credential causes no database call | none | F-04 |
 | Home counts and drill-down | FX-HOME-0412, AT-03 | W-02 |
+| Widget payload in both published forms, the Health option on and off, no other field | FX-WIDGET, FX-HOME-0412, AT-33, AT-34 | UX-05 |
+| A refused correction returns the current value under the caller's rights, and NOT_FOUND when the record left the caller's scope | FX-RENEWAL, FX-TENANTS | W-02 |
+| Every count is verified or names its gap. A health-bound source never appears in the coverage of a caller without a health scope. | FX-HOME-0412 with its variants | W-02 |
+| Two units or two methods give two series, and a value never gets a previous value from another series | FX-EXAM | OP-02, OP-03 |
+| Every field group of section 05B is returned by its route | the fixture that the Screen Data Contract names for the block | The step that builds the surface |
+| Every field group of section 05A is returned by its route, and a group marked H is absent without a health scope | FX-PAA-PARITY and FX-OPH-INTAKE, FX-HOME-0412 | The PA, KD, OP and UX step that builds the surface |
+| No route or tool submits, drafts, posts, approves, pays or files in a financial system | the published schemas | F-02, PA-02 |
 | Same event through REST and MCP yields one event and two receipts | FX-RENEWAL | W-03 |
 | History answers through REST and get_history are identical | FX-NORTHWIND, AT-83 | W-06 |
 | U-B1 receives NOT_FOUND for every ID of U-A1 on every route and tool | FX-TENANTS, AT-02 | W-02 to W-04 |

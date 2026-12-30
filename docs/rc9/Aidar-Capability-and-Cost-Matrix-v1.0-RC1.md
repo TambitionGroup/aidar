@@ -16,7 +16,7 @@ Companion to AIDAR-TA-1.0-RC7. Required by the RC8 project launch directive, "Su
 
 Rules applied:
 
-1. A document review never produces TESTED_INCLUDED. **No capability is TESTED_INCLUDED on 30 December 2026**, because no Aidar component has been built or run.
+1. A document review never produces TESTED_INCLUDED. The statuses in the tables below are those of the document review. The first real-provider results of 30 December 2026 are listed apart in section 03. They cover the Owner pilot on a test environment with synthetic data, and prove only what each row says.
 2. The "Documented" column records what the publisher says. The status columns record what Aidar may rely on.
 3. **Owner pilot** means one workspace for the Owner with family subjects, two external operators, one iPhone, one iPad and the optional widget, on free hosting tiers. **Public users** means unrelated registrants who bring their own cloud accounts and their own paid AI subscription.
 4. The proof step names the Development Plan step that can change a status. Steps starting with CP need resources, devices or providers that only the Owner can authorize.
@@ -63,6 +63,21 @@ Run at about 05:10 UTC with the connections available to the project. No resourc
 | Cloudflare connection | Reaches one account that holds Workers and KV namespaces of other products, no Hyperdrive configuration and no Aidar Worker. The connector cannot list or switch accounts. | **Cannot confirm that it reaches the designated Aidar account.** It appears to be the account of the other products. A deployment prerequisite, reported as OD-A1. |
 | Neon connection | Reaches one organization on the Free plan with five projects of other products, all in AWS US East 2, and no Aidar project | Reaches the account the launch directive names. A separate Aidar project and a separate test project fit the plan. |
 | Granola connection | Basic plan, one workspace, 30-day history, no transcript access | Matches the published Basic limits. This connection belongs to the operator side, never to Aidar. |
+
+### Real-provider results on the test environment, 30 December 2026
+
+The Owner approved a test environment at no cost for OD-A1, OD-A6 and OD-A9 on 30 December 2026. The test-environment track ran steps CP-01 and CP-02 and publishes the record in its own pull request (Aidar-Test-Environment-Evidence-CP01-CP02). It is a self-check of that track, to be audited in IV-08. Status here is for the Owner pilot only. Public users stay as in the tables.
+
+| Capability | Result | Status, Owner pilot | Not covered |
+| --- | --- | --- | --- |
+| A Worker on the workers.dev address of the designated account, plan Free | PASSED, CP-01 | TESTED_INCLUDED | Custom hostname, schedules, static assets |
+| Neon project on the Free plan in AWS US East 2, PostgreSQL 18.7 | PASSED, CP-02 | TESTED_INCLUDED | Restore, snapshots, transfer |
+| Extensions btree_gist, pgcrypto, pg_trgm and pgvector | PASSED, CP-02 | TESTED_INCLUDED | Behavior on the real schema, step F-03 |
+| Serverless HTTP driver from the Worker, transaction-local context | PASSED, CP-02 | TESTED_INCLUDED | Row security under a separate login, step F-03. Adapter conformance suite. |
+| Compute per isolated wake | 323 seconds awake, 0.0224 CU-hours | Confirms the five-minute tail used in section 06 | A month of real use |
+| CPU per request | Without the database p99 0.49 ms. With one transaction and one further query p50 1.89 ms and p99 5.05 ms. 30 requests each. | UNPROVEN for Aidar's handlers | The base cost uses up to half of the 10 ms, so about 5 ms remain for a real handler. Supports the one-round-trip rule ARC-11. Steps W-01 to W-07 measure their own handlers. |
+
+A database key that is limited to one project cannot list projects. Deployment and recovery tools therefore read the project reference from private configuration.
 
 ## 04 / Hosting on Cloudflare Workers Free
 
@@ -174,12 +189,14 @@ Aidar holds no mail or calendar scope. Each row needs separate evidence for inte
 | ChatGPT Gmail event trigger | Paid plans. Up to 30 runs an hour and 720 a day | UNPROVEN | UNPROVEN | CP-05 | O2 |
 | Claude custom connector, interactive | Pro, Max, Team and Enterprise, one on Free. Brokered from Anthropic's cloud. An always-allow setting exists per tool | UNPROVEN | UNPROVEN | CP-04 | A1 |
 | Claude scheduled tasks | Paid plans. Cloud tasks run with the computer off. Hourly, daily, weekly, weekdays or manual. A tool set to ask may make the task wait. Missed-run behavior is not stated | UNPROVEN | UNPROVEN | CP-04, CP-06 | A2, A3 |
+| ChatGPT Gmail trigger for sent mail, for junk and for a change range | Not stated. The page names new messages and filters by sender or subject, and says that several events may be grouped | UNPROVEN | UNPROVEN | CP-05 | O2 |
 | Claude event trigger on new Gmail | Not documented in the pages read | UNAVAILABLE on the evidence read | UNAVAILABLE on the evidence read | CP-05 | A2, A3 |
 | Outlook, 15 local slots 08:00 to 22:00 | One hourly task that skips outside the window fits both platforms. Fifteen separate daily tasks do not fit Plus | UNPROVEN | UNPROVEN | CP-06 | O2, A2 |
 | 06:00 edition and one closing Watch | One daily task | UNPROVEN | UNPROVEN | CP-06 | O2, A2 |
 | Unattended write into Aidar from a scheduled run | Not guaranteed by either publisher. May pause for approval | UNPROVEN | UNPROVEN | CP-03, CP-04 | O1, O2, A2 |
 | Tasks used by Aidar's design | Three: hourly Outlook, daily 06:00, Gmail trigger | Fits Plus (5) and Pro (15) | Fits | CP-06 | O2 |
 | Health data through an operator | Each provider's policy must allow it. Real clinical use needs Owner authorization | UNPROVEN, synthetic only | BLOCKED_POLICY | OP-08 | TA 08, 13B |
+| Automatic drafts, posting, approval, payment or filing in a financial system | Paused by the inherited rule and by BRD DOM-04 (TA LIFE-05) | BLOCKED_POLICY | BLOCKED_POLICY | none | TA 12 |
 | Metered model API as a substitute | Not authorized | BLOCKED_COST | BLOCKED_COST | none | launch directive |
 
 ## 09 / Granola

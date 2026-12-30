@@ -52,7 +52,8 @@ Request keys are deterministic so that a second delivery of the same thing repla
 | Write | request_key built from |
 | --- | --- |
 | Event from mail | role, account alias, provider message reference, attachment reference if any, extraction revision |
-| Slot coverage | role, account alias, policy version, local date, slot hour |
+| Slot coverage | role, account alias, folder class, policy version, local date, slot hour |
+| Event coverage | role, account alias, provider event or message reference |
 | Brief edition | scope, local date, edition |
 | Effect report | effect ID, attempt number |
 | Meeting claims | binding, note reference, revision digest |
@@ -69,6 +70,8 @@ On a timeout the operator calls get_receipt with the same key before anything el
 3. One notification can cover several changes. The operator resolves the notified range, never assumes one message.
 4. Duplicate notifications produce the same request key and a REPLAY.
 5. Silence proves nothing. Aidar shows the last event time and the coverage certainty as two separate values.
+6. Report coverage in mode message for a single notified message. It never advances contiguous coverage. Report mode range only when the provider gave a change range that starts at the stored position, with the opaque start and end positions (TA TIME-05).
+7. Sent and junk mail are not assumed to raise an event. Until CP-05 shows it, they are read only when the user asks, in the accounts, folders and dates that the user names.
 
 ### R2 Outlook slots
 
@@ -76,8 +79,10 @@ On a timeout the operator calls get_receipt with the same key before anything el
 2. Inside the window the slot identity is policy version, account, local date and hour. Fifteen slots a day, hours 08 to 22 inclusive.
 3. The operator reads changes since the last verified boundary from get_context. The 08:00 slot covers the overnight gap. A started 22:00 slot may finish.
 4. A firing before the hour waits or skips. A second firing in the same hour replays.
-5. A missed slot is not repaired by Aidar. Aidar derives the gap at read time from the expected slots and the coverage receipts (TA JOB-07), and the next slot covers the interval.
-6. The Aidar sweep runs at minute 4 of the hour so that the slot and the sweep share one database wake (TA JOB-05).
+5. Each authorized folder class (inbox, sent, junk) has its own position and its own coverage report. A failure in one folder does not stop the others, and that folder resumes from its own earliest gap.
+6. The report counts items per disposition: filed record, open item, event entry, no action. Items that need no action are counted and not listed. Junk is never moved, deleted or marked.
+7. A missed slot is not repaired by Aidar. Aidar derives the gap at read time from the expected slots and the coverage receipts (TA JOB-07), and the next slot covers the interval.
+8. The Aidar sweep runs at minute 4 of the hour so that the slot and the sweep share one database wake (TA JOB-05).
 
 ### R3 Morning Brief and Watch
 
@@ -157,6 +162,7 @@ Evidence classes are kept apart: simulation, real provider interactive, real pro
 | Read tools return scoped data | W-03 | NOT_RUN | NOT_RUN | CP-03, CP-04 |
 | Write tool commits and reads back | W-03 | NOT_RUN | NOT_RUN | CP-03, CP-04 |
 | Gmail event reaches the designated operator and targets one message | XO-02 | n/a | NOT_RUN | CP-05 |
+| Gmail event for a sent message, for a message in junk, at night, and a duplicate event | XO-02 | n/a | NOT_RUN | CP-05 |
 | Fifteen Outlook slots, guarded outside the window | XO-03 | n/a | NOT_RUN | CP-06 |
 | 06:00 brief published and Watch closed | XO-04 | NOT_RUN | NOT_RUN | CP-06 |
 | Approved effect performed and read back | XO-05 | NOT_RUN | NOT_RUN | CP-03, CP-04 |
@@ -186,9 +192,10 @@ All rows are NOT_RUN. Simulated operators are test programs that follow section 
 | --- | --- | --- |
 | Run protocol with a simulated operator: context, submit, readback, coverage, close | FX-RENEWAL | W-03 |
 | Wrong writer receives DENIED and keeps read tools | FX-TENANTS | W-03 |
-| Duplicate notification replays. Gmail and Outlook copies become one event. | FX-RENEWAL, FX-DUPLICATE when published | XO-02 |
-| Fifteen slots, early and late firings, clock change, missed slot shown as a gap | FX-MAIL when published | XO-03 |
+| Duplicate notification replays. Gmail and Outlook copies become one event. | FX-RENEWAL, FX-DUPLICATE | XO-02 |
+| Fifteen slots, early and late firings, clock change, missed slot shown as a gap, one failing folder | FX-MAIL | XO-03 |
+| Gmail coverage stays event only. The message that was never notified is not claimed as covered, and no zero is shown. | FX-MAIL | XO-02 |
 | One brief per date, frozen content, one Watch closure | FX-MORNING-SEED | XO-04 |
 | Effect with and without readback | FX-NORTHWIND proposal PROP-NW-SERIES | XO-05 |
-| Meeting claims, review, confirmation and revocation | FX-NORTHWIND, FX-MEETING when published | W-06, XO-06 |
+| Meeting claims, review, confirmation and revocation | FX-NORTHWIND, FX-MEETING | W-06, XO-06 |
 | Real clients, interactive and unattended | none | CP-03 to CP-09, after Owner decisions OD-A1, OD-A2 and OD-A6 |

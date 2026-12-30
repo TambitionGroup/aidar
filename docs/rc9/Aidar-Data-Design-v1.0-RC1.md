@@ -49,6 +49,21 @@ The architecture track owns the physical design. An entity ID namespace.record o
 | ops.usage_bucket | Internal usage ledger in five-minute buckets | TA OPS-05 |
 | ops.capability | Capability register row with status, evidence class and date | BRD COST-05, Capability and Cost Matrix |
 
+### Names registered by the requirements track in RC9
+
+Six names were registered as provisional (register item GAP-017). All six are confirmed.
+
+| Entity ID | Decision | Kind and key | Recovery export |
+| --- | --- | --- | --- |
+| life.vehicle_notice | CONFIRMED | Table. Unique on tenant and notice key. The notice key is vehicle, component or event, status, threshold and source revision, so the same notice is raised once. Columns: kind (VOC-24), check level model or vehicle, checked_at, vehicle_status (unverified until a dated confirmation), reason raised, evidence_id, duplicate_suppression verified or unverified. | exported |
+| report.monitor_result | CONFIRMED | Table, append-only. One dated observation of an active monitor or public web source: rule ID in ops.rules, observed_at, public source address, published value or status, raw count with a separate empty marker, coverage, evidence_only, lead_only. The level is stored only when the source published one. | exported, because a past observation cannot be read again |
+| report.period_summary | CONFIRMED | Table. Unique on tenant, subject, period kind (week, month, year, march_review), period start and edition. Sections and the daily originals cited. A new edition is a new row. A summary never changes a daily original and is never evidence for a fact. | exported |
+| report.notes_export | CONFIRMED | Register of generated linked notes: note kind, note key, generation, digest, built_at, match status against the authority. It holds no note text. The text is rendered on request from permitted facts and carries the label derived copy. | rebuilt |
+| report.trip_summary | CONFIRMED | View over life.trip, per vehicle and period, security_invoker | rebuilt |
+| report.vehicle_dashboard | CONFIRMED | View over the vehicle ledgers, maintenance and notices, security_invoker | rebuilt |
+
+Monitors and active live requirements are rows of ops.rules with type monitor or live_requirement. That settles item N14 of the review log.
+
 ### The three naming notes
 
 | Note | Decision | Effect on other tracks |
@@ -94,7 +109,7 @@ Neon also creates one role by itself with every project and names it after the d
 | aidar_migrator | Yes | NOBYPASSRLS. Member of aidar_ddl and of aidar_ctx with SET and without INHERIT | Runs versioned migrations from CI or a trusted machine after SET ROLE to one of the two owners, so that everything it creates belongs to aidar_ddl or aidar_ctx. Never used by a Worker. |
 | aidar_app | Yes | NOINHERIT, NOBYPASSRLS, owns nothing | The only role a Worker connects with. Subject to every policy. |
 | aidar_export | Yes | NOINHERIT, NOBYPASSRLS, read-only, owns nothing | Recovery export. Holds SELECT on the exported columns only, and reads a row only under the policy export_read, which requires a verified export context from its own begin_request (section 05). Without that context it reads no row. |
-| aidar_census | No | NOBYPASSRLS | Owns one function, ops.export_census, and nothing else. Holds SELECT and a read policy on every exported table, so that the function can count rows independently of the export role. It returns table names and counts, never a row. Nobody may SET ROLE to it. |
+| aidar_census | No | NOBYPASSRLS | Owns the two functions that only count, ops.export_census and api.widget_counts, and nothing else. Holds SELECT and a read policy on every exported table, so that the census can count rows independently of the export role, and the policy widget_count on the Home tables (section 05). Both functions return numbers, never a row. Nobody may SET ROLE to it. |
 | aidar_loader | Yes, during a rehearsal or the cutover only | NOBYPASSRLS, owns nothing | The offline transfer utility. May execute only the load functions of schema mig, after its own begin_request with a migration credential bound to one tenant and one import batch. Dropped with schema mig after cutover (TA ARC-08). |
 | aidar_restore | Yes, during an authorized restore only | NOINHERIT, NOBYPASSRLS, owns nothing | The restore utility on the trusted machine. May execute only the functions of schema rst, and holds write policies on the exported tables only while that schema exists. It loads a restored copy, applies the captured revocations and revokes every credential. The role, its policies and schema rst are dropped before the application role may log in again (Migration, Recovery and Test Approach, section 06). |
 
@@ -102,12 +117,12 @@ Rules:
 
 1. Enable and force row security on every tenant table. Because aidar_ddl has no BYPASSRLS, FORCE also binds the owner.
 2. REVOKE EXECUTE FROM PUBLIC on every function at creation. Grant EXECUTE on api functions and on the section 05 entry points to aidar_app by name.
-3. Search path and temporary objects. A SECURITY DEFINER function is owned by aidar_ctx (or, for the one census function, by aidar_census), never by a role that can bypass row security. Every function in every Aidar schema, definer or not, carries SET search_path = pg_catalog, its own schema, pg_temp, with pg_temp written last. PostgreSQL searches the temporary schema first for tables and types when it is not listed, so a function without this setting lets its caller replace a type name with a temporary one whose code then runs with the function owner's rights. Listing only the entry point is not enough: a function that a definer function calls runs with the same rights and needs the same setting. Inside these functions every table, function and type outside pg_catalog is written with its schema. As a second layer, TEMPORARY on the database and CREATE on schema public are revoked from PUBLIC, aidar_app holds CREATE on no schema, and no design login role except aidar_migrator can create an object of any kind.
+3. Search path and temporary objects. A SECURITY DEFINER function is owned by aidar_ctx (or, for the two count functions, by aidar_census), never by a role that can bypass row security. Every function in every Aidar schema, definer or not, carries SET search_path = pg_catalog, its own schema, pg_temp, with pg_temp written last. PostgreSQL searches the temporary schema first for tables and types when it is not listed, so a function without this setting lets its caller replace a type name with a temporary one whose code then runs with the function owner's rights. Listing only the entry point is not enough: a function that a definer function calls runs with the same rights and needs the same setting. Inside these functions every table, function and type outside pg_catalog is written with its schema. As a second layer, TEMPORARY on the database and CREATE on schema public are revoked from PUBLIC, aidar_app holds CREATE on no schema, and no design login role except aidar_migrator can create an object of any kind.
 4. Passwords are generated by the Neon reset-password path, never typed into SQL, because statement text is retained by pg_stat_statements. All queries are parameterized for the same reason.
 5. A deployment check fails when aidar_app owns an object, when a tenant table lacks enabled and forced row security, when a function in an Aidar schema has no search_path setting that ends in pg_temp, when PUBLIC or aidar_app can create a temporary or permanent object, when a class T table has neither the health marker policy nor the parent policy of section 05, when a table of an Aidar schema is missing from the export register ops.export_object, or when the ownership assertion of rule 8 fails.
 6. Names. No design role name ends in _owner or starts with neon_ or pg_, because the platform generates names of those forms. The design role names are aidar_ddl, aidar_ctx, aidar_census, aidar_migrator, aidar_app, aidar_export, aidar_loader and aidar_restore, whatever the database is called.
 7. The bootstrap fails closed. It runs in one transaction. A design role that does not exist is created with every attribute stated: NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOREPLICATION, NOBYPASSRLS, and the LOGIN and INHERIT values of the table. A design role that already exists is compared with the table: rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls, rolcanlogin, rolinherit, and the complete set of roles it belongs to, directly or through another role. It also compares who may SET ROLE to each design role: aidar_migrator to the two owners without login, and nobody to a login role. The ADMIN-only membership that PostgreSQL 16 and later give to the creating role is expected and carries no SET. Any difference raises an exception and the whole bootstrap rolls back. An existing role is never skipped and never altered in place.
-8. Ownership assertion. At the end of the bootstrap, after every migration and at every release: every Aidar schema except ext, and every table, view, sequence, function and type in those schemas, is owned by aidar_ddl or aidar_ctx. The single exception is the function ops.export_census, owned by aidar_census. No owner and no design login role has rolsuper or rolbypassrls, or a membership path to neon_superuser, pg_read_all_data or pg_write_all_data. Schema ext holds extension members only, no table and no SECURITY DEFINER function. Outside an authorized migration or restore the schemas mig and rst do not exist, the roles aidar_loader and aidar_restore do not exist or cannot log in, and no policy names either of them. A failure names the object and stops the release.
+8. Ownership assertion. At the end of the bootstrap, after every migration and at every release: every Aidar schema except ext, and every table, view, sequence, function and type in those schemas, is owned by aidar_ddl or aidar_ctx. The only exceptions are the functions ops.export_census and api.widget_counts, owned by aidar_census. No owner and no design login role has rolsuper or rolbypassrls, or a membership path to neon_superuser, pg_read_all_data or pg_write_all_data. Schema ext holds extension members only, no table and no SECURITY DEFINER function. Outside an authorized migration or restore the schemas mig and rst do not exist, the roles aidar_loader and aidar_restore do not exist or cannot log in, and no policy names either of them. A failure names the object and stops the release.
 
 ### Cross-tenant reach of aidar_ctx
 
@@ -128,7 +143,7 @@ No other table grants anything to aidar_ctx. It cannot read life, health, family
 | Role | Reach | Bound by |
 | --- | --- | --- |
 | aidar_export | SELECT on the exported columns of every exported table, all tenants | The policy export_read, true only inside a transaction whose begin_request verified an export credential. No reach to verifier columns, the signing key or client secrets. |
-| aidar_census | SELECT on every exported table, all tenants | No login and no SET ROLE path. Reachable only through ops.export_census, which returns counts. EXECUTE is granted to aidar_export and aidar_migrator only. |
+| aidar_census | SELECT on every exported table, all tenants, under an export context. One tenant under a widget context. | No login and no SET ROLE path. Reachable only through ops.export_census, with EXECUTE for aidar_export and aidar_migrator only, and through api.widget_counts, with EXECUTE for aidar_app. Both return numbers. |
 | aidar_restore | INSERT, UPDATE and DELETE on the exported tables, all tenants | Exists and can log in only during an authorized restore, while the application role cannot log in. Works only through schema rst. |
 
 No role reaches more than one tenant at run time for ordinary requests. The deployment check of rule 5 lists every policy whose role is not aidar_app and compares the list with this section.
@@ -281,7 +296,29 @@ The scalar subquery form makes PostgreSQL evaluate each context function once pe
 
 Evidence availability. knowledge.assertion_usable (section 10) and the current views of section 12 read source.evidence as the caller. The read policy of source.evidence therefore accepts any read purpose of the tenant, with the marker rule unchanged. The table holds references and the availability state, never content. A caller who cannot read an evidence row gets no fact and no current row that rests on it, which is the fail-closed direction.
 
-A widget credential carries the purpose life.count only, plus health.due_count for one subject when the user enabled the Health option. A device credential carries health.batch for one subject. Neither can satisfy any other policy.
+A widget credential carries the purpose life.count only, plus health.due_count for one subject when the user enabled the Health option. A device credential carries health.batch for one subject. Neither satisfies any policy of aidar_app, so neither can read a row.
+
+### Widget counts
+
+The attention total on the widget equals the Home total of the person who granted the widget, with the Health option on or off (register item DIS-024, fixture FX-WIDGET). The option adds or removes only the separate count of due health updates. It never changes the attention total, because a total that moved with the option would show how many of the items concern health.
+
+```sql
+create policy widget_count on life.obligation for select to aidar_census
+  using ((select access.ctx_kind()) = 'widget'
+         and tenant_id = (select access.ctx_tenant())
+         and (select access.ctx_allows('life.count'))
+         and (health_subject_id is null
+              or health_subject_id = any ((select access.ctx_subjects('count'))::uuid[])));
+```
+
+1. resolve_credential puts into a widget context the subject list named count: the subjects for whom the granting account holds health.read at that moment. A grantor without health access gets the total of their own Home, which excludes health items. When health access ends, the next refresh follows.
+2. api.widget_counts() is SECURITY DEFINER and owned by aidar_census. It applies the bucket rules of section 09, the same definition that api.home uses, and returns integers, the as-of time and the coverage word. It returns null in any context other than a widget context.
+3. The policy exists on every root table that feeds a Home bucket and names aidar_census only. The runtime role reads no row in a widget context, so an error in the widget route cannot return a title or an identifier.
+4. The function returns health_due only with the purpose health.due_count, for the one chosen subject, and only while the grantor still holds health.read for it.
+5. Step UX-05 creates the function and its policies. Step F-03 creates the role aidar_census and allows this one extra function name in the ownership assertion. Nothing else in F-01 to F-04 depends on it.
+6. The bucket rules are written once, as an SQL function used by both callers. A test compares the two totals (section 17).
+
+Author's self-check on 30 December 2026, local PostgreSQL 16, not acceptance evidence, with five open items of which one is a health item: Home returned 5, the widget returned 5 with the option off and with it on, health_due 1 appeared only with the option on, a grantor without health access received 4, and direct reads by the runtime role in the widget context returned no row.
 
 ### Health content outside the health tables
 
@@ -357,7 +394,7 @@ create table ops.receipt (
 | ops.outbox | tenant_id, outbox_id, kind, object reference, created_by_receipt, state | T |
 | ops.job | tenant_id, job_id, kind, scope, due_at, state, attempt, lease_verifier, lease_generation, lease_expires_at, grant_epoch, error_class | T, lease columns C |
 | ops.exception | tenant_id, exception_id, kind, object reference, first_seen, last_seen, state, next_action | T |
-| ops.run | tenant_id, run_id, domain, kind, trigger, origin, slot_local_date, slot_local_time, zone, started_at, ended_at, status, coverage, rule_version, summary | T |
+| ops.run | tenant_id, run_id, domain, kind, trigger, origin, scope, slot_local_date, slot_local_time, zone, started_at, ended_at, status, coverage, counts, outputs, rule_version, summary, next_step, next_review_on, legacy_fields, legacy columns. Section 14 maps the inherited run fields. | T |
 | ops.tenant_clock | tenant_id, change_seq, changed_at. One row per tenant, helper table. | T |
 
 ops.tenant_clock.change_seq increases by one in every committed write transaction of the tenant. It is the version stamp of TA UI-04 and the committed ingestion sequence of TA 16A step 2. A poll compares one integer.
@@ -378,7 +415,7 @@ Jobs. The scheduled handler presents a service credential to ops.claim_jobs, a S
 | source.evidence | tenant_id, evidence_id, kind (item_revision, mail_reference, meeting_note_revision, user_statement, operator_readback), reference columns, observed_at, availability | availability is available, revoked, suppressed or unverified |
 | source.locator | evidence_id, page, region or position, label | Never a text excerpt |
 | source.intake | tenant_id, intake_id, folder_binding_id, item_revision_id, state, lease columns, page_coverage, held_reason | State machine of TA 11 |
-| source.coverage | tenant_id, source reference, verified_through, gap intervals, last_check | Per source |
+| source.coverage | tenant_id, connection_id, folder_class (inbox, sent, junk, drafts, archive, other), mode (slot, event, on_request, not_connected), verified_through, range_marker, gap intervals, last_event_at, last_check | One row per source and folder class. verified_through advances only on a verified range (TA TIME-05). range_marker is an opaque provider position reported by the operator, never a link and never content. A null verified_through means that contiguous coverage was never proven. |
 | source.source_event | tenant_id, source_event_id, connection_id, message_ref, attachment_ref, occurrence, event_id | Unique on tenant, account and message |
 | source.projection_source | derived object kind and ID, evidence_id | Dependency list used by every derived record |
 | source.scan_checkpoint | drive_binding_id, cursor, verified_at | Advanced only after verification |
@@ -397,11 +434,11 @@ Availability is the single switch for revocation. Revoking a connector, a bindin
 | life.reminder | obligation_id or event_id, remind_on, lead_days, state |
 | life.proposal | tenant_id, proposal_id, kind, target description, expected provider version, state, decided_by, decided_at |
 | life.external_target | tenant_id, event_id, purpose, provider, provider_object_ref, intended_version. One active row per tenant, event, purpose and provider target. |
-| life.effect | external_target_id, attempt_no, before_state, attempted_action, provider_readback, state, receipt_id |
+| life.effect | external_target_id, writeback_kind (VOC-15), attempt_no, before_state, attempted_action, provider_readback, state (VOC-13), error_class, receipt_id, legacy columns |
 | life.membership_plan, life.offer, life.reward_statement | Plans, offers and points statements with expiry lots |
 | life.contract, life.invoice | Contracts and receivables with payment_state |
 | life.contact, life.household | Contacts and household administration. Two people with the same name stay two rows until a reviewed merge. |
-| life.vehicle, life.trip, life.expense, life.maintenance | Vehicle records |
+| life.vehicle, life.trip, life.expense, life.maintenance, life.vehicle_notice | Vehicle records. The notice key is in section 02. |
 | life.meeting_claim | tenant_id, claim_id, meeting_revision_id, kind decision or action, statement summary, owner, due date and precision, effective date, locator_id, state (proposed, confirmed, disputed, declined, superseded), row_version, outcome reference |
 
 Home counts (BRD NUM-01 to NUM-03, fixture FX-HOME-0412). api.home computes every bucket at one instant in the selected zone and stores the permitted ID sets under one snapshot ID in report.projection. The attention total is the count of the distinct union:
@@ -417,6 +454,22 @@ select count(*) from (
 ```
 
 For the fixture the four membership buckets hold 7 memberships and the union holds 5 objects. GET /attention pages from the stored snapshot, so a drill-down returns exactly the set that was counted. Overdue, due today and missed slots are computed from stored dates at read time and need no timer (TA JOB-07).
+
+### Refused and pending writes
+
+Register item DIS-006. The inherited system records a write that a store refused as an entry that waits for an update. Aidar has three different cases and keeps them apart.
+
+| Case | Record | State | Shown as |
+| --- | --- | --- | --- |
+| A provider refuses or does not confirm an approved change to a calendar, a task list or a file | life.effect, with writeback_kind (VOC-15), attempt_no, provider_readback and the refusal message as error_class and a short text without values | One of VOC-13. A refusal is failed. An unknown outcome is uncertain. A missing condition is hold. | Home count pending_writeback, Activity, and the item's own detail |
+| Aidar refuses a write by an operator for a business reason: held, conflict, stale version or capability blocked | One ops.audit_event per attempt, and one ops.exception of kind refused_write per principal, operation and request key, with first_seen, last_seen and next_action. The outcome code names the reason. | open until a later write with the same business key commits or a person closes it | Activity |
+| An inherited entry that waits for an update | life.effect with writeback_kind and legacy columns: sheet label, row key, column, proposed value and refusal message as the source gave them, under the class and marker of the record it concerns | hold, with writeback_kind refused update | Migration report, Activity and the item's detail. Nothing is written to the old store. |
+
+1. A refusal for authorization reasons is an audit event only. It returns nothing about the object.
+2. A refused write changes no fact. The proposed value is kept only in the effect row and is labelled proposed.
+3. The home count pending_writeback counts effects in states prepared, uncertain, hold and failed.
+4. The standing write-back obligation (BRD ACT-09, PAR-17) is one life.obligation row per tenant. Its count and the oldest date are computed at read time from the open effects, so that the row never disagrees with them. It closes when the count is zero.
+5. life.effect gains the columns writeback_kind, error_class and legacy columns. Its states are VOC-13.
 
 ## 10 / Two-clock knowledge model
 
@@ -661,7 +714,7 @@ Variant note_revoked_no_independent_support. Revocation sets availability = revo
 
 Variant independent_evidence. NW-D1 also has basis NW-S3. After NW-S2 is revoked, NW-V3 remains usable through NW-S3, the history is unchanged and the support list shows NW-S3 and NW-D1 only.
 
-Variant chained_correction_first_source_revoked. Proposed by this file after the review, to be published by the requirements track. A second correction NW-D2 at T3 = 19 February 2027 10:00, with its own source NW-S4, sets Tuesday from 15 February. Stored rows after T3: NW-V3 is closed at T3. NW-V4 is the retained segment of NW-V3, Monday from 8 February to 15 February, recorded at T3. NW-V5 is the assertion Tuesday from 15 February, open, recorded at T3. Then the only source of the first correction, NW-S2, is revoked.
+Variant chained_correction_first_source_revoked, published in FX-NORTHWIND on 30 December 2026. A second correction NW-D2 at T3 = 19 February 2027 10:00, with its own source NW-S4, sets Tuesday from 15 February. Stored rows after T3: NW-V3 is closed at T3. NW-V4 is the retained segment of NW-V3, Monday from 8 February to 15 February, recorded at T3. NW-V5 is the assertion Tuesday from 15 February, open, recorded at T3. Then the only source of the first correction, NW-S2, is revoked.
 
 | effective_at | known_at | Before the revocation | After NW-S2 is revoked |
 | --- | --- | --- | --- |
@@ -670,9 +723,9 @@ Variant chained_correction_first_source_revoked. Proposed by this file after the
 | 5 Feb 12:00 | 23 Feb 12:00 | Friday, NW-V2 | Friday, the same replay row |
 | 22 Feb 12:00 | 13 Feb 12:00 | Monday, NW-V3 | Friday, NW-V1 as an open row recorded at T1 |
 
-After the revocation no query returns Monday, no query returns two rows, and the visible history is Friday until 15 February and Tuesday from then on. Revoking NW-S4 instead leaves Friday until 8 February and Monday from then on. Revoking NW-S1 instead leaves nothing before 8 February, Monday until 15 February and Tuesday from then on.
+The fixture names the replay rows without a stored counterpart NW-R2 (Friday, open, recorded at T1 and superseded at T3), NW-R3 (Friday to 15 February, recorded at T3) and NW-R4 (after the revocation of NW-S1). After the revocation no query returns Monday, no query returns two rows, and the visible history is Friday until 15 February and Tuesday from then on. Revoking NW-S4 instead leaves Friday until 8 February and Monday from then on. Revoking NW-S1 instead leaves nothing before 8 February, Monday until 15 February and Tuesday from then on.
 
-Variant multi_valued_value_replaced. Proposed by this file after review round 2, to be published by the requirements track. Fact key: workspace WS-A, entity ENT-NORTHWIND, predicate contact_channel, multi-valued. At T1, source NW-S1 supports two values, Phone and Email, both from 1 February. At T2, decision MV-D1 with source MV-S2 corrects Phone to Video from 8 February.
+Variant multi_valued_value_replaced. Proposed by this file after review round 2 and asked of the requirements track, which owns the fixture file. Fact key: workspace WS-A, entity ENT-NORTHWIND, predicate contact_channel, multi-valued. At T1, source NW-S1 supports two values, Phone and Email, both from 1 February. At T2, decision MV-D1 with source MV-S2 corrects Phone to Video from 8 February.
 
 | Row | Kind | value_text | polarity | valid_from | valid_to | recorded_at | superseded_at | written_by |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -758,7 +811,7 @@ Report revisions and Apple Health revisions follow the same order: the highest r
 
 Author's self-check on 30 December 2026, local PostgreSQL 16, not acceptance evidence. Six identities were loaded. A latest version entered in error, a latest version replaced by another record and a latest version whose source was revoked each returned no current row. An inherited chain with a gap returned its latest version, and a pointer on an old version did not hide a later one. The filter-first rule returned three earlier values again, which is the defect the review found.
 
-Published fixture. FX-HEALTH-CALC expects version 2 as the current row of RV-100, whose version 3 is entered in error. Under the rule above RV-100 has no current row. The difference is reported to the requirements track as open point DD-O7 in section 18.
+Published fixture. FX-HEALTH-CALC holds eleven records and expects eight current rows. RV-100 (latest version entered in error), RV-400 (replaced by another record) and RV-600 (latest version on a revoked source) have no current row. BRD OPH-13 and conflict CON-007 of the requirements track settle the reading that this section follows (DD-O7). A version written 1.0 is version 1.
 
 The business columns of each table follow the reference headers of its Mapping row. The transfer utility treats those headers as a reference, not as an import allowlist.
 
@@ -832,9 +885,47 @@ Family rows are keyed by space, not by one tenant, because a space joins account
 | ops.rules, ops.local_rules, ops.config | Live rules, member rules and settings with version rows | |
 | ops.version_history, ops.permission_history | Inherited histories | Append-only |
 | ops.run_log | run_id, subject_id, platform, request, files seen, done, duplicate, hold, partial, error, views updated, summary, next step | Health run detail, class H |
-| ops.source_ledger, ops.issues | Inherited health source ledger and issue ledger | Class H |
+| ops.source_ledger, ops.issues | Inherited health source ledger and issue ledger. Unique on tenant, subject, legacy_instance and source number. | Class H |
 | ops.usage_bucket | bucket_start, route class, requests, database round trips, bytes out, cold starts | No tenant data. Rolled up daily. |
 | ops.capability | capability key, audience owner or public, status, evidence class, checked_at, source reference | Mirrors the Capability and Cost Matrix |
+
+### Inherited run fields
+
+Register item DIS-014. No inherited run field is dropped.
+
+| PAA run field | Target in ops.run |
+| --- | --- |
+| Date and time | started_at with zone, slot_local_date, and the original text as the label of the legacy ID |
+| Scope | scope |
+| Count of inbox items | counts.inbox_items |
+| Count of files processed | counts.files_processed |
+| Indexes updated | outputs.indexes_updated |
+| Open items added or changed | counts.open_items_changed, with the items in outputs when the source names them |
+| Outputs produced | outputs.produced |
+| Exceptions | One ops.exception row each, linked by run_id. The count is in counts.exceptions. |
+| Next review | next_review_on, or next_step when the text holds no date |
+
+| OPH run header | Target |
+| --- | --- |
+| Run_ID | ops.run legacy ID, and ops.run_log under the same run_id |
+| Started_At, Ended_At | ops.run started_at and ended_at |
+| Platform, Request | ops.run_log platform and request |
+| Rule_Version | ops.run rule_version |
+| Files_Seen, Done, Duplicate, Hold, Partial, Error | ops.run_log, one column each. The run status is derived from them. |
+| Views_Updated | ops.run_log views updated |
+| Summary, Next_Step | ops.run_log. A summary can hold health content, so ops.run receives a neutral summary only. |
+
+A value that does not parse into its target type stays as text in legacy_fields of ops.run, or in ops.run_log for an OPH row, and the load reports it. counts and outputs are JSON objects with the keys above. A missing count is absent, never zero.
+
+### Source numbers
+
+Register item DIS-018. A health source number is allocated inside the database transaction that registers the source, never by a client.
+
+1. ops.config holds one counter row per tenant, subject and instance with the next number and the label form. The intake function locks that row, takes the number, writes the ops.source_ledger row and raises the counter in one transaction.
+2. Two assistants working at once are served one after the other by the row lock. A transaction that rolls back uses no number, which a PostgreSQL sequence would not guarantee.
+3. The unique constraint on ops.source_ledger is the second barrier. A number that already exists fails the write and changes nothing.
+4. A replay with the same request key returns the number of the first call.
+5. The transfer sets the counter to the inherited next number after comparing it with the highest number loaded (register item GAP-012). If the counter is not above the highest number, the load stops.
 
 ### Recovery records
 
@@ -851,8 +942,8 @@ Treatment in the register:
 
 | Treatment | Tables | In an export set |
 | --- | --- | --- |
-| exported | Facts, versions, evidence references, decisions, accounts, workspaces, memberships, grants and their state, connectors, bindings and scope rules, family rows, receipts, audit, Daily Log, frozen briefs, rules and settings, suppressions, the tombstones and the journal | Whole row images, without the columns named in excluded_columns |
-| rebuilt | Projections, search documents, vectors, Wiki evidence pointers, usage buckets | Never. Rebuilt into a new generation after a restore (TA RET-08). |
+| exported | Facts, versions, vehicle notices, monitor results, period summaries, evidence references, decisions, accounts, workspaces, memberships, grants and their state, connectors, bindings and scope rules, family rows, receipts, audit, Daily Log, frozen briefs, rules and settings, suppressions, the tombstones and the journal | Whole row images, without the columns named in excluded_columns |
+| rebuilt | Projections, the notes register, search documents, vectors, Wiki evidence pointers, usage buckets | Never. Rebuilt into a new generation after a restore (TA RET-08). |
 | excluded | Credential verifiers and tokens (access.session, access.client_token, access.service_credential, the verifier columns of device bindings and widget grants), the signing key, pending authorization state, job leases, schemas mig and rst | Never. A restore issues every credential again. |
 
 ```sql
@@ -994,19 +1085,22 @@ All rows are NOT_RUN. Simulation, real provider, unattended and physical-device 
 | No design role and no owner of an Aidar object can bypass row security (section 04, rule 8). aidar_app owns nothing. Every tenant table is forced. | none | F-03 |
 | Shadowing denial: aidar_app cannot create a temporary or a permanent object. With TEMPORARY granted back for the test only, a shadowing type, function or operator in the temporary schema is never used inside a context function and the signing key is not disclosed. Every function of every Aidar schema has a search path that ends in pg_temp. | none | F-03 |
 | The export credential presented by aidar_app resolves to nothing. aidar_export without an export context reads no row. aidar_app cannot run the census, write a tombstone or a journal row, or keep its own change stamp. | FX-TENANTS | F-03 |
-| Health content outside the health tables: a principal with a life scope and no health scope for the subject sees no health-marked obligation, event, version, filing, evidence, brief section or Daily Log row, through SQL, API, MCP, search and Home counts. With the health scope the same rows appear. | FX-HOME-0412 item C and FX-TENANTS, plus the denial case asked for in section 18 | W-02 to W-04, OP-02 |
+| Health content outside the health tables: a principal with a life scope and no health scope for the subject sees no health-marked obligation, event, version, filing, evidence, brief section or Daily Log row, through SQL, API, MCP, search and Home counts. With the health scope the same rows appear. | FX-HOME-0412 with its variant life_scope_without_health_scope, FX-TENANTS | W-02 to W-04, OP-02 |
 | Bootstrap against a database where a design role name already exists with other attributes, and against a database whose platform owner is named after it: the bootstrap aborts in the first case and creates nothing, and in both cases no Aidar object is owned by the platform owner | none | F-03, repeated on Neon in CP-02 |
 | U-A1 and U-B1 see no row, count, suggestion or name of each other through SQL, API, MCP and jobs | FX-TENANTS | W-02 to W-04 |
 | Replay returns the stored receipt. Same key with different content returns conflict. Two concurrent first submissions create one event. | FX-RENEWAL | W-02 |
 | Attention union 5 from 7 memberships, and the drill-down returns the counted set | FX-HOME-0412 | W-02 |
+| Widget attention total equals the Home total of the grantor with the Health option on and off, also for a grantor without health access. The runtime role reads no row in a widget context. | FX-WIDGET, FX-HOME-0412 | UX-05 |
+| Source numbers: two concurrent intakes get two consecutive numbers, a rolled back intake uses none, a replay returns the first number, and the inherited sequence continues | FX-OPH-INTAKE, generated | XO-07, MG-03 |
+| A refused write leaves one exception per request key and changes no fact. The standing obligation shows the count and the oldest date of the open effects. | generated | W-03, XO-05 |
 | Ten history queries, exclusion constraint rejects an overlapping confirmed version, both published revocation variants, and stored rows equal the replay | FX-NORTHWIND | W-06 |
-| Chain of two corrections with the first correction's only source revoked: one row per query, no Monday answer. Then each other source revoked in turn. | FX-NORTHWIND variant chained_correction_first_source_revoked, when published | W-06 |
+| Chain of two corrections with the first correction's only source revoked: one row per query, no Monday answer. Then each other source revoked in turn. | FX-NORTHWIND variant chained_correction_first_source_revoked | W-06 |
 | Correcting one value of a multi-valued fact: the old value is gone from the corrected instant on, the other values stay, and the old value returns when the only source of the correction is revoked | FX-NORTHWIND variant multi_valued_value_replaced, when published | W-06 |
 | Random facts with revoked sources: never more than one row for a single-valued fact and never one value twice for a multi-valued fact, and the answer equals the latest usable assertion per value key that covers the instant | generated, seeded | W-06 |
-| Concurrent corrections of one fact: one commits, the other receives conflict, knowledge time increases | FX-TWO-CLOCK-CONFLICT when published | W-06 |
+| Concurrent corrections of one fact: one commits, the other receives conflict, knowledge time increases | FX-TWO-CLOCK-CONFLICT | W-06 |
 | Examination row count equals returned rows. Corrected revision supersedes display and keeps earlier rows. Second person denied. | FX-EXAM | W-02, OP-02 |
-| Health version chain: a latest version that is entered in error, replaced by another record, or resting on a revoked source gives no current row and does not show an earlier value. An inherited chain shows only its latest version, a blank version counts as 1, and a pointer on an old version hides nothing. Current-row counts equal staging after load pass P3. A cancelled latest report revision shows no current results. | FX-HEALTH-CALC once DD-O7 is settled, plus the cases asked for in section 18 | OP-02, MG-03 |
-| Same batch digest returns the earlier receipt. Slot expectation across a daylight saving change. | FX-AHL when published | OP-06 |
+| Health version chain: a latest version that is entered in error, replaced by another record, or resting on a revoked source gives no current row and does not show an earlier value. An inherited chain shows only its latest version, a blank version counts as 1, and a pointer on an old version hides nothing. Current-row counts equal staging after load pass P3. A cancelled latest report revision shows no current results. | FX-HEALTH-CALC | OP-02, MG-03 |
+| Same batch digest returns the earlier receipt. Slot expectation across a daylight saving change. | FX-AHL | OP-06 |
 | Family editor sees shared summaries only | FX-TENANTS | OP-07 |
 | Recovery export: exported counts equal the census in the same snapshot, for a full and an incremental set. An update in place, a delete and a row committed after the previous snapshot are in the next increment. A table without a register row fails the release. | FX-TENANTS and generated changes | DD-05, drill D1 |
 | Restore: a revocation made after the restore point is applied from the capture. Every credential issued before the restore is refused afterwards. The restore kit and its role are gone before the application role logs in. | FX-TENANTS, FX-NORTHWIND revocation variant | DD-06, drills D1 and D2 |
@@ -1022,6 +1116,6 @@ All rows are NOT_RUN. Simulation, real provider, unattended and physical-device 
 | DD-O2 | Audit rows that reference revoked evidence are kept for integrity checks and hidden from the Activity surface and from user exports. Confirm the retention period. | Requirements track |
 | DD-O3 | Primary key generation. Settled: PostgreSQL 18 has a built-in uuidv7() function, which gives time-ordered keys. Step F-03 confirms it on both adapters. | Development |
 | DD-O4 | PostgreSQL and extension versions. Reported by step CP-02 on the Neon test project on 30 December 2026: PostgreSQL 18.7, btree_gist 1.8, pgcrypto 1.4, pg_trgm 1.6, pgvector 0.8.7. The local container is pinned to PostgreSQL 18 in step F-01. Recheck when the production project is created. | Development |
-| DD-O5 | How a login role created with SQL receives its password without the clear text appearing in statement statistics (rule 4 of section 04). Confirm that the platform's reset-password path applies to roles created with SQL. If it does not, set the password with a client command that sends only the SCRAM verifier. | Development, steps F-03 and CP-02 |
-| DD-O6 | Three fixture cases follow from review round 1 and are asked of the requirements track, which owns the fixtures: the chained correction variant of FX-NORTHWIND (section 10), health version chains whose latest version is replaced by another record or rests on a revoked source, beside the entered-in-error case of DD-O7 (section 12), and a principal with a life scope and no health scope against health-marked rows (section 05). A fourth case follows from review round 2: the variant multi_valued_value_replaced of FX-NORTHWIND (section 10). Until they are published, the checks of section 17 name them as pending. | Requirements track |
-| DD-O7 | Current row when the latest version is entered in error. FX-HEALTH-CALC expects version 2 of RV-100 as current although version 3 is entered in error. TA HLT-03 says to select the highest version first and then suppress, and the inherited correction rule (BRD appendix, conflicting evidence, and parity check BPC-OPH-06) marks a wrong record by appending such a version, which has no effect if an earlier version then becomes current again. This file follows HLT-03: RV-100 has no current row. The wording of BRD OPH-11, the highest valid row version, can be read both ways. The requirements track is asked to settle the reading and the fixture. Showing version 2 would display a value that the record's own latest version withdrew. | Requirements track, conflict register |
+| DD-O5 | Password of a login role created with SQL (rule 4 of section 04). Answered by step CP-02 on 30 December 2026: a role created with SQL as NOLOGIN, whose password is then set through the platform API and which receives LOGIN last, logs in from the deployed Worker, has no BYPASSRLS and no membership in a superuser role. A context set inside a transaction is absent in the next query. That login read no table, so row security under it stays with step F-03. | Development, step F-03 |
+| DD-O6 | Fixture cases that follow from the reviews. Published by the requirements track on 30 December 2026: the chained correction variant of FX-NORTHWIND, the health version cases of FX-HEALTH-CALC, and the variant life_scope_without_health_scope of FX-HOME-0412. Still asked: the variant multi_valued_value_replaced of FX-NORTHWIND (section 10). | Requirements track |
+| DD-O7 | Current row when the latest version is entered in error. Settled on 30 December 2026 by the requirements track with BRD OPH-13 and conflict CON-007: the record has no current value, and an earlier version is never shown in its place. | Closed |
