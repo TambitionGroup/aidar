@@ -2,9 +2,12 @@
 export type FailureCode = "OFFLINE" | "UNAUTHENTICATED" | "NOT_FOUND" | "STALE_CURSOR" | "DENIED" | (string & {});
 export class Failure extends Error {
   readonly code: FailureCode;
-  constructor(code: FailureCode) {
+  /** What stands in the service now, when the change was built on an older state. */
+  readonly current: Record<string, unknown>;
+  constructor(code: FailureCode, current: Record<string, unknown> = {}) {
     super(code);
     this.code = code;
+    this.current = current;
   }
 }
 type Answer = { body: unknown; etag: string | null };
@@ -22,18 +25,29 @@ async function send(path: string, init: RequestInit): Promise<Answer | null> {
     throw new Failure(error instanceof DOMException && error.name === "TimeoutError" ? "UNAVAILABLE" : "OFFLINE");
   }
   if (response.status === 304) return null;
-  let body: { code?: string };
+  let body: { code?: string; current?: { fields?: Record<string, unknown> } };
   try {
     body = JSON.parse(text);
   } catch {
     throw new Failure("UNAVAILABLE"); // not an answer of Aidar
   }
-  if (!response.ok) throw new Failure(body.code ?? "UNAVAILABLE");
+  if (!response.ok) throw new Failure(body.code ?? "UNAVAILABLE", body.current?.fields);
   return { body, etag: response.headers.get("etag") };
 }
 
 /** Reads. The answer is null when the caller already holds this version. */
 export const read = (path: string, etag?: string | null): Promise<Answer | null> =>
   send(path, etag ? { headers: { "if-none-match": etag } } : {});
-export const write = (path: string): Promise<Answer | null> =>
-  send(path, { method: "POST", headers: { "x-aidar-request": "1", "idempotency-key": crypto.randomUUID() } });
+const post = (path: string, body: object | undefined, headers: Record<string, string>) =>
+  send(path, {
+    ...{
+      method: "POST",
+      headers: { "x-aidar-request": "1", ...headers, ...(body && { "content-type": "application/json" }) },
+    },
+    ...(body && { body: JSON.stringify(body) }),
+  });
+/** A question that needs a body. It changes nothing. */
+export const ask = (path: string, body: object): Promise<Answer | null> => post(path, body, {});
+/** A change. The same key makes a repeated request count once. */
+export const write = (path: string, body?: object, key: string = crypto.randomUUID()): Promise<Answer | null> =>
+  post(path, body, { "idempotency-key": key });

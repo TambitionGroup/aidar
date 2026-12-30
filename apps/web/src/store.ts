@@ -1,15 +1,19 @@
 // Everything that the interface holds about the person. It lives in the memory of the open page only and is never
 // stored on the device (PUB-03). The end of the session clears it at once.
-import { Failure, type FailureCode, read, write } from "./api.ts";
+import { ask, Failure, type FailureCode, read, write } from "./api.ts";
 import { sameContent } from "./counts.ts";
 import { nextCheck } from "./refresh.ts";
 import type { Bucket } from "./route.ts";
-import type { Attention, Detail, Home, Item, Session } from "./types.ts";
+import type { Attention, Home, Item, Session } from "./types.ts";
 
 /** A copy of Today with the time of the device at which it arrived. */
 export type Copy = { home: Home; etag: string | null; receivedAt: number };
 export type List = { rows: Item[]; last: Attention };
 export type Slot<Value> = { value?: Value; failure?: FailureCode; loading?: boolean };
+/** One question to the service: an address, or an address with a body. */
+export type Question = { path: string; body?: object | undefined };
+export const keyOf = ({ path, body }: Question): string => (body ? `${path} ${JSON.stringify(body)}` : path);
+export type Sent<Value> = { value: Value } | { failure: FailureCode; current: Record<string, unknown> };
 export type State = {
   phase: "starting" | "in" | "out";
   /** Why the page is signed out, when it was signed in before. */
@@ -24,22 +28,27 @@ export type State = {
   /** The time of a count that replaced the one the person had opened. */
   recounted: string | null;
   lists: Partial<Record<Bucket, Slot<List>>>;
-  details: Record<string, Slot<Detail>>;
+  /** The answers to the questions of the open screens, each by its question. */
+  answers: Record<string, Slot<unknown>>;
 };
 const EMPTY: State = {
   ...{ phase: "starting", ended: false, session: null, copy: null, newer: null, online: true, failure: null },
-  ...{ checking: false, recounted: null, lists: {}, details: {} },
+  ...{ checking: false, recounted: null, lists: {}, answers: {} },
 };
 
 const HOME = "/api/v1/home";
 const ACCOUNT = "aidar.account"; // an opaque reference in the storage of this tab
 const codeOf = (error: unknown): FailureCode => (error instanceof Failure ? error.code : "UNAVAILABLE");
 
+/** The request may have arrived, or a copy may still be right. */
+const UNCERTAIN = new Set<FailureCode>(["OFFLINE", "UNAVAILABLE"]);
+
 export function createStore(onOtherPerson: () => void) {
   let state = EMPTY;
   let person = 0; // rises when the memory is cleared, so that a late answer for the earlier person is dropped
   let checkedAt = 0;
   let interactedAt = Date.now();
+  const unsure = new Map<string, string>(); // the keys of the changes whose outcome is not known
   let timer: ReturnType<typeof setTimeout> | undefined;
   const listeners = new Set<() => void>();
   const tabs = "BroadcastChannel" in globalThis ? new BroadcastChannel("aidar") : null;
@@ -51,6 +60,7 @@ export function createStore(onOtherPerson: () => void) {
   };
   const clear = (ended: boolean) => {
     person += 1;
+    unsure.clear();
     set({ ...EMPTY, phase: "out", ended });
   };
   /** Runs a read for the present person. Null when that person is gone in the meantime. */
@@ -85,10 +95,14 @@ export function createStore(onOtherPerson: () => void) {
     if (at !== null) timer = setTimeout(() => check(false), Math.max(1000, at - Date.now()));
   }
 
+  let running = Promise.resolve();
+  const check = (now: boolean): Promise<void> => {
+    if (!state.checking) running = checkNow(now);
+    return running;
+  };
   const show = (copy: Copy) => set({ copy, newer: null, lists: {} });
   /** Asks for Today again. With `now` a new copy replaces the shown one, otherwise it waits for the person. */
-  async function check(now: boolean): Promise<void> {
-    if (state.checking) return;
+  async function checkNow(now: boolean): Promise<void> {
     set({ checking: true });
     try {
       const held = state.newer ?? state.copy;
@@ -157,19 +171,49 @@ export function createStore(onOtherPerson: () => void) {
     }
   }
 
-  async function openDetail(id: string): Promise<void> {
-    const put = (slot: Slot<Detail>) => set({ details: { ...state.details, [id]: slot } });
-    const { value } = state.details[id] ?? {};
-    put({ ...(value && { value }), loading: true });
+  async function open(question: Question): Promise<void> {
+    const key = keyOf(question);
+    const put = (slot: Slot<unknown>) => set({ answers: { ...state.answers, [key]: slot } });
+    const { value } = state.answers[key] ?? {};
+    put({ ...(value !== undefined && { value }), loading: true });
+    const { path, body } = question;
     try {
-      const answer = await forPerson(() => read(`/api/v1/events/${encodeURIComponent(id)}`));
-      if (answer?.value) put({ value: answer.value.body as Detail });
+      const answer = await forPerson(() => (body ? ask(path, body) : read(path)));
+      if (answer?.value) put({ value: answer.value.body });
     } catch (error) {
       const failure = codeOf(error);
       // What the person may no longer see leaves the screen at once. A temporary failure keeps the copy.
-      const kept = value && (failure === "OFFLINE" || failure === "UNAVAILABLE");
+      const kept = value !== undefined && UNCERTAIN.has(failure);
       put({ failure, ...(kept && { value }) });
     }
+  }
+
+  /** Sends one change and then reads again what the screen shows. The same change after a lost answer counts once. */
+  async function send<Value>(path: string, body: object, shown: Question): Promise<Sent<Value> | null> {
+    const change = keyOf({ path, body });
+    const key = unsure.get(change) ?? crypto.randomUUID();
+    let sent: Sent<Value>;
+    try {
+      unsure.set(change, key);
+      const answer = await forPerson(() => write(path, body, key));
+      if (!answer?.value) return null;
+      unsure.delete(change);
+      sent = { value: (answer.value.body as { data: Value }).data };
+    } catch (error) {
+      const failure = codeOf(error);
+      if (!UNCERTAIN.has(failure)) unsure.delete(change);
+      sent = { failure, current: error instanceof Failure ? error.current : {} };
+      // After a lost answer the service says itself whether the change arrived.
+      if (UNCERTAIN.has(failure)) await open(shown);
+      if (failure !== "STALE_VERSION") return sent;
+    }
+    // Every other answer may rest on what was just changed.
+    const shownKey = keyOf(shown);
+    const { [shownKey]: own } = state.answers;
+    set({ answers: own ? { [shownKey]: own } : {} });
+    await open(shown);
+    void running.then(() => check(true));
+    return sent;
   }
 
   async function signOut(): Promise<boolean> {
@@ -211,7 +255,7 @@ export function createStore(onOtherPerson: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    ...{ start, openList, openDetail, signOut },
+    ...{ start, openList, open, send, signOut },
     refresh: () => check(true),
     showNewer: () => state.newer && show(state.newer),
     forgetRecount: () => state.recounted && set({ recounted: null }),

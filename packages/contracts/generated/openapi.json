@@ -1833,7 +1833,7 @@
     "/api/v1/meetings/claims": {
       "get": {
         "operationId": "listClaims",
-        "summary": "Claims that wait for review. For one occurrence or one note revision, all its claims with their answers.",
+        "summary": "Claims that wait for review. For one occurrence, one note revision or the note of one claim, all its claims with their answers.",
         "security": [
           {
             "user": []
@@ -1852,6 +1852,16 @@
           },
           {
             "name": "note_revision_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            }
+          },
+          {
+            "name": "claim_id",
             "in": "query",
             "required": false,
             "schema": {
@@ -3234,6 +3244,38 @@
                   ],
                   "description": "The confirmed state beside a changed claim. Its version is the expected_fact_version."
                 },
+                "fact": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "entity_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                          "description": "Opaque reference"
+                        },
+                        "predicate": {
+                          "type": "string",
+                          "pattern": "^[a-z_]{1,64}$"
+                        },
+                        "label_key": {
+                          "type": "string",
+                          "pattern": "^fact\\.[a-z_]{1,64}$"
+                        }
+                      },
+                      "required": [
+                        "entity_id",
+                        "predicate",
+                        "label_key"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The fact that a decision is about. It leads to the history."
+                },
                 "note": {
                   "type": "object",
                   "properties": {
@@ -3354,6 +3396,7 @@
                 "latest",
                 "became",
                 "confirmed",
+                "fact",
                 "note",
                 "locator",
                 "meeting"

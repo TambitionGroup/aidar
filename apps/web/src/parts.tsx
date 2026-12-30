@@ -1,11 +1,11 @@
 // The pieces that every screen is made of.
-import { type AnchorHTMLAttributes, createContext, type MouseEvent, type ReactNode, use } from "react";
+import { type AnchorHTMLAttributes, createContext, type MouseEvent, type ReactNode, use, useEffect } from "react";
 import type { Place } from "./format.ts";
 import { Arches, Icon, type IconName } from "./icons.tsx";
 import type { Locale } from "./locale.ts";
 import type { Bucket } from "./route.ts";
 import { goBack, navigate } from "./router.ts";
-import type { State, Store } from "./store.ts";
+import { keyOf, type Question, type Slot, type State, type Store } from "./store.ts";
 import type { Text, TextKey } from "./text.ts";
 
 export type App = {
@@ -20,6 +20,19 @@ export function useApp(): App {
   const app = use(AppContext);
   if (!app) throw new Error("used outside of the app");
   return app;
+}
+
+export type Asked<Value> = Slot<Value> & { question: Question; again: () => void };
+/** Asks when the screen opens or the question changes. Null asks nothing. */
+export function useAnswer<Value>(question: Question | null): Asked<Value> {
+  const { store, state } = useApp();
+  const key = question && keyOf(question);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key stands for the question.
+  useEffect(() => {
+    if (question) store.open(question);
+  }, [store, key]);
+  const slot = (key === null ? {} : state.answers[key]) as Slot<Value> | undefined;
+  return { ...slot, question: question ?? { path: "" }, again: () => question && store.open(question) };
 }
 
 type LinkProps = AnchorHTMLAttributes<HTMLAnchorElement> & { to: string; from?: Bucket | null; replace?: boolean };

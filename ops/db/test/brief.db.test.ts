@@ -154,7 +154,8 @@ describe("the brief for EV-NW-0212 at 09:50 (FX-MEETING, expected)", () => {
     const { data } = await brief();
     expect(data.counts).toEqual({ decision: 1, obligation: 1, waiting: 1, question: 1, document: 1, people: 2 });
     const [decision] = of(data.items, "decision");
-    expect(decision).toMatchObject({ text: "Friday", state: "confirmed" });
+    // The day from which it holds, in the zone of the person, and not the day before.
+    expect(decision).toMatchObject({ text: "Friday", state: "confirmed", since: "2027-02-01" });
     expect(decision?.fact).toEqual({
       ...{ entity_id: id("ENT-NORTHWIND"), predicate: "weekly_review_day", label_key: "fact.weekly_review_day" },
     });

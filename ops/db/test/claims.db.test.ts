@@ -155,9 +155,19 @@ describe("the review after the meeting of 12 February", () => {
       note: { revision_id: noteId(w.owner(), "NOTE-NW-0212", 2), revision_no: 2 },
       meeting: { event_id: w.id("EV-NW-0212") },
       locator: { position: "item 3" },
+      fact: { entity_id: w.id("ENT-NORTHWIND"), predicate: "weekly_review_day", label_key: "fact.weekly_review_day" },
     });
     const action = waiting.find((c) => c.claim_id === w.claim("CLAIM-ACT-1"));
-    expect(action, "nothing is invented").toMatchObject({ owner: null, due_on: null, confirmed: null });
+    expect(action, "nothing is invented").toMatchObject({ owner: null, due_on: null, confirmed: null, fact: null });
+  });
+
+  it("lists the claims of the note that holds one claim, and nothing for a claim that cannot be read", async () => {
+    const revision = await w.list({ note_revision_id: noteId(w.owner(), "NOTE-NW-0212", 2) });
+    expect(revision).toHaveLength(3);
+    for (const name of ["CLAIM-DAY", "CLAIM-ACT-1"])
+      expect(await w.list({ claim_id: w.claim(name) })).toEqual(revision);
+    expect(await w.list({ claim_id: randomUUID() })).toEqual([]);
+    expect(await w.list({ claim_id: w.claim("CLAIM-DAY") }, T2, w.db.seed.actors["U-B1"] as Actor)).toEqual([]);
   });
 
   it("asks whether a decision corrects what was known, and what it was compared with", async () => {

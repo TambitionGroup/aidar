@@ -16,6 +16,8 @@
   --line: #dacdb5;
   --line2: #8f7b4a;
   --series: #2370cd;
+  --series-2: #c2560c;
+  --series-3: #7d4fc4;
   --red: #9e2a21;
   --red-bg: #f8ddd6;
   --red-line: #d9897e;
@@ -344,6 +346,8 @@ main.bare {
   color: var(--ink2);
 }
 .panel-aside .more {
+  position: relative; /* above the first line of what follows */
+  z-index: 1;
   margin: -11px 0;
 }
 .panel > p {
@@ -1011,6 +1015,7 @@ body:has(dialog[open]) {
 
 .choice {
   display: flex;
+  flex-wrap: wrap;
   min-width: 0;
   padding: 2px;
   border: 1px solid var(--line2);
@@ -1018,7 +1023,7 @@ body:has(dialog[open]) {
   background: var(--panel2);
 }
 .choice button {
-  flex: 1;
+  flex: 1 1 calc(84 * var(--u));
   min-height: 44px;
   border: 0;
   border-radius: 22px;
@@ -1030,6 +1035,215 @@ body:has(dialog[open]) {
 .choice button[aria-pressed="true"] {
   background: var(--brand);
   color: var(--on-brand);
+}
+
+/* A brief, claims, a page and a history */
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(100 * var(--u)), 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  padding: 7px 10px;
+  box-shadow: 0 0 0 0.5px var(--line);
+}
+.figures dt {
+  font-size: calc(12 * var(--u));
+  line-height: 1.2;
+  color: var(--ink2);
+}
+.figures dd {
+  margin: 0;
+  font: 600 calc(22 * var(--u)) / 1.15 var(--serif);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.small {
+  font-size: calc(12 * var(--u));
+}
+.panel > .actions {
+  margin-top: 10px;
+}
+.panel > .pairs,
+.panel > .choice {
+  margin-top: 8px;
+}
+.pairs:has(> div) {
+  display: block;
+}
+.pairs > div {
+  display: flex;
+  flex-wrap: wrap; /* the value goes under its name when the type is large */
+  gap: 0 12px;
+}
+.pairs > div + div {
+  margin-top: 5px;
+}
+.pairs > div > dt {
+  flex: 0 0 calc(100 * var(--u));
+}
+.pairs > div > dd {
+  flex: 1 1 calc(130 * var(--u));
+}
+.pairs dd {
+  margin: 0;
+  min-width: 0;
+}
+fieldset.choice {
+  margin: 0;
+}
+.panel > fieldset.choice:not(:first-child) {
+  margin-top: 6px;
+}
+.cell-link {
+  position: relative;
+  display: inline-block;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 2px;
+}
+/* Drawn as a line of text, touched as 44px. */
+.cell-link::after,
+.origin::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 44px;
+  transform: translateY(-50%);
+}
+.origin {
+  position: relative;
+  display: block;
+  font-size: calc(12 * var(--u));
+  font-weight: 400;
+  color: var(--ink2);
+}
+.stack {
+  display: flex;
+  gap: 2px;
+  height: calc(16 * var(--u));
+}
+.stack > span {
+  min-width: 4px;
+  border: 1px solid currentcolor;
+  border-radius: 4px;
+  background: currentcolor;
+}
+.fields,
+.field-pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+.fields > * {
+  flex: 1 1 100%;
+}
+.field {
+  flex: 1 1 calc(140 * var(--u));
+  min-width: 0;
+  margin-top: 6px;
+}
+.field label {
+  display: block;
+  font-size: calc(13 * var(--u));
+  color: var(--ink2);
+}
+.field input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--line2);
+  border-radius: var(--radius-small);
+  background: var(--panel);
+  color: var(--ink);
+  font: max(16px, calc(15 * var(--u))) / 1.3 var(--sans); /* under 16px iOS zooms into the field */
+}
+.clocks-row > span {
+  display: block;
+  margin-top: 8px;
+  font-size: calc(12 * var(--u));
+  color: var(--ink2);
+}
+.clocks-track {
+  position: relative;
+  height: calc(28 * var(--u));
+  margin-top: 3px;
+  border-bottom: 1px solid var(--line2);
+}
+.asked .clocks-track {
+  margin-top: calc(20 * var(--u)); /* room for the number of a question, clear of the words in the bar */
+}
+.clocks-value {
+  position: absolute;
+  inset-block: 0 2px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 1.5px solid var(--tint, var(--line2));
+  border-radius: 4px;
+  outline: 1px solid var(--panel);
+  background: var(--tint, var(--panel));
+  color: var(--ink);
+  font-size: calc(12 * var(--u));
+  line-height: calc(24 * var(--u));
+  white-space: nowrap;
+}
+.clocks-value.open-end {
+  border-right-width: 0;
+  border-radius: 4px 0 0 4px;
+}
+.value-1 {
+  --tint: var(--series);
+}
+.value-2 {
+  --tint: var(--series-2);
+}
+.value-3 {
+  --tint: var(--series-3);
+}
+.clocks-value:not(.value-more) {
+  color: #fff;
+}
+.swatch[class*="value-"] {
+  border: 1px solid var(--line2);
+  background: var(--tint, var(--panel));
+}
+.clocks-mark {
+  position: absolute;
+  top: calc(-14 * var(--u) - 5px);
+  min-width: calc(18 * var(--u));
+  transform: translateX(-50%);
+  border: 2px solid var(--ink);
+  border-radius: calc(9 * var(--u));
+  background: var(--panel);
+  font: 600 calc(12 * var(--u)) / calc(14 * var(--u)) var(--sans);
+  text-align: center;
+}
+.swatch.mark {
+  border: 2px solid var(--ink);
+  border-radius: 6px;
+  background: var(--panel);
+}
+.clocks-days {
+  position: relative;
+  height: calc(20 * var(--u));
+  font-size: calc(12 * var(--u));
+  color: var(--ink2);
+}
+.clocks-days span {
+  position: absolute;
+  top: 3px;
+  white-space: nowrap;
+}
+.clocks-days .late {
+  transform: translateX(-100%);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -1048,7 +1262,9 @@ body:has(dialog[open]) {
   .bar-fill,
   .strip-event,
   .swatch,
-  .strip-now {
+  .strip-now,
+  .stack > span,
+  .clocks-value {
     forced-color-adjust: none;
   }
 }

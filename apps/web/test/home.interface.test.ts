@@ -7,9 +7,23 @@ import { idOf, type Place, seedHome0412 } from "@aidar/db/testing";
 import { loadFixtures } from "@aidar/fixtures";
 import type { Page } from "playwright-core";
 import { beforeAll, describe, expect, it } from "vitest";
-import { Browser, pinClock, placeOf, useStack } from "../../api/test/stack.ts";
+import { type Browser, pinClock, useStack } from "../../api/test/stack.ts";
 import { ORIGIN } from "../../api/test/worker.ts";
-import { accessibility, become, overflow, type Phone, SAFE, SCREEN, settled, textOf, usePhone } from "./phone.ts";
+import {
+  accessibility,
+  become,
+  newPerson,
+  overflow,
+  type Phone,
+  pathOf,
+  SAFE,
+  SCREEN,
+  settled,
+  smallTargets,
+  tap,
+  textOf,
+  usePhone,
+} from "./phone.ts";
 
 const stack = useStack("web_home");
 const phone = usePhone(stack);
@@ -27,12 +41,7 @@ let b: Browser;
 let tenant: string;
 const id = (name: string) => idOf(tenant, name);
 
-async function person(): Promise<{ browser: Browser; place: Place }> {
-  const browser = new Browser(stack.worker);
-  const query = "?zone=America/Toronto&locale=en";
-  await browser.fetch(await browser.leaveFor(stack, "google", { subject: randomUUID() }, undefined, query));
-  return { browser, place: await placeOf(browser) };
-}
+const person = () => newPerson(stack);
 beforeAll(async () => {
   await pinClock(stack, fixture.clock.as_of);
   const [first, second] = [await person(), await person()];
@@ -61,11 +70,6 @@ async function figuresOfService(browser: Browser): Promise<Record<string, string
 }
 const rowsOf = (page: Page): Promise<string[]> =>
   page.locator("main .list a.row").evaluateAll((links) => links.map((link) => link.getAttribute("href") as string));
-const tap = async (page: Page, selector: string) => {
-  await page.locator(selector).first().tap();
-  await settled(page);
-};
-const pathOf = (page: Page) => new URL(page.url()).pathname;
 
 describe("the counts on the screen", () => {
   it("equal the counts of the service and of the fixture", async () => {
@@ -412,28 +416,7 @@ describe("accessibility", () => {
     const { page, open } = await phone(a);
     for (const path of await screens()) {
       await open(path);
-      const small = await page.evaluate(() => {
-        const found: string[] = [];
-        const sheet = document.querySelector("dialog[open]");
-        for (const target of (sheet ?? document).querySelectorAll<HTMLElement>("a, button")) {
-          if (target.closest(".skip")) continue;
-          target.scrollIntoView({ block: "center" });
-          const { left, top, width, height } = target.getBoundingClientRect();
-          const [x, y] = [left + width / 2, top + height / 2];
-          const hits = [
-            ...[
-              [x - 21, y],
-              [x + 21, y],
-              [x, y - 21],
-              [x, y + 21],
-            ],
-          ].every(([px, py]) => target.contains(document.elementFromPoint(px as number, py as number)));
-          if (!hits)
-            found.push(`${target.textContent?.trim().slice(0, 30)} ${Math.round(width)}x${Math.round(height)}`);
-        }
-        return found;
-      });
-      expect([path, small]).toEqual([path, []]);
+      expect([path, await smallTargets(page)]).toEqual([path, []]);
     }
   });
   it("speaks both languages: of the phone before sign-in, of the account after it, and always the chosen one", async () => {

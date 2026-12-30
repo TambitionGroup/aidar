@@ -1,11 +1,13 @@
 // The interface in a real Chromium with the measures of the Owner's phone, against the built Worker (evidence class
 // simulation). A physical iPhone is a separate evidence class.
+import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { setTimeout as pause } from "node:timers/promises";
+import type { Place } from "@aidar/db/testing";
 import { type BrowserContext, type Browser as Chromium, chromium, type Page, type Request } from "playwright-core";
 import { afterAll, afterEach, beforeAll, expect } from "vitest";
-import type { Browser, Stack } from "../../api/test/stack.ts";
+import { Browser, placeOf, type Stack } from "../../api/test/stack.ts";
 import { ORIGIN, type TestWorker } from "../../api/test/worker.ts";
 
 const { source: AXE } = createRequire(import.meta.url)("axe-core") as { source: string };
@@ -155,6 +157,18 @@ export async function settled(page: Page): Promise<void> {
   await page.locator("[aria-busy=true]").waitFor({ state: "detached" });
 }
 
+/** A new person, signed in, with an empty workspace. */
+export async function newPerson(stack: Stack): Promise<{ browser: Browser; place: Place }> {
+  const browser = new Browser(stack.worker);
+  const query = "?zone=America/Toronto&locale=en";
+  await browser.fetch(await browser.leaveFor(stack, "google", { subject: randomUUID() }, undefined, query));
+  return { browser, place: await placeOf(browser) };
+}
+export const tap = async (page: Page, selector: string) => {
+  await page.locator(selector).first().tap();
+  await settled(page);
+};
+export const pathOf = (page: Page) => new URL(page.url()).pathname;
 export const textOf = (page: Page): Promise<string> => page.locator("body").innerText();
 
 type Finding = { rule: string; targets: string[]; summary: string };
@@ -196,6 +210,29 @@ export const overflow = (page: Page): Promise<string[]> =>
       const own = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent?.trim());
       const { overflowX } = getComputedStyle(element);
       if (own && overflowX !== "visible" && element.scrollWidth > element.clientWidth + 1) found.push(`cut ${name}`);
+    }
+    return found;
+  });
+
+/** What a finger may miss: a target whose middle does not own 44 by 44 points. */
+export const smallTargets = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const found: string[] = [];
+    const sheet = document.querySelector("dialog[open]");
+    for (const target of (sheet ?? document).querySelectorAll<HTMLElement>("a, button, input")) {
+      if (target.closest(".skip")) continue;
+      target.scrollIntoView({ block: "center" });
+      const { left, top, width, height } = target.getBoundingClientRect();
+      const [x, y] = [left + width / 2, top + height / 2];
+      const hits = [
+        ...[
+          [x - 21, y],
+          [x + 21, y],
+          [x, y - 21],
+          [x, y + 21],
+        ],
+      ].every(([px, py]) => target.contains(document.elementFromPoint(px as number, py as number)));
+      if (!hits) found.push(`${target.textContent?.trim().slice(0, 30)} ${Math.round(width)}x${Math.round(height)}`);
     }
     return found;
   });

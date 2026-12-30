@@ -5,11 +5,15 @@ import { type App, AppContext, Outside, useApp, Waiting } from "./parts.tsx";
 import type { Bucket } from "./route.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { scrollOf, usePlace } from "./router.ts";
+import { BriefScreen } from "./screens/brief.tsx";
+import { ClaimsScreen } from "./screens/claims.tsx";
+import { HistoryScreen } from "./screens/history.tsx";
 import { ItemScreen } from "./screens/item.tsx";
 import { List } from "./screens/list.tsx";
 import { LaterPage, Menu, NotFound, Original, Sources } from "./screens/plain.tsx";
 import { SignIn } from "./screens/sign-in.tsx";
 import { Today } from "./screens/today.tsx";
+import { WikiScreen } from "./screens/wiki.tsx";
 import type { Copy, Store } from "./store.ts";
 import { createText } from "./text.ts";
 
@@ -56,6 +60,14 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
       return <List copy={copy} bucket={route.bucket} />;
     case "item":
       return <ItemScreen copy={copy} id={route.id} evidence={route.evidence} from={from} />;
+    case "brief":
+      return <BriefScreen id={route.id} />;
+    case "claims":
+      return <ClaimsScreen key={route.id} by={route.by} id={route.id} />;
+    case "wiki":
+      return <WikiScreen id={route.id} />;
+    case "history":
+      return <HistoryScreen {...route} />;
     case "sources":
       return <Sources copy={copy} />;
     case "menu":
@@ -69,8 +81,8 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
   }
 }
 
-/** The screen without the parts that change in place: a filter of the list or the sheet over a record. */
-const screenOf = (route: Route) => (route.screen === "item" ? `item ${route.id}` : route.screen);
+/** The screen without the parts that change in place: a filter, the sheet over a record or the days of a question. */
+const screenOf = (route: Route) => ("id" in route ? `${route.screen} ${route.id}` : route.screen);
 
 export function AidarApp({ store }: { store: Store }) {
   const state = useSyncExternalStore(store.subscribe, store.get);

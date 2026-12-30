@@ -33,6 +33,7 @@ type ValuesQuery = {
   expected_values_after_revocation?: string[];
 };
 export type Northwind = {
+  decisions: { id: string; at: string }[];
   side_effects_expected: {
     calendar_occurrences_moved: number;
     calendar_proposals_created: number;
@@ -231,10 +232,7 @@ export const noteId = (place: Place, note: string, revision: number) => idOf(pla
  *  The claims of an earlier revision are superseded by those of the later one. */
 const PEOPLE = { "C-A-DL": "organizer", "C-A-JP1": "attendee" };
 export async function seedMeetings(admin: pg.ClientBase, place: Place, last = 2): Promise<void> {
-  const { binding, occurrences, notes } = meeting();
-  const later = (notes.find((n) => n.id === "NOTE-NW-0212")?.revisions ?? []).filter(
-    (r) => typeof r === "object" && r.rev <= last,
-  ) as { observed: string }[];
+  const { binding, occurrences } = meeting();
   await put(admin, "source.meeting_binding", {
     tenant_id: place.tenant,
     meeting_binding_id: idOf(place.tenant, binding.id),
@@ -242,7 +240,7 @@ export async function seedMeetings(admin: pg.ClientBase, place: Place, last = 2)
     workspace_ref: "workspace-1",
     folder_ref: binding.authorized_folder,
     earliest_accessible_date: binding.window.from,
-    last_verified_revision_at: later.at(-1)?.observed ?? "2027-02-12T07:00:00-05:00",
+    last_verified_revision_at: "2027-02-12T07:00:00-05:00",
   });
   for (const { id, date } of occurrences) {
     const event = idOf(place.tenant, id);
@@ -274,7 +272,19 @@ export async function seedMeetings(admin: pg.ClientBase, place: Place, last = 2)
       recorded_at: "2027-01-04T09:00:00-05:00",
     });
   }
-  for (const note of notes.filter((n) => n.eligible)) {
+  await seedNotes(admin, place, 0, last, true);
+}
+
+/** The revisions of NOTE-NW-0212 after `read` up to `last`, and the notes of the earlier meetings where asked. */
+export async function seedNotes(
+  admin: pg.ClientBase,
+  place: Place,
+  read: number,
+  last: number,
+  earlier = false,
+): Promise<void> {
+  const { binding, occurrences, notes } = meeting();
+  for (const note of notes.filter((n) => n.eligible && (earlier || n.id === "NOTE-NW-0212"))) {
     const day = occurrences.find((o) => o.id === note.occurrence)?.date as string;
     const revisions = (note.revisions ?? [])
       .map((r) =>
@@ -282,7 +292,7 @@ export async function seedMeetings(admin: pg.ClientBase, place: Place, last = 2)
           ? { rev: r, observed: `${day}T15:00:00-05:00`, claims: (note.claims ?? []).map((c) => c.id) }
           : r,
       )
-      .filter((r) => note.id !== "NOTE-NW-0212" || r.rev <= last);
+      .filter((r) => note.id !== "NOTE-NW-0212" || (r.rev > read && r.rev <= last));
     for (const { rev, observed, claims } of revisions) {
       const isSource = note.id === "NOTE-NW-0212" && rev === 2;
       const evidence = await seedEvidence(admin, place, {
@@ -341,6 +351,10 @@ export async function seedMeetings(admin: pg.ClientBase, place: Place, last = 2)
          and c.tenant_id = $1 and r.note_ref = $2 and r.revision_no < $3 and c.state = 'proposed'`,
       [place.tenant, note.id, newest],
     );
+    if (note.id === "NOTE-NW-0212" && revisions.length)
+      await admin.query("update source.meeting_binding set last_verified_revision_at = $2 where tenant_id = $1", [
+        ...[place.tenant, revisions.at(-1)?.observed],
+      ]);
   }
 }
 

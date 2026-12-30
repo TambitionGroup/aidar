@@ -3,13 +3,27 @@ import { Fragment, type ReactNode, useEffect, useRef } from "react";
 import { lateness } from "../counts.ts";
 import { formatDate, formatDay, formatMoney, formatPercent } from "../format.ts";
 import { Icon } from "../icons.tsx";
-import { Chip, Link, Note, Outside, Panel, Screen, SubHeader, Table, type Tone, useApp, Waiting } from "../parts.tsx";
+import {
+  Chip,
+  Link,
+  Note,
+  Outside,
+  Panel,
+  Screen,
+  SubHeader,
+  Table,
+  type Tone,
+  useAnswer,
+  useApp,
+  Waiting,
+} from "../parts.tsx";
 import { type Bucket, itemPath, originalAddress } from "../route.ts";
 import { goBack } from "../router.ts";
 import { targetOf } from "../row.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
 import type { Detail } from "../types.ts";
+import { isClosed, OlderCopy } from "./answered.tsx";
 import { NotFound } from "./plain.tsx";
 
 type Event = Detail["data"];
@@ -452,13 +466,9 @@ function EvidenceSheet({ id, event, from }: { id: string; event: Event; from: Bu
 
 type Props = { copy: Copy; id: string; evidence: boolean; from: Bucket | null };
 export function ItemScreen({ id, evidence, from }: Props) {
-  const { store, state, text } = useApp();
-  const { value, failure } = state.details[id] ?? {};
-  useEffect(() => {
-    store.openDetail(id);
-  }, [store, id]);
-  if (failure && failure !== "OFFLINE" && !value && ["NOT_FOUND", "INVALID", "DENIED"].includes(failure))
-    return <NotFound />;
+  const { text } = useApp();
+  const { value, failure, again } = useAnswer<Detail>({ path: `/api/v1/events/${encodeURIComponent(id)}` });
+  if (isClosed(failure)) return <NotFound />;
   const event = value?.data;
   const tab = from === "agenda_today" ? "/agenda" : "/";
   return (
@@ -473,15 +483,10 @@ export function ItemScreen({ id, evidence, from }: Props) {
     >
       <Position id={id} from={from} />
       {!event ? (
-        <Waiting failure={failure} retry={() => store.openDetail(id)} />
+        <Waiting failure={failure} retry={again} />
       ) : (
         <>
-          {failure && (
-            <p className="line tone-stale" role="status">
-              <Icon name="stale" size={16} />
-              <span>{text.t(failure === "OFFLINE" ? "offline_title" : "failed_title")}</span>
-            </p>
-          )}
+          <OlderCopy failure={failure} />
           <Summary detail={value} />
           {event.comparison.map((set) => (
             <Comparison key={set.currency} set={set} />

@@ -600,6 +600,9 @@ export const Claims = object({
         confirmed: object({ version_id: Id, value: FactValue, effective: Effective })
           .nullable()
           .describe("The confirmed state beside a changed claim. Its version is the expected_fact_version."),
+        fact: object({ entity_id: Id, ...factKey })
+          .nullable()
+          .describe("The fact that a decision is about. It leads to the history."),
         note: object({ revision_id: Id, revision_no: Version, observed_at: Instant, evidence: Id }),
         locator: object({ id: Id, position: Label.nullable() }).nullable(),
         meeting: object({ event_id: Id, title: Text, starts_at: Instant.nullable() }).nullable(),

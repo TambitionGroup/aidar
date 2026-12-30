@@ -4,7 +4,7 @@ import { formatDate, formatTime, zoneName } from "../format.ts";
 import { Arches, Icon, type IconName, Mark } from "../icons.tsx";
 import { Notices } from "../notices.tsx";
 import { Chip, Link, Outside, Screen, type Tone, toneOf, useApp } from "../parts.tsx";
-import { attentionPath, type Bucket, itemPath } from "../route.ts";
+import { attentionPath, type Bucket, briefPath, itemPath } from "../route.ts";
 import { ShortRow, targetOf } from "../row.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
@@ -183,7 +183,11 @@ function Appointment({ copy: { home } }: { copy: Copy }) {
       : ["unknown", "unknown", t("calendar_unverified")];
   return (
     <section className="panel appointment" aria-label={t("next_appointment")}>
-      <Link className="row" to={itemPath(next.record_id)} from="agenda_today">
+      <Link
+        className="row"
+        to={next.meeting_brief_available ? briefPath(next.record_id) : itemPath(next.record_id)}
+        from="agenda_today"
+      >
         <span className="appointment-time">{formatTime(next.starts_at, place.zone, place.locale)}</span>
         <span className="row-body">
           <strong>{text.title(next.title)}</strong>

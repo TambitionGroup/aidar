@@ -225,10 +225,12 @@ export const REST: readonly Operation[] = [
     method: "get",
     path: "/api/v1/meetings/claims",
     principal: "user",
-    summary: "Claims that wait for review. For one occurrence or one note revision, all its claims with their answers.",
+    summary:
+      "Claims that wait for review. For one occurrence, one note revision or the note of one claim, all its claims with their answers.",
     params: [
       { name: "event_id", in: "query", schema: "Id" },
       { name: "note_revision_id", in: "query", schema: "Id" },
+      { name: "claim_id", in: "query", schema: "Id" },
       cursor,
     ],
     answer: { kind: "read", schema: "Claims" },

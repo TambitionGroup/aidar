@@ -34,12 +34,36 @@ export function formatDate(value: string, zone: string, locale: Locale, withYear
   if (locale === "en") return `${weekday} ${day} ${month}${withYear ? ` ${year}` : ""}`;
   return `${withYear ? `${year}年` : ""}${month}月${day}日 ${weekday}`;
 }
+/** A day under an axis: without its weekday. */
+export function formatShort(day: string, locale: Locale): string {
+  const { month, day: date } = fieldsOf(day, "UTC", locale);
+  return locale === "en" ? `${date} ${month}` : `${month}月${date}日`;
+}
 /** The local calendar date as YYYY-MM-DD. */
 export function dayOf(value: string, zone: string): string {
   if (isDay(value)) return value;
   return new Intl.DateTimeFormat("en-CA", {
     ...{ timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" },
   }).format(new Date(value));
+}
+
+export function addDays(day: string, days: number): string {
+  return new Date(Date.parse(day) + days * 86_400_000).toISOString().slice(0, 10);
+}
+/** The instant at which the clocks of the zone show this day and time. */
+export function instantOf(day: string, time: string, zone: string): string {
+  const wanted = Date.parse(`${day}T${time}Z`);
+  let instant = wanted;
+  // The second step is for a day on which the clocks change.
+  for (let step = 0; step < 2; step += 1) {
+    const shown = new Date(instant).toISOString();
+    instant += wanted - Date.parse(`${dayOf(shown, zone)}T${formatTime(shown, zone, "en")}Z`);
+  }
+  return new Date(instant).toISOString();
+}
+/** The last moment of a day. */
+export function endOfDay(day: string, zone: string): string {
+  return new Date(Date.parse(instantOf(addDays(day, 1), "00:00", zone)) - 1).toISOString();
 }
 
 export type Place = { today: string; zone: string; locale: Locale };
