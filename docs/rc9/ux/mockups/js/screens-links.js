@@ -18,17 +18,21 @@
     ['Policy 2026', 'OneDrive', 'renews', 'renewed by', 'supported', 'Same policy, adjacent term'],
     ['Tenant policy', 'OneDrive', 'related?', 'related?', 'suggested', 'Same insurer, similar title only']
   ];
+  /* confirmed, suggested, disputed or rejected as the service computes it for this caller. contradicted stands beside confirmed only. */
+  A.linkState = function (l) {
+    return { supported: ['ok', 'Confirmed'], suggested: ['proposed', 'Suggested'], disputed: ['partial', 'Disputed'], rejected: ['unavailable', 'Rejected'] }[l[4]].concat(l[4] === 'supported' && l[6] ? ['with evidence against it'] : []);
+  };
   S.graph = function () {
     var L = A.graphLinks, firm = count(L, function (l) { return l[4] === 'supported'; }), both = count(L, function (l) { return l[4] === 'disputed'; }), maybe = L.length - firm - both;
     var src = L.map(function (l) { return l[1]; }).filter(function (s, i, a) { return a.indexOf(s) === i; });
-    var state = function (l) { return l[4] === 'supported' ? U.st('ok', 'Confirmed', P1) : U.st('proposed', 'Suggested', P1); };
+    var state = function (l) { var s = A.linkState(l); return U.st(s[0], s[1], P1) + (s[2] ? sub(s[2]) : ''); };
     return {
       hdr: { title: 'Graph', sub: 'Personal · as of Mon 12 Apr 08:35', back: 'knowledge' }, tab: 'knowledge',
       body:
         U.seg(['Wiki', 'Graph', 'Knowledge Health'], 1) +
         '<a class="search" href="#/search" style="background: var(--panel); border-color: var(--line2); color: var(--ink2); flex: none">' + U.ico('search', 18) + '<span>Find a record to put in the centre</span></a>' +
         U.chips(['Source: all', 'Type: all', 'Date: any', 'Person: me', 'State: all'], -1) +
-        U.sec('Renewal 2027', '<span>' + firm + ' confirmed · ' + maybe + ' suggested</span>',
+        U.sec('Renewal 2027', '<span>' + firm + ' confirmed · ' + maybe + ' suggested' + (both ? ' · ' + both + ' disputed' : '') + '</span>',
           '<nav class="rowx wrap small" aria-label="The way you came"><a class="more" href="#/knowledge"><span>Harbourline Insurance</span>' + U.ico('chev', 14) + '</a><b aria-current="page">Renewal 2027</b></nav>' +
           U.evmap({ label: 'Graph with the renewal in the centre. Confirmed links: supported by the renewal notice in Gmail, supported by the quote in Google Drive, renews the policy of 2026 in OneDrive. One suggested link to a tenant policy in OneDrive.', h: 232, nodes: [
             { x: 171, y: 116, t: 'Renewal 2027', s: 'Case · policy ending 417', focus: true, w: 132 }, { x: 60, y: 28, t: 'Renewal notice', s: 'Gmail · 11 Feb', w: 112 }, { x: 282, y: 28, t: 'Quote 2027', s: 'Google Drive · rev 2', w: 112 }, { x: 282, y: 204, t: 'Policy 2026', s: 'OneDrive · rev 1', w: 112 }, { x: 60, y: 204, t: 'Tenant policy', s: 'OneDrive', w: 112 }
@@ -38,19 +42,19 @@
         U.sec('The same links as a list', '<span>' + L.length + ' links</span>', U.tbl({ cls: 'tbl-last', caption: 'All links of the renewal with their reason and state', cols: [{ h: 'Record', w: 34 }, { h: 'Link and reason', w: 38 }, { h: 'State', w: 28 }], rows: L.map(function (l) {
           return [l[0] + sub(l[1]), '<b class="b">' + l[2] + '</b>' + sub(l[5]), state(l)];
         }) })) +
-        U.sec('Links by source', '', U.tbl({ cls: 'tbl-last', caption: 'Links by source and state', cols: [{ h: 'Source', w: 34 }, { h: 'Confirmed', w: 23, a: 'r' }, { h: 'Disputed', w: 20, a: 'r' }, { h: 'Suggested', w: 23, a: 'r' }], rows: src.map(function (s) {
-          return [s, num(count(L, function (l) { return l[1] === s && l[4] === 'supported'; })), num(count(L, function (l) { return l[1] === s && l[4] === 'disputed'; })), num(count(L, function (l) { return l[1] === s && l[4] === 'suggested'; }))];
-        }), foot: ['All', num(firm), num(both), num(maybe)] })) +
+        U.sec('Links by source', '', U.tbl({ cls: 'tbl-last', caption: 'Links by source and state', cols: [{ h: 'Source', w: 34 }, { h: 'Confirmed', w: 23, a: 'r' }, { h: 'Suggested', w: 23, a: 'r' }, { h: 'Disputed', w: 20, a: 'r' }], rows: src.map(function (s) {
+          return [s, num(count(L, function (l) { return l[1] === s && l[4] === 'supported'; })), num(count(L, function (l) { return l[1] === s && l[4] === 'suggested'; })), num(count(L, function (l) { return l[1] === s && l[4] === 'disputed'; }))];
+        }), foot: ['All', num(firm), num(maybe), num(both)] })) +
         U.sec('Suggested link', U.st('proposed', 'Your decision', P1), '<p class="small">Is the tenant policy part of this renewal? It has the same insurer and a similar title. The policy number is another one.</p><div class="rowx wrap" style="margin-top: 8px">' + U.btn('Not related', { small: true }) + U.btn('Confirm the link', { small: true }) + '</div>' + U.asof('“Not related” holds after a refresh, a new file name and a rebuild. Clearly new evidence asks again and shows your earlier answer.')) +
         U.sec('Opened link: Policy 2026', state(L[2]), U.tbl({ cls: 'tbl-last', caption: 'One link read from both ends', cols: [{ h: 'Read from', w: 34 }, { h: 'Link', w: 28 }, { h: 'To', w: 38 }], rows: [
           ['Renewal 2027', L[2][2], 'Policy 2026'], ['Policy 2026', L[2][3], 'Renewal 2027' + sub('the same link, counted once')]
         ] }) + '<dl class="kv" style="margin-top: 8px"><dt>Why</dt><dd>' + L[2][5] + '</dd><dt>Since</dt><dd>Mon 12 Apr 08:05</dd><dt>Evidence</dt><dd>Home insurance policy 2026.pdf, OneDrive • Personal</dd></dl><div class="rowx wrap" style="margin-top: 8px">' + U.btn('Open the case', { small: true, href: '#/item' }) + U.btn('Change the type', { small: true }) + U.btn('Unlink', { small: true }) + '</div>' + U.asof('Changing a link never changes a file.')) +
         U.sec('How two records are connected', '<span>2 steps</span>', U.tbl({ cls: 'tbl-last', caption: 'Path from the quote to the policy of 2026', cols: [{ h: 'Step', w: 14 }, { h: 'From', w: 30 }, { h: 'Link', w: 24 }, { h: 'To', w: 32 }], rows: [
           [num('1'), 'Quote 2027', L[1][3], 'Renewal 2027'], [num('2'), 'Renewal 2027', L[2][2], 'Policy 2026']
-        ] }) + U.asof('Confirmed links only, the shortest way, at most four links. A suggestion is never a step.')) +
+        ] }) + U.asof('Confirmed links only, the shortest way, at most four links. A suggested or disputed link is never a step.')) +
         U.sec('What this screen can say', ref, U.tbl({ cls: 'tbl-last', caption: 'States of the graph', cols: [{ h: 'Case', w: 36 }, { h: 'Shown', w: 64 }], rows: [
           ['No link', 'No link yet. Links appear when two records share evidence.'], ['A filter leaves nothing', 'No link fits these filters.' + sub('With one button to clear them.')], ['Many links', 'The map shows 8, the list shows all and the number.'],
-          ['Evidence for and against', U.st('partial', 'Disputed', P1) + sub('A confirmed link with evidence against it. Listed after the confirmed ones and counted apart.')], ['A link you rejected', 'In no list and no number. The filter “State: rejected” shows it, with your reason.'], ['No way between two records', 'No way found between these two records.' + sub('With the limit, when one was reached. Never “not connected”.')],
+          ['A suggestion with evidence against it', state(['', '', '', '', 'disputed']) + sub('Not confirmed. Drawn dashed, after the suggestions, with a number of its own.')], ['A confirmed link with evidence against it', state(['', '', '', '', 'supported', '', 1]) + sub('Stays confirmed until you decide. Both sides are shown when you open it.')], ['A link you rejected', state(['', '', '', '', 'rejected']) + sub('“Not related”, by you on 12 Apr, with your reason. Only under the filter “State: rejected”, in no number.')], ['No way between two records', 'No way found between these two records.' + sub('With the limit, when one was reached. Never “not connected”.')],
           ['A source is not verified now', 'Its links stay, each with “not verified since” and the time.'], ['Access to a record ended', 'The record, its links and every count from it are gone. No gap is drawn and no number says so.'], ['Someone else changed it', 'This link changed at 08:31. See both, then decide.'], ['Offline', 'The last copy with its time. The decision buttons wait.']
         ] }))
     };
@@ -109,8 +113,8 @@
       { inv: 'HI-2', claim: 'HC-2', on: 'Wed 20 Jan', year: '2027', by: 'insurer', to: 'patient', c: 6000 }, { inv: 'HI-2', on: 'Fri 8 Jan', year: '2027', by: 'patient', to: 'provider', c: 9000 }
     ],
     claims: [
-      { id: 'HC-1', inv: 'HI-1', sent: 'Plan 1 · sent Wed 3 Mar', approved: 20000 }, { id: 'HC-2', inv: 'HI-2', sent: 'Plan 1 · sent Sat 9 Jan', approved: 6000 },
-      { id: 'HC-3', inv: 'HI-2', sent: 'Plan 2, for the rest · sent Mon 25 Jan', approved: null }
+      { id: 'HC-1', inv: 'HI-1', plan: 'Plan 1', sent: 'Wed 3 Mar', claimed: 36000, approved: 20000, decided: 'Mon 8 Mar' }, { id: 'HC-2', inv: 'HI-2', plan: 'Plan 1', sent: 'Sat 9 Jan', claimed: 9000, approved: 6000, decided: 'Mon 18 Jan' },
+      { id: 'HC-3', inv: 'HI-2', plan: 'Plan 2', follows: 'HC-2', sent: 'Mon 25 Jan', claimed: 3000, approved: null, decided: null }
     ],
     benefits: [['Dental', '1 Jan to 31 Dec 2027', 100000, 26000], ['Vision', 'period not recorded', null, null], ['Physiotherapy', '1 Jan to 31 Dec 2027', 50000, null]],
     tax: { 'HI-1': null, 'HI-2': ['Use', 'for 2027, chosen 14 Feb'], 'HI-3': ['Do not use', 'chosen 14 Feb'] }
@@ -122,11 +126,13 @@
     r.got = r.you + r.ins; r.open = r.net - r.got - i.writeOff; /* what the insurer pays to the patient never lowers it */
     return r;
   };
+  /* The states of a claim as the service computes them. A payment of the insurer that names the invoice and no claim makes the paid amount of its unsettled claims uncertain. */
   A.claimSum = function (c) {
-    var own = A.healthMoney.payments.filter(function (p) { return p.claim === c.id; });
-    if (own.some(function (p) { return (p.cur || 'CAD') !== (c.cur || 'CAD'); })) return { paid: null, late: null, state: 'unsure' }; /* nothing is shown as still to be paid */
-    var paid = own.reduce(function (a, p) { return a + p.c; }, 0);
-    return { paid: paid, late: c.approved == null ? null : c.approved - paid, state: c.approved == null ? 'waiting' : c.approved > paid ? 'part' : 'paid' };
+    var P = A.healthMoney.payments, own = P.filter(function (p) { return p.claim === c.id; });
+    var paid = own.reduce(function (a, p) { return a + p.c; }, 0), loose = P.some(function (p) { return p.inv === c.inv && p.by === 'insurer' && !p.claim; });
+    var odd = own.some(function (p) { return (p.cur || 'CAD') !== (c.cur || 'CAD'); }) || (loose && (c.approved == null || paid < c.approved));
+    var state = c.approved == null ? (c.decided ? 'noamount' : 'waiting') : c.approved === 0 ? 'nothing' : odd ? 'unsure' : paid === 0 ? 'unpaid' : paid < c.approved ? 'part' : 'paid';
+    return { paid: odd ? null : paid, late: odd || c.approved == null ? null : c.approved - paid, state: state }; /* when it is not certain, nothing is shown as still to be paid */
   };
   A.benefitLeft = function (b) { return b[2] == null || b[3] == null ? null : b[2] - b[3]; };
   S.expenses = function () {
@@ -134,14 +140,17 @@
     var m = function (c) { return c == null ? dash : num(money(c)); }, none = mut('Not recorded');
     var who = function (id) { return A.healthSum(id).i.who; };
     var openIn = function (cur) { return sums.reduce(function (a, s) { return a + (s.i.cur === cur ? s.open : 0); }, 0); };
-    var cl = M.claims.map(function (c) { var s = A.claimSum(c); s.c = c; return s; }), late = cl.reduce(function (a, s) { return a + (s.late || 0); }, 0);
+    var cl = M.claims.map(function (c) { var s = A.claimSum(c); s.c = c; return s; }), lateOf = function (list) { return list.reduce(function (a, s) { return a + (s.late || 0); }, 0); }, late = lateOf(cl);
+    var lateOne = lateOf(cl.filter(function (s) { return s.c.inv === I.id; })), left = cl.filter(function (s) { return s.late == null; }).length;
     var by = function (st) { return cl.filter(function (s) { return s.state === st; }).length; }, noLeft = M.benefits.filter(function (b) { return A.benefitLeft(b) == null; }).length;
-    var CS = { waiting: ['waiting', 'Waiting for a decision'], part: ['partial', 'Not fully paid'], paid: ['ok', 'Paid'], unsure: ['partial', 'Paid amount not certain'] };
+    var first = function (id) { return M.claims.filter(function (c) { return c.id === id; })[0]; };
+    var CS = { waiting: ['waiting', 'Waiting for a decision'], noamount: ['partial', 'Decided, amount not recorded'], nothing: ['unavailable', 'Nothing approved'], unsure: ['partial', 'Paid amount not certain'], unpaid: ['pending', 'Not paid yet'], part: ['partial', 'Not fully paid'], paid: ['ok', 'Paid'] };
     return {
       hdr: { title: 'Health expenses', sub: 'Avery Chen · Mon 15 Mar 2027', back: 'health' }, tab: 'health',
       body:
         U.chips(['All years', 'Service 2027', 'Service 2026'], 0) +
         U.figs([{ n: money(openIn('CAD')), l: 'open, CAD', sz: 20 }, { n: money(openIn('USD')), l: 'open, USD', sz: 20 }, { n: money(late), l: 'approved, not paid yet, CAD', sz: 20 }]) +
+        (left ? U.asof('“Approved, not paid yet” leaves out ' + left + (left === 1 ? ' claim' : ' claims') + ' without a certain amount. The open amounts leave out no invoice.') : '') +
         U.sec('Invoices', '<span>' + sums.length + ' invoices</span>', U.tbl({ cls: 'tbl-last', caption: 'Health invoices, one currency for each row', cols: [{ h: 'Invoice', w: 37 }, { h: 'To pay', w: 21, a: 'r' }, { h: 'Received', w: 21, a: 'r' }, { h: 'Open', w: 21, a: 'r' }], rows: sums.map(function (s) {
           return [s.i.who + sub(s.i.on + ' · ' + s.i.cur), m(s.net), m(s.got), '<b class="num">' + money(s.open) + '</b>'];
         }) }) + U.asof('Two currencies are never added together or converted. An invoice counts once, also when a reminder and a letter of the insurer mention it.')) +
@@ -151,9 +160,9 @@
         U.sec('Opened: ' + I.who, '<span>CAD</span>', U.stack([{ n: one.got / 100, t: money(one.got), l: 'Received', c: 'var(--s1)' }, { n: I.writeOff / 100, t: money(I.writeOff), l: 'Written off', c: 'var(--s3)' }, { n: one.open / 100, t: money(one.open), l: 'Open', c: 'var(--s2)' }], 'The discounted invoice of ' + money(one.net) + ' Canadian dollars: received ' + money(one.got) + ', written off ' + money(I.writeOff) + ', open ' + money(one.open) + '.') +
           U.tbl({ caption: 'Calculation of the outstanding amount', cols: [{ h: 'Line', w: 66 }, { h: 'CAD', w: 34, a: 'r' }], rows: [
             ['Amount of the invoice', m(I.amount)], ['Discount', m(-I.discount)], ['<b>Discounted invoice</b>', '<b class="num">' + money(one.net) + '</b>'], ['Received by the provider', m(-one.got)], ['Written off by the provider', m(-I.writeOff)]
-          ], foot: ['Outstanding', '<b class="num">' + money(one.open) + '</b>'] }) + U.asof('Of the ' + money(one.open) + ' open, ' + money(late) + ' is approved by the insurer. Nobody has approved the other ' + money(one.open - late) + '.')) +
-        U.sec('Claims', '<span>' + by('part') + ' not fully paid, ' + by('waiting') + ' waiting</span>', U.tbl({ cls: 'tbl-last', caption: 'Claims to the insurers, approved apart from paid', cols: [{ h: 'Claim', w: 33 }, { h: 'Approved', w: 20, a: 'r' }, { h: 'Paid', w: 18, a: 'r' }, { h: 'State', w: 29 }], rows: cl.map(function (s) {
-          return [who(s.c.inv) + sub(s.c.sent), m(s.c.approved), m(s.paid), U.st(CS[s.state][0], CS[s.state][1], P1)];
+          ], foot: ['Outstanding', '<b class="num">' + money(one.open) + '</b>'] }) + U.asof('Of the ' + money(one.open) + ' open, ' + money(lateOne) + ' is approved by the insurer. Nobody has approved the other ' + money(one.open - lateOne) + '.')) +
+        U.sec('Claims', '<span>' + by('part') + ' not fully paid, ' + by('waiting') + ' waiting</span>', U.tbl({ cls: 'tbl-last', caption: 'Claims to the insurers, approved apart from paid', cols: [{ h: 'Claim', w: 35 }, { h: 'Approved', w: 20, a: 'r' }, { h: 'Paid', w: 17, a: 'r' }, { h: 'State', w: 28 }], rows: cl.map(function (s) {
+          return [who(s.c.inv) + sub(s.c.plan + ' · sent ' + s.c.sent) + (s.c.follows ? sub('after the claim to ' + first(s.c.follows).plan + ' of ' + first(s.c.follows).sent) : '') + sub('claimed ' + money(s.c.claimed)), m(s.c.approved), m(s.paid), U.st(CS[s.state][0], CS[s.state][1], P1)];
         }) }) + '<p class="small muted" style="margin-top: 6px">The insurer’s letter of Mon 8 Mar: “The second part follows with the next payment run.”</p>' + U.asof('An approval is not a payment. A claim without a decision has no approved amount. That is not zero.')) +
         U.sec('Service year and payment year', '', U.tbl({ cls: 'tbl-last', caption: 'Payments with service year and payment year', cols: [{ h: 'Payment', w: 42 }, { h: 'CAD', w: 20, a: 'r' }, { h: 'Service', w: 20, a: 'r' }, { h: 'Paid', w: 18, a: 'r' }], rows: M.payments.map(function (p) {
           return [(p.by === 'patient' ? 'You' : p.to === 'patient' ? 'Insurer, to you' : 'Insurer') + sub(who(p.inv) + ', ' + p.on), m(p.c), num(A.healthSum(p.inv).i.year), num(p.year)];
@@ -187,16 +196,21 @@
         you('Accept the quote for me.') +
         says('<p class="small"><b>I cannot do that.</b> Aidar lets only you record this decision, signed in to Aidar. Nothing has changed.</p><div class="rowx wrap" style="margin-top: 8px">' + U.btn('Decide in Aidar', { small: true, href: '#/item', ext: true }) + '</div>') +
         you('Note that I called the insurer at 08:30.') +
-        says('<p class="small"><b>Saved for your review. It is not a fact yet.</b></p><dl class="kv" style="margin-top: 6px"><dt>Event</dt><dd>Call to Harbourline Insurance, 08:30</dd><dt>Origin</dt><dd>Your statement, handed in by Assistant A</dd><dt>Record</dt><dd>Renewal 2027, unchanged, version 6</dd></dl><div class="rowx wrap" style="margin-top: 8px">' + U.btn('Review in Aidar', { small: true, href: '#/proposals', ext: true }) + '</div>') +
+        says('<p class="small"><b>Written in your log as this assistant reported it, and read back.</b></p><dl class="kv" style="margin-top: 6px"><dt>Event</dt><dd>Call to Harbourline Insurance, 08:30</dd><dt>Origin</dt><dd>Reported through Assistant A, not confirmed by you</dd><dt>Changed</dt><dd>Nothing else. Renewal 2027 stays version 6.</dd></dl><div class="rowx wrap" style="margin-top: 8px">' + U.btn('Open the log in Aidar', { small: true, href: '#/log', ext: true }) + '</div>') +
+        you('They gave me until 15 April to decide.') +
+        says('<p class="small"><b>Saved for your review. It is not a fact yet.</b></p>' + U.tbl({ cls: 'tbl-last', caption: 'The date in Aidar and the date you gave', cols: [{ h: 'Fact', w: 34 }, { h: 'In Aidar now', w: 33 }, { h: 'You said', w: 33 }], rows: [['Decision due', 'Mon 12 Apr', 'Thu 15 Apr']] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Review in Aidar', { small: true, href: '#/proposals', ext: true }) + '</div>') +
         you('Show my last blood test.') +
         says('<p class="small">Aidar gave no record for this. This client does not see everything. Look in Aidar.</p>') +
         U.sec('The same record everywhere', ref, U.tbl({ cls: 'tbl-last', caption: 'The renewal in Aidar and in two AI clients', cols: [{ h: 'Shown', w: 28 }, { h: 'Aidar', w: 24 }, { h: 'Assistant A', w: 24 }, { h: 'Assistant B', w: 24 }], rows: [
-          ['Version', num('6'), num('6'), num('6')], ['Decision due', '12 Apr', '12 Apr', '12 Apr'], ['Quote, CAD', num('1,460.00'), num('1,460.00'), num('1,460.00')], ['The call', 'In review', 'In review', 'In review']
-        ] }) + U.asof('Each client reads Aidar itself. No conversation is passed on, and a call reported twice is still one entry in review.')) +
+          ['Version', num('6'), num('6'), num('6')], ['Decision due', '12 Apr', '12 Apr', '12 Apr'], ['Quote, CAD', num('1,460.00'), num('1,460.00'), num('1,460.00')], ['The call', 'In the log, as reported', 'In the log, as reported', 'In the log, as reported'], ['The new date', 'In review', 'Not in use', 'Not in use']
+        ] }) + U.asof('Each client reads Aidar itself. No conversation is passed on. When Assistant B reports the same call, Aidar shows it the entry that exists and saves nothing.')) +
         U.sec('What it may say', ref, U.tbl({ cls: 'tbl-last', caption: 'Result of Aidar and the sentence that goes with it', cols: [{ h: 'Aidar answers', w: 38 }, { h: 'The person reads', w: 62 }], rows: [
-          ['Written', 'Recorded and read back.' + sub('Before the read back: “Recorded. Not read back yet.”')], ['Same request again', 'This was recorded before. It was not added twice.'], ['Held', 'Saved for your review. It is not a fact yet.' + sub('With the link to the item in Aidar.')], ['Held, sent again', 'This was saved for your review before. It was not added twice. Look in Aidar to see if it is decided.'], ['Not allowed', 'I cannot do that here. Nothing has changed.' + sub('With the link, when this client may read the record.')],
-          ['Not found', 'Aidar gave no record for this. This client does not see everything. Look in Aidar.' + sub('The same words when there is none and when this client may not see it.')], ['Changed meanwhile', 'The record changed. Nothing was saved.'], ['Not reached', 'Aidar does not answer now. I do not know if it was saved.' + sub('After a question only the first sentence. After a write it looks for the first request before it sends again.')], ['Read, with a gap', 'Not every source could be read. Something may be missing.']
+          ['Written', 'Recorded and read back.' + sub('Before the read back: “Recorded. Not read back yet.”')], ['What you said, written in the log', 'Written in your log as this assistant reported it, and read back.' + sub('Before the read back: “Written in your log as this assistant reported it. Not read back yet.”')], ['A similar entry exists', 'Aidar already has a similar entry. Nothing was saved.' + sub('Then the assistant asks: the same thing, or another one?')], ['Same request again', 'This was recorded before. It was not added twice.'], ['Held', 'Saved for your review. It is not a fact yet.' + sub('With the link to the item in Aidar.')], ['Held, sent again', 'This was saved for your review before. It was not added twice. Look in Aidar to see if it is decided.'], ['Not allowed', 'I cannot do that here. Nothing has changed.' + sub('With the link, when this client may read the record.')],
+          ['Not found', 'Aidar gave no record for this. This client does not see everything. Look in Aidar.' + sub('The same words when there is none and when this client may not see it.')], ['Nothing found, and a source is missing', 'Aidar gave no record for this. Not every source could be read. This client does not see everything. Look in Aidar.'], ['Changed meanwhile', 'The record changed. Nothing was saved.'], ['Not reached', 'Aidar does not answer now. I do not know if it was saved.' + sub('After a question only the first sentence. After a write it looks for the first request before it sends again.')], ['No receipt of a write', 'Aidar has no receipt for this. Take it as not saved.'], ['Read, with a gap', 'Not every source could be read. Something may be missing.']
         ] }) + U.asof('These are the sentences that Aidar asks for. The assistant writes its own words, so only the record in Aidar counts.')) +
+        U.sec('Where a statement goes', ref, U.tbl({ cls: 'tbl-last', caption: 'What a person says in an AI client and where it goes', cols: [{ h: 'You say', w: 40 }, { h: 'It becomes', w: 60 }], rows: [
+          ['Something happened, was decided or was reviewed', 'An entry in the log, as reported.' + sub('It changes no fact, date, amount or number, and closes nothing.')], ['A fact, a date or an amount is new or different, or something is done', 'A suggestion for your review.'], ['A new case, deadline, expense, odometer reading or tax choice', 'Nothing here. The assistant sends you to the sheet in Aidar.'], ['A symptom or a measured value', 'Nothing here. It is entered in Health in Aidar.']
+        ] }) + U.asof('An assistant can be wrong about what you said. So only you confirm, correct or withdraw an entry, in Aidar.')) +
         U.sec('Health in this client', ref, '<p class="small">Assistant A may add health records for Avery and may not read them. So it finds none, and it is not told that some exist. A client that may read them names the person, the date and the laboratory on every value.</p>')
     };
   };

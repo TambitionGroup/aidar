@@ -39,7 +39,8 @@
   A.accessAreas = [
     ['aidar.context', 'Basics', 'One record that you name, and its own receipts', 1, 0, 1, 1],
     ['aidar.search', 'Search and history', 'Records, knowledge, meetings, earlier decisions', 1, 0, 1, 1],
-    ['aidar.events.write', 'New records', 'Adds events with their source. Suggests facts for you to decide.', 0, 1, 1, 1],
+    ['aidar.events.write', 'Mail and source events', 'Adds events with their source. Suggests facts for you to decide.', 0, 1, 1, 1],
+    ['aidar.statements.write', 'What you say', 'Writes what you tell it into your log, as reported. Suggests facts for you to decide.', 0, 1, 1, 1],
     ['aidar.intake', 'Inbox files', 'Takes one waiting file, returns what it found. A file that is not sorted yet may be about health.', 1, 1, 1, 1],
     ['aidar.effects', 'Approved changes', 'Sees what you approved, reports the result', 1, 1, 0, 0],
     ['aidar.brief.write', 'Morning Brief', 'Hands in the brief of the day', 0, 1, 0, 0],
@@ -79,7 +80,7 @@
           who('Assistant C', 'assistant-c.example', 'None', 'First request', A.clientMark(true, false)) + '<div class="rowx wrap">' + U.btn('Not ' + me.split(' ')[0] + '? Change account', { small: true, kind: 'quiet' }) + '</div>') +
         U.sec('What it may read and write', '<span>' + on.length + ' of ' + asked.length + ' on</span>', U.tbl({ cls: 'tbl-last', caption: 'Areas that the client asked for', cols: [{ h: 'Area', w: 42 }, { h: 'Reads', w: 18 }, { h: 'Writes', w: 18 }, { h: 'Allow', w: 22 }], rows: asked.map(function (a) {
           return [a[1] + sub(a[2]), a[3] ? yes() : dash, a[4] ? yes() : dash, a[0] === 'aidar.context' ? mut('Always') : sw(a[6], 'Allow ' + a[1])];
-        }) }) + U.asof('Only what it asked for is listed. Your choice of the assistant that does the daily mail and calendar work does not change.')) +
+        }) }) + U.asof('Only what it asked for is listed. “What you say” can hold words about health. Aidar cannot detect them when no person, case or entry is named. They are then visible without health access until you mark or withdraw the entry.') + U.asof('Daily work that another client does stays there. Daily work that nobody does goes to this client, where you allow the area. You change that in Sources.')) +
         U.sec('Health', U.st('unavailable', 'Not included', P1), '<p class="small">Assistant C also asked for health. It is off for every person until you switch it on here.</p>' +
           healthTable(people, { read: 1, add: 1 })) +
         never() +
@@ -120,11 +121,22 @@
     };
   };
 
-  /* ---------- Sources: the clients that have access ---------- */
+  /* ---------- Sources: the clients that have access ----------
+     The writer of each function: [key, work, words, client, other connected clients that could do it, what stands there without one] */
+  A.writers = [
+    ['mail_event', 'Each new mail', 'Gmail', 'Assistant A', [], 'New Gmail does not arrive in Aidar.'],
+    ['mail_slot', 'Hourly mail', 'Outlook, 08:00 to 22:00', 'Assistant A', [], 'New Outlook mail does not arrive in Aidar.'],
+    ['morning_brief', 'Morning Brief', '06:00', 'Assistant A', [], 'No brief is written.'],
+    ['effects', 'Approved changes', 'Calendar, tasks and files', 'Assistant A', [], 'What you approve is not carried out. It waits.']
+  ];
   A.clientsBlock = function (ctx) {
-    if (ctx && A.scen(ctx).first) return U.sec('External AI clients', '', '<p class="small">None. A client appears here after it asked and you allowed it.</p>');
+    if (ctx && A.scen(ctx).first) return U.sec('External AI clients', '', '<p class="small">None. A client appears here after it asked and you allowed it. Until one does the daily work, no new mail arrives in Aidar and no brief is written.</p>');
     return U.sec('External AI clients', '<span>2 have access</span>', U.tbl({ cls: 'tbl-last', caption: 'AI clients that have access', cols: [{ h: 'Client', w: 34 }, { h: 'Access', w: 40 }, { h: 'Health', w: 26 }], rows: [
-      ['Assistant A' + sub('assistant-a.example') + sub('used today 06:58'), 'Reads 4 areas, writes 5' + sub('since 3 Feb'), U.st('partial', 'Adds', P1) + sub('Avery. No reading.')], ['Assistant B' + sub('assistant-b.example') + sub('used Thu 18:20'), 'Reads 2 areas' + sub('since 8 Feb'), U.st('unavailable', 'Not included', P1)]
-    ] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Take away: Assistant A', { small: true }) + U.btn('Take away: Assistant B', { small: true }) + '</div>' + U.asof('Access ends as a whole, from the next request of the client. For less, take it away and allow the client again. A new one asks on a page of its own.'));
+      ['Assistant A' + sub('assistant-a.example') + sub('used today 06:58'), 'Reads 4 areas, writes 6' + sub('since 3 Feb'), U.st('partial', 'Adds', P1) + sub('Avery. No reading.')], ['Assistant B' + sub('assistant-b.example') + sub('used Thu 18:20'), 'Reads 2 areas' + sub('since 8 Feb'), U.st('unavailable', 'Not included', P1)]
+    ] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Take away: Assistant A', { small: true }) + U.btn('Take away: Assistant B', { small: true }) + '</div>' + U.asof('Access ends as a whole, from the next request of the client. For less, take it away and allow the client again. A new one asks on a page of its own.')) +
+      U.sec('Who does the daily work', '<span>' + A.writers.length + ' kinds of work</span>', U.tbl({ cls: 'tbl-last', caption: 'The one client that writes for each kind of daily work', cols: [{ h: 'Work', w: 40 }, { h: 'Done by', w: 32 }, { h: 'Could do it', w: 28 }], rows: A.writers.map(function (w) {
+        return [w[1] + sub(w[2]), w[3] + sub('since 3 Feb'), w[4].length ? w[4].join(', ') : mut('No other')];
+      }) }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Change who does it', { small: true }) + '</div>' + U.asof('One client for each kind of work, so nothing is written twice. Only you change it. When its access ends, nobody does the work until you name another client.')) +
+      U.sec('When nobody does it', '<span>design reference</span>', U.tbl({ cls: 'tbl-last', caption: 'What a kind of work without a client shows', cols: [{ h: 'Work', w: 40 }, { h: 'Shown', w: 60 }], rows: A.writers.map(function (w) { return [w[1], U.st('unavailable', 'Nobody', P1) + sub(w[5])]; }) }) + U.asof('Left open by you: it stays open, also when a new client is allowed. Otherwise the next new client that may do it takes it.'));
   };
 })(typeof window !== 'undefined' ? (window.AidarMock = window.AidarMock || {}) : (globalThis.AidarMock = globalThis.AidarMock || {}));

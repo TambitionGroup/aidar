@@ -536,6 +536,12 @@
           [num('06:40'), 'Insurance quote revised: 1,460.00 CAD replaces 1,495.00 CAD', 'Insurer · Gmail • Personal<span class="cell-s">recorded 06:41 · on the drive 12:10</span>'],
           [num('06:00'), 'Morning Brief frozen<span class="cell-s">12 sections; Drive gap stated</span>', 'Aidar<span class="cell-s">recorded 06:00</span>']
         ] }) + U.asof('One entry per material change. Event time and recording time are kept apart. Attempts and faults are in the Run Log.')) +
+        U.sec('Entries from an AI client', '<span>design reference</span>', U.tbl({ cls: 'tbl-last', caption: 'What a log entry shows when an AI client reported it', cols: [{ h: 'Case', w: 34 }, { h: 'Shown at the entry', w: 66 }], rows: [
+          ['Written by the client', U.st('proposed', 'As reported', { plain: true }) + '<span class="cell-s">Through Assistant A, recorded 08:35. Not confirmed by you.</span><div class="rowx wrap" style="margin-top: 6px">' + U.btn('Confirm', { small: true }) + U.btn('Correct', { small: true }) + U.btn('Withdraw', { small: true }) + '</div>'],
+          ['You confirmed it', U.st('ok', 'Stated by you', { plain: true }) + '<span class="cell-s">Confirmed on 12 Apr, first reported through Assistant A. It still changes no fact, date or amount.</span>'],
+          ['You corrected it', 'The new words, with a link to the entry before.'],
+          ['You withdrew it', U.st('unavailable', 'Withdrawn', { plain: true }) + '<span class="cell-s">With your reason. It stays here and is in no count, case timeline, search, answer or brief.</span>']
+        ] })) +
         U.sec('Activity over five weeks', '', U.heat(D.heat.map(function (w) { return w.today === 4 ? { l: w.l, d: w.d.map(function (v, i) { return i === 4 ? 12 : v; }), today: 4 } : w; }), 'Daily Log entries per day over the last five weeks. Today, 12 February: 12 entries.') + U.asof('Select a day to open its entries and its actual coverage. A hatched day has no record; it is not a zero.'))
     };
   };

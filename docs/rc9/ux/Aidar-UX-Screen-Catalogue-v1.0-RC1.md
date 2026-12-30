@@ -4,7 +4,7 @@
 | --- | --- |
 | Document ID | AIDAR-UX-SCR-1.0-RC1 |
 | Date | 2026-12-30 |
-| Status | The versions at `72a5137`, `03007bc`, `46421f0` and `877028f` passed their independent review. This revision takes over two surface keys of the requirements track and is not reviewed yet. |
+| Status | The versions at `72a5137`, `03007bc`, `46421f0`, `877028f` and `c5e3bcc` passed their independent review. This revision changes the states of seven screens and is not reviewed yet. |
 | Purpose | Publishes the screen IDs of the UX track and maps each one to the surface keys of Shared IDs section 08. Closes GAP-016. |
 | Read with | UX Specification V1.0 RC1, Screen Data Contract V1.0 RC1 (CSV), the mockups in `mockups/` |
 | Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `6af9165`, draft pull request 1, which passed its review |
@@ -175,16 +175,16 @@ Count: 56 surface keys (43 single keys and the 13 service keys). 46 are drawn in
 | SCR-INBOX | Received, pending review, partially read, failed, complete | Upload interrupted and resumed |
 | SCR-SERVICE | Verified with a missing payment record | No source connected |
 | SCR-BRIEF | Delivered, with one unverified source | Withheld item notice; partial later edition |
-| SCR-LOG | Completed, waiting, failed, deferred, pending, approval; counts at three times of the day | Correction linked to its predecessor |
+| SCR-LOG | Completed, waiting, failed, deferred, pending, approval; counts at three times of the day; an entry that an AI client reported, confirmed, corrected and withdrawn, as a reference | Correction linked to its predecessor |
 | SCR-SEARCH | Strongest match with one gap; one source excluded by settings | No results; delayed indexing; health redirect |
 | SCR-SIGNIN | First visit and return, in English and Chinese; the six cases as a reference | None |
 | SCR-ALLOW | First request with health asked for and off; one that has access asks for more; health switched on, a client that Aidar cannot recognize, and the cases after the answer as a reference | Health not asked for; medical review asked for |
-| SCR-SOURCES | One disconnected source; connected and never read; state per folder class; two AI clients, one with health | Paused; cleanup in progress |
+| SCR-SOURCES | One disconnected source; connected and never read; state per folder class; two AI clients, one with health; who does each kind of daily work, and what stands there when nobody does | Daily work left open by the person; paused; cleanup in progress |
 | SCR-WIDGET | Fresh, stale | Private start tile; partial with a dash |
 | SCR-TASKS | Open, waiting, no date; 14 dated items; changed bill; planning checks; vehicle estimate | Overdue item; lapsed and retired dates; Todoist not available |
 | SCR-PROPOSALS | Awaits you; approved and failed at the provider; found in mail; list approved as one revision; a correction that waits beside the approved appointment; what each item of a list allows after the approval, as a reference | Superseded revision; expired after seven days; duplicate found before the write |
 | SCR-MONITORS | Clear, close, reached, no limit, several limits on one product, market closed, derived rate | Value missing or not verified; limit not verified; close check switched off. The words are fixed in Specification 15.3 and the 16 fixture cases are checked in code. |
-| SCR-ACTIVITY | Complete, partial, blocked, failed; verified, uncertain and prepared effects; open exceptions; refused request | No runs yet; filter by effect, receipt |
+| SCR-ACTIVITY | Complete, partial, blocked, failed; verified, uncertain and prepared effects; open exceptions; refused request; two log entries of an AI client | No runs yet; filter by effect, receipt |
 | SCR-STATS | Total with its rows; rows not counted; not comparable; summary schedule | Partial refresh with the last verified snapshot; period without data |
 | SCR-RULES | Active, proposed, paused; open decision; change of a limit before saving; limited test not run | Refused change after a newer version; retired and replaced rule |
 | SCR-SETTINGS | Appearance, card order, connections, widget access, offline rule, data actions | Export ready, expired, failed; closure confirmed with the last day to cancel |
@@ -197,10 +197,10 @@ Count: 56 surface keys (43 single keys and the 13 service keys). 46 are drawn in
 | SCR-HEALTH-SUMMARIES | Ready, newer data, not made; one topic; one question sheet | Failed; merged topic |
 | SCR-HEALTH-SYNC | Verified, missed, not yet due; empty read; corrected day; paired | Upload refused; not paired; pairing steps |
 | SCR-FAMILY | Tree, history, merge confirmed, rights | Merge waiting; access ended |
-| SCR-GRAPH | One record with confirmed links and one suggestion; one link opened; the way between two records; ten states as a reference, also disputed, rejected and no way found | More than eight neighbours; refused decision after a newer version |
+| SCR-GRAPH | One record with confirmed links and one suggestion; one link opened; the way between two records; eleven states as a reference, also disputed, confirmed with evidence against it, rejected and no way found | More than eight neighbours; refused decision after a newer version |
 | SCR-HEALTH-TIMELINE | Two years; kinds without an entry named; states corrected, incomplete, prescribed only, ordered; text written by an AI, not known, and the region filter as a reference | Event with a month or a year only; event without a date |
-| SCR-HEALTH-EXPENSES | Three invoices in two currencies; one opened with its calculation; claims not fully paid, paid and waiting for a decision; money paid back to the patient; benefits with and without a limit and a stated use; tax choice made and not made | No invoice; an amount that is missing |
-| SCR-CLIENT | Answer with sources; a decision that it cannot take; a call saved for review; health that it may not read; the sentences per result as a reference | Health allowed for this client |
+| SCR-HEALTH-EXPENSES | Three invoices in two currencies; one opened with its calculation; claims not fully paid, paid and waiting for a decision; money paid back to the patient; benefits with and without a limit and a stated use; tax choice made and not made | No invoice; an amount that is missing; the other four states of a claim, which are checked in code |
+| SCR-CLIENT | Answer with sources; a decision that it cannot take; a call written in the log as reported; a new date saved for review; health that it may not read; the sentences per result and where a statement goes, as a reference | Health allowed for this client |
 | SCR-STATES | One card in five states | None |
 
 ## 06 / Scenarios and controls of the mockup

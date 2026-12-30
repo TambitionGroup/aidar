@@ -117,6 +117,8 @@ The automated checks passed before each of these was found. Each has been fixed,
 | The notice that data leaves Aidar was a grey line below the table | A note of its own before the answer, also when a client asks for more | Yes, in `smoke.js` |
 | A date of earlier access carried a green mark at the name of the client | Plain text. The mark stands at the address only. | Yes, in `smoke.js` |
 | The AI client promised sentences that no contract names | The text says that Aidar asks for them. Logged as A27. | No |
+| The list of links called every link that is not confirmed "Suggested", also a disputed one | One function gives the state, with "Disputed" and "Confirmed, with evidence against it" | Yes, in `smoke.js` |
+| The sentence under an opened invoice took the approved amounts of all claims | Only the claims of that invoice. What a figure leaves out stands under the figures. | Yes, in `smoke.js` |
 | The emergency card showed the year of birth only | The date of birth as it is recorded | Yes, in `smoke.js` |
 
 ## Privacy

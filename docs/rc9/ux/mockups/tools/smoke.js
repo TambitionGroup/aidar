@@ -121,9 +121,10 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       const part = (h) => { const i = html.indexOf('<h2>' + h); return i < 0 ? '' : html.slice(i, html.indexOf('</section>', i)); };
       const areas = part('What it may read and write'), health = part('Health<'), answer = part('Your answer');
       const names = (cls) => (areas.match(/<tr><th scope="row"[\s\S]*?<\/tr>/g) || []).filter((r) => !/aria-checked="false"/.test(r) && /<span>Yes<\/span>/.test(r.match(/<td[\s\S]*?<\/td>/g)[cls])).map((r) => r.match(/>([^<]+)<span class="cell-s"/)[1]).join(', ');
-      if (!/Not included/.test(health) || !/Not included/.test(answer) || /aria-checked="true"/.test(health) || /[Hh]ealth/.test(areas.replace('A file that is not sorted yet may be about health.', ''))) note(where, 'health is on, or mixed with the other areas, before the person chose it');
+      if (!/Not included/.test(health) || !/Not included/.test(answer) || /aria-checked="true"/.test(health) || /[Hh]ealth/.test(areas.replace('A file that is not sorted yet may be about health.', '').replace(/“What you say” can hold words about health\.[^<]*/, ''))) note(where, 'health is on, or mixed with the other areas, before the person chose it');
       if (!answer.includes('<dt>Reads</dt><dd>' + names(0) + '</dd>') || !answer.includes('<dt>Writes</dt><dd>' + names(1) + '</dd>')) note(where, 'the answer does not repeat the switches: ' + names(0) + ' | ' + names(1));
       if (!/A file that is not sorted yet may be about health/.test(areas)) note(where, 'does not say that an unsorted Inbox file may be about health');
+      if (!/Aidar cannot detect them when no person, case or entry is named/.test(areas)) note(where, 'does not say that health words in a statement are not detected');
       if (!/assistant-c\.example/.test(part('Assistant C asks')) || !/<span>Refuse<\/span>/.test(answer) || !/<span>Allow this<\/span>/.test(answer)) note(where, 'the address or one of the two answers is missing');
       if (/Morgan/.test(html)) note(where, 'offers or names a person whose health this account cannot give');
     }
@@ -148,6 +149,11 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
     if (screen === 'graph' && scenario !== 'first') {
       const L = A.graphLinks, list = html.slice(html.indexOf('The same links as a list'), html.indexOf('Links by source'));
       L.forEach((l) => { if (!list.includes(l[0]) || !list.includes(l[5])) note(where, 'the list lacks the link to ' + l[0]); });
+      const stateOf = (l) => A.linkState(l).join(' ');
+      if (stateOf(['', '', '', '', 'disputed']) !== 'partial Disputed' || stateOf(['', '', '', '', 'disputed', '', 1]) !== 'partial Disputed' || stateOf(['', '', '', '', 'suggested', '', 1]) !== 'proposed Suggested' || stateOf(['', '', '', '', 'supported', '', 1]) !== 'ok Confirmed with evidence against it') note(where, 'a link reads as another state than it has');
+      const was = L[3][4]; L[3][4] = 'disputed';
+      const alt = A.screens.graph({}).body, altList = alt.slice(alt.indexOf('The same links as a list'), alt.indexOf('Links by source')); L[3][4] = was;
+      if (!/<span>Disputed<\/span>/.test(altList) || /<span>Suggested<\/span>/.test(altList) || !/3 confirmed · 0 suggested · 1 disputed/.test(alt)) note(where, 'a disputed link is listed or counted as another one');
       if ((list.match(/<tr><th scope="row"/g) || []).length !== L.length || !list.includes('<span>' + L.length + ' links</span>')) note(where, 'map and list do not hold the same links');
     }
     if (screen === 'timeline' && scenario !== 'first') {
@@ -165,6 +171,14 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       const own = M.payments.find((p) => p.claim), kept = own.cur; own.cur = 'EUR';
       const odd = A.claimSum(M.claims.find((c) => c.id === own.claim)); if (kept === undefined) delete own.cur; else own.cur = kept;
       if (odd.paid !== null || odd.late !== null || odd.state !== 'unsure') note(where, 'a claim paid in another currency shows an amount');
+      /* the seven states of a claim (Data Design 12); a payment without a claim makes only an unsettled claim uncertain */
+      const one = (approved, decided, id) => A.claimSum({ id: id || 'none', inv: 'HI-3', approved: approved, decided: decided }).state;
+      if (JSON.stringify([one(null, null), one(null, 'Mon'), one(0, 'Mon'), one(100, 'Mon')]) !== '["waiting","noamount","nothing","unpaid"]') note(where, 'a state of a claim is not the one of the contract');
+      M.payments.push({ inv: 'HI-1', by: 'insurer', to: 'provider', c: 100 }, { inv: 'HI-2', by: 'insurer', to: 'patient', c: 100 });
+      const loose = M.claims.map((c) => { const s = A.claimSum(c); return [s.paid, s.late, s.state]; }); M.payments.splice(-2);
+      if (JSON.stringify(loose) !== '[[null,null,"unsure"],[6000,0,"paid"],[null,null,"waiting"]]') note(where, 'a payment without a claim is assigned to one: ' + JSON.stringify(loose));
+      if (!/leaves out 1 claim without a certain amount/.test(html)) note(where, 'a figure does not say what it leaves out');
+      if (!/Of the 150\.00 open, 50\.00 is approved by the insurer/.test(html) || !/after the claim to Plan 1 of Sat 9 Jan/.test(html) || !/claimed 30\.00/.test(html)) note(where, 'the sentence of the opened invoice, the earlier claim or the claimed amount is wrong');
       if (/185\.00/.test(html)) note(where, 'two currencies are added');
       if (!/150\.00<\/div><div class="fig-l">open, CAD/.test(html) || !/35\.00<\/div><div class="fig-l">open, USD/.test(html)) note(where, 'the open amounts do not stand apart per currency');
       if ((html.match(/<b>Not chosen<\/b>/g) || []).length !== 1) note(where, 'a tax choice is filled in or missing');
@@ -174,8 +188,11 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       if (/<span>(Approve|Confirm|Accept)/.test(html)) note(where, 'an AI client offers an approval');
       const talk = html.split('design reference')[0];
       if (/cholesterol|LDL|Maple|Lakeside|health scope|not allowed to read health/i.test(talk)) note(where, 'a client without health access hints at a health record');
-      if (scenario !== 'first' && (!/Saved for your review/.test(talk) || /Recorded in Aidar|read back/i.test(talk))) note(where, 'a statement made in an AI client is shown as a recorded fact');
-      if (/gave no record for this\.(?! This client does not see everything)/.test(html)) note(where, 'an empty answer without the neutral line');
+      if (scenario !== 'first') {
+        if (!/Written in your log as this assistant reported it, and read back\./.test(talk) || !/not confirmed by you/.test(talk) || !/Nothing else\. Renewal 2027 stays version 6/.test(talk)) note(where, 'a statement does not read as reported, or it changes something');
+        if (!/Saved for your review\. It is not a fact yet\./.test(talk) || /Recorded and read back|Recorded in Aidar/i.test(talk)) note(where, 'a new date from an AI client is not held for review');
+      }
+      if (/gave no record for this\.(?!( Not every source could be read\.)? This client does not see everything)/.test(html)) note(where, 'an empty answer without the neutral line');
     }
     /* tenant isolation: household B never appears beside household A */
     if (scenario !== 'first' && /Avery Chan|Sam Chan/.test(html)) note(where, 'household B name in a household A screen');

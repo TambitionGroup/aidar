@@ -232,6 +232,9 @@
         U.sec('Exceptions', '<span>2 open</span>', U.tbl({ cls: 'tbl-last', caption: 'Open exceptions', cols: [{ h: 'What', w: 36 }, { h: 'Seen', w: 26 }, { h: 'Next step', w: 38 }], rows: [
           ['Source not readable' + sub('1 mailbox'), '11 Mar' + sub('last 11 Mar'), 'Covered again by the run of 12 Mar. Confirm and close.'], ['Run without an end marker', '10 Mar' + sub('last 10 Mar'), 'Read the missed period again']
         ] }) + U.asof('An empty queue is no proof that nothing was missed. A gap stays open until its period is read.')) +
+        U.sec('Written into your log by AI clients', '<span>last 7 days</span>', U.tbl({ cls: 'tbl-last', caption: 'Log entries that an AI client reported', cols: [{ h: 'Entry', w: 41 }, { h: 'Client', w: 24 }, { h: 'State', w: 35 }], rows: [
+          ['Garage called about the tires' + sub('Fri 12 Mar, 14:20'), 'Assistant A', U.st('proposed', 'As reported', P1) + '<div class="rowx wrap" style="margin-top: 6px">' + U.btn('Withdraw', { small: true }) + '</div>'], ['Decided to renew the library card' + sub('Wed 10 Mar'), 'Assistant A', U.st('ok', 'Stated by you', P1) + sub('confirmed 11 Mar')]
+        ] }) + U.asof('Entries stay when the access of a client ends. You can withdraw them here one by one.')) +
         U.sec('Audit', '', U.tbl({ cls: 'tbl-last', caption: 'Audit entries', cols: [{ h: 'Time', w: 18 }, { h: 'Who and what', w: 52 }, { h: 'Result', w: 30 }], rows: [
           [num('07:02'), 'You opened the Morning Brief', U.st('ok', 'Allowed', P1)], [num('06:58'), 'External AI client asked for a source outside its scope', U.st('unavailable', 'Refused', P1)]
         ] }) + '<p class="tiny muted" style="margin-top: 6px">The audit keeps who, what kind of action, when and the result. It holds no content and no values.</p>')
