@@ -148,6 +148,8 @@ Round 3, the last, at 0d5687b passed A-66 with BB-02, so A-59 to A-64 and A-66 a
 
 Rows A-68 and A-69 are a new scope with its own count of rounds, at most three. It starts from 22c7b09 and answers Y2 and Y3 of the review of the requirements track at 5079387. It does not touch A-65 or BB-01. Its review is an entry condition in the Development Plan: A-68 before cases in PA-02 and before KD-09, A-69 before OP-07. The rules were reasoned and not run.
 
+Round 1 of that scope at 019a4fd ended as not passed with one blocking point in each row: B6 in A-68 and B7 in A-69. Rows BC-01 and BC-02 fix them. The items L116 to L121 are N171 to N176. N168 to N170 need not block.
+
 The fixes were tried on a local PostgreSQL 16 instance by the author. That is a self-check, not acceptance evidence, and every status stays NOT_RUN. Step F-03 repeats the checks on PostgreSQL 18.
 
 | ID | Source | Finding | Class | Fix | Files |
@@ -272,6 +274,8 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | BB-02 | Same round, the rest of B3, with L111 | A rejected, declined or dropped proposal that names the record kept its words | Blocking | A table of every place where the words can stand and what the act does there. A test looks for a word in every text column. A late report brings no value back. | Data Design 09, 17. API 05C. |
 | A-68 | Review of the requirements track at 5079387, Y3. BRD KNOW-07. | No route or tool closed a case or held its outcome, so the experience that needs a closed case could never be written. That experience had no way in either, and no entry could be an obstacle, a fix or an open question. | Lost baseline function | Close, correct and reopen with result and outcome, by a person only. The open items are shown and stay. The experience of a closed case with its triggers. The part of an entry in a case. | Data Design 09, 11, 17. API 04, 05A, 05C, 07. Plan PA-02, KD-09. |
 | A-69 | The same, Y2. BRD FAM-01. N10 of the requirements track. | No route created a family space or gave a second person access to it | Lost baseline function | Look first, create, join with a link for one use or with the folder behind the space, who has access, which relative is me, hand over, leave. Nobody is matched, invited or shared with by Aidar. | Data Design 02, 04, 13, 14, 17. API 04, 05A, 05C, 09. Plan OP-07. |
+| BC-01 | Round 1 of A-68 and A-69, B6 | A case that is marked for health later left its experience, what its triggers made and its deadlines readable without health access | Blocking, security | Marker rule 5 covers everything that holds words of the case | Data Design 05, 09, 17 |
+| BC-02 | Same round, B7 | A new holder whose way is the folder could lose the access with the folder, and then nobody could end the access of another member | Blocking, security | The holder has the way created and is never checked. No rule ends or lowers the access of the holder but a hand-over or the closure of the workspace. At a closure an editor by link comes first. | Data Design 13, 14, 17. API 05C. |
 
 ## 09 / Logged for the next version
 
@@ -447,3 +451,10 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N168 | Two spaces of one family that both hold relatives and conditions cannot be joined into one. | The rows are entered again by hand | Next version |
 | N169 | After a restore without a capture the holder is the one of the restored copy, also when the space was handed over in the lost window. | An earlier holder opens the space again | DD-06: list the hand-overs of Activity for the Owner before the space opens |
 | N170 | A person who joined with a link keeps the access when the folder at the provider is no longer shared with them, and the other way round. | Two places to end one access | OP-07: say it on the page where the access is ended |
+| N171 | L116. A link works for whoever opens it first, and shown_as is typed by the one who joins. | A wrong person with the link is seen late | OP-07: tell the holder when a link is used, and show which access came from which link |
+| N172 | L117. It is not said that drop and the closure of a workspace end every open link. | A link leads to nothing | OP-07 |
+| N173 | L118. The end of an access raises the grant epoch and writes Activity and an audit row, and aidar_ctx has no grant for these. | The access ends, the record of it could be missing | OP-07: name the grants, with the audit row of BRD FAM-04 |
+| N174 | L119. It is not said that a viewer neither adds a row nor fills a field with This is me. | The route could be built too wide | OP-07 |
+| N175 | L120. The preview of forgetting a case does not name the reminders and open items of its triggers. | The person learns of them later | KD-09 |
+| N176 | L121. A reminder of a trigger stands on the event of the case and holds no words. A correction of a date of the case could move it. | A reminder without its reason | KD-09: show the words of the trigger, keep its date |
+| N177 | The working slice at 80086d9 of the development track adds fields to the contract: a filter and a field of the claims list, and what brief and page return. | The files here are behind the code | With the result of the slice review: take over notes 94 to 106 of its Slice-Notes, and 115 and 116 for DD-05 and DD-06 |
