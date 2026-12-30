@@ -11,7 +11,7 @@ This file fixes the identifiers and the synthetic test data that every Aidar tra
 | Item | Value |
 | --- | --- |
 | Design baseline | Repository TambitionGroup/aidar, branch docs/rc7-health-meetings-photos-wiki, head ede85bf8f26d721188772ea8c5f21d46859f93b4, verified 30 December 2026 |
-| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit 82d98b7. |
+| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit cc8aaa3. |
 | Functional baselines | OPH V5.0 and PAA V3.4-R10-C01 (effective). PAA R10-C02 is a candidate and a design input only. |
 | Machine-readable fixtures | Aidar-Synthetic-Fixtures-v1.0-RC9.json in this folder |
 | Traceability | Aidar-Baseline-Traceability-Matrix-v1.0-RC9.csv and Aidar-Baseline-Gap-and-Conflict-Register-v1.0-RC9.csv in this folder. Section 08A gives their conventions. |
@@ -53,6 +53,7 @@ Rules of use:
 | Gap, conflict, discrepancy | GAP-NNN, CON-NNN, DIS-NNN | CON-001 | Requirements | Baseline Gap and Conflict Register |
 | RC9 change | CHG-RC9-NN | CHG-RC9-04 | Requirements | Change Summary |
 | Migration control | as in the plan | LOAD-03, HAND-05 | Migration | Migration Plan RC3 |
+| Mapping row | MM-NNN | MM-065 | Requirements | Migration Mapping RC2. MM-001 to MM-111 keep the RC1 row order. MM-112 onward are RC2 additions. |
 | Development step | as in the plan | W-06, CP-03 | Architecture | Development Plan RC1 of the architecture track |
 
 ## 03 / Business requirement families
@@ -259,7 +260,7 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | report.daily_log | Material change entry. TA 16A alias: log_event. | TA 05, MAP |
 | report.projection, report.projection_history | Rebuildable statistics and their refresh history | TA 05, MAP |
 | report.profile, report.timeline, report.health_trends, report.emergency_card, report.health_report, report.visit_prep, report.expense_summary, report.topics_and_translations, report.family_tree, report.family_history_summary | Health and family views rebuilt from facts | MAP |
-| report.dashboard, report.event_index, report.vehicle_totals and the other statistics views | Statistics views rebuilt from facts | MAP |
+| report.dashboard, report.event_index, report.vehicle_totals, report.vehicle_view, report.h_membership_subscription, report.h_offers, report.l_dates, report.l_points, report.m_contracts, report.m_receivables, report.m_contacts, report.m_family | Statistics views rebuilt from facts. The view names follow the Migration Mapping. | MAP |
 | report.monitor_result | One dated observation of an active monitor or a web source | PROVISIONAL, DOM-06 |
 | report.period_summary | Weekly, monthly, yearly and March review summaries derived from daily originals | PROVISIONAL, STAT-03 |
 | report.notes_export | Rebuildable linked notes, each labelled a derived copy | PROVISIONAL, KNOW-05 |
@@ -358,7 +359,7 @@ The Baseline Traceability Matrix has one row per baseline function. A function i
 | RULE_OR_STORAGE | A storage or governance rule. It has no interface and is tested through its records. |
 | TO_DEFINE | No interface can be named yet |
 
-Register statuses: RESOLVED_IN_RC9, BY_DESIGN, FOR_ARCHITECTURE, FOR_UX, NEEDS_PRIVATE_SOURCE, OPEN (closed at the migration step) and OWNER_LATER (an Owner decision that is not needed before development). Coverage and test status are different things. Every test is NOT_RUN.
+Register statuses: RESOLVED_IN_RC9, BY_DESIGN, FOR_ARCHITECTURE, FOR_UX, NEEDS_PRIVATE_SOURCE, OPEN (closed at the migration step), OWNER_LATER (an Owner decision that is not needed before development) and NEXT_VERSION (logged for the next version). Coverage and test status are different things. Every test is NOT_RUN.
 
 The Acceptance Register RC9 keeps the twelve RC8 columns, with every value of the 83 RC8 cases unchanged, and appends these columns on the right.
 
@@ -371,7 +372,7 @@ The Acceptance Register RC9 keeps the twelve RC8 columns, with every value of th
 | RC9_Evidence_Addendum | Evidence RC9 adds to an RC8 case without changing its RC8 text. Used by AT-03 and AT-90 only. |
 | Baseline_Functions | Matrix rows whose Tests column names the case |
 | Fixtures, Fixtures_On_Matrix_Rows | Fixtures that list the case in section 09, then other fixtures named on the matrix rows of the case |
-| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Module, Roadmap and Test Plan RC1, section 08, as read at commit 82d98b7 |
+| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit cc8aaa3 |
 | Evidence_Class_Named_In_Case | An evidence class only where the case text itself names one. Blank means none is named, and the evidence classes of that plan apply when the case is run. |
 
 ## 09 / Synthetic fixtures
