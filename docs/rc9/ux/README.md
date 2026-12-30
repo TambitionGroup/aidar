@@ -7,7 +7,7 @@
 | Date | 2026-12-30 |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4` |
 | Requirements read | Draft PR 1, branch `claude/project-thread-ja0v5k` at `6af9165039227f19f5cf4c341f48bf4ae0268441`, which passed its review: BRD RC9 (247 requirements), Acceptance Register RC9 (141 rows), Shared IDs and Fixtures RC9 (27 fixtures), Service Catalogue RC9 (13 services) |
-| Architecture read | Draft PR 2, branch `claude/project-thread-oyeucc` at `09b883fd5955c42902ec81dae019e3d802f1660d`: API and MCP Contracts, Data Design and Development Plan RC1. The rows up to A-36 passed their review at `b6ac2d5`, and rows A-37 to A-41 are in review. The data contract is measured against this commit. |
+| Architecture read | Draft PR 2, branch `claude/project-thread-oyeucc` at `09b883fd5955c42902ec81dae019e3d802f1660d`: API and MCP Contracts, Data Design and Development Plan RC1. This commit passed its review, and the data contract is measured against it. |
 | Data | Synthetic only. Every name, amount, date and result comes from the shared fixtures or is marked as UX-derived. |
 
 ## Files
