@@ -23,18 +23,27 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Database base under test, pinned to one commit
+      - name: Previous version, pinned to the commit that passed before
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: 236a07835ecc96ce0af4f50c07cf395419ab6ec0
+          path: previous
+          persist-credentials: false
+      - name: Database base under test, pinned to one commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 80086d969888c6af284dd57beb6677ba74685065
           path: base
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: base/.node-version
       - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: previous
+      - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: base
       - run: node ops/proofs/cp-02-conformance/run-conformance.mjs
         env:
+          PREVIOUS_DIR: previous
           BASE_DIR: base
           NEON_KEY: ${{ secrets.AIDAR_TEST_NEON_API_KEY }}
