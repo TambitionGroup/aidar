@@ -63,7 +63,7 @@ Two similar names remain and are accepted as registered: ops.issues is the healt
 
 | Subject | Rule |
 | --- | --- |
-| Schemas | access, source, life, health, family, knowledge, report, ops hold data. api holds functions only. ext holds extensions. public is empty and unused. |
+| Schemas | access, source, life, health, family, knowledge, report, ops hold data. api holds functions only. ext holds extensions. mig exists only during a migration rehearsal or the cutover (section 16). public is empty and unused. |
 | Keys | Every row has a UUID key generated in the database. Every private table carries tenant_id and uses it as the first column of the primary key, of every unique constraint and of every foreign key (TA IAM-04). |
 | Original IDs | legacy_system, legacy_instance and legacy_id keep an original identifier under its namespace (TA DB-01). Crosswalk tables are private and never exported to the repository. |
 | Instants | timestamptz in UTC, plus source_zone as an IANA name and local_date where the source gave one. |
@@ -75,6 +75,7 @@ Two similar names remain and are accepted as registered: ops.issues is the healt
 | Content | No mail body, document body, OCR text, transcript, MIME payload or credential text in any column (TA DB-04). A text column holds a business summary written for Aidar or an original label. |
 | Government identifiers | No column for a SIN or any other government ID number. Validation rejects a value that matches a known pattern in free-text business fields. |
 | Enumerations | text with a CHECK constraint, so that a new value is one migration and no type lock. |
+| Time source | Functions and column defaults read the current time through ops.clock_now(). Its production body is clock_timestamp() and nothing else, checked against a recorded digest at release. A variant that a test can pin exists only in test databases (Migration, Recovery and Test Approach, TEST-05). |
 | Names | snake_case. Table names equal entity IDs. Function names are verbs. |
 
 ## 04 / Roles and privileges
@@ -89,6 +90,7 @@ Neon grants every role created in its console, API or default CLI path membershi
 | aidar_migrator | Yes | Member of aidar_owner | Runs versioned migrations from CI or a trusted machine. Never used by a Worker. |
 | aidar_app | Yes | NOINHERIT, NOBYPASSRLS, owns nothing | The only role a Worker connects with. Subject to every policy. |
 | aidar_export | Yes | NOBYPASSRLS, read-only | Recovery export. Reads through export views after its own begin_request with a service credential. |
+| aidar_loader | Yes, during a rehearsal or the cutover only | NOBYPASSRLS, owns nothing | The offline transfer utility. May execute only the load functions of schema mig, after its own begin_request with a migration credential bound to one tenant and one import batch. Dropped with schema mig after cutover (TA ARC-08). |
 
 Rules:
 
@@ -266,7 +268,7 @@ create table ops.receipt (
   outcome       text not null check (outcome in ('committed','held')),
   result        jsonb not null,          -- IDs, row_version, disposition. Never the payload.
   run_id        uuid,
-  committed_at  timestamptz not null default clock_timestamp(),
+  committed_at  timestamptz not null default ops.clock_now(),
   primary key (tenant_id, receipt_id),
   unique (tenant_id, principal_id, operation, request_key)
 );
@@ -429,7 +431,7 @@ The exclusion constraint makes it impossible to store two confirmed values of a 
 knowledge.confirm_correction runs TA 14D step 3 in one function call:
 
 1. Lock the knowledge.typed_edge row FOR UPDATE.
-2. Read T := clock_timestamp() once, after the lock is held. Every row written by this call uses T. Knowledge time is therefore strictly increasing per fact, even when an older transaction commits later. The transaction start time is not used, because a transaction that started earlier and obtained the lock later would write a superseded_at before the recorded_at of the row it closes.
+2. Read T := ops.clock_now() once, after the lock is held. In production this is clock_timestamp(). Every row written by this call uses T. Knowledge time is therefore strictly increasing per fact, even when an older transaction commits later. The transaction start time is not used, because a transaction that started earlier and obtained the lock later would write a superseded_at before the recorded_at of the row it closes.
 3. Compare the expected current version and the grant epoch. A mismatch returns conflict.
 4. Set superseded_at = T and closed_by_decision on each confirmed, current version whose effective interval overlaps the corrected interval.
 5. Insert the retained earlier segment, the retained later segment when the correction has an end, and the replacement, all with recorded_at = T and written_by_decision.
@@ -643,6 +645,8 @@ These estimates sit inside the budget lines of TA EDGE-08, which reserve 200 MB 
 | 4 | knowledge | Nodes, two-clock tables, resolver, decisions |
 | 5 | health, family | Version chain, examination chain, Apple Health, family space |
 | 6 | report and projections | Brief, Daily Log, projections, search documents |
+
+Schema mig holds the one-time load functions and the batch and page checkpoints of the transfer utility. Only these functions can write an original recording time and origin migration. The schema is created for a rehearsal or the cutover and dropped afterwards (Migration, Recovery and Test Approach, section 04).
 
 Migrations are forward-only SQL files with a recorded checksum. A change to a policy or to a section 05 function ships with its denial test. Projections, search documents, vectors and Wiki evidence pointers are rebuilt from facts, references and decisions into a new generation, validated against counts and denied fixtures, then switched in one transaction (TA RET-08). A rebuild never replays a business write, runs a medical review or raises an alert.
 

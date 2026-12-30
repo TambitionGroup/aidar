@@ -1,0 +1,273 @@
+# Aidar | Development Plan
+
+AIDAR-DEV-1.0-RC1 • 30 December 2026 • Public technical draft
+
+Companion to AIDAR-TA-1.0-RC7, AIDAR-DD-1.0-RC1, AIDAR-API-1.0-RC1, AIDAR-XOC-1.0-RC1, AIDAR-MRT-1.0-RC1, AIDAR-CCM-1.0-RC1 and AIDAR-IDS-1.0-RC9. A plan, not a record of work. No step has started. Every status in this file is NOT_RUN.
+
+## 01 / Purpose and rules
+
+This plan turns TA RC7 section 19 into steps that can run in parallel. It starts with the isolated two-user working slice, which needs no cloud resource and no Owner decision.
+
+| Rule | Statement | Source |
+| --- | --- | --- |
+| Automatic progress | A step starts as soon as the steps it depends on have passed. No routine Owner gate. | Project instructions 5 |
+| What stops | Only the steps that depend on an Owner decision or on an authorization stop. Section 09 lists them. Everything else continues. | Project instructions 5 |
+| Review | At most three rounds for each step. Round 1 is complete. Rounds 2 and 3 cover fixes and what they affect. Only data loss, wrong results and security holes must be fixed. After round 3 a remaining blocker goes to the Owner. | Project instructions 6 |
+| Roles | Design and architecture by the design model. Development by the development model. Review, test and the day-in-the-life run by the independent model. The builder's own check is never the independent review. | Project instructions 4 |
+| Sync | Each step ends with a pushed commit, a draft pull request and the confirmed remote commit. Code, documents, tests and status move together. | Project instructions 9 |
+| Evidence | Status is NOT_RUN, BLOCKED, FAILED or PASSED, per evidence class. Simulation never closes a real-provider, unattended or physical-device case. | MRT 07 |
+| Cost | No step may create a paid resource or raise a plan. A step that would change usage, quota or cost stops and raises an Owner decision. | Project instructions 5 and 7 |
+| Authorization | Deployment to production, DNS, merging to main, production access and schedules, real clinical use, live migration and retirement are never part of a step's exit. They are separate Owner authorizations. | Project instructions 5 |
+
+## 02 / Tracks at a glance
+
+| Track | Scope | Starts when | Steps | Needs a cloud resource |
+| --- | --- | --- | --- | --- |
+| IV-01 | Independent review of the RC9 design set | The three design tracks are pushed | 1 | No |
+| F | Foundation for the slice: repository, contracts, database base, sign-in | IV-01 has no open blocker | F-01 to F-04 | No |
+| W | Isolated two-user working slice and first integrated acceptance slice | F-01 | W-01 to W-08 | No |
+| DD | Data and durability: full schema, commands, projections, jobs, export, restore, usage ledger | W-08 | DD-01 to DD-07 | No |
+| KD | Knowledge, documents and search | W-08 | KD-01 to KD-09 | No, on simulators |
+| PA | Personal administration, the PAA functions | W-08 | PA-01 to PA-06 | No |
+| OP | Health and family, the OPH functions | W-08 | OP-01 to OP-09 | No |
+| XO | External operators on simulators | W-08 | XO-01 to XO-07 | No |
+| UX | Interface build from the UX track's designs | W-05 for the shell, W-08 for the rest | UX-01 to UX-07 | No |
+| MG | One-time migration: utility, rehearsals, cutover | DD-01 | MG-01 to MG-08 | MG-06 onward |
+| CP | Capability proofs against real providers, clients and devices | Owner decisions of section 09 | CP-01 to CP-13 | Yes |
+| IV | Independent verification of each increment | Each increment's steps have passed their self-check | IV-02 to IV-08 | No, except where a CP result is audited |
+
+Tracks DD, KD, PA, OP, XO and UX run in parallel after the slice. Track CP runs in parallel with everything as soon as its decisions are made, because it proves the outside world and writes little code.
+
+```mermaid
+flowchart LR
+  IV01[IV-01 design review] --> F01[F-01 skeleton]
+  F01 --> F02[F-02 contracts]
+  F01 --> F03[F-03 database base]
+  F02 --> F04[F-04 sign-in]
+  F03 --> F04
+  F03 --> W01[W-01 seed]
+  F04 --> W02[W-02 API]
+  W01 --> W02
+  W02 --> W03[W-03 MCP]
+  W02 --> W04[W-04 jobs]
+  W02 --> W05[W-05 Home]
+  W02 --> W06[W-06 two clocks]
+  W03 --> W07[W-07 integrated slice]
+  W04 --> W07
+  W05 --> W07
+  W06 --> W07
+  W07 --> W08[W-08 independent run]
+  W08 --> DD[DD]
+  W08 --> KD[KD]
+  W08 --> PA[PA]
+  W08 --> OP[OP]
+  W08 --> XO[XO]
+  W08 --> UX[UX]
+  DD --> MG[MG]
+  OD[Owner decisions] --> CP[CP]
+  CP --> GATE[Production gate]
+  MG --> GATE
+```
+
+## 03 / Design completion
+
+| Step | Deliverable | Depends on | Exit criteria |
+| --- | --- | --- | --- |
+| IV-01 | Independent review of the RC9 design set as one body: requirements and traceability, architecture and capability, iPhone UX. Checks that every baseline function is traced, that IDs agree across files, that no contract contradicts the Data Design, and that the matrix status of each capability matches its use in the plan. | The three design pull requests | Findings classed blocking or deferred. No open blocker after at most three rounds. Deferred items logged for the next version. |
+
+## 04 / Track F • Foundation for the slice
+
+| Step | Deliverable | Depends on | Exit criteria | Fixtures and cases |
+| --- | --- | --- | --- | --- |
+| F-01 | Repository layout of TA 03. Pinned toolchain and Workers compatibility date. Local stack: local Workers runtime and a PostgreSQL container with the four extensions. Fast and full workflows (MRT 09). Forbidden-content scan. One fixture loader that reads the published JSON. | IV-01 | Both workflows pass on an empty handler. The container reports the recorded PostgreSQL and extension versions. The fixture checker passes. No secret is needed by either workflow. | Fixture file as published |
+| F-02 | Contracts v0 in packages/contracts: one source that generates the OpenAPI 3.1 document, the JSON Schemas and the MCP tool schemas. Envelope, outcome codes, error dictionary, localization keys. | F-01 | Generated files are in step with the source. Published examples validate. Unknown properties are rejected. | FX-HOME-0412, FX-RENEWAL, FX-NORTHWIND wire samples |
+| F-03 | Database base: bootstrap, SQL-created roles, schemas, migration sets 1 and 2 of Data Design 16, request context and row security, receipts, audit, tenant clock, ops.clock_now. The data-access port, its test adapter and the conformance suite. | F-01 | Forged context, missing context, reused connection and copied context each return zero rows. No role except the project default owner bypasses row security. The runtime role owns nothing. Every tenant table is forced. Conformance suite passes on the test adapter. | FX-TENANTS, Data Design 17 |
+| F-04 | Sign-in: simulated Google and Microsoft identity providers, opaque session credentials stored as verifiers, the MCP authorization profile with PKCE, opaque access tokens and rotating refresh tokens. Authorization state behind one store interface, with the database store as the default. | F-02, F-03 | Two unrelated users sign in. Browser, MCP, widget and device credentials are each rejected on the other routes. Missing PKCE, redirect mismatch and a reused refresh token are rejected. No unauthenticated request reaches the database (EDGE-09). | FX-TENANTS, AT-01 to AT-05 in simulation |
+
+## 05 / Track W • Isolated two-user working slice
+
+Local and CI only. Two unrelated synthetic users, simulated providers, one work item, one personal renewal, one document with two revisions and one structured examination (FX-FIRST-SLICE).
+
+| Step | Deliverable | Depends on | Exit criteria | Fixtures and cases |
+| --- | --- | --- | --- | --- |
+| W-01 | The subset of source, life and health tables the slice needs, each with its denial test. A deterministic seed for U-A1 and U-B1. | F-03 | Seeding twice gives the same rows and no duplicates. Counts equal the fixture. | FX-TENANTS, FX-FIRST-SLICE |
+| W-02 | REST handlers: Home counts, drill-down, detail, protected original, submit event. The write contract with replay, conflict and concurrent first submission. | F-04, W-01 | Attention shows 5 from 7 memberships and the drill-down returns the counted set. U-B1 receives NOT_FOUND for every identifier of U-A1. Replay returns the stored receipt. Two concurrent first submissions create one event. Each handler makes one database round trip (ARC-11). | FX-HOME-0412, FX-RENEWAL, FX-EXAM, AT-02 |
+| W-03 | MCP endpoint with scopes and the tools the slice uses. A simulated operator that follows the run protocol: context, submit, readback, coverage, close. | W-02 | The operator's submission appears once, with its receipt and coverage. A token without the scope is denied. Results carry the same outcome codes as REST. | FX-RENEWAL |
+| W-04 | Scheduled handler: one fenced lease, a bounded sweep of a simulated drive, one receipt per document revision. | W-02 | DOC-QUOTE revisions 1 and 2 are each registered once. A second runner cannot write with a stale fence. An interrupted page resumes without a duplicate. | FX-FIRST-SLICE |
+| W-05 | Installable PWA shell and Home at 390 by 844: sign-in, counts, drill-down list, detail, protected original, denial state. Data shown mainly as tables, charts and comparisons. | W-02, the UX track's Home and navigation design | Interface counts equal the API. The second user sees nothing of the first. The service worker caches static assets only. Accessibility checks pass in light and dark at default and larger type. | FX-HOME-0412, AT-31 in simulation |
+| W-06 | Two-clock core: knowledge tables, the exclusion constraint, the correction transaction, the visibility view, the resolver, the history route and tool, and a simulated meeting-claim confirmation. | W-02 | Eight history queries return the published answers. An overlapping confirmed version is rejected. Both revocation variants hold. Side effects: one decision, one receipt, no calendar move, one proposal in state proposed, no task, briefs unchanged. | FX-NORTHWIND, AT-83 to AT-85, AT-90 in simulation |
+| W-07 | First integrated acceptance slice: the ten steps of the fixture across interface, API, MCP and jobs in one run. | W-03 to W-06 | The ten steps pass in the full workflow, with drill D1 and the adapter conformance suite. | FX-FIRST-SLICE |
+| W-08 | Independent verification of the slice by the independent model, with its own isolation and wrong-result probes. | W-07 | No open blocker after at most three rounds. Run summary published. Deferred findings logged. | All slice fixtures |
+
+## 06 / Parallel tracks after the slice
+
+### DD • Data and durability
+
+| Step | Deliverable | Depends on | Exit criteria |
+| --- | --- | --- | --- |
+| DD-01 | Migration sets 3 to 6 complete: every table of the Data Design with policies, indexes and a denial test | W-08 | Every tenant table forced. Denial matrix passes for each access class. Migration checksums recorded. |
+| DD-02 | Domain commands and version chains: create, revise, supersede, stale-edit conflict, audit rows | DD-01 | Stale edit returns STALE_VERSION. A chain has one head and no cycle. Append-only tables refuse UPDATE and DELETE for the runtime role. |
+| DD-03 | Projections and rebuild generations, switched in one transaction | DD-02 | A rebuild replays no business write and sends nothing. Counts and denied fixtures validate before the switch. |
+| DD-04 | Outbox, job queue, exceptions, expiry and retention | DD-02 | Lost lease, duplicate claim and poison job cases pass. Expired rows leave on schedule and stay in the export. |
+| DD-05 | Recovery export tool: incremental and full sets, manifest, encryption to a public key | DD-01 | Export excludes verifiers, signing key and client secrets. Digests verify. The cursor advances only after verification. |
+| DD-06 | Restore tool and drill D1 in the full workflow | DD-05 | Restored digests equal the source. A revocation recorded after the backup stays in force after the restore. |
+| DD-07 | Usage ledger and guardrails: touched five-minute buckets, daily counts, size, bytes returned, warn and defer thresholds | DD-01 | Estimated CU-hours match a scripted load within the stated variance. Deferral starts at the threshold and is visible in the interface. |
+
+### KD • Knowledge, documents and search
+
+| Step | Deliverable | Depends on | Exit criteria |
+| --- | --- | --- | --- |
+| KD-01 | Account registry and policy: allowed roots, exclusions, protected trees never enumerated | W-08 | A denied tree yields no row, count, node or suggestion. Policy changes take effect at the next epoch. |
+| KD-02 | Browser upload to the user's own drive, on the simulator | KD-01 | One receipt per revision. An interrupted upload resumes. No file content is stored by Aidar. |
+| KD-03 | Direct-placement discovery by the bounded sweep, on the simulator | KD-01, W-04 | A file placed while the browser is closed is found once. A move during a scan produces no duplicate. |
+| KD-04 | OneDrive read path, on the simulator | KD-01 | Same cases as KD-03 for the second provider. |
+| KD-05 | Lexical multilingual search: full text, trigram and a CJK fallback | DD-03 | Ranking fixture passes in English and Chinese. Revoked and excluded items never appear. No body text is retained. |
+| KD-06 | Optional vector channel, opt-in and bounded | KD-05 | Off by default. Within the per-tenant budget. Dropping every vector changes no fact and no lexical result. |
+| KD-07 | Full knowledge graph: derived edges, evidence paths, conflicts, Knowledge Health issues | DD-02, W-06 | Conflict fixture passes. Every edge shown has at least one available supporting evidence. |
+| KD-08 | Personal Wiki as a permission-filtered view with authored and derived sections | KD-07 | A reader sees only sections whose evidence it may see. An authored section survives a rebuild. |
+| KD-09 | Memory recall and proposal, Daily Log recall, forgetting | KD-07 | A forgotten item is absent from recall, search and exports of user content. A proposal changes nothing until confirmed. |
+
+### PA • Personal administration
+
+| Step | Deliverable | Depends on | Exit criteria |
+| --- | --- | --- | --- |
+| PA-01 | One Inbox with two delivery paths, intake items and their processing states | DD-02 | Browser, direct placement and mail evidence of one occurrence converge on one event. |
+| PA-02 | Events, obligations, tasks, reminders, proposals, approvals and pending writeback | DD-02 | No effect leaves without an approval. A paused or failed effect is visible as pending and never repeated. |
+| PA-03 | Morning Brief with its sections, the 06:00 freeze and Watch | PA-02, XO-04 | A change after the cutoff does not alter the frozen brief. An empty or failed slot is shown as a gap. |
+| PA-04 | Daily Log and Activity | DD-02 | One entry per business change. Corrections append and never rewrite. |
+| PA-05 | The thirteen services of the catalogue on their surfaces, with filing through source.filing | PA-01, PA-02, UX-02 | Each service answers its catalogue question from live records with a drill-down to evidence. |
+| PA-06 | Baseline parity checks for PAA | PA-01 to PA-05, parity fixtures from the requirements track | Every effective R10-C01 function has a passing case or a recorded gap. No candidate rule decides a result. |
+
+### OP • Health and family
+
+| Step | Deliverable | Depends on | Exit criteria |
+| --- | --- | --- | --- |
+| OP-01 | Health Profile parts on the version chain | DD-02 | A correction supersedes display and keeps the earlier row. A second person is denied. |
+| OP-02 | Examination chain and integrity: encounter, examination, report revision, panel, results, locator | DD-02 | A corrected revision supersedes display. An ambiguous identity is held, never merged. |
+| OP-03 | Medications, timeline and trend series | OP-01, OP-02 | Trends compare only comparable units and methods. Unknown stays unknown. |
+| OP-04 | Medical review: one request with a pinned manifest and one result row per report section | OP-02, XO-07 | A result cites only evidence in its manifest. A missing section is shown as missing. |
+| OP-05 | Visit Brief projection | OP-01 to OP-03 | Facts only, one subject, rebuilt on change. |
+| OP-06 | Apple Health through iPhone Shortcuts: device binding, batch route, sync slots, overlap and revocation, with a simulated uploader | DD-02 | A replayed batch returns the earlier receipt. Overlapping windows create no duplicate. A revoked device is refused. Slot expectations hold across a clock change. |
+| OP-07 | Family space and exclusions | OP-01 | A member outside the space sees nothing. Family history never enters another member's personal record. |
+| OP-08 | Policy check for health content through an AI operator | OP-04 | The vendor's current terms are read and dated. Real clinical use stays BLOCKED_POLICY until the Owner authorizes it. |
+| OP-09 | Baseline parity checks for OPH | OP-01 to OP-07, parity fixtures from the requirements track | Every V5.0 function has a passing case or a recorded gap. |
+
+### XO • External operators on simulators
+
+| Step | Deliverable | Depends on | Exit criteria |
+| --- | --- | --- | --- |
+| XO-01 | Operator packs and the run-protocol harness | W-03 | Each role's pack names its scopes, stop conditions and request keys. The harness replays a run deterministically. |
+| XO-02 | Gmail event route | XO-01, PA-01 | One notification covering several changes yields each event once. Gmail and Outlook copies become one event. |
+| XO-03 | Outlook slot route | XO-01, PA-01 | Early and late firings, a clock change and a missed slot behave as specified. A missed slot is shown as a gap. |
+| XO-04 | Brief author and Watch | XO-01 | One original brief per person and local date. A late author cannot replace a frozen brief. |
+| XO-05 | Effect operator | XO-01, PA-02 | An effect is performed once, read back, and recorded. An approval pause leaves it pending. |
+| XO-06 | Meeting operator | XO-01, W-06 | Claims arrive as proposals. Confirmation, review and revocation follow the Northwind fixture. |
+| XO-07 | Intake, health intake and medical review operators | XO-01, OP-02 | Structured findings carry locators. Nothing is committed without the stated review. |
+
+### UX • Interface build
+
+Screen designs, navigation and wording come from the UX track. These steps build them.
+
+| Step | Deliverable | Depends on | Exit criteria |
+| --- | --- | --- | --- |
+| UX-01 | Design system and shell: two levels, themes, type scaling, localization | W-05 | Every surface reachable in two levels. Larger type reflows without clipping. |
+| UX-02 | Service surfaces as tables, lists and comparisons | UX-01, DD-03 | Each surface shows its as-of time and coverage. |
+| UX-03 | Search and workspace interaction | UX-01, KD-05 | Phone-first daily journeys pass at 390 by 844. |
+| UX-04 | Charts for trends and comparisons | UX-02 | Licences confirmed and dated. A chart has a table equivalent. |
+| UX-05 | Home Screen widget adapter and its read-only route | UX-01 | A widget grant reads one summary and nothing else. Revocation takes effect at the next refresh. |
+| UX-06 | Wiki, history and graph views | UX-01, KD-08 | The history view answers the Northwind questions on screen. A list equivalent exists for the graph. |
+| UX-07 | Health surfaces | UX-02, OP-03 | A second subject is never shown in the first subject's views. |
+
+### MG • One-time migration
+
+| Step | Deliverable | Depends on | Exit criteria |
+| --- | --- | --- | --- |
+| MG-01 | Transfer utility skeleton, staging schema and synthetic source fixtures shaped like the legacy datasets | DD-01 | Passes P0 and P1 run on synthetic input. Field screening rejects planted identifiers. |
+| MG-02 | Load functions of schema mig and passes P2 to P7 | MG-01, DD-02 | Replay creates nothing. A changed row under the same key opens a conflict. Silence checks are zero. |
+| MG-03 | R1 rehearsal with measurement of storage, throughput and compute | MG-02 | Figures recorded against the Free limits. The first-year estimate of Data Design 15 is confirmed or corrected. |
+| MG-04 | Reconciliation report generator | MG-02 | Every check of MRT 04.4 is produced with a tolerance verdict. |
+| MG-05 | Cutover and rollback dry run on synthetic data, steps C1 to C5 | MG-04, DD-06 | Writer epoch advances once. A late write with stale authority is rejected. Rollback loses no post-cutover work. |
+| MG-06 | R2 rehearsal with a protected inactive baseline | MG-05, CP-13, Owner authorization G1 | Signed reconciliation. Drill D3 passed. |
+| MG-07 | Cutover | MG-06, Owner authorization G2 | Migration Plan 07 and 08 exit evidence |
+| MG-08 | Observation and retirement record | MG-07, Owner authorization G3 | Migration Plan 11 |
+
+## 07 / Track CP • Capability proofs
+
+Each proof uses synthetic content, a test account and the smallest resource that proves the point. A proof records its evidence class. None starts before its decision.
+
+| Step | Proves | Needs | Evidence class | Functions that wait for it |
+| --- | --- | --- | --- | --- |
+| CP-01 | The designated Cloudflare account can host the Worker and, if chosen, the hostname | OD-A1, OD-A6 | Real provider | Every other proof on a deployed Worker |
+| CP-02 | Neon test project: role model, extensions, the Neon adapter conformance suite, handler CPU time and compute use per wake | OD-A6, OD-A9 | Real provider | Confidence in ARC-10 and ARC-11 figures |
+| CP-03 | ChatGPT connector: authorization, tool calls, readback, behavior of scheduled runs | CP-01 | Real provider, then unattended | Operator routes through ChatGPT |
+| CP-04 | Claude connector: the same | CP-01 | Real provider, then unattended | Operator routes through Claude |
+| CP-05 | Gmail event route end to end | CP-03 or CP-04, OD-A2 | Unattended | Mail-driven intake at event time |
+| CP-06 | Outlook slots and the 06:00 brief at the real times | CP-03 or CP-04, OD-A2 | Unattended | Slot intake and the frozen brief |
+| CP-07 | Google Drive browser upload and direct-placement discovery | CP-01, OD-A5 for discovery | Real provider | Direct deposits seen without the browser |
+| CP-08 | Microsoft sign-in and OneDrive read for a personal account | CP-01 | Real provider | OneDrive sources |
+| CP-09 | Meeting notes through the operator on the plan actually held | CP-03 or CP-04 | Real provider | Meeting claims |
+| CP-10 | iPhone Shortcut upload while the phone is unattended, with overlap and revocation | CP-01 | Physical device, unattended | Apple Health sync |
+| CP-11 | Home Screen widget on real hardware | CP-01 | Physical device | Widgets |
+| CP-12 | PWA installation and daily use on iPhone and iPad | CP-01 | Physical device | Installed-app claims |
+| CP-13 | Recovery export to the private destination and a restore from it | OD-A3, CP-02 | Real provider | Gate G1 and the production gate |
+
+A capability whose proof is not PASSED in the class it needs stays UNPROVEN in the matrix, and the function that depends on it ships switched off with the gap shown to the user.
+
+## 08 / Track IV and the increments of TA 19
+
+| Increment | Steps that build it | Independent verification | Demonstration |
+| --- | --- | --- | --- |
+| W Working slice | F-01 to F-04, W-01 to W-07 | W-08 | TA 19 row W |
+| 0 Capability proof | CP-01 to CP-13 | IV-08 audits the evidence records | TA 19 row 0 |
+| 1 Foundation | DD-01, DD-05, DD-06, the F steps on the full schema | IV-02 | Two users, isolation on every surface, recovery drill |
+| 2 Core write path | DD-02 to DD-04, KD-01 to KD-04, PA-01, XO-01 to XO-03 | IV-03 | Convergence of three evidence paths on one event |
+| 3 Product | PA-02 to PA-06, KD-05, KD-07 to KD-09, XO-04 to XO-06, UX-01 to UX-03, UX-06 | IV-04 | Thirteen services, frozen brief, Daily Log, no legacy call |
+| 4 Health | OP-01 to OP-09, XO-07, UX-07 | IV-05 | TA 19 row 4 |
+| 4A Enhancements | UX-04, UX-05, KD-06, DD-07 | IV-06 | Widgets, hybrid search, charts, guardrails, no paid dependency |
+| 5 Transition | MG-01 to MG-05, then MG-06 to MG-08 on authorization | IV-07 | Rehearsal, reconciliation, cutover dry run |
+| Whole product | Integrated build | IV-08 | Day-in-the-life run on FX-DAY-0212 and the production-gate audit |
+
+Each IV step follows MRT 10: at most three rounds, blocking findings only, remaining blockers to the Owner.
+
+## 09 / Owner decisions and what waits
+
+| Decision | Steps that wait | Work that continues meanwhile |
+| --- | --- | --- |
+| OD-A1 Cloudflare account and hostname | CP-01 and, through it, CP-03 to CP-12 | Everything local and in CI |
+| OD-A2 Unattended writer | CP-05, CP-06 in the unattended class | Simulated routes XO-02 to XO-05 |
+| OD-A3 Recovery runner and destination | CP-13, gate G1 | DD-05, DD-06 and drill D1 |
+| OD-A4 KV for authorization state | Only the choice of store in F-04. The database store is the default. | F-04 and all later steps |
+| OD-A5 Restricted Google read scope | Real-provider part of CP-07 for direct placement | KD-03 on the simulator |
+| OD-A6 Test project and test Worker | CP-01, CP-02 and every real-provider proof | Everything local and in CI |
+| OD-A7 Public registration | Nothing in the pilot | All steps |
+| OD-A8 24-hour recovery point | The recovery line of the production gate | DD-05, DD-06 |
+| OD-A9 Neon region | CP-02 | Everything local and in CI |
+| OD-A10 Connector reach | MG-06 and any real data in the production project | MG-01 to MG-05 |
+
+No Owner decision is needed for IV-01, track F or track W.
+
+## 10 / Working rules for parallel steps
+
+| Subject | Rule |
+| --- | --- |
+| Branch and pull request | One branch and one draft pull request per step or small group of steps, based on the design branch named in the project instructions. The title starts with the step ID. main is never a base or a target. |
+| Shared files | A table has one owning step. Migration files are forward-only and carry the step ID in their name. A contract change is additive, generated from the single source, and lands before the handler that uses it. |
+| Fixtures | Read-only for development. A missing case is requested from the requirements track, never added locally. |
+| Step size | A step that cannot pass its exit criteria in one review cycle of three rounds was cut too large. It is reported to the Owner as such, not renamed. |
+| Status | Each step's pull request states its ID, its exit criteria and their status per evidence class, with the commit and the time of the check. |
+| Deferred findings | Kept in one log per increment and carried into the next version's plan. |
+| Stopping | A step stops when it needs an Owner decision, an authorization, or a change in usage, quota or cost. The stop is raised as an Owner decision with question, effect, current and expected usage and cost, options, recommendation and the effect of not deciding. |
+
+## 11 / Critical path and main risks
+
+| Risk | Effect | Mitigation in this plan |
+| --- | --- | --- |
+| Handler CPU time on the Free plan is measured only on a deployed Worker | The one-round-trip rule may not be enough for a heavy route | W-02 counts round trips locally. CP-02 measures early, as soon as OD-A6 allows. |
+| The Neon adapter differs from the test adapter | Tests pass locally and fail on Neon | One conformance suite on both adapters (TEST-07) |
+| Unattended runs of an AI client pause for approval or fire late | Mail and brief timing cannot be promised | Evidence classes kept apart. CP-03 to CP-06 decide OD-A2. Gaps are shown, never hidden. |
+| Compute allowance of 100 CU-hours a month | Several active users approach always-on | Usage ledger DD-07, deferral thresholds, public registration closed (OD-A7) |
+| Storage of 1 GB | Growth of audit, receipts and health samples | Retention in DD-04, measurement in MG-03, vectors dropped first |
+| Row security bypass through an administrator role or a broad connector | Isolation void for real data | SQL-created roles only (F-03). OD-A10 before any real data. |
+| Parallel tracks collide on contracts or migrations | Rework and broken builds | Ownership rules of section 10 and the full workflow before review |
+
+The critical path to a first demonstration is IV-01, F-01, F-03, F-04, W-01, W-02, W-06, W-07, W-08. The critical path to live use adds DD-01, DD-05, DD-06, MG-01 to MG-05, the Owner decisions of section 09, CP-01, CP-02, CP-13 and the three Owner authorizations G1 to G3.
