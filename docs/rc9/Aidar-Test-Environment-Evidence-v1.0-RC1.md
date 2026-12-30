@@ -187,6 +187,28 @@ Run on GitHub at commit b5711b4, 30 December 2026, workflow run 52746695425. Cod
 
 The tables that 0017 changes held no rows on Neon. The upgrade with rows in them, and the behaviour of the new guard and functions, are covered by the local database tests of PR 7 only.
 
+### Repeat with the access of an AI client
+
+Run on GitHub at commit bc2e8fc, 30 December 2026, workflow run 52750729785. Code under test: commit 2a267c3 of PR 8, with the new migrations 0018 and 0019. Its full run on GitHub had passed before.
+
+| Part | Upgrade from d0685fc | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0017 with the old version, then 0018 and 0019 with the new one | PASSED, 0002 to 0019 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 25 of 25 before and after | PASSED, 25 of 25 |
+| Rows of AI clients | PASSED, see below | Not applicable |
+
+Both migrations rewrite rows, and the conformance suite writes none of that kind. The run therefore added three synthetic clients with five tokens and three functions before the upgrade, and read them after it:
+
+| Client before the upgrade | After the upgrade |
+| --- | --- |
+| Reads health for one person, has an access token | Active, one person to read, connected, still writes its function |
+| Has the scope to read health but names no person | Ended, basic scope only, its function has no writer |
+| Runs on this device, never fetched a token | Active, marked as this device, not connected, still writes its function |
+
+The number of memberships was three before and after. Not covered on Neon: the new api functions for the consent, the answer and the designated writer, and rows of `ops.run`. They are covered by the local database tests of PR 8 only.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
