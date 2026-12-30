@@ -1,7 +1,9 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!docs", "!**/*.md", "!ops/proofs", "!packages/contracts/generated", "!package-lock.json"] },
+  "files": {
+    "includes": ["**", "!docs", "!**/*.md", "!ops/proofs", "!packages/contracts/generated", "!package-lock.json"]
+  },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },
   "linter": {
     "rules": {
