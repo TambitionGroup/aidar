@@ -1,18 +1,18 @@
-# Aidar | iPhone-first integration candidate
+# Aidar | RC8 • iPhone-first personal assistant
 
-**29 December 2026 · Documentation only · No deployed changes**
+**29 December 2026 · Design candidate · Documentation only**
 
-Start with [Business Requirements RC7](docs/rc7/Aidar-Business-Requirements-v1.0-RC7.md) and [Technical Architecture RC5](docs/rc7/Aidar-Technical-Architecture-v1.0-RC5.md). The iPhone PWA opens Today before a query. Work, daily decisions, knowledge and Health share authorized evidence. Dot, Duet and the Aidar AI Project can continue the same case.
+[Start the project with Claude](docs/rc8/Aidar-Claude-Project-Launch-iPhone-First.md) · [Business requirements RC8](docs/rc8/Aidar-Business-Requirements-v1.0-RC8.md) · [Technical architecture RC6](docs/rc8/Aidar-Technical-Architecture-v1.0-RC6.md) · [80 acceptance cases](docs/rc8/Aidar-Acceptance-Register-v1.0-RC8.csv)
 
-| Topic | Requirements | Design | Acceptance |
+The first daily entrance is the iPhone PWA. Start in Today, prepare a meeting, review an authorized note, trace a decision through time and return to the project page. The existing 13 services and full OPH V5.0 and PAA V3.4-R10 functional baselines remain.
+
+| Only new scope | Business | Architecture | Key acceptance cases |
 | --- | --- | --- | --- |
-| Daily use | 01A, 04 | 02C, 15D, 16A | AT-63–64 |
-| Apple Health | 15E | 13E | AT-65–69 |
-| Granola | 09C | 08B | AT-70–72 |
-| Personal Wiki | 13G | 14C | AT-76–77 |
-| Exams and Allos | 15F | 13F | AT-78–81 |
-| Quotas | 19A | 17C | AT-82 |
+| Graphiti temporal model on Neon | 13H | 14B, 14D | AT-36, 83–85, 90 |
+| Personal Wiki | 13G | 14C | AT-76–77, 86, 90 |
+| Granola and Meeting Brief | 09C | 08B | AT-70–72, 87–89 |
+| Shared iPhone journey | 01A, 21G | 15D | AT-63–64, 91 |
 
-[79 active acceptance scenarios](docs/rc7/Aidar-Acceptance-Register-v1.0-RC7.csv) · [Allos mapping](docs/rc7/Aidar-Allos-Exchange-Mapping-RC1.csv) · [Implementation brief](docs/rc7/Aidar-Claude-Start-Here-v1.0-RC7.md)
+Graphiti is a reference design, not a deployed dependency. No personal data was processed. The 80 cases are NOT_RUN. Existing examination details and photo exclusions remain covered by AT-78 and AT-54. The branch name is historical. The other candidate integrations are out of scope. AT-65–69, 73–75 and 79–81 are retired.
 
-OneDrive Photos is deferred. AT-73 through AT-75 are reserved outside this release. AT-54 still verifies photo exclusions. All 62 prior test IDs remain, with AT-51 and AT-54 clarified. Every test is NOT_RUN. No device, file, meeting, photo or provider connection is activated. No Allos code or dataset is included. The branch uses the unchanged [Migration RC3](docs/rc6/Aidar-One-Time-Migration-Plan-v1.0-RC3.md) and [legacy mapping](docs/rc6/Aidar-Migration-Mapping-v1.0-RC1.csv) for existing sources. Apply RC7/RC5 for current scope and evidence. [RC6](docs/rc6/) and its PDF/ZIP artifacts are historical on this branch. Do not use them as the current instructions.
+Use the unchanged [migration plan](docs/rc6/Aidar-One-Time-Migration-Plan-v1.0-RC3.md) and [planning register](docs/rc6/Aidar-Migration-Mapping-v1.0-RC1.csv) only for legacy transfer. Earlier design packages remain historical. RC8 in docs/rc8 takes precedence over earlier instructions. No live access or deployment follows from these documents.
