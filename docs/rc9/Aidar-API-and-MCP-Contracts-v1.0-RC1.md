@@ -180,7 +180,7 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | POST /widget/requests | TA 15B | No user binding. Returns a public handle and a single-use private polling secret, both expiring within five minutes. Stateless and signed. No database call. |
 | POST /widget/requests/{handle}/grant | NEW | Signed-in session, protected POST. Shows device context and the exact fields, then records the grant. |
 | POST /widget/requests/redeem | NEW | The helper redeems its secret once in the request body. Returns the widget credential. |
-| GET /widget/summary | TA 15B | Counters, coverage and as-of only, as in section 05. The fresh grant check runs on every call (TA WD-05). |
+| GET /widget/summary | TA 15B | Exactly the fields of section 05: counters, coverage, as-of, brief state, next local time and theme. The fresh grant check runs on every call (TA WD-05). |
 | DELETE /widget/grants/{id} | NEW | Revoke by device |
 
 ## 05 / Selected schemas
@@ -270,11 +270,11 @@ The subject and the grant epoch come from the device binding, never from the bod
 | Field | Rule |
 | --- | --- |
 | schema, as_of | Schema number and the instant of the counts with its offset |
-| counts.attention | The Home total of the person who granted the widget. The same number with the Health option on or off (Data Design 05, widget counts). |
-| counts.waiting, agenda, inbox | The Home counts of the same names, in the same way |
-| counts.mail | Mail items processed or requiring review. null when a mail source that feeds it is not verified through its last expected slot. |
+| counts.attention | The Home count needs_attention of the person who granted the widget. Never null. With an unverified source it is a lower bound, and coverage says partial. The same number with the Health option on or off (Data Design 05, widget counts). |
+| counts.waiting, counts.agenda, counts.inbox | The Home counts waiting_on_others and agenda_today and the open Inbox items, in the same way. agenda or inbox is null when a source that feeds it is not verified. |
+| counts.mail | Mail items that Aidar processed. The label says processed. null when a mail source is not verified by the rule of Data Design 05 (source state behind a count), or when there is none. |
 | counts.health_due | Present only with the Health option on: one integer for the chosen person. Absent otherwise, never null or zero in its place. |
-| coverage | complete when every source that feeds a shown counter is verified, otherwise partial (TA WD-06). Never partial because of a health record that the grantor may not see. |
+| coverage | complete when at least one source is expected and every expected source is verified, otherwise partial (TA WD-06, Data Design 05). A source without a coverage row is not verified. Never partial because of a health record that the grantor may not see. |
 | brief, next_local_time, theme | State of today's brief, the time of the next appointment without a title, and the chosen theme |
 
 FX-HOME-0412 gives both payloads: complete with mail 18, and partial with mail null. No other field may appear.
@@ -439,7 +439,7 @@ The iPhone design track lists 113 data blocks in its Screen Data Contract and as
 | Point | Answer |
 | --- | --- |
 | A1 Order and reasons | GET /home and GET /attention return items in the order the service computed, with rank, reason, next action and bucket memberships. The screen sorts nothing. |
-| A2 Why a count is partial | Every count is an object with value and verified. When verified is false, value is null or a lower bound marked at_least, and gap_refs points to entries of coverage.gaps, each with source alias, state, unverified_since and what it affects. |
+| A2 Why a count is partial | Every count is an object with value and verified. When verified is false, value is null, or it is a lower bound and the object also carries at_least true. at_least is absent in every other case. gap_refs points to entries of coverage.gaps, each with source alias, state, unverified_since and what it affects. |
 | A3 Origin of a fact | Every fact carries origin: original, computed, ai_inference, user_correction, decision or verified_outcome. |
 | A4 Refused correction | STALE_VERSION carries current: the row_version and the present values of the fields that the request tried to change, read in the same transaction under the caller's own rights. If the caller may no longer see the record the answer is NOT_FOUND and nothing else. The refused values are not stored. |
 | A5 Lines of a Wiki page | Every statement carries effective_from, effective_to with precision, recorded_at, source reference and label. |
@@ -455,11 +455,12 @@ The iPhone design track lists 113 data blocks in its Screen Data Contract and as
                 "unverified_since": "2027-04-12T06:00:00-04:00",
                 "affects": ["processing_failures", "mail"] } ] },
   "data": { "counts": { "processing_failures": { "value": null, "verified": false, "gap_refs": ["g1"] },
+                        "needs_attention": { "value": 5, "verified": false, "at_least": true, "gap_refs": ["g1"] },
                         "overdue": { "value": 1, "verified": true, "gap_refs": [] } } }
 }
 ```
 
-state is disconnected, expired, paused, not_permitted, delayed or event_only (TA TIME-05). sources_total counts only the sources that the caller may know of. A source bound to Health is left out of both numbers and of the gaps for a caller without a health scope, so coverage never hints at a hidden source.
+state is disconnected, expired, paused, not_permitted, delayed or never_checked. Which count depends on which source is fixed in Data Design 05. A source that is covered by events is not a gap while its connection works. It is listed with the word event_only and its last event time in coverage.event_only (TA TIME-05), so that nobody reads the counts as a full mailbox. sources_total counts only the sources that the caller may know of. A source bound to Health is left out of both numbers and of the gaps for a caller without a health scope, so coverage never hints at a hidden source.
 
 ### GET /home
 
@@ -603,7 +604,7 @@ Tool names use letters, digits and underscores only, because not every client ac
 | submit_health_revision | TA 07 | Write | Subject, source locator, prior version, reason, typed fields, request_key | Appended version or an opened issue on conflict |
 | list_pending_actions | TA 07 | Read | Operator role | Exact approved operations with target, intended version and effect ID |
 | report_effect | TA 07 | Write | Effect ID, before state, attempted action, provider readback, request_key | Effect receipt. A missing readback leaves the effect unverified. |
-| publish_brief | TA 07 | Write | Local date, scope, edition, 12 ordered sections, actual coverage, optional monitor_results, request_key. A monitor result carries rule ID, observed_at, published_at, value, unit, source address, verified mark, missing_reason, reference figure and valuation. A change, distance, state or flag in the input is rejected with INVALID. | Edition receipt with the computed monitor states. A second original for the date returns CONFLICT_KEY. |
+| publish_brief | TA 07 | Write | Local date, scope, edition, 12 ordered sections, actual coverage, optional monitor_results, request_key. A monitor result carries rule ID, observed_at, published_at, value, unit, source address, verified mark, missing_reason, reference figure and valuation, the last two each with their own date and verified mark. A change, distance, state or flag in the input is rejected with INVALID. | Edition receipt with the computed monitor states. A second original for the date returns CONFLICT_KEY. |
 | close_run | TA 07 | Write | Run identity, closing evidence, request_key | Run closure receipt, separate from the frozen content |
 | submit_meeting_claims | TA 08B | Write | Binding, note reference, revision digest, meeting time and zone, typed claims with locators, request_key | HELD claims for review. Full text is rejected with INVALID. |
 | claim_review | TA 13B | Write | Review ID, reviewer role | Short lease bound to review, actor, role, purpose and manifest |
