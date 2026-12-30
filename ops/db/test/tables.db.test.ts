@@ -3,6 +3,7 @@ import type pg from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
 import { insert, type Row, Rows, statement } from "./rows.ts";
 import { type Actor, idOf } from "./seed.ts";
+import { SLICE_TABLES } from "./slice-seed.ts";
 import { asPrincipal, errorOf, grantClient, useDatabase } from "./suite.ts";
 
 const db = useDatabase("tables");
@@ -83,6 +84,15 @@ const markOf = (table: string, mark: Row): Row =>
     : mark;
 
 describe("every table of the design", () => {
+  it("is named in a denial test", async () => {
+    const { rows } = await db.admin.query(
+      `select n.nspname || '.' || c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname in ('source', 'life', 'health', 'report', 'knowledge', 'family') and c.relkind = 'r'`,
+    );
+    const named = [...SLICE_TABLES, ...ROOTS, ...Object.keys(CHILDREN)];
+    expect(rows.map((row) => row.name).filter((name) => !named.includes(name))).toEqual([]);
+  });
+
   it("has a register row, forced row security and an index for each foreign key", async () => {
     const wanted = [...ROOTS, ...Object.keys(CHILDREN)].sort();
     const { rows } = await db.admin.query(
