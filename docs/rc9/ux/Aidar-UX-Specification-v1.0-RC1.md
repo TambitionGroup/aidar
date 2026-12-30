@@ -4,12 +4,12 @@
 | --- | --- |
 | Document ID | AIDAR-UX-1.0-RC1 |
 | Date | 2026-12-30 |
-| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The closing of L20 to L28, the rules that follow the contracts at `060fa6c` and the four screens drawn last passed at `877028f`. The changes after it are small and not reviewed yet: the surface keys and fixtures of `4e870ab`, and the rules for claims, benefits and tax choices in section 20.5. Builder checks only. No acceptance case has been run. |
+| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The closing of L20 to L28, the rules that follow the contracts at `060fa6c` and the four screens drawn last passed at `877028f`. The changes after it are not reviewed yet: the surface keys and fixtures of the requirements track, Health expenses with the values of the fixture, L29, L30, L33 and L35, and the answers to A27 to A30 in the graph, the timeline, the medicines, the results of a tool and the notice of a closure. Builder checks only. No acceptance case has been run. |
 | Track | iPhone-first UX and functional design |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4`, verified 2026-12-30 |
 | Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `a2c44b8`, which passed its review (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9) |
 | Fixtures used | `Aidar-Synthetic-Fixtures-v1.0-RC9.json` at `a2c44b8` (27 fixtures). The mockups do not show FX-URGENT, FX-FIELD-STATE and FX-CLIENT-ALLOW, which are newer. They keep their own values (section 22.1: U8, U16, U19). |
-| Contracts read | API and MCP Contracts V1.0 RC1 of the architecture track, draft pull request 2 at `060fa6c`, with the Data Design and the Development Plan of the same commit. That commit passed its review. Its latest part covers the access of an AI client, the end of a change, and the closing of an unfiled urgent line. Sections 03.7, 05.2, 16.2, 20.12, 21.2, 21.3 and 21.8 follow them. |
+| Contracts read | API and MCP Contracts V1.0 RC1 of the architecture track, draft pull request 2 at `9b1e055`, with the Data Design and the Development Plan of the same commit. That commit passed its review. Its latest part covers the address and sentence of a result, the links of a record, health expenses, the timeline, the interaction check and the state of a closure. Sections 18.4, 20.5, 20.10, 21.3 and 21.7 follow them. |
 | Companion files | Screen Catalogue, Owner Day Walkthrough, Screen Data Contract (CSV), Research Notes, and the mockups in `mockups/` |
 
 All data in this document and in the mockups is invented. The repository is public: no real personal, family, medical or financial data, no account or folder identifier and no baseline source text appears here.
@@ -34,7 +34,7 @@ Three statements hold for every screen and are not repeated below.
 
 ### 00.1 Build order of the screens
 
-The Development Plan of the architecture track (`060fa6c`) builds the screens in this order. A step finds its screen text in the section named here.
+The Development Plan of the architecture track (`9b1e055`) builds the screens in this order. A step finds its screen text in the section named here.
 
 | Plan step | Screens | Section |
 | --- | --- | --- |
@@ -1747,7 +1747,7 @@ Q7 to Q10 are answered in draft pull request 1 at `4e870ab`, which passed its re
 
 A1 to A11 are answered by section 05B of the contracts and sections 05, 08, 09 and 12 of the Data Design at `942c08a`. The design follows those answers.
 
-A12 to A25 come from the screens that were written in full after the first review. The architecture track answered them in section 05C of the contracts, and that answer passed its review at `5e032d7`. The Data Contract measures against `060fa6c`, the last commit that passed. The behaviour it settles is written into sections 03.7, 05.2, 16.2, 17.2, 20.3, 20.9, 20.11, 20.12, 21.1, 21.5 and 21.7.
+A12 to A25 come from the screens that were written in full after the first review. The architecture track answered them in section 05C of the contracts, and that answer passed its review at `5e032d7`. The Data Contract measures against `9b1e055`, the last commit that passed. The behaviour it settles is written into sections 03.7, 05.2, 16.2, 17.2, 20.3, 20.9, 20.11, 20.12, 21.1, 21.5 and 21.7.
 
 | No. | Point |
 | --- | --- |
@@ -1766,7 +1766,7 @@ A12 to A25 come from the screens that were written in full after the first revie
 | A24 | Section and field state (05B) returns one state, chosen by an order. Needed beside it, for every state except left_out: the number of entries without a current value per reason, and the unavailable sources with since when. The number of current entries stays apart. This holds for the profile, the card, the Visit Brief, Medicines, the summaries and the review (section 20.7). |
 | A25 | `GET /health/{subject}/views/intake`: per run the number of files not fully read, the number not opened, and the folders that could not be read. The review: per report whether it was read in full, and the number of files in Intake that are not fully read or not opened. The service computes them, and the negative sentences of sections 20.9 and 20.12 depend on them. |
 
-A26 comes from section 21.8 and is needed before a real client is connected (CP-03, CP-04). It is answered in section 06 of the contracts at `060fa6c`, which passed its review. Section 21.8 follows that answer. A27 to A29 come from the four screens drawn last, and A30 from section 21.7. They are answered in sections 05D and 07 of the contracts at `9b1e055`, and sections 18.4, 20.5, 20.10, 21.3 and 21.7 follow those answers. A31 is open. None blocks a W step.
+A26 comes from section 21.8 and is needed before a real client is connected (CP-03, CP-04). It is answered in section 06 of the contracts at `060fa6c`, which passed its review. Section 21.8 follows that answer. A27 to A29 come from the four screens drawn last, and A30 from section 21.7. They are answered in sections 05D and 07 of the contracts at `9b1e055`, which passed its review, and sections 18.4, 20.5, 20.10, 21.3 and 21.7 follow those answers. A31 is open. None blocks a W step.
 
 | No. | Point |
 | --- | --- |
