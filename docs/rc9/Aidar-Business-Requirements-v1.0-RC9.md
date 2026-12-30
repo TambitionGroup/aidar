@@ -35,7 +35,7 @@ RC8 retains the PAA and OPH baselines, the iPhone-first journeys and the origina
 
 02–06 cover users, sign-in, assistants and the two screens. 07–13 define the daily service and PAA work. 14–17 cover OPH, rights and international operation. 18–22 set reliability, transition and acceptance. The appendices trace inherited controls without including private source locations.
 
-RC9 changes no RC8 requirement. Each of the 213 RC8 IDs keeps its text and meaning. RC9 adds 32 requirements, each in a block titled Added in RC9 at the end of its section. It also adds the reconciliation summary in 01B, a fourth column and two crosswalks in the service catalogue (07), the baseline parity checks in 21H, and appendices F to H. The Baseline Traceability Matrix RC9 traces every baseline function to a requirement, module, data structure, interface, surface and test. The Baseline Gap and Conflict Register RC9 lists what is missing, what conflicts and what changes form.
+RC9 changes no RC8 requirement. Each of the 213 RC8 IDs keeps its text and meaning. RC9 adds 33 requirements, each in a block titled Added in RC9 at the end of its section. It also adds the reconciliation summary in 01B, a fourth column and two crosswalks in the service catalogue (07), the baseline parity checks in 21H, and appendices F to H. The Baseline Traceability Matrix RC9 traces every baseline function to a requirement, module, data structure, interface, surface and test. The Baseline Gap and Conflict Register RC9 lists what is missing, what conflicts and what changes form.
 
 ### Added in RC9
 
@@ -76,10 +76,10 @@ Read at header level only: the statistics workbook template (GAP-005). Not read,
 
 | Coverage | Meaning | OPH V5.0 | PAA R10-C01 | PAA R10-C02 |
 | --- | --- | --- | --- | --- |
-| COVERED | RC8 already requires it | 85 | 87 | 0 |
-| COVERED_RC9 | Required once the RC9 additions are counted | 16 | 77 | 0 |
+| COVERED | RC8 already requires it | 83 | 87 | 0 |
+| COVERED_RC9 | Required once the RC9 additions are counted | 17 | 77 | 0 |
 | CHANGED | Kept, with a deliberate change of form recorded as a discrepancy | 0 | 3 | 0 |
-| CONFLICT | Sources conflict. The higher source is applied and the function is kept | 3 | 1 | 0 |
+| CONFLICT | Sources conflict. The higher source is applied and the function is kept | 4 | 1 | 0 |
 | GAP | No requirement or transfer rule existed. Recorded as a gap | 1 | 0 | 0 |
 | OUT_OF_SCOPE | Outside Aidar by an existing boundary | 0 | 1 | 0 |
 | CANDIDATE | Exists only in the R10-C02 candidate. Conditional, never parity | 0 | 0 | 5 |
@@ -97,13 +97,14 @@ Each row of the Baseline Traceability Matrix names the requirement, module, data
 | CON-004 | Unchanged legacy rows against never storing a government ID number | The instruction is applied. RC9 PUB-07 withholds the value at transfer, counts the row as held and leaves the legacy workbook as history. Mapping RC2 adds the check. | PUB-07, PUB-04, DATA-03 |
 | CON-005 | OPH rule 1 against the one-time transfer | The launch directive is applied. The transfer loads structured rows only. OPH-07 keeps rule 1 for every later version change. | DATA-02, OPH-07 |
 | CON-006 | One 06:00 mail sweep against push and hourly slots | RC8 timing is applied. IN-02 and RC9 IN-08 keep the coverage rules. | MAIL-01, MAIL-03, IN-02, IN-08 |
+| CON-007 | Current health value when the latest version is withdrawn | The architecture reading is right and is adopted. RC9 OPH-13 states the order: latest version first, then the test, with no fallback to an earlier version. OPH-11 keeps its text and is read with OPH-13. BPC-OPH-06 and FX-HEALTH-CALC now expect no current value. Mapping RC2 checks the count of current rows by the same rule. | OPH-13, OPH-11, TKG-04, TKG-06 |
 
 ### What remains open
 
 | Who closes it | Items |
 | --- | --- |
-| Architecture and capability track | GAP-007 Some baseline functions have no named interface. GAP-008 Sent and junk mail coverage under push-only Gmail is unproven. GAP-017 Six entity names proposed by this track await confirmation. CON-006 One 06:00 mail sweep against push and hourly slots. DIS-002 Home says full coverage where the widget sample says partial. DIS-006 A refused spreadsheet write has no direct equivalent. DIS-010 Financial handoff is suspended at baseline. DIS-014 Nine run-log fields against the new run record. DIS-018 Source numbers are allocated by the service. DIS-023 Eleven acceptance cases have no increment in the architecture test plan. |
-| iPhone UX track | GAP-016 Screen IDs are not yet published. |
+| Architecture and capability track | GAP-007 Some baseline functions have no named interface. GAP-008 Sent and junk mail coverage under push-only Gmail is unproven. GAP-017 Six entity names proposed by this track await confirmation. CON-006 One 06:00 mail sweep against push and hourly slots. DIS-002 Home says full coverage where the widget sample says partial. DIS-006 A refused spreadsheet write has no direct equivalent. DIS-010 Financial handoff is suspended at baseline. DIS-014 Nine run-log fields against the new run record. DIS-018 Source numbers are allocated by the service. DIS-023 Eleven acceptance cases have no increment in the architecture test plan. DIS-024 Widget total against the health marker. |
+| iPhone UX track | . |
 | Owner's private sources, at binding | GAP-001 Text of the 62 inherited PAA checks is not available. GAP-002 The 111-item PAA business-requirement list is not available. GAP-003 Private live-requirement rows are not available. GAP-004 Contents of the eight OPH local rules are not available. |
 | Migration step | GAP-006 Installed headers and values of both systems are unverified. GAP-015 Vehicle workbook tab headers are known only in part. |
 | Owner, before public registration opens | GAP-018 No retention period for audit rows that reference revoked evidence. |
@@ -113,7 +114,7 @@ Items closed by RC9 itself, and discrepancies kept by design, are in the Baselin
 
 ### Decisions taken from the architecture track
 
-RC9 was written beside the architecture track's draft (pull request 2 at commit cc8aaa3: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
+RC9 was written beside the architecture track's draft (pull request 2 at commit 95a6b02: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
 
 | Point | Decision | Recorded as |
 | --- | --- | --- |
@@ -158,6 +159,7 @@ RC9 was written beside the architecture track's draft (pull request 2 at commit 
 | PUB-06 | 17 | Clinic record reference inside the private health scope | OPH 02 record numbers |
 | PUB-07 | 17 | Prohibited legacy identifiers withheld at transfer | Project instructions section 8; PAA 04 s6.6 |
 | REL-05 | 18 | Three consecutive real passes before an unattended claim | PAA 03 s7; case AT-09 |
+| OPH-13 | C | Current health value: latest version first, no fallback | OPH 02 current row and corrections; TA HLT-03; architecture open point DD-O7 |
 | RULE-04 | D | Inherited vocabulary crosswalk | PAA 04 s1 to s16; PAA 05; OPH 01, 02 |
 | RULE-05 | D | Reference-profile parameters | PAA 04; OPH 01, 03 |
 | RULE-06 | D | Candidate-only capabilities stay conditional | Project instructions section 3; PAA R10-C02 03, 07 |
@@ -1063,7 +1065,7 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | BPC-OPH-03 OPH intake statuses | Each file ends in one inherited status: done, duplicate, another person's document, on hold with a question, partial with the unread pages named, failed after one retry, or skipped. A copy under another name links to the first source. |
 | BPC-OPH-04 OPH archive by copy | The original is never moved, renamed, changed or deleted. The archive copy follows the inherited name pattern and source code. An existing archive name is never changed. A failed copy keeps the inbox reference. |
 | BPC-OPH-05 OPH special sources | Imaging study, several photos of one document, archive file, audio or video, oversized file, changed file and credential file each get the inherited treatment. Unread rows are never reported as absent. |
-| BPC-OPH-06 OPH row versions | A correction is the next version of the same row. A wrong row without replacement gets a version marked entered in error. The current row is the highest valid version. Conflicting evidence is kept as two rows and one issue. After transfer each version keeps its inherited writing time as its knowledge time, and the load time is kept apart. |
+| BPC-OPH-06 OPH row versions | A correction is the next version of the same row. A wrong row without replacement gets a version marked entered in error. The current value comes from the latest version only. If that version is entered in error, replaced by a different record or without an authorized source, no value is current and an earlier one is not shown again. Conflicting evidence is kept as two rows and one issue. After transfer each version keeps its inherited writing time as its knowledge time, and the load time is kept apart. |
 | BPC-OPH-07 OPH value and date fidelity | Raw text, decimals, unit, range, limit sign and language are kept as written. Dates keep their precision. Event date, report date and writing time stay separate. Nothing is converted in the data. |
 | BPC-OPH-08 OPH identifiers and record numbers | Row, source and run identifiers keep their inherited forms and continue their sequences. A clinic record reference shows type, issuer and last four digits inside the private health scope only. A government ID or health card shows type and issuer only. |
 | BPC-OPH-09 OPH problem list and non-inference | A problem keeps the certainty its source gave. A prescription is not use, an order is not a test, an appointment is not a visit and silence is not absence. The assistant's own inference is never a problem row. The five voices stay apart. |
@@ -1213,6 +1215,12 @@ The five V5.0 documents and active member rules govern behavior, subject to the 
 - OPH-11 | Keep only the highest valid row version per ID for current views, excluding superseded and entered-in-error records. Preserve source rows and genuine disputes. Verify stale views are rebuilt from facts, remain dated, correctly cite originals and do not become primary evidence themselves.
 - OPH-12 | On processing completion, report urgent findings first, then counts, additions, changes, grouped questions and next steps. A routine report or answer must not masquerade as an intake run. Keep unknowns explicit on the emergency card and in care handoffs.
 
+### Added in RC9
+
+From the baseline reconciliation. Sources and matrix rows are in appendix H.
+
+- OPH-13 | For a current view of health records, take the latest version of each record first and only then test it. Show it when it is not entered in error, is not replaced by a different record and still rests on an authorized source. A record whose latest version fails the test has no current value, and an earlier version is never shown in its place. For health records this comes before the recomputation in TKG-06, because a corrected clinical value does not become valid again when the correction loses its source. A version marked as an uncertain reading or a conflict stays current and shows that state. History keeps every version with its state, under current access rights.
+
 ## D / Source register and handoff limits
 
 ### Governing sources reviewed
@@ -1290,7 +1298,7 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | VOC-28 | PAA | Trip class | The app's class is kept beside the verified class: business candidate, commuting, business with documented purpose | life.trip | DOM-02 |
 | VOC-29 | OPH | Source status | Done, duplicate, another person's document, on hold, partial, failed, skipped, in progress | ops.source_ledger, source.intake | OPH-02, OPH-03 |
 | VOC-30 | OPH | Source code, 23 values | Values taken from the installed ledger at transfer. Existing archive names are never changed | ops.source_ledger | OPH-05 |
-| VOC-31 | OPH | Row state | Current, superseded, entered in error. A blank version counts as one | Every health record | OPH-11 |
+| VOC-31 | OPH | Row state | Current, replaced by a different record, entered in error. A blank version counts as one, and 1.0 equals 1 | Every health record | OPH-11, OPH-13 |
 | VOC-32 | OPH | Reading and verification marks | A verification status on every fact row, including an uncertain reading. A partial file names its unread pages | Every health record | OPH-03, OPH-04 |
 | VOC-33 | OPH | Issue type and status | Type: question, conflict, manual action, data quality. Status: open, resolved, will not fix | ops.issues | OPH-09 |
 | VOC-34 | OPH | Problem certainty | Confirmed, provisional, differential, ruled out, self-reported, unknown. Clinical status is set to active or resolved only on a source's statement | health.conditions | MED-01, MED-02 |
@@ -1382,6 +1390,7 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | PUB-06 | OPH 02 record numbers | BF-OPH-008, BF-OPH-069 |
 | PUB-07 | Project instructions section 8; PAA 04 s6.6 | BF-PAA-055 |
 | REL-05 | PAA 03 s7; case AT-09 | BF-PAA-064 |
+| OPH-13 | OPH 02 current row and corrections; TA HLT-03; architecture open point DD-O7 | BF-OPH-065, BF-OPH-066 |
 | RULE-04 | PAA 04 s1 to s16; PAA 05; OPH 01, 02 | BF-OPH-031, BF-OPH-063, BF-OPH-064, BF-OPH-075, BF-OPH-078 and 26 more |
 | RULE-05 | PAA 04; OPH 01, 03 | BF-OPH-094, BF-PAA-011, BF-PAA-018, BF-PAA-025, BF-PAA-096 and 4 more |
 | RULE-06 | Project instructions section 3; PAA R10-C02 03, 07 | BF-C02-01, BF-C02-02, BF-C02-03, BF-C02-04, BF-C02-05 |

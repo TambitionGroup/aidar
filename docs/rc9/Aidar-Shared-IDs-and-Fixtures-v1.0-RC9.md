@@ -11,7 +11,7 @@ This file fixes the identifiers and the synthetic test data that every Aidar tra
 | Item | Value |
 | --- | --- |
 | Design baseline | Repository TambitionGroup/aidar, branch docs/rc7-health-meetings-photos-wiki, head ede85bf8f26d721188772ea8c5f21d46859f93b4, verified 30 December 2026 |
-| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit cc8aaa3. |
+| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit 95a6b02. |
 | Functional baselines | OPH V5.0 and PAA V3.4-R10-C01 (effective). PAA R10-C02 is a candidate and a design input only. |
 | Machine-readable fixtures | Aidar-Synthetic-Fixtures-v1.0-RC9.json in this folder |
 | Traceability | Aidar-Baseline-Traceability-Matrix-v1.0-RC9.csv and Aidar-Baseline-Gap-and-Conflict-Register-v1.0-RC9.csv in this folder. Section 08A gives their conventions. |
@@ -58,9 +58,9 @@ Rules of use:
 
 ## 03 / Business requirement families
 
-RC8 holds 213 numbered requirements in 44 families. RC9 keeps every one with the same ID, text and meaning. RC9 adds 32 requirements, for 245 in all. Each addition takes the next free number of its family and sits in a block titled Added in RC9 at the end of its BRD section.
+RC8 holds 213 numbered requirements in 44 families. RC9 keeps every one with the same ID, text and meaning. RC9 adds 33 requirements, for 246 in all. Each addition takes the next free number of its family and sits in a block titled Added in RC9 at the end of its BRD section.
 
-RC9 additions: GOV-05; NUM-03; BRIEF-03 to BRIEF-05; LOG-02; IN-08 to IN-10; ACT-08 to ACT-11; DATE-04, DATE-05; DOM-07 to DOM-09; KNOW-06, KNOW-07; STAT-03; TKG-06, TKG-07; CARE-04 to CARE-06; PUB-06, PUB-07; REL-05; RULE-04 to RULE-06. Their subjects and sources are in BRD 01B and appendix H.
+RC9 additions: GOV-05; NUM-03; BRIEF-03 to BRIEF-05; LOG-02; IN-08 to IN-10; ACT-08 to ACT-11; DATE-04, DATE-05; DOM-07 to DOM-09; KNOW-06, KNOW-07; STAT-03; TKG-06, TKG-07; CARE-04 to CARE-06; PUB-06, PUB-07; REL-05; OPH-13; RULE-04 to RULE-06. Their subjects and sources are in BRD 01B and appendix H.
 
 | Family | BRD section | RC8 range | Subject |
 | --- | --- | --- | --- |
@@ -337,7 +337,7 @@ The Baseline Traceability Matrix has one row per baseline function. A function i
 | Requirement_IDs, RC9_Additions | Every requirement that carries the function, and which of them RC9 added |
 | Module, Data_Structure | Module IDs of section 07 and entity IDs of section 06 |
 | Interface, Interface_Basis | Route or MCP tool, and where the name comes from |
-| Surface | Surface keys of section 08. The UX track maps its screen IDs to these keys (GAP-016). |
+| Surface | Surface keys of section 08. The UX Screen Catalogue RC1 section 04 maps every key to its screen IDs (GAP-016). |
 | Tests, Fixtures | Acceptance cases, baseline parity checks and fixture IDs |
 | Coverage, Gap_Conflict_IDs, Notes | Coverage value, register items and remarks |
 
@@ -372,8 +372,9 @@ The Acceptance Register RC9 keeps the twelve RC8 columns, with every value of th
 | RC9_Evidence_Addendum | Evidence RC9 adds to an RC8 case without changing its RC8 text. Used by AT-03 and AT-90 only. |
 | Baseline_Functions | Matrix rows whose Tests column names the case |
 | Fixtures, Fixtures_On_Matrix_Rows | Fixtures that list the case in section 09, then other fixtures named on the matrix rows of the case |
-| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit cc8aaa3 |
+| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit 95a6b02 |
 | Evidence_Class_Named_In_Case | An evidence class only where the case text itself names one. Blank means none is named, and the evidence classes of that plan apply when the case is run. |
+| RC8_Enhancement | The RC8 enhancement that the case proves: Graphiti temporal knowledge, Personal Wiki or Granola meetings. Filled for the fifteen cases the launch directive names: AT-36, AT-70 to AT-72, AT-76, AT-77 and AT-83 to AT-91. AT-91 covers all three. Its text names the meeting and the Wiki history, and the two-clock model is exercised through that history, which is this track's reading. |
 
 ## 09 / Synthetic fixtures
 

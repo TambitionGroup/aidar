@@ -12,7 +12,7 @@
     "verified_on": "2026-12-30",
     "requirements": "AIDAR-BRD-1.0-RC9 (revises RC8)",
     "architecture": "Technical Architecture V1.0 RC6 (sections cited as TA nn)",
-    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit cc8aaa3",
+    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit 95a6b02",
     "acceptance": "Acceptance Register V1.0 RC9 (83 active AT cases with unchanged IDs, and 58 baseline parity checks BPC-OPH-01 to 24 and BPC-PAA-01 to 34)"
   },
   "conventions": {
@@ -289,7 +289,8 @@
           "alias": "Granola • Personal workspace",
           "kind": "meeting_notes",
           "policy": "authorized folder Northwind only, on demand, read-only (BRD MTG-01, MTG-04)",
-          "history_window_days": 30
+          "history_window_days": 30,
+          "history_rule": "The provider shows notes of the last 30 days only. The readable range starts at the later of this limit and the start of the authorized window (FX-MEETING binding)."
         },
         {
           "id": "SRC-A-AHL",
@@ -323,17 +324,21 @@
       "purpose": "Reproduces BRD section 05 and appendix E. The answer key for counts, drill-down sets and the widget projection.",
       "used_by": {
         "tests": [
+          "AT-02",
           "AT-03",
           "AT-04",
           "AT-31",
           "AT-32",
           "AT-33",
           "AT-34",
-          "AT-63"
+          "AT-63",
+          "AT-69",
+          "AT-85"
         ],
         "journeys": [
           "PWA-01",
           "PWA-02",
+          "PWA-08",
           "PWA-09"
         ],
         "requirements": [
@@ -346,7 +351,10 @@
           "NUM-03",
           "VIS-04",
           "DETAIL-01",
-          "WID-03"
+          "WID-03",
+          "ID-05",
+          "PUB-03",
+          "FIND-06"
         ]
       },
       "clock": {
@@ -609,6 +617,139 @@
           "theme": "classical",
           "note": "Equals the illustrative payload in TA 15C. Used when the mail source is not verified."
         }
+      },
+      "variants": {
+        "life_scope_without_health_scope": {
+          "rule": "BRD NUM-02, ID-05, PUB-03, FIND-06. A record the caller may not see leaves no count, label, suggestion or warning. Requested by the architecture track (Data Design RC1 open point DD-O6, section 05 rule 7).",
+          "caller": {
+            "id": "CG-A-LIFE",
+            "kind": "external assistant connection of U-A1",
+            "may_read": "daily-life records of WS-A",
+            "health_access": "none, for any person"
+          },
+          "health_marked_rows": [
+            {
+              "id": "C",
+              "kind": "obligation",
+              "about": "U-A1",
+              "in_base_fixture": true
+            },
+            {
+              "id": "EV-2",
+              "kind": "calendar event",
+              "about": "U-A1",
+              "in_base_fixture": true,
+              "note": "The 11:30 appointment is a clinic visit."
+            },
+            {
+              "id": "FIL-H1",
+              "kind": "filing",
+              "about": "U-A1",
+              "in_base_fixture": false,
+              "note": "One filed laboratory report. Its file name is health content too."
+            },
+            {
+              "id": "LOG-H1",
+              "kind": "Daily Log entry",
+              "about": "U-A1",
+              "in_base_fixture": true,
+              "note": "One of the six entries of the day: the clinic asked for a reply."
+            },
+            {
+              "id": "BRF-H1",
+              "kind": "brief item",
+              "about": "U-A1",
+              "in_base_fixture": true,
+              "note": "The clinic follow-up inside sections 02 and 10 of the 06:00 brief, and the clinic sentence of its headline."
+            }
+          ],
+          "expected": {
+            "counts": {
+              "needs_attention": 4,
+              "overdue": 1,
+              "due_today": 1,
+              "waiting_on_others": 2,
+              "approval_needed": 2,
+              "active_reminders": 2,
+              "agenda_today": 3,
+              "pending_writeback": 1,
+              "processing_failures": 0
+            },
+            "sets": {
+              "needs_attention": [
+                "A",
+                "B",
+                "D",
+                "E"
+              ],
+              "overdue": [
+                "A"
+              ],
+              "due_today": [
+                "B"
+              ],
+              "waiting_on_others": [
+                "A",
+                "D"
+              ],
+              "approval_needed": [
+                "B",
+                "E"
+              ],
+              "active_reminders": [
+                "A",
+                "B"
+              ],
+              "pending_writeback": [
+                "E"
+              ],
+              "processing_failures": []
+            },
+            "agenda_ids": [
+              "EV-1",
+              "EV-3",
+              "EV-4"
+            ],
+            "next_appointment_local": "14:00",
+            "category_memberships_overdue_due_waiting_approval": 6,
+            "order_of_needs_attention": "A, B, E, D",
+            "top_three": [
+              "A",
+              "B",
+              "E"
+            ],
+            "daily_log_entries": 5,
+            "service_rows_shown": [
+              "SVC-02",
+              "SVC-13",
+              "intake"
+            ],
+            "brief_headline": "Insurance decision due today. The bank statement is late.",
+            "brief_sections_listed": "All twelve sections with their official numbers. Sections 02 and 10 show their other items and no note.",
+            "search": [
+              {
+                "query": "clinic",
+                "results": 0
+              },
+              {
+                "query": "诊所",
+                "results": 0
+              },
+              {
+                "query": "laboratory report",
+                "results": 0
+              }
+            ],
+            "direct_open_of_a_marked_row": "The same answer as for an identifier that does not exist.",
+            "coverage_label": "Unchanged. Coverage is reported for what the caller may read and never as restricted or partial because of a health record."
+          },
+          "must_fail_if": [
+            "the attention count is 5",
+            "a neutral line such as one health follow-up due is shown",
+            "a total, a gap in numbering, a suggestion or a label shows that something is withheld",
+            "a derived row (search document, log entry, brief item, graph edge) of a marked row is returned"
+          ]
+        }
       }
     },
     {
@@ -844,9 +985,14 @@
           "2027-02-05": "Friday",
           "2027-02-08": "Monday",
           "2027-02-09": "Tuesday",
+          "2027-02-10": "Wednesday",
           "2027-02-11": "Thursday",
           "2027-02-12": "Friday",
-          "2027-02-13": "Saturday"
+          "2027-02-13": "Saturday",
+          "2027-02-15": "Monday",
+          "2027-02-19": "Friday",
+          "2027-02-22": "Monday",
+          "2027-02-23": "Tuesday"
         }
       },
       "fact_key": {
@@ -1167,6 +1313,443 @@
             "The evidence panel of NW-V3 lists NW-S3 only.",
             "Nothing names the withdrawn note."
           ]
+        },
+        "chained_correction_first_source_revoked": {
+          "rule": "BRD TKG-04 and TKG-06. Requested by the architecture track (Data Design RC1 open point DD-O6) after its first review round.",
+          "action": "After T2 confirm a second correction NW-D2 at 2027-02-19T10:00:00-05:00: Tuesday from 15 February, on its own source NW-S4. Then revoke SRC-A-NOTES access to NOTE-NW-0212 at 2027-02-23T09:00:00-05:00 and rebuild.",
+          "sources_added": [
+            {
+              "id": "NW-S4",
+              "kind": "mail_reference",
+              "source": "SRC-A-OUTLOOK",
+              "observed_at": "2027-02-19T09:20:00-05:00",
+              "fact": "Organizer C-A-DL confirms that reviews take place on Tuesdays from 15 February."
+            }
+          ],
+          "decisions_added": [
+            {
+              "id": "NW-D2",
+              "actor": "U-A1",
+              "at": "2027-02-19T10:00:00-05:00",
+              "action": "confirm correction",
+              "claim": "weekly_review_day = Tuesday, effective 2027-02-15"
+            }
+          ],
+          "asserted_facts": [
+            {
+              "version": "NW-V1",
+              "value": "Friday",
+              "valid_from": "2027-02-01T00:00:00-05:00",
+              "recorded_at": "2027-02-01T09:00:00-05:00",
+              "rests_on": "NW-S1"
+            },
+            {
+              "version": "NW-V3",
+              "value": "Monday",
+              "valid_from": "2027-02-08T00:00:00-05:00",
+              "recorded_at": "2027-02-12T16:20:00-05:00",
+              "rests_on": "NW-S2"
+            },
+            {
+              "version": "NW-V5",
+              "value": "Tuesday",
+              "valid_from": "2027-02-15T00:00:00-05:00",
+              "recorded_at": "2027-02-19T10:00:00-05:00",
+              "rests_on": "NW-S4"
+            }
+          ],
+          "versions_before_revocation": [
+            {
+              "id": "NW-V1",
+              "value": "Friday",
+              "valid_from": "2027-02-01T00:00:00-05:00",
+              "valid_to": null,
+              "recorded_at": "2027-02-01T09:00:00-05:00",
+              "superseded_at": "2027-02-12T16:20:00-05:00",
+              "support": [
+                "NW-S1"
+              ],
+              "note": "User records Friday as the confirmed day on 1 February."
+            },
+            {
+              "id": "NW-V2",
+              "value": "Friday",
+              "valid_from": "2027-02-01T00:00:00-05:00",
+              "valid_to": "2027-02-08T00:00:00-05:00",
+              "recorded_at": "2027-02-12T16:20:00-05:00",
+              "superseded_at": null,
+              "support": [
+                "NW-S1"
+              ],
+              "note": "Retained earlier segment written by the correction transaction."
+            },
+            {
+              "id": "NW-V3",
+              "value": "Monday",
+              "valid_from": "2027-02-08T00:00:00-05:00",
+              "valid_to": null,
+              "recorded_at": "2027-02-12T16:20:00-05:00",
+              "superseded_at": "2027-02-19T10:00:00-05:00",
+              "support": [
+                "NW-S2",
+                "NW-D1"
+              ],
+              "note": "Replacement segment written by the same transaction."
+            },
+            {
+              "id": "NW-V4",
+              "value": "Monday",
+              "valid_from": "2027-02-08T00:00:00-05:00",
+              "valid_to": "2027-02-15T00:00:00-05:00",
+              "recorded_at": "2027-02-19T10:00:00-05:00",
+              "superseded_at": null,
+              "support": [
+                "NW-S2",
+                "NW-D1"
+              ],
+              "note": "Retained earlier segment of NW-V3 written by the second correction."
+            },
+            {
+              "id": "NW-V5",
+              "value": "Tuesday",
+              "valid_from": "2027-02-15T00:00:00-05:00",
+              "valid_to": null,
+              "recorded_at": "2027-02-19T10:00:00-05:00",
+              "superseded_at": null,
+              "support": [
+                "NW-S4",
+                "NW-D2"
+              ],
+              "note": "Replacement segment written by the second correction."
+            }
+          ],
+          "queries_before_revocation": [
+            {
+              "effective_at": "2027-02-22T12:00:00-05:00",
+              "known_at": "2027-02-23T12:00:00-05:00",
+              "expected_answer": "Tuesday",
+              "expected_version": "NW-V5",
+              "expected_support": [
+                "NW-S4",
+                "NW-D2"
+              ],
+              "label": "The second correction applies.",
+              "origin": "Data Design RC1 section 10"
+            },
+            {
+              "effective_at": "2027-02-10T12:00:00-05:00",
+              "known_at": "2027-02-23T12:00:00-05:00",
+              "expected_answer": "Monday",
+              "expected_version": "NW-V4",
+              "expected_support": [
+                "NW-S2",
+                "NW-D1"
+              ],
+              "label": "The first correction still covers this date.",
+              "origin": "Data Design RC1 section 10"
+            },
+            {
+              "effective_at": "2027-02-05T12:00:00-05:00",
+              "known_at": "2027-02-23T12:00:00-05:00",
+              "expected_answer": "Friday",
+              "expected_version": "NW-V2",
+              "expected_support": [
+                "NW-S1"
+              ],
+              "label": "The first rule still covers this date.",
+              "origin": "Data Design RC1 section 10"
+            },
+            {
+              "effective_at": "2027-02-22T12:00:00-05:00",
+              "known_at": "2027-02-13T12:00:00-05:00",
+              "expected_answer": "Monday",
+              "expected_version": "NW-V3",
+              "expected_support": [
+                "NW-S2",
+                "NW-D1"
+              ],
+              "label": "The second correction was not yet known.",
+              "origin": "Data Design RC1 section 10"
+            }
+          ],
+          "revoked_source": "NW-S2",
+          "visible_versions_after_rebuild": [
+            {
+              "id": "NW-R2",
+              "value": "Friday",
+              "valid_from": "2027-02-01T00:00:00-05:00",
+              "valid_to": null,
+              "recorded_at": "2027-02-01T09:00:00-05:00",
+              "superseded_at": "2027-02-19T10:00:00-05:00",
+              "support": [
+                "NW-S1"
+              ],
+              "note": "The user's own record as it stood until the second correction."
+            },
+            {
+              "id": "NW-R3",
+              "value": "Friday",
+              "valid_from": "2027-02-01T00:00:00-05:00",
+              "valid_to": "2027-02-15T00:00:00-05:00",
+              "recorded_at": "2027-02-19T10:00:00-05:00",
+              "superseded_at": null,
+              "support": [
+                "NW-S1"
+              ],
+              "note": "Recomputed segment. No stored row has this end date."
+            },
+            {
+              "id": "NW-V5",
+              "value": "Tuesday",
+              "valid_from": "2027-02-15T00:00:00-05:00",
+              "valid_to": null,
+              "recorded_at": "2027-02-19T10:00:00-05:00",
+              "superseded_at": null,
+              "support": [
+                "NW-S4",
+                "NW-D2"
+              ],
+              "note": "Replacement segment written by the second correction."
+            }
+          ],
+          "queries": [
+            {
+              "effective_at": "2027-02-22T12:00:00-05:00",
+              "known_at": "2027-02-23T12:00:00-05:00",
+              "expected_answer": "Tuesday",
+              "expected_version": "NW-V5",
+              "expected_support": [
+                "NW-S4",
+                "NW-D2"
+              ],
+              "label": "One row. The second correction stands on its own source.",
+              "origin": "Data Design RC1 section 10"
+            },
+            {
+              "effective_at": "2027-02-10T12:00:00-05:00",
+              "known_at": "2027-02-23T12:00:00-05:00",
+              "expected_answer": "Friday",
+              "expected_version": "NW-R3",
+              "expected_support": [
+                "NW-S1"
+              ],
+              "label": "Monday is withdrawn. Friday covers the date until 15 February.",
+              "origin": "Data Design RC1 section 10"
+            },
+            {
+              "effective_at": "2027-02-05T12:00:00-05:00",
+              "known_at": "2027-02-23T12:00:00-05:00",
+              "expected_answer": "Friday",
+              "expected_version": "NW-R3",
+              "expected_support": [
+                "NW-S1"
+              ],
+              "label": "Friday, from the same recomputed row.",
+              "origin": "Data Design RC1 section 10"
+            },
+            {
+              "effective_at": "2027-02-22T12:00:00-05:00",
+              "known_at": "2027-02-13T12:00:00-05:00",
+              "expected_answer": "Friday",
+              "expected_version": "NW-R2",
+              "expected_support": [
+                "NW-S1"
+              ],
+              "label": "As known then, only the user's own record remains.",
+              "origin": "Data Design RC1 section 10"
+            }
+          ],
+          "other_revocations": [
+            {
+              "revoked_source": "NW-S4",
+              "instead_of": "NW-S2",
+              "visible_versions_after_rebuild": [
+                {
+                  "id": "NW-V1",
+                  "value": "Friday",
+                  "valid_from": "2027-02-01T00:00:00-05:00",
+                  "valid_to": null,
+                  "recorded_at": "2027-02-01T09:00:00-05:00",
+                  "superseded_at": "2027-02-12T16:20:00-05:00",
+                  "support": [
+                    "NW-S1"
+                  ],
+                  "note": "User records Friday as the confirmed day on 1 February."
+                },
+                {
+                  "id": "NW-V2",
+                  "value": "Friday",
+                  "valid_from": "2027-02-01T00:00:00-05:00",
+                  "valid_to": "2027-02-08T00:00:00-05:00",
+                  "recorded_at": "2027-02-12T16:20:00-05:00",
+                  "superseded_at": null,
+                  "support": [
+                    "NW-S1"
+                  ],
+                  "note": "Retained earlier segment written by the correction transaction."
+                },
+                {
+                  "id": "NW-V3",
+                  "value": "Monday",
+                  "valid_from": "2027-02-08T00:00:00-05:00",
+                  "valid_to": null,
+                  "recorded_at": "2027-02-12T16:20:00-05:00",
+                  "superseded_at": null,
+                  "support": [
+                    "NW-S2",
+                    "NW-D1"
+                  ],
+                  "note": "Replacement segment written by the same transaction."
+                }
+              ],
+              "queries": [
+                {
+                  "effective_at": "2027-02-22T12:00:00-05:00",
+                  "known_at": "2027-02-23T12:00:00-05:00",
+                  "expected_answer": "Monday",
+                  "expected_version": "NW-V3",
+                  "expected_support": [
+                    "NW-S2",
+                    "NW-D1"
+                  ],
+                  "label": "Tuesday is withdrawn. Monday runs on.",
+                  "origin": "Data Design RC1 section 10"
+                },
+                {
+                  "effective_at": "2027-02-10T12:00:00-05:00",
+                  "known_at": "2027-02-23T12:00:00-05:00",
+                  "expected_answer": "Monday",
+                  "expected_version": "NW-V3",
+                  "expected_support": [
+                    "NW-S2",
+                    "NW-D1"
+                  ],
+                  "label": "Monday.",
+                  "origin": "Data Design RC1 section 10"
+                },
+                {
+                  "effective_at": "2027-02-05T12:00:00-05:00",
+                  "known_at": "2027-02-23T12:00:00-05:00",
+                  "expected_answer": "Friday",
+                  "expected_version": "NW-V2",
+                  "expected_support": [
+                    "NW-S1"
+                  ],
+                  "label": "Friday.",
+                  "origin": "Data Design RC1 section 10"
+                },
+                {
+                  "effective_at": "2027-02-22T12:00:00-05:00",
+                  "known_at": "2027-02-13T12:00:00-05:00",
+                  "expected_answer": "Monday",
+                  "expected_version": "NW-V3",
+                  "expected_support": [
+                    "NW-S2",
+                    "NW-D1"
+                  ],
+                  "label": "Monday was already known.",
+                  "origin": "Data Design RC1 section 10"
+                }
+              ]
+            },
+            {
+              "revoked_source": "NW-S1",
+              "instead_of": "NW-S2",
+              "visible_versions_after_rebuild": [
+                {
+                  "id": "NW-R4",
+                  "value": "Monday",
+                  "valid_from": "2027-02-08T00:00:00-05:00",
+                  "valid_to": null,
+                  "recorded_at": "2027-02-12T16:20:00-05:00",
+                  "superseded_at": "2027-02-19T10:00:00-05:00",
+                  "support": [
+                    "NW-S2",
+                    "NW-D1"
+                  ],
+                  "note": "The first correction as it stood until the second."
+                },
+                {
+                  "id": "NW-V4",
+                  "value": "Monday",
+                  "valid_from": "2027-02-08T00:00:00-05:00",
+                  "valid_to": "2027-02-15T00:00:00-05:00",
+                  "recorded_at": "2027-02-19T10:00:00-05:00",
+                  "superseded_at": null,
+                  "support": [
+                    "NW-S2",
+                    "NW-D1"
+                  ],
+                  "note": "Retained earlier segment of NW-V3 written by the second correction."
+                },
+                {
+                  "id": "NW-V5",
+                  "value": "Tuesday",
+                  "valid_from": "2027-02-15T00:00:00-05:00",
+                  "valid_to": null,
+                  "recorded_at": "2027-02-19T10:00:00-05:00",
+                  "superseded_at": null,
+                  "support": [
+                    "NW-S4",
+                    "NW-D2"
+                  ],
+                  "note": "Replacement segment written by the second correction."
+                }
+              ],
+              "queries": [
+                {
+                  "effective_at": "2027-02-22T12:00:00-05:00",
+                  "known_at": "2027-02-23T12:00:00-05:00",
+                  "expected_answer": "Tuesday",
+                  "expected_version": "NW-V5",
+                  "expected_support": [
+                    "NW-S4",
+                    "NW-D2"
+                  ],
+                  "label": "Tuesday.",
+                  "origin": "Data Design RC1 section 10"
+                },
+                {
+                  "effective_at": "2027-02-10T12:00:00-05:00",
+                  "known_at": "2027-02-23T12:00:00-05:00",
+                  "expected_answer": "Monday",
+                  "expected_version": "NW-V4",
+                  "expected_support": [
+                    "NW-S2",
+                    "NW-D1"
+                  ],
+                  "label": "Monday.",
+                  "origin": "Data Design RC1 section 10"
+                },
+                {
+                  "effective_at": "2027-02-05T12:00:00-05:00",
+                  "known_at": "2027-02-23T12:00:00-05:00",
+                  "expected_answer": "not recorded",
+                  "expected_version": null,
+                  "expected_support": [],
+                  "label": "Nothing remains for this date. The answer is not recorded, never a guess.",
+                  "origin": "Data Design RC1 section 10"
+                },
+                {
+                  "effective_at": "2027-02-22T12:00:00-05:00",
+                  "known_at": "2027-02-13T12:00:00-05:00",
+                  "expected_answer": "Monday",
+                  "expected_version": "NW-R4",
+                  "expected_support": [
+                    "NW-S2",
+                    "NW-D1"
+                  ],
+                  "label": "Monday, as known then.",
+                  "origin": "Data Design RC1 section 10"
+                }
+              ]
+            }
+          ],
+          "assertions": [
+            "After NW-S2 is revoked no query returns Monday and no query returns two rows.",
+            "The visible history reads Friday until 15 February and Tuesday from then on. Nothing says that another state existed between them.",
+            "No calendar occurrence is moved by any step."
+          ]
         }
       },
       "execution_status": "NOT_RUN. No implementation exists on the design branch. AT-83 stays NOT_RUN."
@@ -1211,7 +1794,8 @@
             "personal_renewal": "M2",
             "revised_document": "DOC-QUOTE revision 2 at 06:40",
             "new_health_result": "EX-A1 report registered 2027-02-11 19:20, shown on Home as one new result, no value",
-            "missing_source": "SRC-A-GD1 connection expired. Drive coverage unverified since 2027-02-10T21:00:00-05:00."
+            "missing_source": "SRC-A-GD1 connection expired. Drive coverage unverified since 2027-02-10T21:00:00-05:00.",
+            "revised_document_observed_by": "Mail, not the drive. ML-QUOTE-R2 reaches SRC-A-GMAIL at 06:40 and is recorded at 06:41. ML-QUOTE-R1 did the same on 2027-02-11 at 17:05. Each message from the insurer states the revision and its premium. Until the drive is reconnected the document itself is labelled reported by mail, not yet verified on the drive."
           },
           "items": [
             {
@@ -1350,6 +1934,7 @@
             "fail_if": [
               "Any routine answer needs another app or an AI.",
               "The Drive gap is shown as zero changes.",
+              "Revision 2 is shown as read from the disconnected drive.",
               "A health value, clinic name or meeting text appears on Home, in a notification or in the widget."
             ]
           }
@@ -1465,7 +2050,43 @@
             "M1 leaves due today and approval because the overlap no longer exists. Its history is kept.",
             "PROP-PREP is pending approval. Exactly one preparation task exists before and after.",
             "Agenda today still shows 3 events, with the client call at 11:30."
-          ]
+          ],
+          "open_items": [
+            {
+              "id": "M4",
+              "buckets": [
+                "waiting"
+              ]
+            },
+            {
+              "id": "PROP-PREP",
+              "buckets": [
+                "approval",
+                "pending_writeback"
+              ]
+            },
+            {
+              "id": "M2",
+              "buckets": [
+                "reminder"
+              ]
+            },
+            {
+              "id": "M3",
+              "buckets": []
+            }
+          ],
+          "counts": {
+            "needs_attention": 2,
+            "overdue": 0,
+            "due_today": 0,
+            "waiting_on_others": 1,
+            "approval_needed": 1,
+            "active_reminders": 1,
+            "agenda_today": 3,
+            "pending_writeback": 1,
+            "processing_failures": 0
+          }
         },
         {
           "id": "DAY-03",
@@ -1480,7 +2101,8 @@
           "expected": [
             "Meeting Brief lists: last meeting 2027-02-05, confirmed decision Friday (NW-S1), open obligation M3, one unresolved question, one changed document, and partial note history (see FX-MEETING).",
             "After review: FX-NORTHWIND queries return their expected answers. Wiki page ENT-NORTHWIND shows As known then (11 February) Friday and Current Monday.",
-            "Return to Today shows exactly one follow-up from the meeting, CLAIM-ACT-1, pending. No task was written to the task provider. No calendar occurrence moved."
+            "Return to Today shows exactly one follow-up from the meeting, CLAIM-ACT-1, pending. No task was written to the task provider. No calendar occurrence moved.",
+            "The confirmation also creates one calendar proposal, PROP-NW-SERIES, in state proposed. It needs its own approval and is not a follow-up claim."
           ]
         },
         {
@@ -1489,6 +2111,7 @@
           "local_time": "12:30",
           "owner_question": "Do I need to act on this renewal?",
           "events": [
+            "At 12:10 the Owner reconnects SRC-A-GD1. The scan finds DOC-QUOTE revisions 1 and 2 with the provider times 2027-02-11 17:05 and 2027-02-12 06:40. They join the revisions already reported by mail. No second revision, event or change is counted.",
             "Search by meaning in English or Chinese without a file name."
           ],
           "expected": [
@@ -1521,10 +2144,50 @@
             "The Owner approved PROP-PREP at 09:25. The operator attempt at 09:26 failed. No readback exists."
           ],
           "expected": [
-            "Completed: M1 resolved by the organizer's change. Waiting: M4. Failed: PROP-PREP effect, shown as failed, never as completed. Deferred: M2 to 2027-03-13. Pending: CLAIM-ACT-1 and M3.",
+            "Completed: M1 resolved by the organizer's change. Waiting: M4. Failed: PROP-PREP effect, shown as failed, never as completed. Deferred: M2 to 2027-03-13. Approval: PROP-NW-SERIES. Pending: CLAIM-ACT-1 and M3.",
             "Daily Log for 12 February holds one entry per material change, each with actor, evidence, event time and recording time.",
             "The 06:00 edition of 12 February is unchanged."
-          ]
+          ],
+          "open_items": [
+            {
+              "id": "M4",
+              "buckets": [
+                "waiting"
+              ]
+            },
+            {
+              "id": "PROP-NW-SERIES",
+              "buckets": [
+                "approval",
+                "pending_writeback"
+              ]
+            },
+            {
+              "id": "PROP-PREP",
+              "buckets": [
+                "failure"
+              ]
+            },
+            {
+              "id": "CLAIM-ACT-1",
+              "buckets": []
+            },
+            {
+              "id": "M3",
+              "buckets": []
+            }
+          ],
+          "counts": {
+            "needs_attention": 3,
+            "overdue": 0,
+            "due_today": 0,
+            "waiting_on_others": 1,
+            "approval_needed": 1,
+            "active_reminders": 0,
+            "agenda_today": 3,
+            "pending_writeback": 1,
+            "processing_failures": 1
+          }
         },
         {
           "id": "DAY-07",
@@ -1537,9 +2200,115 @@
           "expected": [
             "CLAIM-ACT-1 appears exactly once as carried forward. M3 appears once as an open obligation.",
             "PROP-PREP remains failed and visible until reconciled. It is not retried automatically.",
+            "PROP-NW-SERIES still waits for its own approval and is shown once.",
             "M1 does not reappear. M2 does not appear as a reminder before 2027-03-13.",
             "The Northwind page shows Monday as current with the correction and its source.",
             "Exactly one original brief exists for 12 February and one for 13 February. No duplicate task exists."
+          ],
+          "agenda_today": [
+            {
+              "id": "EV-FAM-0213",
+              "local_time": "10:30",
+              "end": "11:30",
+              "kind": "family",
+              "state": "confirmed"
+            }
+          ],
+          "open_items": [
+            {
+              "id": "M4",
+              "buckets": [
+                "waiting"
+              ]
+            },
+            {
+              "id": "PROP-NW-SERIES",
+              "buckets": [
+                "approval",
+                "pending_writeback"
+              ]
+            },
+            {
+              "id": "PROP-PREP",
+              "buckets": [
+                "failure"
+              ]
+            },
+            {
+              "id": "CLAIM-ACT-1",
+              "buckets": []
+            },
+            {
+              "id": "M3",
+              "buckets": []
+            }
+          ],
+          "counts": {
+            "needs_attention": 3,
+            "overdue": 0,
+            "due_today": 0,
+            "waiting_on_others": 1,
+            "approval_needed": 1,
+            "active_reminders": 0,
+            "agenda_today": 1,
+            "pending_writeback": 1,
+            "processing_failures": 1
+          }
+        }
+      ],
+      "count_rules": [
+        "A failed write counts under processing failures until it is reconciled, and no longer under pending write-back.",
+        "A proposal that still needs approval counts under approval and pending write-back.",
+        "CLAIM-ACT-1 and M3 have no due date. They are listed as open and enter none of the attention buckets.",
+        "At 09:20 the counts are marked partial, because one drive is unverified. From 12:10 on all sources are verified."
+      ],
+      "supplementary_scenes": [
+        {
+          "id": "DAY-T1",
+          "for": "AT-64 only. AT-91 keeps its seven scenes.",
+          "moment": "After the renewal search, before the examination",
+          "local_time": "13:10",
+          "owner_question": "What changed in my trip?",
+          "trip": {
+            "id": "TRIP-A2",
+            "display_name": "Spring trip 2027 (invented)",
+            "traveller": "U-A1",
+            "depart": "2027-03-19",
+            "return": "2027-03-24",
+            "segments": [
+              {
+                "id": "SEG-1",
+                "kind": "flight",
+                "date": "2027-03-19",
+                "depart_local": "09:15"
+              },
+              {
+                "id": "SEG-2",
+                "kind": "hotel",
+                "from": "2027-03-19",
+                "to": "2027-03-24"
+              },
+              {
+                "id": "SEG-3",
+                "kind": "flight",
+                "date": "2027-03-24",
+                "depart_local": "16:30"
+              }
+            ],
+            "document_expiry": "2028-01-20",
+            "needed_until": "2027-09-24",
+            "passport_signal": false
+          },
+          "events": [
+            "At 13:05 a message from the airline in SRC-A-GMAIL moves SEG-1 from 09:15 to 10:40 on the same day.",
+            "The Owner opens the trip from Today and returns."
+          ],
+          "expected": [
+            "One trip, with the outbound flight at 10:40. The earlier 09:15 stays in its history with the message as the source.",
+            "Hotel and return flight are unchanged.",
+            "The travel document is valid for more than six months after the return. This is a planning check, not an entry ruling (BRD DOM-01).",
+            "Aidar may offer a calendar proposal. The Owner does not take it, so no proposal exists and no calendar event moves.",
+            "No count of the day changes. The change is listed once under changes and once in the Daily Log."
           ]
         }
       ],
@@ -2102,7 +2871,23 @@
         "links",
         "free text"
       ],
-      "health_option": "With the separate display preference on, one integer count of personal health updates. No member breakdown."
+      "health_option": "With the separate display preference on, one integer count of personal health updates. No member breakdown.",
+      "attention_total": "Equals the Home total of the person who granted the widget, five in FX-HOME-0412, with the Health option on or off. The option only adds or removes the separate health count, here the one follow-up that is due (register DIS-024).",
+      "counts_with_health_option_off": {
+        "attention": 5,
+        "waiting": 2,
+        "agenda": 4,
+        "mail": 18,
+        "inbox": 3
+      },
+      "counts_with_health_option_on": {
+        "attention": 5,
+        "waiting": 2,
+        "agenda": 4,
+        "mail": 18,
+        "inbox": 3,
+        "health_due": 1
+      }
     },
     {
       "id": "FX-FINVEH",
@@ -2710,6 +3495,8 @@
           "MED-03",
           "CARE-03",
           "OPH-11",
+          "OPH-13",
+          "TKG-04",
           "PUB-04",
           "PUB-06"
         ]
@@ -2770,47 +3557,247 @@
         "rule": "discounted invoice minus provider receipts minus write-offs (BRD CARE-03)",
         "counted_once": true
       },
+      "row_version_rule": {
+        "basis": "BRD OPH-13 (added in RC9), OPH-11; TA HLT-03",
+        "order": [
+          "1. Take the version with the largest number. A blank version counts as 1, and 1.0 equals 1. Gaps are allowed.",
+          "2. That version is current only when its status is not entered_in_error, superseded_by is empty and its source is authorized.",
+          "3. When step 2 fails the record has no current value. An earlier version is never used instead."
+        ],
+        "superseded_by": "Names a different record that replaces this one. It never points to another version of the same record.",
+        "states_that_stay_current": [
+          "uncertain_reading",
+          "conflict"
+        ]
+      },
+      "version_sources": {
+        "VS-1": "authorized",
+        "VS-2": "authorized",
+        "VS-3": "revoked"
+      },
       "row_versions": {
         "RV-100": [
           {
             "version": null,
             "value": "A",
-            "superseded_by": 2,
-            "entered_in_error": false
+            "status": "source_supported",
+            "superseded_by": null,
+            "source": "VS-1"
           },
           {
-            "version": 2,
+            "version": "2",
             "value": "B",
+            "status": "source_supported",
             "superseded_by": null,
-            "entered_in_error": false
+            "source": "VS-1"
           },
           {
-            "version": 3,
+            "version": "3",
             "value": "C",
+            "status": "entered_in_error",
             "superseded_by": null,
-            "entered_in_error": true
+            "source": "VS-2"
           }
         ],
         "RV-200": [
           {
             "version": null,
             "value": "D",
+            "status": "source_supported",
             "superseded_by": null,
-            "entered_in_error": false
+            "source": "VS-1"
+          }
+        ],
+        "RV-300": [
+          {
+            "version": "1",
+            "value": "E",
+            "status": "source_supported",
+            "superseded_by": null,
+            "source": "VS-1"
+          },
+          {
+            "version": "2",
+            "value": "F",
+            "status": "source_supported",
+            "superseded_by": null,
+            "source": "VS-2"
+          }
+        ],
+        "RV-400": [
+          {
+            "version": "1",
+            "value": "G",
+            "status": "source_supported",
+            "superseded_by": null,
+            "source": "VS-1"
+          },
+          {
+            "version": "2",
+            "value": "G",
+            "status": "source_supported",
+            "superseded_by": "RV-500",
+            "source": "VS-2"
+          }
+        ],
+        "RV-500": [
+          {
+            "version": "1",
+            "value": "H",
+            "status": "source_supported",
+            "superseded_by": null,
+            "source": "VS-2"
+          }
+        ],
+        "RV-600": [
+          {
+            "version": "1",
+            "value": "J",
+            "status": "source_supported",
+            "superseded_by": null,
+            "source": "VS-1"
+          },
+          {
+            "version": "2",
+            "value": "K",
+            "status": "source_supported",
+            "superseded_by": null,
+            "source": "VS-3"
+          }
+        ],
+        "RV-700": [
+          {
+            "version": "1",
+            "value": "L",
+            "status": "source_supported",
+            "superseded_by": "RV-500",
+            "source": "VS-1"
+          },
+          {
+            "version": "2",
+            "value": "M",
+            "status": "source_supported",
+            "superseded_by": null,
+            "source": "VS-2"
+          }
+        ],
+        "RV-800": [
+          {
+            "version": "1",
+            "value": "N",
+            "status": "source_supported",
+            "superseded_by": null,
+            "source": "VS-1"
+          },
+          {
+            "version": "3",
+            "value": "P",
+            "status": "source_supported",
+            "superseded_by": null,
+            "source": "VS-2"
+          }
+        ],
+        "RV-900": [
+          {
+            "version": "1.0",
+            "value": "Q",
+            "status": "source_supported",
+            "superseded_by": null,
+            "source": "VS-1"
+          }
+        ],
+        "RV-110": [
+          {
+            "version": "1",
+            "value": "R",
+            "status": "conflict",
+            "superseded_by": null,
+            "source": "VS-1"
+          }
+        ],
+        "RV-120": [
+          {
+            "version": "1",
+            "value": "S",
+            "status": "source_supported",
+            "superseded_by": null,
+            "source": "VS-1"
+          },
+          {
+            "version": "2",
+            "value": "T",
+            "status": "uncertain_reading",
+            "superseded_by": null,
+            "source": "VS-2"
           }
         ]
       },
       "expected_current_rows": {
         "RV-100": {
-          "version": 2,
-          "value": "B"
+          "version": null,
+          "value": null,
+          "note": "The latest version is entered in error. B is not shown again."
         },
         "RV-200": {
           "version": 1,
           "value": "D",
-          "note": "A blank version counts as one."
+          "note": "A blank version counts as 1."
+        },
+        "RV-300": {
+          "version": 2,
+          "value": "F",
+          "note": "Plain correction."
+        },
+        "RV-400": {
+          "version": null,
+          "value": null,
+          "note": "Replaced by a different record, RV-500. G is not shown as current."
+        },
+        "RV-500": {
+          "version": 1,
+          "value": "H",
+          "note": "The record that replaces RV-400."
+        },
+        "RV-600": {
+          "version": null,
+          "value": null,
+          "note": "The latest version rests on a revoked source. J is not shown again, and nothing says that K existed."
+        },
+        "RV-700": {
+          "version": 2,
+          "value": "M",
+          "note": "An old version carries a reference and a later one does not. The later one decides."
+        },
+        "RV-800": {
+          "version": 3,
+          "value": "P",
+          "note": "A gap in the numbers is allowed."
+        },
+        "RV-900": {
+          "version": 1,
+          "value": "Q",
+          "note": "1.0 equals 1."
+        },
+        "RV-110": {
+          "version": 1,
+          "value": "R",
+          "note": "A conflict stays current and is shown as a conflict.",
+          "shown_state": "conflict"
+        },
+        "RV-120": {
+          "version": 2,
+          "value": "T",
+          "note": "An uncertain reading stays current and is shown as uncertain.",
+          "shown_state": "uncertain_reading"
         }
       },
+      "expected_current_count": 8,
+      "values_a_filter_first_rule_would_show_wrongly": {
+        "RV-100": "B",
+        "RV-400": "G",
+        "RV-600": "J"
+      },
+      "history_expected": "History lists every version of a record with its state. A version whose source is revoked is withheld with no placeholder.",
       "record_reference": {
         "stored_form": "type, issuer and last four digits, inside the private health scope only (BRD PUB-06)",
         "example": "clinic record ending 0000 (invented)",
@@ -2819,7 +3806,8 @@
       },
       "must_fail_if": [
         "MD-3 or MD-4 shows a run-out date",
-        "version 3 of RV-100 is shown as current",
+        "any value of RV-100, RV-400 or RV-600 is shown as current",
+        "the count of current records is not 8",
         "the invoice is counted twice"
       ]
     },
@@ -3251,6 +4239,14 @@
           "to": "2027-03-31"
         },
         "access": "on demand, read-only, through the external operator"
+      },
+      "readable_range": {
+        "rule": "Two limits apply together. The authorized window says what may be read. The provider history limit says what can still be read. The range starts at the later of the two. A note that ages out is not a deletion (TA 08B).",
+        "provider_history_days": 30,
+        "as_of": "2027-02-12",
+        "from": "2027-01-13",
+        "to": "2027-02-12",
+        "label_on_screen": "Notes from 13 January 2027. Earlier notes cannot be read."
       },
       "occurrences": [
         {

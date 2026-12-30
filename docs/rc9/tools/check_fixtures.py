@@ -59,6 +59,24 @@ def check_queries(name, versions, queries):
         check(got_id == q["expected_version"], f"{name}: expected version {q['expected_version']} got {got_id}")
 
 
+def check_replay(name, facts, revoked, versions, queries):
+    """Second, independent route to the answers: the latest usable asserted fact that covers the instant. Also swept day by day."""
+    facts = [f for f in facts if f["rests_on"] != revoked]
+    def answer(eff, known):
+        hit = [f for f in facts if ts(f["valid_from"]) <= ts(eff) and ts(f["recorded_at"]) <= ts(known)]
+        return max(hit, key=lambda f: ts(f["recorded_at"]))["value"] if hit else "not recorded"
+    for q in queries:
+        check(answer(q["effective_at"], q["known_at"]) == q["expected_answer"], f"{name}: replay differs for {q['effective_at']} / {q['known_at']}")
+    bad = 0
+    for e in range(1, 29):
+        for k in range(1, 29):
+            eff, known = f"2027-02-{e:02d}T12:00:00-05:00", f"2027-02-{k:02d}T12:00:00-05:00"
+            hits = resolve(versions, eff, known)
+            got = hits[0]["value"] if len(hits) == 1 else "not recorded" if not hits else "two rows"
+            bad += got != answer(eff, known)
+    check(bad == 0, f"{name}: {bad} of 784 day pairs differ between the visible rows and the replay")
+
+
 def by_id(doc):
     return {f["id"]: f for f in doc["fixtures"]}
 
@@ -89,6 +107,26 @@ def check_home(fx):
     check(exp["widget_projection_mail_unverified"]["counts"]["mail"] is None, "FX-HOME-0412: unverified mail must be null, not zero")
     a = next(i for i in items if i["id"] == "A")
     check(ts(a["due_at"]) < as_of, "FX-HOME-0412: A must be past its deadline at 08:35")
+    nh = fx["variants"]["life_scope_without_health_scope"]
+    marked = {r["id"] for r in nh["health_marked_rows"]}
+    ne = nh["expected"]
+    left = [i for i in items if i["id"] not in marked]
+    nsets = {b: sorted(i["id"] for i in left if b in i["buckets"]) for b in names}
+    for b, label in names.items():
+        check(nsets[b] == sorted(ne["sets"][label]) and len(nsets[b]) == ne["counts"][label], f"FX-HOME-0412 no health scope: {label} differs")
+    nunion = sorted(set(nsets["overdue"]) | set(nsets["due_today"]) | set(nsets["waiting"]) | set(nsets["approval"]) | set(nsets["failure"]))
+    check(nunion == sorted(ne["sets"]["needs_attention"]) and len(nunion) == ne["counts"]["needs_attention"] == 4, "FX-HOME-0412 no health scope: attention must be 4")
+    check(sum(len(nsets[b]) for b in ("overdue", "due_today", "waiting", "approval")) == ne["category_memberships_overdue_due_waiting_approval"], "FX-HOME-0412 no health scope: memberships")
+    nag = [e for e in fx["agenda_today"] if e["id"] not in marked]
+    check([e["id"] for e in nag] == ne["agenda_ids"] and len(nag) == ne["counts"]["agenda_today"], "FX-HOME-0412 no health scope: agenda")
+    check(min(e["local_time"] for e in nag if e["local_time"] > as_of.strftime("%H:%M")) == ne["next_appointment_local"], "FX-HOME-0412 no health scope: next appointment")
+    order = [x.strip() for x in ne["order_of_needs_attention"].split(",")]
+    base = [x.strip() for x in exp["order_of_needs_attention"].split(":")[1].split(",")]
+    check(order == [x for x in base if x not in marked] and order[:3] == ne["top_three"], "FX-HOME-0412 no health scope: order")
+    check([r["service"] for r in fx["service_rows"] if r["service"] != "SVC-05"] == ne["service_rows_shown"], "FX-HOME-0412 no health scope: service rows")
+    six = next(r for r in fx["service_rows"] if r["service"] == "intake")["daily_log_entries"]
+    check(six - sum(r["kind"] == "Daily Log entry" for r in nh["health_marked_rows"]) == ne["daily_log_entries"], "FX-HOME-0412 no health scope: log entries")
+    check("clinic" not in ne["brief_headline"].lower(), "FX-HOME-0412 no health scope: headline")
     for i in items:
         if "due_date" in i and "due_today" in i["buckets"]:
             check(i["due_date"] == as_of.date().isoformat(), f"FX-HOME-0412: {i['id']} due date must be today")
@@ -106,6 +144,16 @@ def check_northwind(fx):
     for v in rv["visible_versions_after_rebuild"]:
         check("NW-S2" not in v["support"] and "NW-D1" not in v["support"], "FX-NORTHWIND: revoked variant must not depend on the note")
     check_queries("FX-NORTHWIND independent", fx["versions"], fx["variants"]["independent_evidence"]["queries"])
+    ch = fx["variants"]["chained_correction_first_source_revoked"]
+    check_queries("FX-NORTHWIND chained, before", ch["versions_before_revocation"], ch["queries_before_revocation"])
+    check_replay("FX-NORTHWIND chained, before", ch["asserted_facts"], None, ch["versions_before_revocation"], ch["queries_before_revocation"])
+    for case in [ch] + ch["other_revocations"]:
+        name = f"FX-NORTHWIND chained, {case['revoked_source']} revoked"
+        check_queries(name, case["visible_versions_after_rebuild"], case["queries"])
+        check_replay(name, ch["asserted_facts"], case["revoked_source"], case["visible_versions_after_rebuild"], case["queries"])
+        gone = next(a["value"] for a in ch["asserted_facts"] if a["rests_on"] == case["revoked_source"])
+        check(all(v["value"] != gone for v in case["visible_versions_after_rebuild"]), f"{name}: the withdrawn value is still visible")
+        check(all(case["revoked_source"] not in v["support"] for v in case["visible_versions_after_rebuild"]), f"{name}: a visible row names the revoked source")
     se = fx["side_effects_expected"]
     check(se["calendar_occurrences_moved"] == 0 and se["calendar_proposals_created"] == 1 and se["tasks_created_by_the_confirmation"] == 0, "FX-NORTHWIND: side effects")
     # knowledge intervals of one fact key must not overlap for the same effective instant
@@ -286,12 +334,32 @@ def check_health_calc(fx, allfx):
     inv = fx["invoice"]
     check(dec(inv["amount"]) - dec(inv["discount"]) == dec(inv["discounted"]), "FX-HEALTH-CALC: discounted invoice")
     check(dec(inv["discounted"]) - dec(inv["provider_receipts"]) - dec(inv["write_offs"]) == dec(inv["expected_outstanding"]), "FX-HEALTH-CALC: outstanding")
+    # BRD OPH-13: latest version first, then the test, never a fallback
+    src = fx["version_sources"]
+    def number(v):
+        return 1 if v["version"] in (None, "") else int(dec(v["version"]))
+    shown, wrong = 0, {}
+    check(set(fx["row_versions"]) == set(fx["expected_current_rows"]), "FX-HEALTH-CALC: every record has an expected current row")
     for rid, versions in fx["row_versions"].items():
-        live = [v for v in versions if not v["entered_in_error"] and v["superseded_by"] is None]
-        check(len(live) == 1, f"FX-HEALTH-CALC: one current row for {rid}")
-        cur = live[0]
+        nums = [number(v) for v in versions]
+        check(len(set(nums)) == len(nums), f"FX-HEALTH-CALC: {rid} has two rows with one version")
+        latest = max(versions, key=number)
+        usable = lambda v: v["status"] != "entered_in_error" and not v["superseded_by"] and src[v["source"]] == "authorized"
+        for v in versions:
+            check(v["superseded_by"] is None or (v["superseded_by"] in fx["row_versions"] and v["superseded_by"] != rid), f"FX-HEALTH-CALC: {rid} superseded_by names another record")
         exp = fx["expected_current_rows"][rid]
-        check((cur["version"] or 1) == exp["version"] and cur["value"] == exp["value"], f"FX-HEALTH-CALC: current row of {rid}")
+        if usable(latest):
+            shown += 1
+            check(exp["version"] == number(latest) and exp["value"] == latest["value"], f"FX-HEALTH-CALC: current row of {rid}")
+            want = latest["status"] if latest["status"] in fx["row_version_rule"]["states_that_stay_current"] else None
+            check(exp.get("shown_state") == want, f"FX-HEALTH-CALC: shown state of {rid}")
+        else:
+            check(exp["version"] is None and exp["value"] is None, f"FX-HEALTH-CALC: {rid} must have no current value")
+            rest = [v for v in versions if usable(v)]
+            if rest:
+                wrong[rid] = max(rest, key=number)["value"]
+    check(shown == fx["expected_current_count"], "FX-HEALTH-CALC: number of current records")
+    check(wrong == fx["values_a_filter_first_rule_would_show_wrongly"], "FX-HEALTH-CALC: values a filter-first rule would show")
 
 
 def check_oph_intake(fx, allfx):
@@ -403,6 +471,30 @@ def check_search(fx, allfx):
             check(len(hits) == 1 and hits[0]["value"] == q["expected_answer"], f"FX-SEARCH-SET: {q['id']} disagrees with FX-NORTHWIND")
 
 
+def check_day(fx, allfx):
+    label = {"overdue": "overdue", "due_today": "due_today", "waiting": "waiting_on_others", "approval": "approval_needed",
+             "reminder": "active_reminders", "pending_writeback": "pending_writeback", "failure": "processing_failures"}
+    scenes = {s["id"]: s for s in fx["scenes"]}
+    for sid in ("DAY-02", "DAY-06", "DAY-07"):
+        items, n = scenes[sid]["open_items"], scenes[sid]["counts"]
+        for b, name in label.items():
+            check(sum(b in i["buckets"] for i in items) == n[name], f"FX-DAY-0212 {sid}: {name}")
+        union = {i["id"] for i in items if set(i["buckets"]) & {"overdue", "due_today", "waiting", "approval", "failure"}}
+        check(len(union) == n["needs_attention"], f"FX-DAY-0212 {sid}: attention")
+    check(scenes["DAY-07"]["counts"]["agenda_today"] == len(scenes["DAY-07"]["agenda_today"]), "FX-DAY-0212 DAY-07: agenda")
+    seeded = next(x for x in allfx["FX-MORNING-SEED"]["scenes"] if x["id"] == "SEEDED")
+    for sid in ("DAY-02", "DAY-06"):
+        check(scenes[sid]["counts"]["agenda_today"] == len(seeded["agenda_today"]), f"FX-DAY-0212 {sid}: agenda")
+    prop = allfx["FX-NORTHWIND"]["side_effects_expected"]["calendar_proposal"]["id"]
+    for sid in ("DAY-06", "DAY-07"):
+        check(prop in {i["id"] for i in scenes[sid]["open_items"]}, f"FX-DAY-0212 {sid}: the series proposal is listed")
+        check(sum(i["id"] == "CLAIM-ACT-1" for i in scenes[sid]["open_items"]) == 1, f"FX-DAY-0212 {sid}: the follow-up is listed once")
+    t = fx["supplementary_scenes"][0]["trip"]
+    back = day(t["return"])
+    check(date(back.year, back.month + 6, back.day).isoformat() == t["needed_until"], "FX-DAY-0212 DAY-T1: six months after the return")
+    check((day(t["document_expiry"]) < day(t["needed_until"])) == t["passport_signal"], "FX-DAY-0212 DAY-T1: passport signal")
+
+
 def check_meeting(fx, allfx):
     note = next(n for n in fx["notes"] if n["id"] == "NOTE-NW-0212")
     ids = {c["id"] for c in note["claims"]}
@@ -417,6 +509,10 @@ def check_meeting(fx, allfx):
         rev = next(c for c in note["claims"] if c["id"] == "CLAIM-DAY")["review"]["at"]
         check(when is None or ts(when) == ts(rev), "FX-MEETING: the review time equals NW-D1")
     check(len(fx["failure_modes"]) == 5, "FX-MEETING: five failure modes")
+    rr, notes = fx["readable_range"], next(x for x in allfx["FX-TENANTS"]["sources"] if x["id"] == "SRC-A-NOTES")
+    check(rr["provider_history_days"] == notes["history_window_days"], "FX-MEETING: one provider history limit")
+    start = max(day(fx["binding"]["window"]["from"]), day(rr["as_of"]) - timedelta(days=rr["provider_history_days"]))
+    check(start.isoformat() == rr["from"], "FX-MEETING: start of the readable range")
     check(sum(1 for n in fx["notes"] if not n["eligible"]) == 2, "FX-MEETING: two ineligible notes")
 
 
@@ -461,7 +557,7 @@ def check_counts(fx, allfx):
 EXTRA_CHECKS = {
     "FX-FINVEH": check_finveh, "FX-DATES": check_dates, "FX-HEALTH-CALC": check_health_calc, "FX-OPH-INTAKE": check_oph_intake,
     "FX-TWO-CLOCK-CONFLICT": check_two_clock, "FX-AHL": check_ahl, "FX-MAIL": check_mail, "FX-FAMILY": check_family,
-    "FX-SEARCH-SET": check_search, "FX-MEETING": check_meeting, "FX-PAA-PARITY": check_parity,
+    "FX-SEARCH-SET": check_search, "FX-MEETING": check_meeting, "FX-DAY-0212": check_day, "FX-PAA-PARITY": check_parity,
     "FX-DUPLICATE": check_counts, "FX-SCOPE": check_counts, "FX-AMI": check_counts, "FX-WIKI": check_counts,
 }
 
