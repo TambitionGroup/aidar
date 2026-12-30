@@ -6,8 +6,8 @@
 | Date | 2026-12-30 |
 | Status | Draft for independent review. A design walkthrough on mockups. It is not a test run. Every acceptance case stays NOT_RUN. |
 | Purpose | Shows how the person gets through one day and the next morning on an iPhone, screen by screen, and which journeys and acceptance cases each step serves |
-| Fixtures | FX-MORNING-SEED, FX-DAY-0212, FX-NORTHWIND, FX-MEETING, FX-WIKI, FX-RENEWAL, FX-EXAM, FX-AHL, FX-WIDGET at `3f32257` |
-| Journeys and cases from | Shared IDs RC9 section 05 and the Acceptance Register RC9 at `3f32257` |
+| Fixtures | FX-MORNING-SEED, FX-DAY-0212, FX-NORTHWIND, FX-MEETING, FX-WIKI, FX-RENEWAL, FX-EXAM, FX-AHL, FX-WIDGET at `780d474` |
+| Journeys and cases from | Shared IDs RC9 section 05 and the Acceptance Register RC9 at `780d474` |
 | Read with | UX Specification V1.0 RC1, Screen Catalogue V1.0 RC1 |
 
 The person in the walkthrough is the invented user Avery Chen in Toronto. All names, amounts and results are invented.
@@ -276,7 +276,7 @@ Journeys and cases: PWA-04 (AT-64).
 | A prescription is not shown as dispensed or taken | Yes |
 | The Visit Brief lists every row with source, date, unit, range, original flag and report status | Yes |
 | The Visit Brief has recorded facts and sources only. No advice, interpretation or model call. | Yes |
-| A separate, explicit AI handoff with a reviewed minimal scope | Specified in section 20.5 (SCR-AMI). Not drawn. |
+| A separate, explicit AI handoff with a reviewed minimal scope | Yes, in section 20.12 (SCR-AMI), mock `#/ami`, screenshot 53. Nothing is sent before the person approves it. |
 
 | Must not happen |
 | --- |
@@ -363,9 +363,9 @@ The cases per journey are those of the Acceptance Register RC9, column Journeys_
 | Journey | Acceptance cases | Screens | Scenes that touch it |
 | --- | --- | --- | --- |
 | PWA-01 First opening of the day | AT-03, AT-31, AT-57, AT-63, AT-87 | SCR-HOME, SCR-ATTENTION, SCR-SEARCH, SCR-MEETING-BRIEF | DAY-01, DAY-03, DAY-07 |
-| PWA-02 Counts, changes and trust | AT-03, AT-10 to AT-12, AT-24, AT-32 | SCR-HOME, SCR-ATTENTION, SCR-SOURCES, SCR-BRIEF, SCR-LOG, SCR-ACTIVITY, SCR-STATES | DAY-01, DAY-02, DAY-06, DAY-07 |
+| PWA-02 Counts, changes and trust | AT-03, AT-10 to AT-12, AT-24, AT-32 | SCR-HOME, SCR-ATTENTION, SCR-SOURCES, SCR-BRIEF, SCR-MONITORS, SCR-LOG, SCR-ACTIVITY, SCR-STATES | DAY-01, DAY-02, DAY-06, DAY-07 |
 | PWA-03 Work and daily life | AT-06 to AT-08, AT-13, AT-70 to AT-72, AT-87 to AT-89 | SCR-AGENDA, SCR-TASKS, SCR-PROPOSALS, SCR-MEETING-BRIEF, SCR-MEETING-REVIEW, SCR-DETAIL | DAY-02, DAY-03, DAY-06 |
-| PWA-04 All services and specialist apps | AT-04, AT-14, AT-32 | SCR-MENU, SCR-SERVICE, SCR-DETAIL, SCR-STATS | DAY-04, DAY-T1 |
+| PWA-04 All services and specialist apps | AT-04, AT-14, AT-32 | SCR-MENU, SCR-SERVICE, SCR-DETAIL, SCR-STATS, SCR-RULES | DAY-04, DAY-T1 |
 | PWA-05 Private documents and knowledge | AT-04, AT-15, AT-26 to AT-28, AT-35 to AT-38, AT-52 to AT-57, AT-59, AT-76, AT-77, AT-83, AT-84, AT-86, AT-90 | SCR-SEARCH, SCR-EVIDENCE, SCR-GRAPH, SCR-KNOWLEDGE, SCR-WIKI, SCR-HISTORY, SCR-INBOX, SCR-SOURCES | DAY-03, DAY-04 |
 | PWA-06 Every OPH examination, in both directions | AT-17, AT-78 | SCR-HEALTH, SCR-EXAM, SCR-RESULT-HISTORY | DAY-05 |
 | PWA-07 Health continuity and privacy | AT-16 to AT-18, AT-25, AT-27, AT-39 to AT-44, AT-49, AT-50, AT-60, AT-66, AT-68, AT-69 | SCR-HEALTH, SCR-VISIT-BRIEF, SCR-HEALTH-PROFILE, SCR-HEALTH-TIMELINE, SCR-HEALTH-MEDS, SCR-HEALTH-DUE, SCR-HEALTH-CARD, SCR-HEALTH-EXPENSES, SCR-HEALTH-INTAKE, SCR-HEALTH-SUMMARIES, SCR-AMI, SCR-HEALTH-SYNC, SCR-FAMILY | DAY-01, DAY-05 |
@@ -382,7 +382,8 @@ The cases per journey are those of the Acceptance Register RC9, column Journeys_
 | The same screens for a caller without health access | Specification section 06.3, rule S8. Not drawn. |
 | A second device or client changing the same fact at the same time (PWA-08, AT-85) | Specification section 05.2, stale-version refusal. Fixture FX-TWO-CLOCK-CONFLICT. |
 | Upload from the phone and a file placed in the drive Inbox (PWA-05, AT-28) | Specification section 21.1, SCR-INBOX |
-| A family member's records within a grant (PWA-07, AT-18, AT-60) | Specification section 20.5, SCR-FAMILY |
-| The medical review (PWA-07, AT-39 to AT-44) | Specification section 20.5, SCR-AMI |
+| A family member's records within a grant (PWA-07, AT-18, AT-60) | Specification section 20.15, SCR-FAMILY, screenshot 57 |
+| The medical review (PWA-07, AT-39 to AT-44) | Specification section 20.12, SCR-AMI, screenshot 53 |
+| A financial product that comes close to its limit or reaches it (PWA-02, DOM-10) | Specification section 15.3, SCR-MONITORS, screenshot 42 |
 | A revoked source during an open brief (PWA-05, AT-90) | Specification sections 06.3 rule S7 and 18.2 |
 | A real iPhone, Safari, VoiceOver, the Scriptable widget on a device (PWA-09) | Not possible in this track. Physical-device evidence is a separate evidence class. |

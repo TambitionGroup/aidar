@@ -53,10 +53,27 @@ const B = [
   ['35-ipad-today', 'iPad · Today, two columns', { view: 'tablet' }, 6],
   ['36-desktop-today', 'Desktop · Today, three columns', { view: 'desktop' }, 6],
   ['37-desktop-evidence', 'Desktop · list, detail, evidence', { view: 'desktop', screen: 'evidence', scenario: 's05' }, 6],
-  ['11-today-whole-page', 'Today · the whole page', { view: 'full' }, 7]
+  ['11-today-whole-page', 'Today · the whole page', { view: 'full' }, 7],
+  ['42-monitors', 'Product and market monitors', { screen: 'monitors', view: 'full' }, 4],
+  ['43-tasks-and-dates', 'Tasks and dates', { screen: 'tasks', view: 'full' }, 2],
+  ['44-proposals', 'Proposals', { screen: 'proposals', view: 'full' }, 2],
+  ['45-activity', 'Activity and Run Log', { screen: 'activity', view: 'full' }, 4],
+  ['46-statistics', 'Statistics', { screen: 'stats', view: 'full' }, 4],
+  ['47-rules', 'Rules and approvals', { screen: 'rules', view: 'full' }, 4],
+  ['48-settings', 'Settings', { screen: 'settings', view: 'full' }, 4],
+  ['49-health-profile', 'Health profile', { screen: 'profile', view: 'full' }, 3],
+  ['50-health-intake', 'Health intake', { screen: 'intake', view: 'full' }, 3],
+  ['51-medicines', 'Medicines', { screen: 'meds', view: 'full' }, 3],
+  ['52-due', 'Due and follow-up', { screen: 'due', view: 'full' }, 3],
+  ['53-medical-review', 'Medical review', { screen: 'ami', view: 'full' }, 3],
+  ['54-emergency-card', 'Emergency card, English and Chinese', { screen: 'card', view: 'full' }, 3],
+  ['55-health-summaries', 'Health summaries and question sheet', { screen: 'summaries', view: 'full' }, 3],
+  ['56-apple-health-sync', 'Apple Health sync', { screen: 'sync', view: 'full' }, 3],
+  ['57-family-space', 'Family space', { screen: 'family', view: 'full' }, 3]
 ];
 const PAGES = [['today', 'Today'], ['evidence', 'Count to evidence'], ['knowledge', 'Agenda and knowledge'], ['health', 'Health'], ['services', 'Inbox and services'], ['states', 'States and themes'], ['large', 'iPad and desktop'], ['whole', 'Today, whole page']];
-const ROUTE = { home: 'Main', attention: '12-attention-list', item: '13-item-detail', evidence: '14-evidence', renewal: '15-renewal-comparison', trip: '39-trip', agenda: '16-agenda', meeting: '17-meeting-brief', review: '18-claim-review', knowledge: '19-knowledge', wiki: '20-wiki-page', history: '21-two-clock-history', health: '22-health', exam: '23-examination', trend: '24-result-history', visit: '25-visit-brief', notice: '41-urgent-notice', inbox: '26-inbox', services: '27-all-of-aidar', service: '28-service-workspace', brief: '29-morning-brief', log: '30-daily-log', search: '31-search', sources: '32-sources', states: '33-state-designs', widget: '34-widget' };
+const ROUTE = { home: 'Main', attention: '12-attention-list', item: '13-item-detail', evidence: '14-evidence', renewal: '15-renewal-comparison', trip: '39-trip', agenda: '16-agenda', meeting: '17-meeting-brief', review: '18-claim-review', knowledge: '19-knowledge', wiki: '20-wiki-page', history: '21-two-clock-history', health: '22-health', exam: '23-examination', trend: '24-result-history', visit: '25-visit-brief', notice: '41-urgent-notice', inbox: '26-inbox', services: '27-all-of-aidar', service: '28-service-workspace', brief: '29-morning-brief', log: '30-daily-log', search: '31-search', sources: '32-sources', states: '33-state-designs', widget: '34-widget',
+  monitors: '42-monitors', tasks: '43-tasks-and-dates', proposals: '44-proposals', activity: '45-activity', stats: '46-statistics', rules: '47-rules', settings: '48-settings', profile: '49-health-profile', intake: '50-health-intake', meds: '51-medicines', due: '52-due', ami: '53-medical-review', card: '54-emergency-card', summaries: '55-health-summaries', sync: '56-apple-health-sync', family: '57-family-space' };
 const url = (o) => 'file://' + path.join(root, 'index.html') + '?chrome=0&scenario=' + (o.scenario || 'seeded') + '&theme=' + (o.theme || 'classical') + '&density=' + (o.density || 'standard') + '&lang=' + (o.lang || 'en') + '&view=' + (o.view || 'phone') + '#/' + (o.screen || 'home');
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 

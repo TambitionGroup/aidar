@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
-['tokens', 'ui', 'data', 'i18n', 'screens-home', 'screens-more', 'app'].forEach((f) => require(path.join(root, 'js', f + '.js')));
+['tokens', 'ui', 'data', 'i18n', 'screens-home', 'screens-more', 'screens-ops', 'screens-care', 'app'].forEach((f) => require(path.join(root, 'js', f + '.js')));
 const A = globalThis.AidarMock;
 const css = fs.readFileSync(path.join(root, 'css', 'aidar.css'), 'utf8');
 const known = new Set((css.match(/\.[a-zA-Z][\w-]*/g) || []).map((c) => c.slice(1)));
@@ -18,6 +18,14 @@ const note = (where, what) => problems.push(where + ': ' + what);
 
 Object.keys(A.screens).forEach((s) => { if (!screens.includes(s)) note('screenList', 'screen "' + s + '" is not in the list'); });
 screens.forEach((s) => { if (!A.screens[s]) note('screenList', 'listed screen "' + s + '" does not exist'); });
+
+/* product monitors: the sixteen cases of FX-PAA-PARITY with their expected change, distance and state */
+const cents = (n) => (n == null ? null : (n / 100).toFixed(2));
+const expectOne = { V1: ['0.50', '18.40', 'clear'], V2: ['-0.99', '5.01', 'clear'], V3: ['-0.01', '5.00', 'close'], V4: ['-5.00', '0.00', 'reached'], V5: ['-1.10', '-1.10', 'reached'], V6: ['0.00', '-1.10', 'reached'], V7: [null, null, 'unknown'], V8: [null, null, 'unknown'], V9: ['-1.80', null, 'unknown'], V10: ['-1.80', '4.20', 'noband'], V11: ['-4.21', '-0.01', 'reached'] };
+const expectLinked = { W1: [['18.00', 'clear'], ['32.00', 'clear'], ['22.00', 'clear']], W2: [['18.00', 'clear'], ['2.50', 'close'], ['22.00', 'clear']], W3: [['36.00', 'clear'], ['-1.00', 'reached'], ['4.00', 'close']], W4: [['40.00', 'clear'], ['15.00', 'clear'], ['0.00', 'reached']], W5: [['18.00', 'clear'], [null, 'unknown'], ['22.00', 'clear']] };
+if (A.data.pmCases.length !== 11 || A.data.pmLinked.length !== 5) note('monitors', 'a fixture case is missing');
+A.data.pmCases.forEach((c) => { const r = A.monitorCase(c), got = JSON.stringify([cents(r.change), cents(r.dist), r.state]); if (got !== JSON.stringify(expectOne[c.id])) note('monitors', c.id + ' gives ' + got); });
+A.data.pmLinked.forEach((w) => { const got = JSON.stringify(w.limits.map((c) => { const r = A.monitorCase(c); return [cents(r.dist), r.state]; })); if (got !== JSON.stringify(expectLinked[w.id])) note('monitors', w.id + ' gives ' + got); });
 
 for (const screen of screens) for (const scenario of scenarios) for (const view of views) {
   for (const [theme, density, lang] of [['classical', 'standard', 'en'], ['grace', 'compact', 'zh'], ['winter', 'comfortable', 'en']]) {
@@ -52,12 +60,35 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       const at = html.search(/Urgent notice in Health|健康中有一条紧急通知/), counts = html.indexOf('Attention counts');
       if (scenario === 'urgent' ? at < 0 || at > counts || !html.includes('href="#/notice"') : at >= 0) note(where, 'urgent notice is missing, too low, or shown without cause');
     }
+    /* an item marked urgent that could not be filed stays neutral; a missing mark never closes a notice */
+    if (screen === 'states') {
+      const line = (html.match(/An item marked urgent could not be filed\.<\/b>[^<]*/) || [''])[0];
+      if (!line) note(where, 'the unfiled urgent line is missing');
+      if (/health|clinic|laborator|vehicle|Avery|Morgan/i.test(line)) note(where, 'the unfiled urgent line gives a hint');
+    }
+    if (screen === 'notice' && scenario !== 'first' && !/A newer report no longer carries the mark[\s\S]{0,120}Stays first and says so\. You decide\./.test(html)) note(where, 'the notice does not say that a missing mark leaves it open');
     /* Visit Brief: every section is named, and an empty one says "Not recorded", never "none" */
     if (screen === 'visit' && scenario !== 'first') {
       ['Reason for visit', 'Symptoms', 'Diagnoses', 'Procedures', 'Allergies', 'Reactions', 'Medicines', 'Measurements', 'Results', 'Imaging', 'Orders', 'Family history', 'Left out', 'printed'].forEach((t) => { if (!html.includes(t)) note(where, 'Visit Brief lacks "' + t + '"'); });
       if (/>\s*(None|No known allergies)\s*</i.test(html)) note(where, 'Visit Brief says none');
       const rows = (html.match(/Maple Diagnostics, corrected|Lakeside Clinic Lab, final/g) || []).length;
       if (rows !== 12) note(where, 'Visit Brief shows ' + rows + ' of 12 result rows with source and status');
+    }
+    if (screen === 'monitors' && scenario !== 'first') {
+      ['Product A', 'Product B', 'Product C', 'S&P 500', 'Hang Seng', 'CAD/CNY', 'Cloud capacity'].forEach((t) => { if (!html.includes(t)) note(where, 'monitors lack "' + t + '"'); });
+    }
+    /* a flag is information: no wording that suggests a trade */
+    if (['monitors', 'states', 'home', 'brief', 'rules'].includes(screen) && /\b(buy|sell|hedge|recommend(ed)? to|you should trade)\b/i.test(html)) note(where, 'wording that suggests a trade');
+    /* emergency card: all ten fields in two languages; an empty field says "Not recorded", never "None" without a dated statement */
+    if (screen === 'card' && scenario !== 'first') {
+      ['Name and year of birth', '过敏及反应', 'Allergies and reactions', 'Medicines in use', 'Prescribed, use not recorded', 'Conditions', 'Implants and devices', 'Emergency contact', 'Doctor', 'Record reference', 'Last refreshed', '未记录不代表没有'].forEach((t) => { if (!html.includes(t)) note(where, 'card lacks "' + t + '"'); });
+      if ((html.match(/<span>Not recorded<\/span>/g) || []).length < 3 || />\s*(None|No known allergies|无)\s*</.test(html)) note(where, 'card turns an empty field into "none"');
+      if (/health.card number: |version code/i.test(html)) note(where, 'card shows a health-card number');
+    }
+    if (screen === 'ami' && scenario !== 'first') {
+      const heads = (html.match(/<h3>(\d+) /g) || []).length;
+      if (heads !== 12) note(where, 'review shows ' + heads + ' of 12 sections');
+      if (html.indexOf('call 911') < 0 || html.indexOf('call 911') > html.indexOf('Before you start')) note(where, 'emergency line is not first');
     }
     /* tenant isolation: household B never appears beside household A */
     if (scenario !== 'first' && /Avery Chan|Sam Chan/.test(html)) note(where, 'household B name in a household A screen');

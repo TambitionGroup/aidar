@@ -61,7 +61,7 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
   jobs = [];
 
   /* 2. Every screen: no horizontal overflow, no text under 12px, no undersized targets, at 390px. */
-  const screens = ['home', 'attention', 'item', 'evidence', 'renewal', 'trip', 'agenda', 'meeting', 'review', 'knowledge', 'wiki', 'history', 'health', 'exam', 'trend', 'visit', 'notice', 'inbox', 'services', 'service', 'brief', 'log', 'search', 'sources', 'states', 'widget'];
+  const screens = ['home', 'attention', 'item', 'evidence', 'renewal', 'trip', 'agenda', 'meeting', 'review', 'knowledge', 'wiki', 'history', 'health', 'exam', 'trend', 'visit', 'notice', 'inbox', 'services', 'service', 'brief', 'log', 'search', 'sources', 'states', 'widget', 'monitors', 'tasks', 'proposals', 'activity', 'stats', 'rules', 'settings', 'profile', 'intake', 'meds', 'due', 'ami', 'card', 'summaries', 'sync', 'family'];
   for (const screen of screens) for (const density of ['compact', 'comfortable']) jobs.push(async () => {
     const o = { screen, density, view: 'full', theme: density === 'compact' ? 'grace' : 'winter' };
     const { ctx, page } = await open(o);
@@ -101,7 +101,23 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
       ['27-services', { screen: 'services', view: 'full' }], ['28-service-workspace', { screen: 'service', scenario: 's05', view: 'full' }], ['29-morning-brief', { screen: 'brief', view: 'full' }], ['30-daily-log', { screen: 'log', view: 'full' }],
       ['31-search', { screen: 'search', view: 'full' }], ['32-sources', { screen: 'sources', view: 'full' }], ['33-states', { screen: 'states', view: 'full' }], ['34-widget', { screen: 'widget', scenario: 's05', view: 'full' }],
       ['35-tablet-home', { view: 'tablet' }], ['36-desktop-home', { view: 'desktop' }], ['37-desktop-evidence', { view: 'desktop', screen: 'evidence', scenario: 's05' }], ['38-no-access', { screen: 'item', scenario: 'first' }], ['39-trip', { screen: 'trip', view: 'full' }],
-      ['40-home-urgent', { scenario: 'urgent' }], ['41-urgent-notice', { screen: 'notice', scenario: 'urgent', view: 'full' }]
+      ['40-home-urgent', { scenario: 'urgent' }], ['41-urgent-notice', { screen: 'notice', scenario: 'urgent', view: 'full' }],
+      ['42-monitors', { screen: 'monitors', view: 'full' }],
+      ['43-tasks-and-dates', { screen: 'tasks', view: 'full' }],
+      ['44-proposals', { screen: 'proposals', view: 'full' }],
+      ['45-activity', { screen: 'activity', view: 'full' }],
+      ['46-statistics', { screen: 'stats', view: 'full' }],
+      ['47-rules', { screen: 'rules', view: 'full' }],
+      ['48-settings', { screen: 'settings', view: 'full' }],
+      ['49-health-profile', { screen: 'profile', view: 'full' }],
+      ['50-health-intake', { screen: 'intake', view: 'full' }],
+      ['51-medicines', { screen: 'meds', view: 'full' }],
+      ['52-due', { screen: 'due', view: 'full' }],
+      ['53-medical-review', { screen: 'ami', view: 'full' }],
+      ['54-emergency-card', { screen: 'card', view: 'full' }],
+      ['55-health-summaries', { screen: 'summaries', view: 'full' }],
+      ['56-apple-health-sync', { screen: 'sync', view: 'full' }],
+      ['57-family-space', { screen: 'family', view: 'full' }]
     ];
     await pool(list.map(([name, o]) => async () => {
       const { ctx, page } = await open(o, 2);

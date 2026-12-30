@@ -183,7 +183,7 @@
     for (i = 0; i < c.overdue; i++) band.push({ d: 0, k: 'overdue' });
     for (i = 0; i < c.due; i++) band.push({ d: 0.6, k: 'due', row: i % 2 });
     band = band.concat([{ d: 3 }, { d: 6 }, { d: 10 }, { d: 18 }, { d: 18, row: 1 }, { d: 26 }]);
-    return U.sec('Tasks and deadlines', U.more('Open tasks', '#/attention'),
+    return U.sec('Tasks and deadlines', U.more('Open tasks', '#/tasks'),
       U.stack([{ l: 'Completed', n: 6, c: 'var(--st-ok-fg)', icon: 'check' }, { l: 'Pending', n: 4, c: 'var(--brand)' }, { l: 'Waiting', n: c.waiting, c: 'var(--st-waiting-fg)', icon: 'hourglass' }, { l: 'Blocked', n: 1, c: 'var(--st-unknown-fg)', icon: 'slash' }, { l: 'Overdue', n: c.overdue, c: 'var(--st-overdue-fg)', icon: 'tri' }], 'Task progress this week: 6 completed, 4 pending, ' + c.waiting + ' waiting, 1 blocked, ' + c.overdue + ' overdue') +
       '<h3>Deadlines in the next 30 days · ' + band.length + ' obligations</h3>' +
       U.band(band, band.length + ' obligations in the next 30 days: ' + c.overdue + ' overdue, ' + c.due + ' due today, 6 later') +
@@ -265,11 +265,11 @@
   }
 
   function monitorsSec() {
-    return U.sec('News, FX and monitors', U.more('Open', '#/brief'),
-      U.tbl({ cls: 'tbl-last', caption: 'Monitored rates and markets', cols: [{ h: 'Monitor', w: 36 }, { h: 'Value', w: 22, a: 'r' }, { h: 'As of', w: 42 }], rows: [
-        ['USD/CAD', num('1.3642'), 'Reference rate, last business day'], ['USD/CNY', num('7.1830'), 'Reference rate, last business day'], ['CAD/CNY', num('5.2654'), 'Derived from the two rates above'],
-        ['Rate-change monitor', U.st('ok', 'No trigger', { plain: true }), 'Checked 06:00']
-      ] }) + U.asof('Synthetic values. Each row links to its dated source. Source-linked headlines are in section 09 of the brief.'));
+    return U.sec('News, FX and monitors', U.more('All monitors', '#/monitors'),
+      U.tbl({ cls: 'tbl-last', caption: 'Monitored products and rates', cols: [{ h: 'Monitor', w: 27 }, { h: 'Value', w: 21, a: 'r' }, { h: 'Change', w: 21, a: 'r' }, { h: 'State or source', w: 31 }], rows: [
+        ['Product B', num('88.90'), num('+0.20'), A.monitorState('clear') + '<span class="cell-s">18.90 above its limit</span>'], ['Product A', num('103.40'), num('−0.10'), '<span class="muted">No limit</span>'],
+        ['USD/CAD', num('1.3642'), num('+0.0008'), 'Reference rate'], ['USD/CNY', num('7.1830'), num('−0.0012'), 'Reference rate'], ['CAD/CNY', num('5.2654'), num('−0.0040'), 'Derived']
+      ] }) + U.asof('Products checked 06:00, rates of the last business day. Invented values. Headlines are in section 09 of the brief.'));
   }
 
   function customise() {
@@ -315,14 +315,14 @@
   /* ---------- attention list: a count opens the exact filtered set ---------- */
   S.attention = function (ctx) {
     var sc = scen(ctx), apr = sc.day === 'apr12', urg = !!sc.urgent, items = apr ? D.items0412 : D.items0212;
-    if (urg) items = [{ t: 'Urgent notice in Health', svc: 'Health', st: 'overdue', when: 'Now', who: 'Always first. It cannot be deferred or hidden.', buckets: ['Due today'], href: 'notice' }].concat(D.items0212.slice(0, 0), [{ t: D.scenarios.day02.lead.title, svc: 'Tasks', st: 'approval', when: 'Decide before 10:15', who: 'Your decision', buckets: ['Approval'], href: 'agenda' }, D.items0212[1]]);
+    if (urg) items = [{ t: 'Urgent notice in Health', svc: 'Health', st: 'overdue', stl: 'Urgent', when: 'Now', who: 'Always first. It cannot be deferred or hidden.', buckets: ['Due today'], href: 'notice' }].concat(D.items0212.slice(0, 0), [{ t: D.scenarios.day02.lead.title, svc: 'Tasks', st: 'approval', when: 'Decide before 10:15', who: 'Your decision', buckets: ['Approval'], href: 'agenda' }, D.items0212[1]]);
     var chips = apr ? ['All <b>5</b>', 'Overdue <b>1</b>', 'Due today <b>2</b>', 'Waiting <b>2</b>', 'Approval <b>2</b>', 'Reminders <b>3</b>', 'Pending write <b>1</b>', 'Failures <b>0</b>']
       : urg ? ['All <b>3</b>', 'Overdue <b>0</b>', 'Due today <b>1</b>', 'Waiting <b>1</b>', 'Approval <b>1</b>', 'Reminders <b>1</b>', 'Pending write <b>1</b>', 'Failures <b>0</b>']
       : ['All <b>2</b>', 'Overdue <b>0</b>', 'Due today <b>1</b>', 'Waiting <b>1</b>', 'Approval <b>1</b>', 'Reminders <b>1</b>', 'Pending write <b>0</b>', 'Failures <b>0</b>'];
     var rows = items.map(function (it, i) {
       return U.li({ first: i === 0, href: it.href, n: i + 1, t: e(it.t), s: e(it.when) + ' · ' + e(it.svc) + '<br>' + e(it.who),
         x: '<span class="rowx wrap" style="gap: 4px; margin-top: 4px">' + it.buckets.map(function (b) { return '<span class="tag">' + b + '</span>'; }).join('') + '</span>',
-        r: U.st(it.st, null, { plain: true }) });
+        r: U.st(it.st, it.stl || null, { plain: true }) });
     }).join('');
     var table = apr ? [['Overdue', '1', 'No. 1'], ['Due today', '2', 'No. 2, 3'], ['Waiting on others', '2', 'No. 1, 5'], ['Approval needed', '2', 'No. 2, 4'], ['Active reminders', '3', 'No. 1, 2, 3'], ['Pending writeback', '1', 'No. 4'], ['Processing failures', '0', 'None, coverage verified']]
       : urg ? [['Overdue', '0', 'None known'], ['Due today', '1', 'No. 1'], ['Waiting on others', '1', 'No. 3'], ['Approval needed', '1', 'No. 2'], ['Active reminders', '1', 'The renewal, listed below'], ['Pending writeback', '1', 'Listed in the Daily Log'], ['Processing failures', '0', 'None in the verified sources']]
@@ -481,14 +481,15 @@
       body: U.seg(['Today', '7 days', '30 days'], 0) + note +
         U.sec('Today · ' + rows.length + ' confirmed event' + (rows.length === 1 ? '' : 's'), '', U.dayStrip({ label: sc.agendaLabel, from: 6, to: 20, now: sc.now, nowLabel: sc.time, events: sc.events, clash: sc.clash }) +
           U.tbl({ cls: 'tbl-last', caption: 'Events today', cols: [{ h: 'Time', w: 24 }, { h: 'Event', w: 52 }, { h: 'Calendar', w: 24 }], rows: rows }) +
-          U.asof('Read by the calendar operator from Outlook calendar • Personal primary. Aidar never writes to it directly.')) +
+          U.asof('Read by the calendar operator from Outlook calendar • Personal primary. Aidar never writes to it directly.') +
+          '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Tasks and dates', { small: true, href: '#/tasks' }) + U.btn('Proposals', { small: true, href: '#/proposals' }) + '</div>') +
         U.sec('Waiting on others · ' + wait.length, U.more('All waiting', '#/attention'), (wait.length ? U.tbl({ cls: 'tbl-last', caption: 'Waiting on others', cols: [{ h: 'Item', w: 40 }, { h: 'Waiting on', w: 30 }, { h: 'Next review', w: 30 }], rows: wait }) : '<p class="small muted">' + U.ico('check', 13) + ' Nobody owes you a reply. Verified 07:55.</p>')) + extra
     };
   };
 
   /* ---------- Morning Brief: frozen 06:00 edition of Fri 12 Feb ---------- */
   S.brief = function () {
-    var secs = [['01', 'Secretary reminders', '1 reminder with its history'], ['02', 'Priority actions', 'The 10:30 overlap; the renewal notice'], ['03', 'Calendar and Todoist', '3 events today · 1 overlap'], ['04', 'Source-derived actions', '1 suggestion from mail'], ['05', 'Intake and records', '9 messages · 1 new health result, count only'], ['06', 'GitHub', '2 authorized updates'], ['07', 'Financial handoff', '1 candidate, unresolved'], ['08', 'Vehicle, travel and other', 'Points statement of 31 Jan'], ['09', 'News, FX and monitors', '4 dated headlines · 3 rates'], ['10', 'Open items and risks', '1 waiting · 1 open without a date'], ['11', 'Proposed external changes', 'None at freeze time'], ['12', 'Delivery and status', 'Drive coverage unverified since Wed 21:00']];
+    var secs = [['01', 'Secretary reminders', '1 reminder with its history'], ['02', 'Priority actions', 'The 10:30 overlap; the renewal notice'], ['03', 'Calendar and Todoist', '3 events today · 1 overlap', 'agenda'], ['04', 'Source-derived actions', '1 suggestion from mail'], ['05', 'Intake and records', '9 messages · 1 new health result, count only'], ['06', 'GitHub', '2 authorized updates'], ['07', 'Financial handoff', '1 candidate, unresolved'], ['08', 'Vehicle, travel and other', 'Points statement of 31 Jan'], ['09', 'News, FX and monitors', '4 dated headlines · 3 rates · 2 products, both clear', 'monitors'], ['10', 'Open items and risks', '1 waiting · 1 open without a date', 'attention'], ['11', 'Proposed external changes', 'None at freeze time', 'proposals'], ['12', 'Delivery and status', 'Drive coverage unverified since Wed 21:00', 'sources']];
     var ok = function (t) { return U.st('ok', t || 'Verified', { plain: true }); };
     return {
       hdr: { title: 'Morning Brief', sub: 'Fri 12 Feb 2027 · 06:00 local edition' }, tab: 'home',
@@ -497,7 +498,7 @@
           ['Generated', num('06:00'), ok()], ['Archived and read back', num('06:01'), ok()], ['Accepted for sending', num('06:01'), ok()],
           ['Delivered', num('06:02'), ok()], ['Device notification', '<span class="muted">–</span>', U.st('unknown', 'Not reported', { plain: true })], ['Closing Watch', num('06:20'), ok('No late change')]
         ] })) +
-        U.list(secs.map(function (s) { return { href: 'brief', n: '<span style="font-size: 14px">' + s[0] + '</span>', t: s[1], s: s[2] }; })) +
+        U.list(secs.map(function (s) { return { href: s[3] || 'brief', n: '<span style="font-size: 14px">' + s[0] + '</span>', t: s[1], s: s[2] }; })) +
         '<div class="rowx wrap">' + U.btn('What changed since', { small: true, href: '#/home' }) + U.btn('Earlier editions', { small: true }) + '</div>'
     };
   };
@@ -540,7 +541,7 @@
 
   /* ---------- menu: all services and other entry points ---------- */
   S.services = function (ctx) {
-    var sc = scen(ctx), other = [['sunrise', 'Morning Brief', 'brief'], ['list', 'Daily Log', 'log'], ['cloud', 'Sources and coverage', 'sources'], ['shield', 'Rules and approvals', 'states'], ['refresh', 'Activity and Run Log', 'log'], ['people', 'Settings, appearance and privacy', 'states'], ['dot', 'Home Screen widget', 'widget']];
+    var sc = scen(ctx), other = [['sunrise', 'Morning Brief', 'brief'], ['list', 'Daily Log', 'log'], ['cloud', 'Sources and coverage', 'sources'], ['cal', 'Tasks and dates', 'tasks'], ['swap', 'Proposals', 'proposals'], ['doc', 'Product and market monitors', 'monitors'], ['ledger', 'Statistics', 'stats'], ['shield', 'Rules and approvals', 'rules'], ['refresh', 'Activity and Run Log', 'activity'], ['people', 'Settings, appearance and privacy', 'settings'], ['dot', 'Home Screen widget', 'widget']];
     if (sc.first || sc.quiet) sc = D.scenarios.seeded;
     return {
       hdr: { title: 'All of Aidar', sub: '13 services · Personal scope' }, tab: 'home',
@@ -603,6 +604,12 @@
           ['Granola • Personal workspace<span class="cell-s">Northwind folder · on demand</span>', 'Meeting claims', ok('On demand')],
           ['Apple Health • iPhone Shortcut<span class="cell-s">06:30 and 21:00 uploads</span>', 'Health only', ok('06:31')]
         ] }) + U.asof('Checked 07:05. A source that is off or excluded never shows as zero.')) +
+        U.sec('State per folder', '<span>mail and drives</span>', U.tbl({ cls: 'tbl-last', caption: 'Coverage of each folder class', cols: [{ h: 'Folder', w: 38 }, { h: 'Read', w: 30 }, { h: 'State', w: 32 }], rows: [
+          ['Outlook inbox', '15 times a day', ok('Thu 22:00 slot')], ['Outlook sent, junk', '15 times a day', ok('Thu 22:00 slot')],
+          ['Gmail inbox', 'Each new mail', ok('0 open failures')], ['Gmail sent, junk', 'On request', '<span class="muted">In no count</span>'],
+          ['Household, Inbox folders', 'Every hour', U.st('unavailable', 'Off', { plain: true }) + '<span class="cell-s">Wed 21:00</span>'], ['Household, knowledge folders', 'Once a day', U.st('unavailable', 'Off', { plain: true }) + '<span class="cell-s">Wed 21:00</span>'],
+          ['Intake, Inbox folder', 'Every hour', ok('07:05')], ['OneDrive, knowledge folders', 'Once a day', ok('07:05')]
+        ] }) + U.asof('A source is verified only when each of its folders is. One failed folder makes the counts partial, although another folder is current.')) +
         U.sec('Connected, never read', '', '<dl class="kv"><dt>OneDrive • Archive</dt><dd>Knowledge off, no Inbox. Aidar reads nothing here.</dd><dt>Excluded folders</dt><dd>Personal Vault, phone photo sync, old albums, 1 private folder</dd></dl>' +
           '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Add a source', { small: true, icon: 'plus' }) + U.btn('Folders and exclusions', { small: true }) + '</div>')
     };
@@ -628,7 +635,8 @@
         U.sec('Always first, never hidden', '', '<div class="stack">' +
           strip({}, 'overdue', '<b>Urgent notice in Health.</b> Open it now.', 'notice') +
           strip({}, 'overdue', '<b>A safety concern is listed for your vehicle.</b> Stop driving when it is safe, and get qualified help.', 'service') +
-          '</div><p class="small muted" style="margin-top: 6px">Shown only when a source marked a result or instruction as urgent, when a possibly life-threatening symptom was reported, or when a safety concern is listed for the vehicle. It stands above the counts, offline too. It names no value, test, clinic or condition.</p>') +
+          strip({}, 'failed', '<b>An item marked urgent could not be filed.</b> Open the original now.', 'attention') +
+          '</div><p class="small muted" style="margin-top: 6px">Shown only when a source marked a result or instruction as urgent, when a possibly life-threatening symptom was reported, or when a safety concern is listed for the vehicle. It stands above the counts, offline too. It names no value, test, clinic or condition. The third line stands after the urgent notices, counts as a processing failure, and names no person and no topic.</p>') +
         U.sec('One service card in five states', '', '<div class="stack">' +
           card('Empty, verified', '<div class="svc-h"><b style="color: var(--ink2)">0</b> expiries in 180 days</div><div class="tiny muted">Checked 06:00 across 2 sources. Next filing reminder 30 Apr.</div>') +
           card('Unavailable', '<div class="svc-h">' + st('unavailable', 'No answer') + ' TaxFinanceAI did not answer at 06:00</div><div class="rowx" style="margin-top: 6px"><span class="tiny muted grow">Last answer 10 Feb. Nothing is assumed.</span>' + U.btn('Retry', { small: true, icon: 'refresh' }) + '</div>') +
@@ -636,6 +644,9 @@
           card('Partial', '<div class="svc-h"><b>1</b> revised document ' + st('partial', '1 drive missing') + '</div><div class="tiny muted">Google Drive • Household is unverified since Wed 21:00. Counts may be incomplete.</div>') +
           card('Failed', '<div class="svc-h">' + st('failed', 'Write failed') + ' Task move did not complete</div><div class="rowx" style="margin-top: 6px"><span class="tiny muted grow">Outcome unknown. Check the task list before any retry.</span>' + U.btn('Check now', { small: true }) + '</div>') +
           '</div>') +
+        U.sec('Without a connection', '', '<div class="stack">' + card('Aidar is still open', '<div class="svc-h">' + st('stale', 'Copy of 07:10') + ' You are offline</div><div class="tiny muted">The last verified screen stays, with its time and its gaps. Every action that writes is switched off and says why.</div><div class="rowx wrap" style="margin-top: 6px">' + U.btn('Approve', { small: true, disabled: true, aria: 'Approve is unavailable while offline' }) + '<span class="tiny muted">Needs a connection</span></div>') +
+          card('Aidar was closed and opened again', '<div class="svc-h">' + st('unavailable', 'No copy') + ' There is no copy on this device</div><div class="tiny muted">Aidar stores no private data on the phone. Today opens when you are connected again. Counts show a dash.</div><div class="rowx wrap" style="margin-top: 6px">' + U.btn('Try again', { small: true, icon: 'refresh' }) + '</div>') + '</div>') +
+        A.monitorReference() +
         U.sec('Appearance', '', '<dl class="kv"><dt>Theme</dt><dd>Classical Heritage · Grace & Light · Toronto Winter</dd><dt>Density</dt><dd>Compact · Standard · Comfortable</dd><dt>Language</dt><dd>English · <span lang="zh-Hans">简体中文</span></dd></dl><p class="asof">' + U.ico('clock', 12) + '<span>Theme and density never change data, order or actions.</span></p>')
     };
   };

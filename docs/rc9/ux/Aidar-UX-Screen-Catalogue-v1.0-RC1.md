@@ -4,10 +4,10 @@
 | --- | --- |
 | Document ID | AIDAR-UX-SCR-1.0-RC1 |
 | Date | 2026-12-30 |
-| Status | Draft for independent review |
+| Status | The version at `72a5137` passed its independent review. This revision adds SCR-MONITORS and draws 15 more screens. It is not reviewed yet. |
 | Purpose | Publishes the screen IDs of the UX track and maps each one to the surface keys of Shared IDs section 08. Closes GAP-016. |
 | Read with | UX Specification V1.0 RC1, Screen Data Contract V1.0 RC1 (CSV), the mockups in `mockups/` |
-| Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `3f32257`, draft pull request 1 |
+| Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `780d474`, draft pull request 1 |
 
 All data shown in the mockups is invented.
 
@@ -36,7 +36,7 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 | SCR-DETAIL/trip | Record detail, a trip | `#/trip` | SUR-DETAIL, SUR-SVC-02 (one record) | 05.5 | 39 |
 | SCR-DETAIL/urgent | Record detail, an urgent notice | `#/notice` | SUR-DETAIL, SUR-HEALTH-HOME (critical first) | 03.7 | 41 |
 | SCR-EVIDENCE | Evidence sheet with local map | `#/evidence` | SUR-DETAIL, SUR-GRAPH (local map only) | 05.3 | 14, 37 |
-| SCR-AGENDA | Agenda, waiting and undated items | `#/agenda` | SUR-AGENDA, SUR-TASKS (summary) | 16 | 16 |
+| SCR-AGENDA | Agenda, waiting and undated items | `#/agenda` | SUR-AGENDA, SUR-TASKS (summary) | 16.1 | 16 |
 | SCR-MEETING-BRIEF | Meeting Brief | `#/meeting` | SUR-MEETING-BRIEF | 17.1 | 17 |
 | SCR-MEETING-REVIEW | Meeting claim review | `#/review` | SUR-MEETING-REVIEW | 17.2 | 18 |
 | SCR-KNOWLEDGE | Knowledge home | `#/knowledge` | SUR-WIKI-INDEX, SUR-KNOW-HEALTH | 18.1 | 19 |
@@ -54,6 +54,22 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 | SCR-SEARCH | Search and workspace | `#/search` | SUR-WORKSPACE | 19 | 31 |
 | SCR-SOURCES | Sources and coverage | `#/sources` | SUR-SOURCES | 21.2 | 32 |
 | SCR-WIDGET | Home Screen widget, three sizes | `#/widget` | SUR-WIDGET | 12 | 34 |
+| SCR-TASKS | Tasks and dates | `#/tasks` | SUR-TASKS | 16.3 | 43 |
+| SCR-PROPOSALS | Proposals and approvals | `#/proposals` | SUR-PROPOSALS | 05.2, 16.2 | 44 |
+| SCR-MONITORS | Product and market monitors | `#/monitors` | SUR-HOME and SUR-BRIEF (their monitors section) | 15.3 | 42 |
+| SCR-ACTIVITY | Activity and Run Log | `#/activity` | SUR-ACTIVITY | 21.4 | 45 |
+| SCR-STATS | Statistics and periodic summaries | `#/stats` | SUR-STATS | 21.5 | 46 |
+| SCR-RULES | Rules and approvals | `#/rules` | SUR-RULES | 21.6 | 47 |
+| SCR-SETTINGS | Settings | `#/settings` | SUR-SETTINGS | 21.7 | 48 |
+| SCR-HEALTH-PROFILE | Health profile | `#/profile` | SUR-HEALTH-PROFILE | 20.7, 20.8 | 49 |
+| SCR-HEALTH-INTAKE | Health intake | `#/intake` | SUR-HEALTH-INTAKE | 20.9 | 50 |
+| SCR-HEALTH-MEDS | Medicines | `#/meds` | SUR-HEALTH-MEDS | 20.10 | 51 |
+| SCR-HEALTH-DUE | Due and follow-up | `#/due` | SUR-HEALTH-DUE | 20.11 | 52 |
+| SCR-AMI | Medical review | `#/ami` | SUR-AMI | 20.12 | 53 |
+| SCR-HEALTH-CARD | Emergency card | `#/card` | SUR-HEALTH-CARD | 20.6 | 54 |
+| SCR-HEALTH-SUMMARIES | Summaries, topics and question sheet | `#/summaries` | SUR-HEALTH-SUMMARIES | 20.13 | 55 |
+| SCR-HEALTH-SYNC | Apple Health sync | `#/sync` | SUR-HEALTH-SYNC | 20.14 | 56 |
+| SCR-FAMILY | Family health space | `#/family` | SUR-FAMILY | 20.15 | 57 |
 | SCR-EMPTY | First use, nothing connected | any route with `scenario=first` | SUR-HOME and every other surface in its first-use state | 06.3, 21.3 | 06 |
 | SCR-NOT-FOUND | A link outside the person's scope | `scenario=first#/item` | Every surface in its denied state | 02.3, 21.3 | 38 |
 | SCR-STATES | Status vocabulary and state designs. A design reference, not a product screen. | `#/states` | None | 06, 07 | 33 |
@@ -63,27 +79,14 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 | Screen ID | Name | Surface keys | Specification | Reached from |
 | --- | --- | --- | --- | --- |
 | SCR-SIGNIN | Sign-in | SUR-SIGNIN | 21.3 | Opening Aidar without a session |
-| SCR-TASKS | Tasks | SUR-TASKS | 16 | Agenda tab, Today |
-| SCR-PROPOSALS | Proposals and approvals | SUR-PROPOSALS | 05.2, 16 | Approvals counter, Agenda |
 | SCR-GRAPH | Cross-drive graph | SUR-GRAPH | 18.4 | Knowledge tab, evidence sheet |
-| SCR-HEALTH-PROFILE | Health profile | SUR-HEALTH-PROFILE | 20.5 | Health home |
 | SCR-HEALTH-TIMELINE | Health timeline | SUR-HEALTH-TIMELINE | 20.5 | Health home |
-| SCR-HEALTH-MEDS | Medications | SUR-HEALTH-MEDS | 20.5 | Health home |
-| SCR-HEALTH-DUE | Due and follow-up | SUR-HEALTH-DUE | 20.5 | Health home |
-| SCR-HEALTH-CARD | Emergency health card | SUR-HEALTH-CARD | 20.6 | Health home |
 | SCR-HEALTH-EXPENSES | Health expenses | SUR-HEALTH-EXPENSES | 20.5 | Health home |
-| SCR-HEALTH-INTAKE | Health intake | SUR-HEALTH-INTAKE | 20.5 | Health home, Inbox |
-| SCR-HEALTH-SUMMARIES | Summaries, topics and question sheet | SUR-HEALTH-SUMMARIES | 20.5 | Health home |
-| SCR-AMI | Medical review | SUR-AMI | 20.5 | Health home, an examination |
-| SCR-HEALTH-SYNC | Apple Health sync | SUR-HEALTH-SYNC | 20.5 | Health home, Sources |
-| SCR-FAMILY | Family health space | SUR-FAMILY | 20.5 | Health home |
-| SCR-STATS | Statistics and periodic summaries | SUR-STATS | 21.3 | All of Aidar, a service workspace |
-| SCR-RULES | Rules and approvals | SUR-RULES | 21.3 | All of Aidar |
-| SCR-ACTIVITY | Activity and Run Log | SUR-ACTIVITY | 21.3 | All of Aidar, a failure |
-| SCR-SETTINGS | Settings | SUR-SETTINGS | 21.3 | All of Aidar |
 | SCR-CLIENT | The same records in ChatGPT or Claude | SUR-CLIENT | 21.3 | The Dot and Duet links |
 
 SCR-CLIENT is not a screen of the web app. It is listed so that the surface key has an owner in this catalogue. Its content is fixed by the shared contracts of the architecture track.
+
+SCR-MONITORS has no surface key of its own. The Traceability Matrix routes its requirement DOM-10 to SUR-BRIEF, and HOME-04 puts monitors on Today. Specification 22.2, wish Q8, asks for one.
 
 ## 04 / Surface key to screen
 
@@ -92,15 +95,15 @@ Every surface key of Shared IDs section 08 appears once in this table.
 | Surface key | Screen ID | Status |
 | --- | --- | --- |
 | SUR-SIGNIN | SCR-SIGNIN | SPECIFIED |
-| SUR-HOME | SCR-HOME, SCR-EMPTY | DRAWN |
+| SUR-HOME | SCR-HOME, SCR-EMPTY; the monitors section opens SCR-MONITORS | DRAWN |
 | SUR-ATTENTION | SCR-ATTENTION | DRAWN |
 | SUR-WORKSPACE | SCR-SEARCH | DRAWN |
 | SUR-DETAIL | SCR-DETAIL, SCR-EVIDENCE | DRAWN |
-| SUR-BRIEF | SCR-BRIEF, and a section of SCR-HOME | DRAWN |
+| SUR-BRIEF | SCR-BRIEF, and a section of SCR-HOME; the monitors section opens SCR-MONITORS | DRAWN |
 | SUR-LOG | SCR-LOG, and a section of SCR-HOME | DRAWN |
-| SUR-TASKS | SCR-TASKS; summary on SCR-AGENDA and SCR-HOME | SPECIFIED, summary DRAWN |
+| SUR-TASKS | SCR-TASKS; summary on SCR-AGENDA and SCR-HOME | DRAWN |
 | SUR-AGENDA | SCR-AGENDA, and a section of SCR-HOME | DRAWN |
-| SUR-PROPOSALS | SCR-PROPOSALS; one proposal is drawn as the lead card of SCR-HOME in the scenario `day02` | SPECIFIED, one case DRAWN |
+| SUR-PROPOSALS | SCR-PROPOSALS; one proposal is also the lead card of SCR-HOME in the scenario `day02` | DRAWN |
 | SUR-INBOX | SCR-INBOX, and a section of SCR-HOME | DRAWN |
 | SUR-SVC-01 | SCR-SERVICE, SCR-BRIEF | DRAWN as SCR-BRIEF |
 | SUR-SVC-02 | SCR-SERVICE | SPECIFIED, card DRAWN on SCR-HOME |
@@ -123,30 +126,30 @@ Every surface key of Shared IDs section 08 appears once in this table.
 | SUR-MEETING-BRIEF | SCR-MEETING-BRIEF | DRAWN |
 | SUR-MEETING-REVIEW | SCR-MEETING-REVIEW | DRAWN |
 | SUR-HEALTH-HOME | SCR-HEALTH | DRAWN |
-| SUR-HEALTH-PROFILE | SCR-HEALTH-PROFILE | SPECIFIED |
+| SUR-HEALTH-PROFILE | SCR-HEALTH-PROFILE | DRAWN |
 | SUR-HEALTH-TIMELINE | SCR-HEALTH-TIMELINE | SPECIFIED |
 | SUR-HEALTH-TRENDS | SCR-RESULT-HISTORY | DRAWN |
 | SUR-HEALTH-EXAM | SCR-EXAM | DRAWN |
 | SUR-HEALTH-RESULT-HISTORY | SCR-RESULT-HISTORY | DRAWN |
-| SUR-HEALTH-MEDS | SCR-HEALTH-MEDS | SPECIFIED |
-| SUR-HEALTH-DUE | SCR-HEALTH-DUE | SPECIFIED |
-| SUR-HEALTH-CARD | SCR-HEALTH-CARD | SPECIFIED |
+| SUR-HEALTH-MEDS | SCR-HEALTH-MEDS | DRAWN |
+| SUR-HEALTH-DUE | SCR-HEALTH-DUE | DRAWN |
+| SUR-HEALTH-CARD | SCR-HEALTH-CARD | DRAWN |
 | SUR-HEALTH-EXPENSES | SCR-HEALTH-EXPENSES | SPECIFIED |
-| SUR-HEALTH-INTAKE | SCR-HEALTH-INTAKE | SPECIFIED |
-| SUR-HEALTH-SUMMARIES | SCR-HEALTH-SUMMARIES | SPECIFIED |
+| SUR-HEALTH-INTAKE | SCR-HEALTH-INTAKE | DRAWN |
+| SUR-HEALTH-SUMMARIES | SCR-HEALTH-SUMMARIES | DRAWN |
 | SUR-VISIT-BRIEF | SCR-VISIT-BRIEF | DRAWN |
-| SUR-AMI | SCR-AMI | SPECIFIED |
-| SUR-HEALTH-SYNC | SCR-HEALTH-SYNC; status line on SCR-HEALTH | SPECIFIED, status line DRAWN |
-| SUR-FAMILY | SCR-FAMILY | SPECIFIED |
-| SUR-STATS | SCR-STATS; charts on SCR-SERVICE and SCR-LOG | SPECIFIED, two charts DRAWN |
+| SUR-AMI | SCR-AMI | DRAWN |
+| SUR-HEALTH-SYNC | SCR-HEALTH-SYNC; status line on SCR-HEALTH | DRAWN |
+| SUR-FAMILY | SCR-FAMILY | DRAWN |
+| SUR-STATS | SCR-STATS; charts on SCR-SERVICE and SCR-LOG | DRAWN |
 | SUR-SOURCES | SCR-SOURCES | DRAWN |
-| SUR-RULES | SCR-RULES | SPECIFIED |
-| SUR-ACTIVITY | SCR-ACTIVITY | SPECIFIED |
-| SUR-SETTINGS | SCR-SETTINGS; appearance controls on SCR-STATES | SPECIFIED |
+| SUR-RULES | SCR-RULES | DRAWN |
+| SUR-ACTIVITY | SCR-ACTIVITY | DRAWN |
+| SUR-SETTINGS | SCR-SETTINGS; appearance controls on SCR-STATES | DRAWN |
 | SUR-WIDGET | SCR-WIDGET | DRAWN |
 | SUR-CLIENT | SCR-CLIENT | SPECIFIED |
 
-Count: 54 surface keys (41 single keys and the 13 service keys). 24 are drawn in full. 30 are specified, and 15 of those 30 have a part drawn.
+Count: 54 surface keys (41 single keys and the 13 service keys). 39 are drawn in full. 15 are specified, and 11 of those 15 have a part drawn. Ten of the 15 are service keys: they share the one workspace design of SCR-SERVICE, and Specification 14 gives the content of each.
 
 ## 05 / States drawn for each screen
 
@@ -154,11 +157,11 @@ Count: 54 surface keys (41 single keys and the 13 service keys). 24 are drawn in
 | --- | --- | --- |
 | SCR-HOME | Partial coverage (seeded, day02), full coverage (next, s05), verified quiet, first use, offline with the coverage gap kept, urgent notice first | Failed refresh, sign-in expired, no health access, two urgent notices |
 | SCR-ATTENTION | Full, partial with a note, urgent notice at position 1, first use | Stale |
-| SCR-DETAIL | Verified with missing evidence, deferral, reported by mail and then verified, a changed trip, an urgent notice | Stale-version refusal, conflict between sources |
+| SCR-DETAIL | Verified with missing evidence, deferral, reported by mail and then verified, a changed trip, an urgent notice with the text for a newer report without the mark | Stale-version refusal, conflict between sources |
 | SCR-EVIDENCE | Three sources, one suggested link | Original cannot be opened |
 | SCR-AGENDA | Overlap, waiting, undated | Proposed appointment, calendar snapshot stale |
 | SCR-MEETING-BRIEF | Partial note history with the start date of the window | The five failure modes of fixture FX-MEETING |
-| SCR-MEETING-REVIEW | Accepted, rejected, pending | Changed claim after a later note revision |
+| SCR-MEETING-REVIEW | Accepted, rejected, pending with four answers | Corrected and deferred claim after the answer; changed claim after a later note revision |
 | SCR-KNOWLEDGE | Open items in Knowledge Health | Disputed fact |
 | SCR-WIKI | Corrected fact, pinned line, authored section | Withheld fact (nothing is shown, by rule) |
 | SCR-HISTORY | Current, with three answered questions | Not recorded only; stale-version refusal |
@@ -171,8 +174,24 @@ Count: 54 surface keys (41 single keys and the 13 service keys). 24 are drawn in
 | SCR-BRIEF | Delivered, with one unverified source | Withheld item notice; partial later edition |
 | SCR-LOG | Completed, waiting, failed, deferred, pending, approval; counts at three times of the day | Correction linked to its predecessor |
 | SCR-SEARCH | Strongest match with one gap; one source excluded by settings | No results; delayed indexing; health redirect |
-| SCR-SOURCES | One disconnected source; connected and never read | Paused; cleanup in progress |
+| SCR-SOURCES | One disconnected source; connected and never read; state per folder class | Paused; cleanup in progress |
 | SCR-WIDGET | Fresh, stale | Private start tile; partial with a dash |
+| SCR-TASKS | Open, waiting, no date; 14 dated items; changed bill; planning checks; vehicle estimate | Overdue item; lapsed and retired dates; Todoist not available |
+| SCR-PROPOSALS | Awaits you; approved and failed at the provider; found in mail; list approved as one revision | Superseded revision; expired after seven days; duplicate found before the write |
+| SCR-MONITORS | Clear, close, reached, no limit, several limits on one product, market closed, derived rate | Value missing or not verified; limit not verified; close check switched off. The words are fixed in Specification 15.3 and the 16 fixture cases are checked in code. |
+| SCR-ACTIVITY | Complete, partial, blocked, failed; verified, uncertain and prepared effects; open exceptions; refused request | No runs yet; filter by effect, receipt |
+| SCR-STATS | Total with its rows; rows not counted; not comparable; summary schedule | Partial refresh with the last verified snapshot; period without data |
+| SCR-RULES | Active, proposed, paused; open decision; change of a limit before saving; limited test not run | Refused change after a newer version; retired and replaced rule |
+| SCR-SETTINGS | Appearance, card order, connections, widget access, offline rule, data actions | Export ready, expired, failed; closure confirmed with the last day to cancel |
+| SCR-HEALTH-PROFILE | Recorded and not recorded parts; open question; record without a current value | Refresh needed |
+| SCR-HEALTH-INTAKE | Seven outcomes; two questions; record check | Error; urgent finding first |
+| SCR-HEALTH-MEDS | Prescribed, dispensed and in use apart; run-out date and its absence; not checked | Stopped medicine; medicine without a current value |
+| SCR-HEALTH-DUE | Due with source, approximate date, changed appointment, order without booking | Passed date |
+| SCR-AMI | Facts only, prepared; modes not available with their reason; list of review states | One and two assistants; superseded; blocked |
+| SCR-HEALTH-CARD | Recorded, not recorded, stated as none; every field state as a reference | Source not available on the card itself |
+| SCR-HEALTH-SUMMARIES | Ready, newer data, not made; one topic; one question sheet | Failed; merged topic |
+| SCR-HEALTH-SYNC | Verified, missed, not yet due; empty read; corrected day; paired | Upload refused; not paired; pairing steps |
+| SCR-FAMILY | Tree, history, merge confirmed, rights | Merge waiting; access ended |
 | SCR-STATES | One card in five states | None |
 
 ## 06 / Scenarios and controls of the mockup
@@ -242,3 +261,19 @@ Files are in `mockups/screenshots/`. They are produced by `mockups/tools/shots.j
 | 39-trip | SCR-DETAIL/trip | scene DAY-T1 |
 | 40-home-urgent | SCR-HOME | urgent |
 | 41-urgent-notice | SCR-DETAIL/urgent | urgent |
+| 42-monitors | SCR-MONITORS | Sat 13 Mar 2027, fixture FX-PAA-PARITY |
+| 43-tasks-and-dates | SCR-TASKS | Mon 15 Mar 2027, fixture FX-DATES |
+| 44-proposals | SCR-PROPOSALS | scene DAY-06, with a mail proposal and a list of March |
+| 45-activity | SCR-ACTIVITY | Sat 13 Mar 2027 |
+| 46-statistics | SCR-STATS | March 2027, fixture FX-FINVEH |
+| 47-rules | SCR-RULES | Sat 13 Mar 2027 |
+| 48-settings | SCR-SETTINGS | seeded |
+| 49-health-profile | SCR-HEALTH-PROFILE | scene DAY-05 |
+| 50-health-intake | SCR-HEALTH-INTAKE | fixture FX-OPH-INTAKE |
+| 51-medicines | SCR-HEALTH-MEDS | Mon 15 Mar 2027, fixture FX-HEALTH-CALC |
+| 52-due | SCR-HEALTH-DUE | Mon 15 Mar 2027 |
+| 53-medical-review | SCR-AMI | Fri 12 Feb 2027 18:00, facts only |
+| 54-emergency-card | SCR-HEALTH-CARD | scene DAY-05 |
+| 55-health-summaries | SCR-HEALTH-SUMMARIES | scene DAY-05 |
+| 56-apple-health-sync | SCR-HEALTH-SYNC | seeded, fixture FX-AHL |
+| 57-family-space | SCR-FAMILY | fixture FX-FAMILY |

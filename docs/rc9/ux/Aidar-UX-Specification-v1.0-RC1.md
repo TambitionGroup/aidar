@@ -4,12 +4,12 @@
 | --- | --- |
 | Document ID | AIDAR-UX-1.0-RC1 |
 | Date | 2026-12-30 |
-| Status | Draft for independent review. Builder checks only. No acceptance case has been run. |
+| Status | Draft. The design passed its independent review at `72a5137`. The product monitors, the screens of sections 16 and 20.8 to 20.15 and 21.4 to 21.7, and the changes listed in section 22.4 came later and have not been reviewed. Builder checks only. No acceptance case has been run. |
 | Track | iPhone-first UX and functional design |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4`, verified 2026-12-30 |
-| Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `3f32257` (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9) |
-| Fixtures used | `Aidar-Synthetic-Fixtures-v1.0-RC9.json` at `3f32257` (24 fixtures) |
-| Contracts read | API and MCP Contracts V1.0 RC1 of the architecture track, draft pull request 2 at `95a6b02`. Section 05B of `10a3f1a` answers the points of section 22.3 and has not been reviewed yet. |
+| Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `780d474` (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9) |
+| Fixtures used | `Aidar-Synthetic-Fixtures-v1.0-RC9.json` at `780d474` (24 fixtures) |
+| Contracts read | API and MCP Contracts V1.0 RC1 of the architecture track, draft pull request 2 at `942c08a`, with the Data Design and the Development Plan of the same commit |
 | Companion files | Screen Catalogue, Owner Day Walkthrough, Screen Data Contract (CSV), Research Notes, and the mockups in `mockups/` |
 
 All data in this document and in the mockups is invented. The repository is public: no real personal, family, medical or financial data, no account or folder identifier and no baseline source text appears here.
@@ -32,6 +32,31 @@ Three statements hold for every screen and are not repeated below.
 2. Zero is shown only for a set that was verified empty. Anything else is shown as partial, stale, unknown, unavailable or failed (NUM-02).
 3. Nothing is written to a calendar, a task list, a mailbox or a drive from a screen unless the person approved that exact change (ENTRY-03, ACT-11).
 
+### 00.1 Build order of the screens
+
+The Development Plan of the architecture track (`942c08a`) builds the screens in this order. A step finds its screen text in the section named here.
+
+| Plan step | Screens | Section |
+| --- | --- | --- |
+| W-05 | SCR-SIGNIN, SCR-HOME, SCR-ATTENTION, SCR-DETAIL, SCR-EVIDENCE, SCR-NOT-FOUND | 02 to 07, 21.3 |
+| PA-01 | SCR-INBOX with "Add a record" | 21.1 |
+| PA-02 | SCR-PROPOSALS, SCR-TASKS, SCR-AGENDA | 16 |
+| PA-03 | SCR-BRIEF, SCR-MONITORS | 15.1, 15.3 |
+| PA-04 | SCR-LOG, SCR-ACTIVITY | 15.2, 21.4 |
+| PA-05 | SCR-MENU, SCR-SERVICE | 14 |
+| OP-01 | SCR-HEALTH, SCR-HEALTH-PROFILE | 20.1, 20.7, 20.8 |
+| OP-02 | SCR-EXAM, SCR-HEALTH-INTAKE | 20.2, 20.9 |
+| OP-03 | SCR-HEALTH-MEDS, SCR-HEALTH-DUE, SCR-HEALTH-TIMELINE, SCR-RESULT-HISTORY | 20.3, 20.5, 20.10, 20.11 |
+| OP-04 | SCR-AMI | 20.12 |
+| OP-05 | SCR-VISIT-BRIEF, SCR-HEALTH-CARD, SCR-HEALTH-SUMMARIES | 20.4, 20.6, 20.13 |
+| OP-06 | SCR-HEALTH-SYNC | 20.14 |
+| OP-07 | SCR-FAMILY | 20.15 |
+| UX-01 | SCR-SETTINGS and the shell | 21.7 |
+| UX-02 | SCR-STATS, SCR-RULES | 21.5, 21.6 |
+| UX-04 to UX-07 | Charts, widget, languages, Health on every device | 08, 09, 12 |
+
+A block that the mockup titles "design reference" explains states to a reviewer or a developer. It is not part of the product screen.
+
 ## 01 / Design principles
 
 | No. | Principle | Requirements | How the design answers |
@@ -52,7 +77,7 @@ Three statements hold for every screen and are not repeated below.
 | Level | Element | Content |
 | --- | --- | --- |
 | 1 | Bottom tab bar, five tabs | Today · Agenda · Knowledge · Health · Inbox |
-| 1 | All of Aidar, behind the A mark in the header | The 13 services, Morning Brief, Daily Log, Sources and coverage, Rules and approvals, Activity and Run Log, Settings, Home Screen widget, Sign out |
+| 1 | All of Aidar, behind the A mark in the header | The 13 services, Morning Brief, Daily Log, Tasks and dates, Proposals, Product and market monitors, Statistics, Sources and coverage, Rules and approvals, Activity and Run Log, Settings, Home Screen widget, Sign out |
 | 1 | Search, in every header | Opens the workspace around the strongest verified match (LAUNCH-02) |
 | 1 | Dot and Duet links, beside search on Today | Open ChatGPT or Claude. Nothing is attached to the link (LAUNCH-03). |
 | 2 | List | The exact set behind one count, with filters and a sort |
@@ -67,7 +92,9 @@ HUB-01 asks for Home, search, Morning Brief, Daily Log, tasks, agenda, knowledge
 | Search | Header field on Today, header icon elsewhere | 0 or 1 |
 | Morning Brief | Section on Today and All of Aidar | 0 (scroll) or 2 |
 | Daily Log | Section on Today and All of Aidar | 0 (scroll) or 2 |
-| Tasks, agenda | Agenda tab; sections on Today | 1 |
+| Agenda | Agenda tab; section on Today | 1 |
+| Tasks, proposals | From the counters on Today, the Agenda tab, and All of Aidar | 1 or 2 |
+| Monitors, statistics | Section on Today for monitors; All of Aidar | 0 (scroll) or 2 |
 | Knowledge | Knowledge tab | 1 |
 | Health | Health tab | 1 |
 | Services | Section on Today (all 13 summaries) and All of Aidar | 0 (scroll) or 1 |
@@ -175,7 +202,7 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 | 14 | Knowledge | Counts of new connections, open suggestions, conflicts, unavailable references; wiki pages changed | GRAPH-09, WIKI-05 |
 | 15 | Services | All 13 service summaries: a figure, the next date or latest change, freshness, a direct route | HOME-03, HOME-04, HUB-02 |
 | 16 | Daily Log and Watch | Entries today, unfinished items, state of the closing Watch | LOG-01 |
-| 17 | News, FX and monitors | Table: monitor, value, as of. Each row links to its dated source. | HOME-04 |
+| 17 | News, FX and monitors | Table: monitor, value, change, state or source. Active financial products come first, each with its state against its limit in words. Opens SCR-MONITORS (section 15.3). | HOME-04, DOM-10 |
 | 18 | Customise | Reorder, hide, Reset. Offered for sections 7 to 17 only. | VIS-01 |
 
 ### 03.5 Refresh
@@ -185,7 +212,9 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 | A verified change arrives while Today is open | A quiet line "2 new since you opened this" appears above the list. Nothing moves under the finger. Tapping the line applies the change. | HOME-06 |
 | The app returns to the foreground | It rechecks. If the snapshot is older than its `valid_until`, the counts show as stale until the new snapshot arrives. | HOME-06 |
 | Pull to refresh, or the Refresh button in the header menu | Manual refresh. Filters and scroll position are kept. | HOME-06 |
-| The device is offline | The last verified copy is shown. The header says "Offline, copy of 07:05". The notice "You are offline. Copy of 07:05, not current." stands on top. Counts are drawn in the stale style. Actions that write are disabled with a reason. | HOME-06, NUM-02 |
+| The device is offline | The last verified copy is shown. It lives in the memory of the open app only and is never stored on the device. The header says "Offline, copy of 07:05". The notice "You are offline. Copy of 07:05, not current." stands on top. Counts are drawn in the stale style. Actions that write are disabled with a reason (section 06.5). | HOME-06, NUM-02, PUB-03 |
+| Aidar was closed and is opened again without a connection | There is no copy. The screen says "You are offline. Aidar keeps no private copy on this device. Connect to see your day.", with Try again and the links to ChatGPT and Claude. No number is shown, not a zero and not a dash. | PUB-03, NUM-02 |
+| The connection returns | Aidar rechecks and shows the new snapshot. An edit that was open stays in its form. Nothing that was typed is sent by itself. | PUB-03 |
 | The offline copy had a coverage gap | The copy keeps the coverage it had. The disconnected source is named under the offline notice, the header still says "8 of 9 sources · 1 disconnected", the union says "Partial copy", and the source rows in Mail and intake keep their own state. Being offline never turns a gap into "OK" or "full coverage". | NUM-02, HOME-01 |
 | The offline copy had an urgent notice | The notice stays first, above the offline notice. | MED-07, DOM-09 |
 
@@ -219,10 +248,27 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 | G5 | It is one attention item: position 1 in the list, once in the union and once in Due today. The lead card becomes item 2. | NUM-01, NUM-03 |
 | G6 | Aidar never raises a result to urgent by its own judgement. The mark and its words come from the source and are attributed to it. A result outside its reference range is not an urgent notice. | MED-07, VISIT-03 |
 | G7 | It needs no AI and does not wait for one. It is shown before and without any model answer. | AMI-06, fixture FX-AMI, event AM-9 |
-| G8 | It leaves first place only when the person records that contact was made (or, for a vehicle, a dated confirmation from the retailer or manufacturer), or when the source corrects or withdraws the mark. Both are kept in the history. | DETAIL-02, DOM-09 |
+| G8 | Only a person closes it: "I have contacted them", or "Corrected or withdrawn" with the reason. For a vehicle also a dated confirmation from the retailer or manufacturer. No source and no AI closes it. The act, its time and its reason are kept in the history. | DETAIL-02, DOM-09 |
+| G10 | A newer complete report that no longer carries the mark changes nothing by itself. The notice stays first and adds "A newer report no longer carries this mark. You decide." A report that says nothing about the mark adds nothing. | MED-07, DETAIL-02 |
+| G11 | A revision that repeats the mark replaces the open notice. There is one open notice per record, never two. | NUM-03 |
+| G12 | When the source is no longer available, the notice stays. Its words are withheld, and it says "The source is not available", since when, and what the person can do. | MED-07, PUB-03 |
+| G13 | Closing a health notice needs the right to read and to write that person's health records. A person who may only read sees the notice without the two closing actions, and with the name of the person who can close it when that is permitted. | FAM-01, PUB-03 |
 | G9 | The widget and notifications keep their neutral texts and counts. Aidar does not claim real-time delivery and is not an emergency service. | WID-03, section 13 |
 
-The notice itself (SCR-DETAIL/urgent) shows, in this order: prompt medical contact guidance for the person's region, the words of the source in quotation marks, a table with who marked it, on which record, when issued and when recorded, then Open original report and "I have contacted them". For Canada the guidance names 911 and the nearest emergency department for severe symptoms. For a vehicle it says to stop driving when it is safe and to get qualified help. It gives no diagnosis, medical or mechanical.
+**An item marked urgent that could not be filed.** Sometimes Aidar learns that a source marked an item urgent and cannot establish the person, or the client that read it has no right to health content. No notice can be raised then. Today and the attention list show one line instead.
+
+| Element | Rule | Requirement |
+| --- | --- | --- |
+| Text | "An item marked urgent could not be filed. Open the original now." | MED-07 |
+| Place | Directly after the urgent notices, before the offline notice and the coverage line. It cannot be hidden, deferred or moved. | HOME-05 |
+| What it never says | No person, no topic, no word from the source, no hint that it is about health | PUB-03 |
+| Opens | The original at the provider, for the owner of that source | DETAIL-03 |
+| Count | One processing failure, and once in the union. Not in Due today and never overdue. | NUM-01, REL-03 |
+| Leaves | When the item is filed, or when the person closes it. When it is filed with its mark, the urgent notice takes its place. | ACT-06 |
+
+The absence of an urgent notice says nothing by itself. Aidar never writes "No urgent notice" on Today.
+
+The notice itself (SCR-DETAIL/urgent) shows, in this order: prompt medical contact guidance for the person's region, the words of the source in quotation marks, a table with who marked it, on which record, when issued and when recorded, then Open original report, "I have contacted them" and "Corrected or withdrawn". For Canada the guidance names 911 and the nearest emergency department for severe symptoms. For a vehicle it says to stop driving when it is safe and to get qualified help. It gives no diagnosis, medical or mechanical.
 
 No shared fixture has an urgent notice on Today. The mockup scenario `urgent` is an illustration (section 22.1, U8).
 
@@ -231,12 +277,13 @@ No shared fixture has an urgent notice on Today. The mockup scenario `urgent` is
 | Element | Rule |
 | --- | --- |
 | Header | "Needs attention", scope, snapshot time and zone, number of distinct items |
-| Filter chips | All, Overdue, Due today, Waiting, Approval, Reminders, Pending write, Failures. Each chip carries its count. One chip is active. |
+| Filter chips | All, Overdue, Due today, Waiting, Approval, Reminders, Pending write, Failures. Each chip carries its count. One chip is active. A count that is not verified shows a dash (rule S1). |
 | Count and sort | "5 shown, counted at 08:35" stays visible while scrolling. Sort defaults to risk, then deadline. Other sorts: deadline, age, service. |
 | Row | Position number, title, deadline, service, waiting party, bucket tags, status |
 | Bucket table | Bucket, count, members by position. The footer row gives the distinct total. |
 | Partial coverage | A note says how many items are known and which source is unverified. The list never implies completeness. |
-| Urgent notice | Always position 1, whatever the sort or filter. No Defer. |
+| Urgent notice | Always position 1, whatever the sort or filter. No Defer. Its mark says "Urgent". It never says "Overdue", because an urgent notice is not in the Overdue count. |
+| Marked urgent, not filed | Directly after the urgent notices, with the neutral text of section 03.7 and the tag "Failure" |
 | Also open, not in the count | Reminders and open items without a date are listed below the counted set, so they are not lost and not counted twice. |
 | Empty | "Nothing needs you. Verified at 07:55 across 9 sources." Shown only with verified coverage. |
 
@@ -349,6 +396,33 @@ One vocabulary is used on every screen and in all three themes. Each status has 
 | S7 | A withheld item leaves no trace. A frozen brief whose evidence was revoked after it was made shows one neutral notice at edition level, with no title, count or reason. | BRIEF-05, TKG-06 |
 | S8 | A caller without health access sees no health line at all: no count, label, zero, dash, "partial" mark, gap, suggestion, urgent notice or edition notice. The counts are computed without the health records. A search for a health word returns nothing and offers nothing. A direct link answers "Not found". | NUM-02, PUB-03, fixture FX-HOME-0412, variant `life_scope_without_health_scope` |
 | S9 | States add up. A second state never hides the first: an offline copy of a partial snapshot is both offline and partial. | NUM-02 |
+| S10 | A source is current only when each folder class that feeds a count was read. One failed folder makes the counts that depend on it partial. A folder that is read on request feeds no count and is named as such. | IN-08, HOME-01 |
+| S11 | "None" appears only as a current statement with its reporter and date (section 20.6). An empty list, a failed read and an unavailable source are never "none". | NUM-02, OPH-12 |
+| S12 | "Not checked" is a state of its own. It is used where Aidar made no check, for example interactions between medicines, a recall for the exact vehicle, or a monitor that did not run. | NUM-02 |
+
+### 06.4 States that every list screen has
+
+These hold for each screen of sections 15 to 21, so those sections name only what is particular to them.
+
+| State | What the screen does |
+| --- | --- |
+| Nothing connected yet | One sentence on what will appear and one action that works without a connection. No zero, no empty table. The wording per screen is in the mockup, scenario `first`. |
+| Verified empty | "0" with the time of the check, or one sentence such as "No proposal is waiting. Checked 07:05." |
+| Partial | The rows that are known, a "Partial" mark at the head of the block, the name of the missing source and since when |
+| Failed to load | The last verified rows in the stale style with their time, and Try again. Without earlier rows: the reason and Try again. |
+| Offline | Section 03.5. Reading works from the copy in memory. Every action that writes is disabled and says "Needs a connection". |
+| A stored change is newer than the screen | Section 05.2. The refused change is shown beside the current value. |
+| No right to see it | SCR-NOT-FOUND for a direct link. The entry to the screen is absent, without a hint (rules S7, S8). |
+| More rows than one page | "Show more" with the number left. The count above the list is the full number. |
+
+### 06.5 Actions that write, while offline
+
+| Action | Look and text while offline |
+| --- | --- |
+| Approve, Reject, Confirm, Decline, Complete, Accept, Correct, Defer, Save, Upload, Run now, Refresh of a record | Dashed border, muted label, not clickable, reachable by keyboard and VoiceOver. Beside it "Needs a connection". |
+| Text that the person has typed | Stays in the form while the app is open. It is not sent by itself when the connection returns. The person sends it again. |
+| A write whose answer was lost | "Outcome unknown. Check before you try again." No second attempt by itself (PUB-03, ACT-06). |
+| Open original, open ChatGPT or Claude | Stay enabled, because another app answers them |
 
 ## 07 / Visual system
 
@@ -460,14 +534,17 @@ The Owner asked on 2026-12-30 for data to be shown mostly as tables, charts and 
 
 | Chart | Used for | Where |
 | --- | --- | --- |
-| Stacked bar, one row | Parts of a whole: task progress, claims by review state, facts by how they are known | Today, claim review, Knowledge |
+| Stacked bar, one row | Parts of a whole: task progress, claims by review state, facts by how they are known, files by outcome, runs by end state | Today, claim review, Knowledge, Intake, Activity, Statistics |
 | Bar chart | Events per day for seven days; premium by term and quote | Today, service workspace |
 | Banded timeline | Deadlines in the next 30 days | Today |
 | Day strip | Events of one day with overlaps | Today, Agenda |
 | Line with reference band | One test result over time | Result history |
+| Line with a limit | One published value against its limit and close band. The limit is a dashed line with its number, the band a shaded area. | Monitors |
+| Horizontal bars | Days until a date, days of supply, items by stage or by outcome. The label stands left, the number right of the bar. | Tasks, Medicines, Due, Activity, Statistics |
 | Two-clock chart | What was true against what was known | Two-clock history |
 | Heatmap | Activity over five weeks | Daily Log |
 | Local map | A case and its sources | Evidence sheet |
+| Family tree | People and relationships, with a dashed line for an unknown biological status | Family space |
 
 | Chart palette | Value | Lowest contrast on bg or panel, across themes |
 | --- | --- | --- |
@@ -598,6 +675,24 @@ The names and the Home summaries are those of the Service Catalogue V1.0 RC9 of 
 | Timeline | Dated events of this service, newest first, with filters |
 | Detail | SCR-DETAIL for the selected record |
 
+The sources that feed each card (HUB-02). A card names them when one of them is missing. "By you" means a record that the person enters.
+
+| ID | Fed by | When a source is missing, the card says |
+| --- | --- | --- |
+| SVC-01 | The run receipts and every source of the edition | Which stage is missing, and which source was unverified at the cutoff |
+| SVC-02 | Airline, hotel and booking mail; itinerary service; statements of the points programmes; calendar | "Balance as of the last statement" with its date, or "No statement read" |
+| SVC-03 | Issuer mail; statements and tax slips filed in the drive; card terms | "Statement of March not seen", never "nothing due" |
+| SVC-04 | Insurer mail; the insurance folder of the drive; payment evidence | "Current term payment not verified" |
+| SVC-05 | Health Inbox, health records, Apple Health sync | Inside Health only |
+| SVC-06 | Vehicle Inbox and receipts; trip records; odometer readings by you; public recall pages of the maker and the regulator | "Odometer reading from 12 Dec 2026. Enter a new one." or "Recall for this vehicle not verified" |
+| SVC-07 | Merchant mail; receipts; membership terms | "Return window assumed from the shop's terms" |
+| SVC-08 | Provider mail; bills filed in the drive | "No bill for the same month last year" |
+| SVC-09 | Filed documents by validity date; mail of government offices | "Expiry date not recorded" with Add |
+| SVC-10 | School mail and notices; contacts looked up one at a time | "Child not clear" as a question |
+| SVC-11 | Read-only status from Balnexa; the handoff list | "Balnexa not connected. 3 items are ready to hand over." |
+| SVC-12 | Read-only status from TaxFinanceAI; contracts, invoices and receipts | "TaxFinanceAI not connected", with the invoices that Aidar itself holds |
+| SVC-13 | Every connected drive and its folder classes | The drive and the folder class with its last verified time |
+
 A card for a service with no source says what is missing and offers the one step that would fill it. A total counts only paid and verified rows; a quote, a hold or a transfer is never counted as an expense (fixture FX-FINVEH).
 
 ## 15 / Morning Brief and Daily Log (SCR-BRIEF, SCR-LOG)
@@ -608,6 +703,7 @@ A card for a service with no source says what is missing and offers the one step
 | --- | --- | --- |
 | Edition | One frozen original per person and local date, cut off at 06:00 local by default. The header names the date, the cutoff and the edition. | BRIEF-01 |
 | Sections | Twelve sections in a fixed order in both languages. A section with no content shows its gap. | BRIEF-01 |
+| Monitor lines | Section 09 has one line per active monitor in every edition: name, value with unit, change with the date of the previous report, state of each limit in words, source and time. A monitor without a value keeps its line with the reason. | DOM-06, DOM-10 |
 | Item marks | Each item is marked: observed in this run, carried forward, from a prior edition, or not verified. | BRIEF-04 |
 | Delivery table | Stages as rows: generated, archived and read back, accepted for sending, delivered, device notification, closing Watch. Each with time and state. | BRIEF-02 |
 | Later changes | The original never changes. Changes after the cutoff are listed under "Since the brief" on Today and in the Daily Log. | BRIEF-02 |
@@ -626,7 +722,48 @@ A card for a service with no source says what is missing and offers the one step
 | Activity | Heatmap of entries over five weeks, with its table. A day opens its log. | STAT-01 |
 | Search | Across dates, within the person's scope | LOG-01 |
 
+### 15.3 Product and market monitors (SCR-MONITORS)
+
+Opened from Today, from section 09 of the Morning Brief and from All of Aidar. Fixture FX-HOME-0412 is not used here. The cases are `product_monitor_cases` (PM-V1 to PM-V11) and `linked_product_cases` (PM-W1 to PM-W5) of the fixtures file.
+
+| Order | Block | Columns and content | Requirement |
+| --- | --- | --- | --- |
+| 1 | Notice | Only when a limit is close or reached: how many of each, then one sentence per limit with the distance. Ends with "This is information. Aidar gives no advice and never trades." | DOM-10 |
+| 2 | Financial products | Product; value with unit; change with the date of the previous report; state against the limit with the distance in words. Every active product has a row on every morning. A product with linked instruments shows "Each limit apart" and opens block 3. | DOM-10 |
+| 3 | Limits of one product | Limit with side and close band; instrument with its value; distance; state. One row per limit. There is no state for the product as a whole. | DOM-10 |
+| 4 | Value against the limit | Line chart with the limit as a dashed line and the close band as a shaded area, then a table: morning, value, change, distance and state. Each morning opens the edition that reported it. | DOM-10, VIS-05 |
+| 5 | Terms and values on record | Item, recorded value, source and date. Limit, close band, reference figure and published valuation are four separate rows, each with its own date and verified mark. Open source. Change limit or band opens section 21.6. | DOM-06, DOM-10 |
+| 6 | Exchange rates | Pair, rate, change, as of. USD/CAD, USD/CNY, CAD/CNY. A derived rate says so. | DOM-06 |
+| 7 | Market indices | Index, close, change, as of. TSX, S&P 500, Nasdaq, Dow, Shanghai, Hang Seng. A closed market shows its last close with that date and no change. | DOM-06 |
+| 8 | Other monitors | Monitor, last observation, next check. Cloud capacity is evidence only and orders nothing. | DOM-06 |
+| 9 | Lines in the Morning Brief | The line per product as section 09 prints it, with its mark | DOM-10, BRIEF-01 |
+
+The state of one limit is found in this order. The first rule that applies decides. The service computes it; the screen never does.
+
+| Order | Condition | State on screen | Distance | Flag |
+| --- | --- | --- | --- | --- |
+| 1 | The value is missing or not verified | Unknown, with the reason and the last verified value with its date | A dash | None |
+| 2 | The limit is missing or not verified, or its unit differs from the unit of the value | Unknown, "Limit is not known" | A dash | None |
+| 3 | The value is at or past the limit | Limit reached | Zero or negative | Reached |
+| 4 | The close band is not set or not verified | Close check not set | Shown | None |
+| 5 | The distance is within the band, the edge included | Close to the limit | Shown | Close |
+| 6 | Otherwise | Clear | Shown | None |
+
+| Rule | Requirement |
+| --- | --- |
+| For a lower limit the distance is the value minus the limit. For an upper limit it is the limit minus the value. A positive distance always means "not reached". Values are not rounded before the comparison. | DOM-10 |
+| Each limit is judged on its own instrument. An instrument that is clear never hides another one that is close, reached or unknown. | DOM-10 |
+| The change is against the latest earlier verified value of the same product or instrument and unit. Without one the change is a dash. An unverified figure is a lead: shown muted, with its source, and never used in arithmetic. | DOM-10, NUM-02 |
+| A missing value is never zero and never the previous value. The row stays and gives the reason: nothing published, source not readable, not checked. | DOM-10, IN-08 |
+| A level that the source did not publish is never filled in. | DOM-10 |
+| The close band has no default. Until the person sets it, the screen shows the distance and says that the close check is not set. "Limit reached" works without a band. | DOM-10 |
+| The flag stays each morning while the condition holds. It adds to no counter on Today, creates no task, no reminder and no proposal, and never suggests to buy, sell or hold. | DOM-10 |
+| On Today the section "News, FX and monitors" shows the active products first with value, change and state, then the three rates. | HOME-04, DOM-10 |
+| A frozen edition keeps the result it had. A changed limit or band applies from the next edition. | BRIEF-02, RULE-05 |
+
 ## 16 / Agenda, tasks and proposals (SCR-AGENDA, SCR-TASKS, SCR-PROPOSALS)
+
+### 16.1 Agenda (SCR-AGENDA)
 
 | Element | Rule | Requirement |
 | --- | --- | --- |
@@ -635,10 +772,64 @@ A card for a service with no source says what is missing and offers the one step
 | Next seven days | Bar chart of confirmed events per day and its table | HOME-03 |
 | Waiting on others | Table: item, waiting on, since, next review. A request the person sent opens one waiting item with a review date seven days later. | ACT-02, ACT-08 |
 | Open without a date | Listed apart. An item without a due date cannot become overdue; it asks for a date. | ACT-02 |
-| Proposed appointment | Shown with a dashed border and the word "Proposed", its source line, and Confirm, Decline. It drops after seven days without a decision, with one log entry. | ACT-10 |
-| Proposed external change | The exact change, target, revision. Approve, Reject, Correct. | ACT-11 |
+| Proposed appointment | Shown with a dashed border and the word "Proposed", its source line, and a link to section 16.2 for Confirm, Correct, Decline. It is in no count of events. | ACT-10 |
 | Health appointment | Appears in the general Agenda only when the person asked for it in that interaction. | CARE-06 |
-| Tasks | Table by state with the provider and the snapshot time named. One open item per obligation. Aidar asks for a change at the task provider only after approval. | ACT-03, ACT-05 |
+| Tasks and dates | One line with the number of open items and of items due within 30 days. Opens section 16.3. | ACT-03, DATE-01 |
+
+### 16.2 Proposals (SCR-PROPOSALS)
+
+One card per proposal, newest decision needed first. Filters: Waiting, Failed, Closed. A card shows its kind, its state, its revision and the source line that led to it.
+
+| Kind | What the card shows | Actions | Requirement |
+| --- | --- | --- | --- |
+| Calendar or task change | Table: field, now, proposed. Always: day and time in both windows, one occurrence or the series, target calendar or list, notice to other people. | Approve revision n, Correct, Reject | ACT-04, ACT-11 |
+| Appointment found in a source | Table: what, when with zone, where, source line, how many more messages name it. "Drops" with the date seven days after it was first seen. | Confirm, Correct, Decline | ACT-10 |
+| Write-back list | Table: item, kind, waiting since. The revision of the list stands above it. | Approve revision n with the number of items, Leave one out, Reject all | ACT-09, ACT-11 |
+| School event for a child | Table: child, event, date, cost, reply by | Confirm, Correct, Decline | ACT-10 |
+| Task from a meeting claim | The claim, its locator, owner and date as the person set them | Approve revision n, Correct, Reject | MTG-07 |
+
+| State | Text | What the person can do |
+| --- | --- | --- |
+| Awaits you | "Awaits you", with the revision | The three actions |
+| Approved, not yet confirmed | "Approved 09:25. Waiting for the read-back." | Nothing. It cannot be approved twice. |
+| Confirmed | The time of the read-back at the provider | Open the item |
+| Failed | A table of stages: proposed, approved, sent, read back, each with its time and state | Check first. "Try again" becomes available only when the check shows that nothing was written. |
+| Outcome unknown | Same table, last row "Outcome unknown" | Check first. No second attempt by itself. |
+| Target changed meanwhile | "The entry changed at 10:40. Nothing was written." with the new state beside the proposal | A new revision to approve |
+| Rejected, declined, dropped | The reason and one log line. A rejected proposal is not made again from the same evidence. | Open the source |
+
+| Rule | Requirement |
+| --- | --- |
+| An approval binds exactly one revision. Correct makes a new revision that needs its own approval. An approved revision is never edited. | ACT-11 |
+| **A list is one revision.** The button names the revision and the number of items. Leaving one out, or a new item, makes the next revision, and the earlier one stays as it was. The items are then written one after the other, and each reports its own result: written, already done, needs approval, blocked. One failure does not hide the others. | ACT-06, ACT-09, ACT-11 |
+| Before a write the operator checks owner, current state, both time windows, zone, place, guests and duplicates. A difference stops the write. | ACT-04 |
+| A yes in another chat counts only after the person confirms the exact proposal and revision here. | ACT-11 |
+| Until it is confirmed, a found appointment is in no list, no count and no reminder. Confirming makes one record, one dated reminder and one open item. | ACT-10 |
+
+### 16.3 Tasks and dates (SCR-TASKS)
+
+Filters: All dates, Due in 30 days, Overdue, Waiting, Settled. Fixture FX-DATES on 15 March 2027.
+
+| Order | Block | Columns and content | Requirement |
+| --- | --- | --- | --- |
+| 1 | Open items | Item with its amount or start; state with priority; next step or next review. One row per obligation. All pending write-backs share one row with their number and the oldest date. | ACT-02, ACT-05, ACT-09 |
+| 2 | Days left | Horizontal bars, one per dated item, nearest first. Items due within 30 days in the second series colour with a legend. The table of block 3 carries the same data. | HOME-03, VIS-05 |
+| 3 | Dated items | Item with its type; due date; days left; next reminder. An amount stands under the item with its currency. | DATE-01 |
+| 4 | A bill that changed | Bars: same month last year, last bill, this bill. Table: against, amount, difference, percent. Marked when the change against the last bill is above the configured share. | DATE-03 |
+| 5 | Planning checks | Check, basis, result: travel document against a trip, contact not reached, offer expiry. "A planning check. It is not a ruling on entry to a country." | DOM-01, DATE-02, DATE-05 |
+| 6 | Vehicle care | Item, state (overdue, due, due soon, upcoming), basis. An estimate says so. | DOM-03 |
+
+| Case | What the screen shows | Requirement |
+| --- | --- | --- |
+| Which dated rows are listed | Every row in its lead window, due today or overdue, and every row due within 30 days whatever its lead and status, unless it is done or retired | DATE-01 |
+| Status of a dated row | Watching, Reminder, Done, Lapsed, Retired, in these words. A date that passed is never "Done" by itself. | DATE-01 |
+| No due date | "No date", "cannot be overdue", action Set a date | ACT-02 |
+| Waiting | Named party, start date, next review. After a request that the person sent: seven days later. | ACT-02, ACT-08 |
+| Defer reminder | Moves the reminder. The due date stays beside it, unchanged. | ACT-02 |
+| Complete | Asks what shows that it is done, or "I confirm it myself". A reply that settles nothing does not close the item. | ACT-05, ACT-08 |
+| A recurring row is done | It rolls forward once, and its history stays | DATE-01 |
+| Change at the task provider | Becomes a proposal (16.2). The snapshot time of the provider stands under the table. | ACT-03, ACT-05 |
+| A due date without a time | Passes at the end of that local day | ACT-02 |
 
 ## 17 / Meetings (SCR-MEETING-BRIEF, SCR-MEETING-REVIEW)
 
@@ -680,7 +871,11 @@ In every failure mode the calendar facts, recorded decisions and open obligation
 | Summary | Stacked bar: accepted, rejected, pending | P5 |
 | One card per claim | Kind (decision, action, question), the claim, its locator in the note, its state | MTG-02 |
 | Decision claim | Before accepting, the person answers one question: does this correct what Aidar knew, or is it a later change. The answer sets the effective date. | TKG-03 |
-| Action claim | Accept as mine, Reject, Set owner and date. No owner or date is invented. A pending action is shown once on Today and is not a task. | MTG-03, MTG-07 |
+| Four answers | Every claim offers Accept, Correct, Defer and Reject, one claim at a time. | MTG-03, MTG-07 |
+| Correct | Opens the text, the owner and the date for editing. The words of the note stay beside the correction. Saving accepts the corrected claim and records that the person changed it. | MTG-07, DETAIL-05 |
+| Defer | Asks for a review date, seven days later by default. The claim stays pending, leaves Today until that date and is in no list of tasks. | MTG-07, ACT-02 |
+| Reject | Asks for no reason and offers one. The claim is not proposed again from the same note revision. Undo is offered on the same screen. | MTG-07 |
+| Action claim | Accept as mine, Correct, Defer, Reject. No owner or date is invented. A pending action is shown once on Today and is not a task. | MTG-03, MTG-07 |
 | Changed claim | After a later note revision, the changed claim is shown beside the confirmed state. The confirmed decision does not change until the new claim is reviewed. | MTG-07 |
 | Effects table | Decisions recorded, knowledge versions, proposals created, tasks created, calendar occurrences moved, earlier briefs changed. The last three are zero unless the person approved them. | MTG-07, TKG-01 |
 | What is stored | The extracted claim, its locator and a digest of the note revision. No note text. | MTG-02 |
@@ -766,7 +961,7 @@ Health uses the Aidar session. There is no second sign-in (ID-06). Every Health 
 | New since yesterday | List of new or corrected reports | OPH-01 |
 | Key results compared | Table: test, previous value, latest value, reference. Flags as the laboratory wrote them. | MED-06 |
 | Sync status | Apple Health: last verified upload, missed slots. A missed slot stays on record even after its data arrives. | AHL-03, fixture FX-AHL |
-| Health records | Table of areas with record counts and latest date: Profile and health card, Timeline, Examinations, Medications, Due and follow-up, Expenses, Intake, Summaries | MED-05 |
+| Health records | Table of areas with record counts and latest date: Profile, Emergency card, Timeline, Examinations, Medicines, Due and follow-up, Expenses, Intake, Summaries, Medical review, Apple Health, Family space | MED-05 |
 
 ### 20.2 One examination (SCR-EXAM)
 
@@ -790,6 +985,15 @@ Health uses the Aidar session. There is no second sign-in (ID-06). Every Health 
 ### 20.3 Result history (SCR-RESULT-HISTORY)
 
 A line chart of one test over time with the reference range as a band, the same rows as a table, and each point opening its examination and revision (EXAM-02). Results in another unit or by another method form their own series. A converted value appears in the table as "converted for reading only, raw value preserved" and never joins the line (MED-06, fixture FX-EXAM). With one point, the chart is replaced by the table.
+
+| Two results of one test on one day | Rule | Requirement |
+| --- | --- | --- |
+| In the table | Both rows stay, each with its time, laboratory, report revision and flag | MED-06 |
+| On the chart | One point per test and day in each series. The table marks the chosen row "Shown on the chart" with the reason, for example "Latest collection of the day" or "Final report before preliminary". | MED-06 |
+| Order of the choice | A final or corrected report before a preliminary one; then the latest collection time; then the latest report revision. When these are equal the point is not drawn, the day shows "Two results, no choice made" and the person may choose. | MED-06, NUM-02 |
+| Another choice | "Show this one instead" on the row. It changes the chart in this view only, and no record. | MED-06, DETAIL-05 |
+| Results in conflict | Both rows carry "In conflict". No average is computed. | MED-06 |
+| Another unit or method | Never the same series, so there is nothing to choose | MED-06 |
 
 ### 20.4 Visit Brief (SCR-VISIT-BRIEF)
 
@@ -832,27 +1036,41 @@ One page of summary, then the evidence appendix. The first table lists every sec
 | Language | English, Chinese or both. Original terms stay beside translations. | VISIT-04 |
 | Output | Print and Save PDF. Each page ends with the person, the print time with zone, the page number and what was left out. No automatic sharing and no stored duplicate. | VISIT-04 |
 
-### 20.5 Other Health screens
+### 20.5 Timeline and expenses
 
-These screens are specified here and are not yet drawn. They use the same tables, status vocabulary and evidence sheet.
+These two screens are specified and not drawn. They use the same tables, status vocabulary and evidence sheet.
 
-| Screen | Content | Requirement |
+**Health timeline (SCR-HEALTH-TIMELINE).** Dated events, newest first, grouped by year (MED-05).
+
+| Element | Rule | Requirement |
 | --- | --- | --- |
-| SCR-HEALTH-PROFILE | The eleven parts as a list of sections, each with its count, latest date and sources. Current values follow section 20.7. | MED-05, OPH-13 |
-| SCR-HEALTH-TIMELINE | Dated events newest first, filter by kind and institution | MED-05 |
-| SCR-HEALTH-MEDS | Table by medicine with four columns of stage: prescribed, dispensed, in use, stopped. A run-out date is labelled "computed" with its inputs. Current values follow section 20.7. | MED-03, OPH-13 |
-| SCR-HEALTH-DUE | Due list with source for each due date; appointments and their changes; orders | CARE-02 |
-| SCR-HEALTH-CARD | Emergency card, bilingual. Section 20.6. | CARE-01, OPH-12, PUB-04, PUB-06 |
-| SCR-HEALTH-EXPENSES | Table per invoice: invoice, provider receipts, write-offs, outstanding. Patient and insurer amounts in separate columns. Each invoice counted once. | CARE-03 |
-| SCR-HEALTH-INTAKE | Files with the inherited outcomes: done, duplicate, another person's document, on hold, partial, error, skipped, in progress. An error names what failed and does not stop the other files. Open issues as questions to the person. | OPH-02 to OPH-06, fixture FX-OPH-INTAKE |
-| SCR-HEALTH-SUMMARIES | Topics, specialty and portable summaries, translations, source index, dated reports, question sheet. A topic states that it is a tracking topic, not a diagnosis. | CARE-01, CARE-04, CARE-05 |
-| SCR-AMI | Before launch: subject, coverage, date range, mode, latest data time. Twelve sections. Each claim names its row and revision. A mode that is not permitted is shown as unavailable with the reason. AI interpretation is labelled as AI. | AMI-01 to AMI-11, fixture FX-AMI |
-| SCR-HEALTH-SYNC | Mode, types, units, period, newest measurement, last verified upload; slot table of expected against verified per day; Run now; Pair and Revoke | AHL-01 to AHL-04 |
-| SCR-FAMILY | Family tree and history summary by condition, member and relationship. Shared summaries only. | FAM-01 to FAM-03 |
+| Columns | Date; event with its kind; institution; state (corrected, incomplete, prescribed only, ordered) | MED-05 |
+| Kinds, as filter chips | Visit, examination, report, imaging, prescription, procedure or stay, vaccine, order, dental, vision | MED-05 |
+| Other filters | Institution, period, body region | MED-05 |
+| Date precision | As recorded: day, month or year. An event with a year only stands at the end of that year and says "2021, day not recorded". | MED-01 |
+| A row | Opens the examination, the visit or the record. A report outside the reference says how many rows, as the laboratory flagged them. | EXAM-01 |
+| Head line | As-of date, and whether a part was prepared by an AI | MED-05 |
+
+**Health expenses (SCR-HEALTH-EXPENSES).** Fixture FX-HEALTH-CALC, invoice HI-1 (CARE-03).
+
+| Order | Block | Columns and content |
+| --- | --- | --- |
+| 1 | Figures | Outstanding, claims waiting, benefits left in the plan year. One currency each. |
+| 2 | Invoices | Invoice with provider and service date; discounted amount; received; outstanding. Opens the calculation: amount, discount, discounted amount, provider receipts, write-offs, outstanding. |
+| 3 | Who pays | Patient and insurer in two columns, approved apart from paid |
+| 4 | Claims | Claim, sent on, approved, paid, explanation of the insurer |
+| 5 | Benefits | Cover, limit, used, left, period |
+| 6 | Tax selection | What the person chose per invoice and for which payment year. Aidar decides nothing. |
+
+| Rule | Requirement |
+| --- | --- |
+| Outstanding is the discounted invoice minus provider receipts minus write-offs. An invoice is counted once, whatever number of papers mention it. | CARE-03 |
+| Service year and payment year are two columns in the opened row. An approval is not a payment. | CARE-03 |
+| The expenses are visible in Health only. No total of them enters Statistics or a service card. | AHL-04, PUB-03 |
 
 ### 20.6 Emergency card (SCR-HEALTH-CARD)
 
-Every field is always present, in Chinese and English side by side. The card is not drawn.
+Every field is always present, in Chinese and English side by side. The states are those of section 20.4 and "No current value" of section 20.7.
 
 | Field, English | Field, Chinese | Content |
 | --- | --- | --- |
@@ -869,7 +1087,9 @@ Every field is always present, in Chinese and English side by side. The card is 
 | Rule | Requirement |
 | --- | --- |
 | An empty field says "Not recorded · 未记录". It never says "None", is never blank and is never dropped. The card opens with: "Not recorded does not mean none. 未记录不代表没有。" | OPH-12, CARE-01 |
-| "None" appears only as a statement with its reporter and date, for example "None known, stated by the person, 10 Feb 2027". | OPH-12 |
+| "None" appears only as a statement with its reporter and date, for example "None known, stated by the person, 10 Feb 2027", and only while the statement is current: it is newer than every entry without a current value, and no entry of the field has lost its source. If an entry lost its source, the field says "No current value", whatever the dates. | OPH-12, OPH-13 |
+| A source of the field is not available: "Not available", with the reason and since when. | NUM-02, OPH-12 |
+| When several states could apply, the order is: recorded, recorded as none, no current value, not available, not recorded. | OPH-12 |
 | A drug name keeps its original term beside the translation. | CARE-01, rule L6 |
 | No health-card or other government number is kept or shown. Type and issuer only. | PUB-04, PUB-06 |
 | A field whose latest record was withdrawn follows section 20.7. | OPH-13 |
@@ -880,11 +1100,220 @@ Every field is always present, in Chinese and English side by side. The card is 
 | Case | What every Health screen, the Visit Brief and the emergency card show | Requirement |
 | --- | --- | --- |
 | The latest version is valid | That version | OPH-13 |
-| The latest version was withdrawn, was entered in error, was replaced by a different record, or comes from a source that is no longer authorized | "No current value". The earlier version is not shown again as current, not in a table, a trend, a count or a brief. | OPH-13 |
+| The latest version was withdrawn, was entered in error, was replaced by a different record, or comes from a source that is no longer authorized | "No current value". The earlier version is not shown again as current, not in a table, a trend, a count or a brief. For an allergy, a medicine, a condition or an implant the line gives the number of such records and the reason, and not the name, because the name is the withdrawn content. | OPH-13 |
 | The latest version has an uncertain reading or is in conflict | It stays current and carries that state | OPH-13, MED-01 |
 | History | Every version, with what happened to it, for a person with the right to see it | OPH-13 |
 
 Aidar takes the latest version first and tests it afterwards. It never looks for the latest version that passes the test, because that would bring a withdrawn value back. This differs from facts outside Health, where a withdrawn correction lets the earlier fact stand again (section 18.2, TKG-06).
+
+### 20.8 Health profile (SCR-HEALTH-PROFILE)
+
+| Order | Block | Columns and content | Requirement |
+| --- | --- | --- | --- |
+| 1 | Eleven parts | Part; number of current records; latest date; state. Parts in this order: personal details, allergies, problems and history, medicines, procedures and stays, vaccines, providers and cover, key results, family history, due items, open questions. All eleven are always listed. | MED-05 |
+| 2 | One part, opened | Table of its records: what, value with date, reporter and source, state. Below it "Earlier versions" with every version and what happened to it. | MED-05, OPH-13 |
+| 3 | Open question | One question at a time, the reason, and what answers it | OPH-12 |
+| 4 | Actions | Emergency card, Correct a record | DETAIL-05, CARE-01 |
+
+| Part | Columns of its table |
+| --- | --- |
+| Personal details | Field, value, date, source. No government number. |
+| Allergies | Substance, reaction, date, who said it |
+| Problems and history | Condition, since, clinician, state |
+| Medicines | Opens section 20.10 |
+| Procedures and stays | What, date, place, performed or planned |
+| Vaccines | Vaccine, date, dose number, source |
+| Providers and cover | Name, role or policy, from and to, contact |
+| Key results | Test, previous, latest, reference (section 20.1) |
+| Family history | Only summary facts that the person may see, with a link to section 20.15 |
+| Due items | Opens section 20.11 |
+| Open questions | Question, asked on, what it blocks |
+
+| State of a part | Text | Rule |
+| --- | --- | --- |
+| Recorded | The number and the latest date | Only current records count (section 20.7) |
+| Not recorded | "Not recorded". Under the table: "Not recorded does not mean none." | Never zero, never "None" |
+| Refresh needed | "Refresh needed", with the date of the newer record | The part was built before its newest record |
+| No current value | "No current value", the number of records and the reason | For allergies, medicines, conditions and implants the name is not shown, because it is the withdrawn content |
+| Partial | What is missing, for example "Cover missing" | MED-05 |
+
+### 20.9 Intake (SCR-HEALTH-INTAKE)
+
+Fixture FX-OPH-INTAKE, ten files.
+
+| Order | Block | Columns and content | Requirement |
+| --- | --- | --- | --- |
+| 1 | Result of the last run | First line: urgent findings that a source marked, or "No urgent finding was marked by a source." Then a stacked bar of the files by outcome with its legend, then a table: added, changed, numbers. "Originals changed: 0." | OPH-05, OPH-12 |
+| 2 | Questions | File, question, kind. Answer, or Will not fix with a reason. An issue never blocks other files. | OPH-04, OPH-06 |
+| 3 | Files | File with its number; pages read of pages in total; outcome; what happened | OPH-04, OPH-06 |
+| 4 | Record check | Check, result. Five checks: folders readable, every Inbox file registered, unfinished files, issues that wait, views built from the newest records. Full check adds rows per table, rows entered twice, and rows whose source no registry lists. | OPH-09 |
+| 5 | Actions | Upload a report, Check the Inbox now, Full check | OPH-02, OPH-09 |
+
+| Outcome | Shown when | What the row says |
+| --- | --- | --- |
+| Done | All pages were read and read back | What was recorded, with page numbers |
+| Duplicate | The same file is already registered | The number of the first file. No new record. |
+| Another person | The document names another patient | "Nothing recorded here. The file stays where it is." No name of that person. |
+| On hold | The person or the date is not clear | The question that would release it |
+| Partial | Some pages or readings failed | Which pages, and how many readings are uncertain |
+| Error | Reading failed | What failed. The other files go on. |
+| Skipped | Not a health file, or a file with sign-in details | Why. A file with sign-in details is not opened and not copied. |
+| In progress | More pages than one run can read | The page after which the next run goes on |
+
+The next run starts with files that are in progress and never reads a finished file again. A changed file is a revision of the first one: changed values become new versions, and nothing is recorded twice (OPH-02, OPH-13).
+
+### 20.10 Medicines (SCR-HEALTH-MEDS)
+
+Fixture FX-HEALTH-CALC, cases MD-1 to MD-4.
+
+| Order | Block | Columns and content | Requirement |
+| --- | --- | --- | --- |
+| 1 | Filters | Current, Stopped, No current value, each with its number | OPH-13 |
+| 2 | Three facts, kept apart | Medicine with strength; prescribed (date); dispensed (date, quantity); in use (daily use, who said so, date). A missing fact says "Not recorded". | MED-03 |
+| 3 | Days of supply left | Horizontal bars, then a table: medicine, runs out, computed from. A bar without all three inputs is replaced by "No estimate". | MED-03, NUM-02 |
+| 4 | Reactions and interactions | Topic, state. "Not checked" when no check was made. Never "no interaction found" without a check. | MED-03, AMI-10 |
+| 5 | One medicine, opened | Form, route, instruction as written, duration, every dated fact with its source, conflicting accounts side by side | MED-03 |
+| 6 | Actions | Record what I take (medicine, amount, times a day, since when), Record a stop (date, who decided, reason if the person gives one) | MED-03, DETAIL-05 |
+
+The stopped list has four columns: medicine, stopped on, who said so, source. The run-out date is the dispensing date plus the quantity divided by the daily use. It is labelled "Computed by Aidar from recorded facts. It is not a dose instruction." A prescription never counts as use.
+
+### 20.11 Due and follow-up (SCR-HEALTH-DUE)
+
+| Order | Block | Columns and content | Requirement |
+| --- | --- | --- | --- |
+| 1 | Next 90 days | Horizontal bars with the days until each item, nearest first. An approximate date says "about". | CARE-02, VIS-05 |
+| 2 | Due items | Item with its kind; date; where the date comes from. A computed date says so and names its basis. | CARE-02 |
+| 3 | Appointments | Appointment; before; now, with the message that changed it. An unchanged appointment has one row without "before". | CARE-02 |
+| 4 | Orders | Order; ordered; booked; performed. A stage without evidence says "No record". | CARE-02 |
+| 5 | Actions | Add to my calendar, Prepare a Visit Brief | CARE-06, VISIT-01 |
+
+| Rule | Requirement |
+| --- | --- |
+| A health appointment, order or follow-up reaches an external calendar or task list only when the person asks for it here, one item at a time. The entry says "Appointment" and nothing more, unless the person chooses another text. | CARE-06 |
+| A date that has passed closes the slot only. It is no proof that the person was there. | ACT-10 |
+| An item without a date asks for one and is never overdue. | ACT-02 |
+| On Today only the number appears. | HOME-03 |
+
+### 20.12 Medical review (SCR-AMI)
+
+Fixture FX-AMI, events AM-1 to AM-10. Two profiles: "Records and education" is on. "Clinical decision support" is off until its approvals exist, and says so.
+
+| Order | Block | Columns and content | Requirement |
+| --- | --- | --- | --- |
+| 1 | Emergency line | "Not for emergencies." with the guidance for the person's region. Always the first block. When a source marked something urgent, that notice stands above it with the words of the source. | AMI-06, MED-07 |
+| 2 | Before you start | Person, date range, newest verified time, data up to. Then a table: source, used, why. Exclusions are named with their reason. | AMI-01 |
+| 3 | Choose a mode | Mode, state, what it does. Facts only; one assistant; two assistants, apart. A mode that is not permitted stays visible with its reason. | AMI-03, AMI-04 |
+| 4 | Consent for an assistant | Before anything leaves Aidar: what is sent, to which assistant, under which subscription. Send, or Cancel. Asked each time. | AMI-04 |
+| 5 | The review | Revision, state, twelve sections in fixed order | AMI-02, AMI-05 |
+| 6 | Actions | Print, Run again, Earlier reviews (table: date, mode, state, revision) | AMI-05 |
+
+| No. | Section | Form | When it has no content |
+| --- | --- | --- | --- |
+| 1 | Summary | Counts: results, reports, outside the reference, not performed, marked urgent by a source | Never empty |
+| 2 | New evidence | Table: result, before, now, status. Each row names report and revision. | "Nothing new since" with the date |
+| 3 | Outside the reference | Table: test, value, range, flag by. "A laboratory flag is not a measure of severity." | "No result was flagged by a laboratory" with the number of results read |
+| 4 | Over time | Line chart and table per test, one unit and method each | Table only, with the reason |
+| 5 | US and Canadian guidance | Two columns, never merged: date, population, strength, where they differ | "Not available", no guidance reviewed |
+| 6 | Comparison with a population | Study, population, years, why it fits | "Not available", and why a study was refused |
+| 7 | Related conditions | Table: condition, who says it, evidence. An idea of an assistant is labelled "AI, hypothesis". | "Not recorded" |
+| 8 | Medicines | Table: fact, state. Prescribed, dispensed and used apart. | "Not recorded" |
+| 9 | Possible explanations | Only in "Clinical decision support" | "Withheld", with the approval that is missing |
+| 10 | Further tests | Existing orders with their source. Suggested tests only in "Clinical decision support". | "No order recorded" |
+| 11 | Talking with your doctor | Recorded plan, link to the question sheet (section 20.13) | "No plan recorded" |
+| 12 | Evidence | Table: section, source, state. Each opens the exact row and revision. | Never empty |
+
+| State of a review | Text and behaviour | Event |
+| --- | --- | --- |
+| Prepared | The facts are ready. No assistant was asked. | AM-1 |
+| Awaiting assistant | Sent with the person's approval. The facts stay readable. Cancel is offered. | AM-2 |
+| Partial | One of two answers arrived, or a section is held because it cites something outside the review. The held section says so and shows no text of it. | AM-3, AM-6 |
+| Returned | All answers arrived. Their sources are not checked yet. | AM-4 |
+| Sources verified | Every claim points to a row of this review. "This is not a clinical validation, also when two assistants agree." | AM-5 |
+| Superseded | A newer or corrected report arrived. The affected sections are named and a new revision is linked. | AM-7 |
+| Blocked | Access ended or a source was withdrawn. No section is shown. | AM-8 |
+
+| Rule | Requirement |
+| --- | --- |
+| The facts-only review is built in Aidar at once and needs no AI. | AMI-04, AMI-06 |
+| Every section is always present. "Not available", "Not recorded", "Withheld" and "Pending" are four different words. None of them means normal. | AMI-06 |
+| With two assistants each gets the same data apart. A table then shows: topic, assistant 1, assistant 2, agreement. Agreement is no validation. One answer is never called a dual review. | AMI-03 |
+| The words of the clinician, the person, the family summary, a computed value, guidance and an AI hypothesis are always told apart by a label. | AMI-10 |
+| No prescription, no change of treatment, no advice to leave out a test, no invented percentile, risk or confidence value. | AMI-08, AMI-10 |
+| Nothing is shared, ordered, written to a calendar or changed in the records by a review. | AMI-05 |
+| Family summaries are used only in a mode that permits them. Wellness data stays apart. | AMI-02, AHL-04 |
+
+The event numbers name the cases of the fixture. The mockup shows the state Prepared.
+
+### 20.13 Summaries, topics and question sheet (SCR-HEALTH-SUMMARIES)
+
+| Order | Block | Columns and content | Requirement |
+| --- | --- | --- | --- |
+| 1 | Thirteen kinds | Kind, what it holds, state with date: topic, overview of topics, one disease area, examinations, medicines, dental care, vision, care team, open orders, source index, summary for a doctor, dated health report, combined review | CARE-01 |
+| 2 | One summary, opened | Head: cutoff, sources read of sources in total, what is uncertain, what is missing. Then its sections. Each statement carries one of five voices. | CARE-01, AMI-10 |
+| 3 | A topic | "A tracking topic, not a diagnosis." Table: who says it, statement. Refresh, Merge with another, Stop this topic. | CARE-05 |
+| 4 | Question sheet | "Prepared by AI", the context in two or three sentences, a table of five to eight questions. Edit, version in the language of the visit, Print. | CARE-04 |
+
+| Element | Rule | Requirement |
+| --- | --- | --- |
+| States of a summary | Not made; Ready with its date; Newer data, when a record is newer than the cutoff; Failed, with the reason | CARE-01 |
+| Five voices | Source record; clinician; the person or a relative; AI interpretation, always labelled; public knowledge. A voice without a statement says so. | AMI-10, MED-07 |
+| The same subject again | Uses the existing topic. Merging keeps both histories. A stopped topic stays readable. | CARE-05 |
+| Dated report | The original never changes. A new report is a new date. | CARE-01, OPH-11 |
+| Question sheet | No diagnosis, prescription or advice. Available when clinical decision support is off. Never part of the Visit Brief. The person's edits stay when it is refreshed. | CARE-04 |
+| Translation | Says that it is a translation. The original medical term stays beside it. | CARE-01, PUB-01 |
+
+### 20.14 Apple Health sync (SCR-HEALTH-SYNC)
+
+Fixture FX-AHL.
+
+| Order | Block | Columns and content | Requirement |
+| --- | --- | --- | --- |
+| 1 | Notice | Last verified upload, overdue slot, and whether its data arrived later | AHL-03 |
+| 2 | Three figures | Slots verified of slots due; last verified upload; next slot | AHL-03 |
+| 3 | Uploads this week | Day, then one column per chosen time. Verified, Missed, Not yet due. A missed slot stays "Missed" after its data arrived. | AHL-03 |
+| 4 | What is uploaded | Type; latest value with unit; day; source. A type without a value says why: unknown, not available on this device, not permitted. A measured zero is "0". | AHL-01, AHL-03 |
+| 5 | Steps per day | Bars and a table: day, what was read, what is shown. Phone and watch are never added. A correction at the source keeps its history. | AHL-04, VIS-05 |
+| 6 | This iPhone | Paired since, purpose, where the data goes, where it never goes. Change types or times, End pairing. | AHL-01, AHL-04 |
+| 7 | Pair a new iPhone | Five steps, below | AHL-01, AHL-02 |
+
+| Step of pairing | Screen |
+| --- | --- |
+| 1 Types | Switches per type, all off at first |
+| 2 Times | One or two local times |
+| 3 What is sent | Fields, purpose, how long it is kept, where it goes. Continue, or Cancel. |
+| 4 Install | The Shortcut template and the setup guide, with the iPhone's own automation steps |
+| 5 Code | The pairing code, shown once, to scan or copy. "You cannot see it again. Make a new one if you lose it." Then "Waiting for the first upload". |
+
+| Case | Behaviour | Requirement |
+| --- | --- | --- |
+| Run now on this iPhone | Recorded as manual. It fills a gap and is no proof of a scheduled run. | AHL-02, REL-05 |
+| An empty read | "Unknown". Nothing is deleted. | AHL-04 |
+| The phone is lost or replaced | End pairing stops uploads at once. The question what happens to the stored values is asked apart: Keep, or Delete. | AHL-04 |
+| Upload refused | "The last upload was refused at 21:00" with the reason in plain words and one step | AHL-03 |
+| Not an iPhone | The page explains that pairing starts on an iPhone. The status stays readable. | AHL-01 |
+
+Always at the end: "A scheduled synchronization. It is no continuous monitoring and no emergency service." (AHL-02).
+
+### 20.15 Family space (SCR-FAMILY)
+
+Fixture FX-FAMILY. Views: Tree, By condition, By member.
+
+| Order | Block | Columns and content | Requirement |
+| --- | --- | --- | --- |
+| 1 | People and relationships | Tree drawing with dashed lines for an unknown biological status, then a table: from, relationship with its status, to | FAM-02, FAM-03 |
+| 2 | Shared history | Condition; person; since (age or year, as precise as stated); who said it and who entered it. "By condition" and "By member" sort the same rows. | FAM-02, FAM-03 |
+| 3 | Same person twice | Step, who, result. Both entries stay until another contributor confirms the merge. | FAM-03 |
+| 4 | Who can do what | Person, right in this space, private health records | FAM-01 |
+| 5 | Never in this space | One sentence: originals, source links, contact details, reference numbers, expenses, items marked as not for sharing | FAM-02 |
+| 6 | Actions | Add an entry (person, condition, since, how sure, who says it), Withdraw my entry, Change log, Mark as not for sharing | FAM-03, FAM-04 |
+
+| Case | Behaviour | Requirement |
+| --- | --- | --- |
+| A withdrawn or revoked entry | Gone from every view and count, without a trace here. The change log of the person who withdrew it keeps the act. | FAM-02, FAM-03 |
+| A correction of another member's entry | A new version with the name of the writer. The earlier one stays in the change log. | FAM-03 |
+| Access ends | The next opening answers "Not found". No name, count or preview remains. | FAM-03, PUB-03 |
+| Unknown biological status | The word "unknown". No genetic conclusion is drawn. | FAM-03 |
+| Access rights | They come from the shared folder at the provider. Aidar has no invitation of its own and gives nothing because of a family name. | FAM-01 |
 
 ## 21 / Inbox, Sources, Rules, Activity, Settings, sign-in
 
@@ -901,12 +1330,33 @@ Aidar takes the latest version first and tests it afterwards. It never looks for
 | Duplicate | "Same file as …" with a link. One fact, both pieces of evidence kept. | BOX-04 |
 | Disconnected drive | A notice names the drive and since when. Uploads from the screen still work. | BOX-03 |
 
+**Add a record.** A sheet of one screen. The first field is the kind, and only the fields of that kind follow.
+
+| Kind | Fields | Where it goes | Requirement |
+| --- | --- | --- | --- |
+| Event, decision, review, case or experience | What; when (day, or day and time); person or service; note | Daily Log, and the case that was chosen | LOG-02 |
+| Date or deadline | What; due date; person it is about; reminder; amount with currency | Tasks and dates | DATE-01 |
+| Expense | What; date; amount paid; tax; currency; paid by whom; service | The service. "No receipt" until one is linked. | DOM-03, STAT-01 |
+| Odometer reading | Vehicle; reading in kilometres; date | Vehicle care | DOM-08 |
+| Symptom, only in Health | In the person's own words; since when; "Is it severe or getting worse now?" | Health. With "yes" the emergency guidance of section 03.7 is shown at once, and saving raises an urgent notice. | MED-04, MED-07 |
+| Home measurement, only in Health | What; value; unit; time; device or method | Health, labelled as measured at home | MED-04 |
+| Medicine I take, only in Health | Medicine; amount; times a day; since when | Medicines, as "in use, by you" | MED-03 |
+
+| Rule | Requirement |
+| --- | --- |
+| Every record says who entered it and when. "By you" is the source, and a file can be linked now or later. | DETAIL-02 |
+| No field is filled in from a guess. An empty field is saved as "Not recorded". | NUM-02 |
+| When a similar record exists, the sheet shows it before saving: "Looks like the same item. Link to it, or save as new." | BOX-04, NUM-03 |
+| Save, or Cancel. Leaving with text asks once. The record can be corrected later with its history. | DETAIL-05 |
+| Nothing goes to a calendar or a task list. The saved record offers "Propose to my calendar" (section 16.2). | ACT-11 |
+
 ### 21.2 Sources and coverage (SCR-SOURCES)
 
 | Block | Content | Requirement |
 | --- | --- | --- |
 | Notice | A disconnected source with Reconnect and "What is affected" | SCOPE-02 |
 | Connected sources | Table: source alias and scope; use (knowledge, Inbox, mail, calendar, health only); verified through | SCOPE-02, IN-02 |
+| State per folder class | Table: source and folder class; read how often; verified through; open failures. Classes: inbox, sent, junk, drafts, archive, calendar, drive Inbox, drive knowledge folders. A source is current only when each class that is read on a schedule or on events is current. A class that is read on request says "In no count". | IN-08, IN-02, SCOPE-02 |
 | Per source | Alias, provider, state, Include in knowledge switch, allowed folders, exclusions, Inbox destination, last scan, backlog, errors; Pause, Disconnect | SCOPE-02 |
 | Connected, never read | Sources with knowledge off and no Inbox. Stated plainly. | SCOPE-04 |
 | Scope preview | Built from the folder choices without scanning a drive | SCOPE-03 |
@@ -914,18 +1364,109 @@ Aidar takes the latest version first and tests it afterwards. It never looks for
 | Mail | Gmail: push only, coverage unverified when a notification is missed. Outlook: fifteen hourly slots, the last verified slot and the next check. | MAIL-01 to MAIL-06, fixture FX-MAIL |
 | External AI clients | List with scopes and last use; Revoke | ENTRY-01 |
 
-### 21.3 Rules, Activity, Settings, Statistics, sign-in
+### 21.3 Sign-in, first use, not found, conversational client
 
 | Screen | Content | Requirement |
 | --- | --- | --- |
-| SCR-RULES | Live rules with their dated source; paused functions with the reason; candidate-only capabilities behind a paused switch; the capability register | RULE-01, RULE-04 to RULE-06, COST-05 |
-| SCR-ACTIVITY | Runs, receipts, exceptions and audit entries as a table with filters. A failed effect links to its item. | REL-03, FAM-04 |
-| SCR-SETTINGS | Language, zone, theme, density, card order with Reset; privacy and connections; widget grant; export; retention; account closure. Each says what stays at the source and what Aidar removes. | PUB-01, PUB-02, VIS-01 |
-| SCR-STATS | Periodic comparisons as tables with a chart where trend matters: weekly and monthly summaries, yearly expenses, mileage. Each total opens its rows. | STAT-01 to STAT-03 |
-| SCR-SIGNIN | The A mark, one sentence, Continue with Google, Continue with Microsoft. Nothing else is asked. | ID-01, ID-02 |
+| SCR-SIGNIN | The A mark, one sentence ("Your day, your files, your records in one place."), Continue with Google, Continue with Microsoft, a link to the privacy page, the language switch. Nothing else is asked. States: cancelled at the provider ("Sign-in was not finished. Nothing was created."), provider not reachable, session ended ("You were signed out. Sign in to go on."), after which the page that was open returns. | ID-01, ID-02, HUB-01 |
 | SCR-EMPTY | First use: an empty private workspace with what can be done without any connection. No questionnaire. | ID-01, ID-04 |
 | SCR-NOT-FOUND | "This link does not open anything in your account." No hint about what it was. | PUB-03, GRAPH-08 |
 | SCR-CLIENT | In ChatGPT or Claude: the same records through the shared contracts. An operation the client cannot do is said plainly, with the route in the PWA. Rule S8 holds here too: a client without the health scope gets no health line and no notice that one is missing. | ENTRY-01 to ENTRY-03 |
+
+### 21.4 Activity and Run Log (SCR-ACTIVITY)
+
+Tabs: Runs, Effects, Exceptions, Receipts, Audit. Filters: date, kind, origin, state.
+
+| Order | Block | Columns and content | Requirement |
+| --- | --- | --- | --- |
+| 1 | Runs of the week | Stacked bar by end state, then a table: day, end state, what happened. Complete, Partial, Blocked and Failed are four states. | REL-03 |
+| 2 | One run | Horizontal bars of the items by stage (discovered, read, eligible, written, verified, archived, completed), then the facts: started and ended, markers, period covered, not eligible with the reason, rule version, next step, next review | REL-03, IN-08 |
+| 3 | Unattended | "n of 3 scheduled core passes in a row". "Unattended" is said only after three. Manual and test runs are listed with that word and never count. | REL-05 |
+| 4 | Effects | Target, state, evidence or next step. Prepared, sent, verified, failed, uncertain, on hold. | ACT-01, ACT-06 |
+| 5 | Exceptions | What with its number; first and last seen; next step. A write that Aidar refused stands here and not on Today. | REL-03 |
+| 6 | Receipts and audit | Time, who and what kind of action, result. No content and no value. | FAM-04, PUB-03 |
+
+A health run, a health issue and a check of the health records appear only for a caller with health access. For anyone else they are absent, with no gap in the numbering. An empty list of exceptions says "No open exception. An empty list is no proof that nothing was missed." (REL-03).
+
+### 21.5 Statistics (SCR-STATS)
+
+Period: Week, Month, Year. Filters: service, source, status, person. Fixture FX-FINVEH.
+
+| Order | Block | Columns and content | Requirement |
+| --- | --- | --- | --- |
+| 1 | Three figures | The totals of the period, each opens its rows | STAT-01 |
+| 2 | One block per measure | Chart, then its rows with a total line. The total and its rows come from one query. Unknown parts are named beside the total. | STAT-01, NUM-01 |
+| 3 | Seen, but not counted | Row, amount, why not: transfer, released hold, rebated fee, quote, payment not verified | STAT-01, DOM-02 |
+| 4 | Compared with the period before | Measure, earlier, now, difference. When the earlier period is not verified or not complete: "Not comparable" with the reason, a table and no chart. | STAT-01, VIS-07 |
+| 5 | Reviews and summaries | Review, when, last and next | STAT-02, STAT-03 |
+
+| Measure offered | Chart | Table |
+| --- | --- | --- |
+| Vehicle running cost | Bars by kind | Row, date, tax, amount |
+| Distance by purpose | Stacked bar: business with a documented purpose, commuting, candidate | Trip, distance, purpose |
+| Receivables | Stacked bar: received, outstanding | Invoice, total, received, outstanding |
+| Memberships and yearly subscription cost | Bars by service, one currency each | Membership, fee, renewal, change |
+| Points | Bars by programme, each in its own unit | Programme, balance, as of, expiring |
+| Mail by outcome | Horizontal bars | Message group, outcome, record |
+| Contacts due | None | Person, last exchange, due |
+| Health expenses | In Health only (SCR-HEALTH-EXPENSES) | Section 20.5 |
+
+| Summary | Period | Content |
+| --- | --- | --- |
+| Weekly review | Every Sunday | Past seven days, plan for the next 7 and 30, waiting list by age, up to three contacts due |
+| Weekly summary | Monday to Sunday | Totals and changes, with the daily originals it cites |
+| Monthly review | First Sunday | Experiences to check, subscription total, points, an odometer request when the last reading is older than 30 days |
+| Monthly summary | Calendar month | As weekly |
+| March review | First Sunday of March | Tax slips still missing |
+| Year end | First Sunday of January | Spending by area as filed, subscriptions, business share of the vehicle, deadlines met and missed, missing documents |
+
+A summary cites the daily originals and never changes them (STAT-03). Currencies and units are never mixed (STAT-02).
+
+### 21.6 Rules and approvals (SCR-RULES)
+
+Tabs: Live rules, Facts, Paused, Capabilities. A caller with health access has a fifth tab with the person's own health rules.
+
+| Order | Block | Columns and content | Requirement |
+| --- | --- | --- | --- |
+| 1 | Decisions that wait | The question, what happens until it is answered, Activate, Reject, Read the rule | RULE-06 |
+| 2 | Live rules | Rule with its scope and schedule; status; approved on, with the source. Status words: Active, Proposed, Paused, Retired. A rule opens its revisions and its successor. | RULE-01, RULE-04 |
+| 3 | Change a rule | Table: field, now, new. Save as version n, Cancel. The screen says from when it applies. | RULE-05 |
+| 4 | Facts from answers | Fact, answer, learned on. At most one question is open at a time. | RULE-01 |
+| 5 | Paused functions | Function; why and since when; what would start it | ACT-07, RULE-06 |
+| 6 | Capabilities | Provider; mode and market; state and last test. "Tested" only after its own real test. Extra cost of each line. | COST-05 |
+
+**Change a monitor limit.** Fields: product or instrument, side (lower or upper), limit, close band, unit, source of the limit, date the person checked that source.
+
+| Check before saving | Message |
+| --- | --- |
+| The unit equals the unit of the value | "The limit needs the unit of the value: points." |
+| The limit has a source and a checked date | "Say where the limit comes from and when you checked it. Until then the state is unknown." |
+| The band is positive, or empty | "Leave the band empty to switch the close check off." |
+| Another change was saved meanwhile | Section 05.2 |
+
+The new version applies from the next edition. Earlier editions and stored results do not change (DOM-10, RULE-05).
+
+### 21.7 Settings (SCR-SETTINGS)
+
+| Order | Block | Content and controls | Requirement |
+| --- | --- | --- | --- |
+| 1 | Appearance and language | Language, theme, density as segments, time zone as a list. Saved at once for this kind of device; language and zone for the account. | PUB-01, VIS-01 |
+| 2 | Cards on Today | Table: card, shown or hidden, Move. Move opens Up, Down, Hide, so it works without dragging. Reset. The five blocks that cannot be hidden are named. | VIS-01, HOME-05 |
+| 3 | Connections and privacy | Table: connection, used for, last update. Links to Sources, External AI clients, Who opened what. | PUB-02 |
+| 4 | Home Screen widget | What it may show, whether a health count is included, since when, Stop. Before the first grant it says that the phone may keep the last image after access ends. | WID-02 |
+| 5 | Without a connection | One paragraph: the copy lives only in the open app (section 03.5) | PUB-03 |
+| 6 | Your data | Table: action, what happens, state. Export, Notes for reading, Correct, Retention, Close account. | PUB-02 |
+| 7 | Sign out | Clears every private view on this device | PUB-03 |
+
+| Action | Steps | States |
+| --- | --- | --- |
+| Export | Choose areas, health as its own choice and off at first; read what is in the file; confirm | Not requested, Preparing, Ready until a date, Failed |
+| Retention | Table: kind of record, kept for, next review. A shorter time shows what would be removed before it is saved. | Saved, with the date |
+| Notes for reading | On or off, last built, number per kind, "a derived copy" | Off, Built, Building, Failed |
+| Close account | Three screens: what stays at the providers, what Aidar removes and what belongs to other members; export offer; type the word shown and confirm | Requested, with the last day to cancel |
+| End a connection | What stops at once, what stays, what Aidar removes | Section 21.2 |
+
+The language of the interface and the language of a source are independent. A new zone never makes a second brief and never moves an all-day date (PUB-01). A setting that could not be saved goes back to its former value with "Not saved. Try again."
 
 ## 22 / UX-derived values and open points
 
@@ -942,10 +1483,19 @@ These are illustrations. They are not fixture facts and no test may rely on them
 | U7 | Outlook and Gmail states on 12 Feb | Mail and intake | FX-MAIL is dated 13 Mar |
 | U8 | Scenario `urgent`: a report of 12 Feb 09:12 marked urgent by its laboratory, its wording, and the counts that follow from it | Today, Health, Urgent notice | FX-AMI, event AM-9, has the rule and no text. No fixture puts one on Today. |
 | U9 | Recording times in the Daily Log, the deferral at 12:35, the time 15:05 on the Visit Brief, and the choice to leave out Measurements | Daily Log, Visit Brief | Not in a fixture |
+| U10 | Monitors: all values, changes and dates of Product A; the values of Product B on Today on 12 Feb; reference figure 100.00 and valuation 96.35; the three exchange rates; the six index values; the term check of 1 Mar and the capacity check of 8 Mar | Monitors, Today | `product_monitor_cases` and `linked_product_cases` give values and limits for Products B and C only |
+| U11 | Proposals: the wording and the date 30 Mar of the found appointment, the changed follow-up visit from 22 to 23 Apr | Proposals, Due | FX-DATES has the rule and not the text |
+| U12 | Activity: the runs of 8 to 13 Mar, the counts by stage, "2 of 3" passes, the audit rows | Activity | FX-PAA-PARITY has the rules of a run, not a week of runs |
+| U13 | Rules: version numbers 14 and 15, the learned facts, the paused functions shown, the oil-service rule | Rules | No fixture |
+| U14 | Settings: the dates of the grant, the export and the notes | Settings | No fixture |
+| U15 | Health profile: counts and dates per part. Medicines: tablet strengths and the statement "you, 1 Mar". Intake: page 120 of 300. Summaries: their dates and the five questions | Profile, Medicines, Intake, Summaries | FX-HEALTH-CALC, FX-EXAM and FX-OPH-INTAKE give the rules and outcomes only |
+| U16 | Emergency card: contact, doctor, telephone numbers (reserved fictional 555-01 numbers), record ending 0000, implants "None known" with its statement | Emergency card | No fixture has a card |
+| U17 | Apple Health: walking distance, resting heart rate, body mass | Apple Health sync | FX-AHL gives steps and slots |
+| U18 | The folder classes shown per source and their times | Sources | FX-MAIL and FX-SCOPE have no folder classes |
 
 ### 22.2 Points for the requirements track
 
-Q1 to Q6 are settled by the requirements track in `3f32257`.
+Q1 to Q6 are settled by the requirements track in `3f32257` and unchanged in `780d474`.
 
 | No. | Point | Answer | Where it is in the design |
 | --- | --- | --- | --- |
@@ -956,7 +1506,13 @@ Q1 to Q6 are settled by the requirements track in `3f32257`.
 | Q5 | No trip in the day | Scene DAY-T1 at 13:10, for AT-64 only | Section 05.5, Walkthrough 06A |
 | Q6 | GAP-016, screen IDs | Closed by the Screen Catalogue | Screen Catalogue 04 |
 
-One new point: a fixture with a source-marked urgent notice on Today, with its counts, would let a test check section 03.7.
+Three wishes. None blocks the build.
+
+| No. | Wish |
+| --- | --- |
+| Q7 | A fixture with a source-marked urgent notice on Today and one item marked urgent that could not be filed, with their counts, would let a test check section 03.7. |
+| Q8 | A surface key for the monitors screen, for example SUR-MONITORS. Until then SCR-MONITORS is mapped to SUR-HOME and SUR-BRIEF, which carry DOM-10 today. |
+| Q9 | A fixture for the emergency card with one field in each state of section 20.6. |
 
 ### 22.3 Points for the architecture track
 
@@ -974,30 +1530,49 @@ One new point: a fixture with a source-marked urgent notice on Today, with its c
 | A10 | A health record without a current value (section 20.7) needs its own state, so a screen can tell it from "not recorded". |
 | A11 | A document revision needs where it was first reported and when, and where it was verified and when (section 05.4). |
 
-A1 to A7 are answered by section 05B of the contracts at `10a3f1a`, which has not been reviewed yet. A8 to A11 are new.
+A1 to A11 are answered by section 05B of the contracts and sections 05, 08, 09 and 12 of the Data Design at `942c08a`. The design follows those answers.
 
-The Screen Data Contract lists the fields per screen.
-
-### 22.4 Logged for the next version
-
-From the independent review, round 1. None of these gives a wrong result in the design as written.
+A12 to A23 are new. They come from the screens that this revision writes in full.
 
 | No. | Point |
 | --- | --- |
-| L2 | Where the offline copy is kept on the device, and the look of every disabled write action while offline |
-| L3 | Correct and Defer in the review of meeting claims (SCR-MEETING-REVIEW) |
-| L4 | Choosing one of two results of the same test and day |
-| L6 | Approving a write-back that holds a list as one revision |
-| L7 | The sources that feed each service card |
-| L8 | The form behind "Add a record" |
-| Text too thin to build from | SCR-PROPOSALS, SCR-AMI, SCR-HEALTH-SYNC, SCR-SETTINGS, and the drawing of SCR-HEALTH-CARD |
-| Columns or states to add | SCR-TASKS, SCR-HEALTH-PROFILE, SCR-HEALTH-MEDS, SCR-HEALTH-DUE, SCR-HEALTH-SUMMARIES, SCR-HEALTH-INTAKE, SCR-FAMILY, SCR-STATS, SCR-RULES, SCR-ACTIVITY |
+| A12 | A route to save a new version of an owner-configured rule: a monitor limit or band with side, unit, source and the date it was checked, against the expected version. `GET /rules` only reads (section 21.6). |
+| A13 | A route for a record that the person enters: event, deadline, expense, odometer reading, home measurement, medicine in use. Only a reported symptom has one (section 21.1). |
+| A14 | `POST /meetings/claims/review` needs the dispositions accept, correct, defer and reject by name, a review date for defer, and undo (section 17.2). |
+| A15 | `GET /health/{subject}/results/history` needs the chosen row per test and day with the selection reason, and the rows that were not chosen (section 20.3). |
+| A16 | `GET /home` and `GET /attention` need the item marked urgent that could not be filed as a group of its own, with a neutral text key, the reference that opens the original and the way to close it (section 03.7). The Data Design has the exception. The contracts do not name the field. |
+| A17 | Writes in Health by the person: answer an intake question or close it with a reason, correct a record, start and stop a medicine, merge or stop a topic, edit a question sheet, propose one appointment to a calendar, and the choice to keep or delete stored values when a device is unpaired (sections 20.8 to 20.14). |
+| A18 | One read for a monitor. `GET /briefs/{date}` names the values, limits, band, reference figure and valuation of one edition. Not named: the source, the date checked and the verified mark of each of these terms, and the values of one monitor over the editions with the limit that applied then (section 15.3). |
+| A19 | The fields of `GET /proposals`: the exact change with before and after, both time windows with zone, one occurrence or the series, the source line, how often it was found again, the expiry, the state, and the time of each stage from approval to read back. For a list: its revision, its items, and after the write a result per item (section 16.2). |
+| A20 | The fields of `GET /reviews/{id}`: the state, the twelve sections with their states, and per claim its row, revision and voice. Also a list of the earlier reviews of one person (section 20.12). |
+| A21 | `GET /health/sync-status` or the trends view: the latest value per type with unit, day and source, or the reason why there is none, and per day what each source gave beside the value shown (section 20.14). |
+| A22 | `GET /settings`: the granted widget fields with the date and device of the grant. The status of an export (preparing, ready until, failed) and of a closure (last day to cancel) (section 21.7). |
+| A23 | `GET /series`: rows that were seen and not counted, with the reason (section 21.5). `GET /sources`: per folder class how it is read and its open failures (section 21.2). |
 
-L1, the missing "error" outcome of the intake, is corrected in section 20.5. L5, the current value of a withdrawn health record, is settled in section 20.7.
+The Screen Data Contract lists the fields per screen.
+
+### 22.4 Review points L2 to L10, now closed
+
+The review of `72a5137` logged these points. V1.0 may leave out no baseline function, so they are answered in this revision.
+
+| No. | Point | Answer |
+| --- | --- | --- |
+| L2 | Where the offline copy is kept, and the look of disabled actions | Sections 03.5 and 06.5 |
+| L3 | Correct and Defer in the review of meeting claims | Section 17.2 |
+| L4 | One of two results of the same test and day | Section 20.3 |
+| L6 | Approving a list as one revision | Section 16.2 |
+| L7 | The sources that feed each service card | Section 14 |
+| L8 | The form behind "Add a record" | Section 21.1 |
+| L9 | The row of the urgent notice was marked "Overdue" while the Overdue count was 0 | Section 04. The mark says "Urgent" now, in the mockup too. |
+| L10 | No screen for the product monitors with limit alerts | Section 15.3 |
+| Text too thin to build from | SCR-PROPOSALS, SCR-AMI, SCR-HEALTH-SYNC, SCR-SETTINGS, SCR-HEALTH-CARD | Sections 16.2, 20.12, 20.14, 21.7, 20.6. All drawn. |
+| Columns or states to add | SCR-TASKS, SCR-HEALTH-PROFILE, SCR-HEALTH-MEDS, SCR-HEALTH-DUE, SCR-HEALTH-SUMMARIES, SCR-HEALTH-INTAKE, SCR-FAMILY, SCR-STATS, SCR-RULES, SCR-ACTIVITY | Sections 16.3, 20.8 to 20.11, 20.13, 20.15, 21.4 to 21.6. All drawn. |
+
+L1 and L5 were settled before that review ended (sections 20.9 and 20.7).
 
 ### 22.5 Not drawn in this release
 
-The screens of sections 18.4, 20.5, 20.6 and 21.3 are specified and not drawn. The Chinese interface is drawn for the shell and the first viewport of Today only. Landscape on a phone, 200 percent zoom and the reduced-motion variant are specified and not drawn. No physical device has been used.
+Five screens are specified and not drawn: SCR-SIGNIN and SCR-CLIENT (21.3), SCR-GRAPH (18.4), SCR-HEALTH-TIMELINE and SCR-HEALTH-EXPENSES (20.5). The sheet "Add a record", the cold start without a connection and the pairing steps of Apple Health are specified and not drawn. The Chinese interface is drawn for the shell and the first viewport of Today only. Landscape on a phone, 200 percent zoom and the reduced-motion variant are specified and not drawn. No physical device has been used.
 
 ## 23 / What was checked
 
@@ -1005,14 +1580,15 @@ These are checks by the builder of the mockups. They are not an independent revi
 
 | Check | Tool | Result on 2026-12-30 |
 | --- | --- | --- |
-| Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 2496 renders | All checks pass |
+| Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 4032 renders | All checks pass |
 | Markup: tables, chart labels, links, no undefined class | Same | All checks pass |
 | Offline copy names the disconnected source and never claims full coverage. An urgent notice stands above the counts and opens its item; no other scenario shows one. The Visit Brief names every section, shows all 12 result rows with source and status, and never says "none". | Same | All checks pass |
+| The 16 cases of the product monitors give the state and the distance of the fixture | Same | All checks pass |
 | Privacy: no health value, meeting text or household B name on Today, the widget or the attention list; no household A name in the first-use scenario | Same | All checks pass |
 | First viewport of Today: the next-appointment row ends above the tab bar | `mockups/tools/shots.js`, Chromium at 390 x 844, 8 scenarios x 3 themes x 3 densities x 2 languages; one exception for the urgent notice, section 03.1 | All checks pass |
-| Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 26 screens x 2 densities | All checks pass, 196 checks |
+| Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 42 screens x 2 densities | All checks pass, 228 checks |
 | Contrast | Computed from `tokens.js` | Section 07.2 |
 | Chart palette, colour-vision separation | Palette validator of the chart method | Pass on bg and panel |
-| Visual review of the 41 screenshots | By eye | Faults found and fixed are listed in `mockups/README.md` |
+| Visual review of the 57 screenshots | By eye | Faults found and fixed are listed in `mockups/README.md` |
 
 Not checked: a real iPhone or iPad, Safari, VoiceOver, 200 percent zoom, landscape, the Scriptable widget on a device.

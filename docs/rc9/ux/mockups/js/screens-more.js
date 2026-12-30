@@ -62,7 +62,7 @@
           '<p class="small muted" style="margin-top: 4px">Rejected: nothing in the note supports it. A rejected claim stays rejected if the note is read again.</p>', U.btn('Undo', { small: true, kind: 'quiet' })) +
         claim('Action', 'pending', 'Pending', 'Send the revised schedule', 'Note revision 2 · locator: section “Actions”, item 1 · no owner · no due date',
           '<p class="small muted" style="margin-top: 4px">Shown on Today as one follow-up until you decide. It is not a task and it is not counted as due.</p>',
-          U.btn('Accept as mine', { small: true, kind: 'primary' }) + U.btn('Reject', { small: true }) + U.btn('Set owner and date', { small: true })) +
+          U.btn('Accept as mine', { small: true, kind: 'primary' }) + U.btn('Correct', { small: true, aria: 'Correct. Change the text, the owner or the date before you accept' }) + U.btn('Defer', { small: true, aria: 'Defer. Ask again on a date you choose' }) + U.btn('Reject', { small: true })) +
         U.sec('What this review did', '', U.tbl({ cls: 'tbl-last', caption: 'Effects of this review', cols: [{ h: 'Effect', w: 46 }, { h: 'Count', w: 14, a: 'r' }, { h: 'Detail', w: 40 }], rows: [
           ['Decisions recorded', num('1'), 'Correction confirmed 16:20'],
           ['Knowledge versions', num('3'), '1 superseded, 2 current'],
@@ -185,12 +185,12 @@
       body:
         U.chips([U.ico('lock', 14) + ' Avery', 'Riley <span class="tiny">· delegate</span>'], 0) +
         (sc.urgent ? U.note('overdue', '<b>Urgent notice from a source.</b> Lakeside Clinic Laboratory marked one report urgent at 09:12. Contact the clinic or your doctor now. <a href="#/notice">Open the notice</a>') : '') +
-        U.note('partial', '<b>Apple Health • iPhone Shortcut.</b> Last verified upload today 06:31. One slot was missed, Thu 21:00. Its readings arrived with the 06:31 upload and the missed slot stays on record. <a href="#/sources">Sync status</a>') +
+        U.note('partial', '<b>Apple Health • iPhone Shortcut.</b> Last verified upload today 06:31. One slot was missed, Thu 21:00. Its readings arrived with the 06:31 upload and the missed slot stays on record. <a href="#/sync">Sync status</a>') +
         U.sec('New since yesterday', '<span>4 records</span>',
           U.li({ first: true, href: 'exam', icon: 'doc', t: 'Blood tests, Wed 10 Feb', tag: 'Corrected', s: 'Maple Diagnostics · revision 3 registered today 13:30 · 1 result outside reference', r: U.st('due', 'Changed', { plain: true }) }) +
-          U.li({ href: 'health', icon: 'people', t: 'Visit, Fri 12 Feb', s: 'Assessment and plan are not recorded', r: U.st('partial', 'Incomplete', { plain: true }) }) +
-          U.li({ href: 'health', icon: 'ledger', t: 'Atorvastatin 10 mg tablet', s: 'Prescribed Fri 12 Feb. No dispensing or intake is recorded.', r: U.st('proposed', 'Prescribed only', { plain: true }) }) +
-          U.li({ href: 'health', icon: 'cal', t: 'Repeat lipid panel in three months', s: 'Ordered Fri 12 Feb. Not scheduled, not performed.', r: U.st('pending', 'Ordered', { plain: true }) })) +
+          U.li({ href: 'profile', icon: 'people', t: 'Visit, Fri 12 Feb', s: 'Assessment and plan are not recorded', r: U.st('partial', 'Incomplete', { plain: true }) }) +
+          U.li({ href: 'meds', icon: 'ledger', t: 'Atorvastatin 10 mg tablet', s: 'Prescribed Fri 12 Feb. No dispensing or intake is recorded.', r: U.st('proposed', 'Prescribed only', { plain: true }) }) +
+          U.li({ href: 'due', icon: 'cal', t: 'Repeat lipid panel in three months', s: 'Ordered Fri 12 Feb. Not scheduled, not performed.', r: U.st('pending', 'Ordered', { plain: true }) })) +
         U.sec('Key results compared', U.more('Trends', '#/trend'), U.tbl({ cls: 'tbl-last', caption: 'Key results compared with the previous examination', cols: [{ h: 'Test, mmol/L', w: 34 }, { h: '12 Aug 2026', w: 22, a: 'r' }, { h: '10 Feb 2027', w: 22, a: 'r' }, { h: 'Reference', w: 22, a: 'r' }], rows: [
           ['Total cholesterol', num('5.60') + ' ' + flagH, val('5.20'), num('&lt;5.20')],
           ['<a href="#/trend">LDL cholesterol</a>', num('3.90') + ' ' + flagH, val('3.60', true), num('&lt;3.50')],
@@ -198,16 +198,19 @@
           ['Triglycerides', num('1.90') + ' ' + flagH, val('1.60'), num('&lt;1.70')],
           ['Glucose, fasting', num('5.6') + ' ' + flagH, val('5.4'), num('3.9-5.5')]
         ] }) + U.asof('H is the laboratory’s own flag, copied from the report. Aidar does not judge results.')) +
-        '<div class="rowx wrap">' + U.btn('Visit Brief', { kind: 'primary', href: '#/visit' }) + U.btn('Medical Analysis', { icon: 'lock', aria: 'Medical Analysis. Separate and asks for your confirmation each time.' }) + '</div>' +
+        '<div class="rowx wrap">' + U.btn('Visit Brief', { kind: 'primary', href: '#/visit' }) + U.btn('Medical review', { icon: 'lock', href: '#/ami', aria: 'Medical review. Separate, and asks for your confirmation each time.' }) + U.btn('Emergency card', { href: '#/card' }) + '</div>' +
         U.sec('Health records', '', U.tbl({ cls: 'tbl-last', caption: 'Health record areas', cols: [{ h: 'Area', w: 40 }, { h: 'Records', w: 18, a: 'r' }, { h: 'Latest', w: 42 }], rows: [
-          ['<a href="#/health">Profile and health card</a>', num('1'), 'No health-card number is kept'],
-          ['<a href="#/health">Timeline</a>', num('7'), 'Visit, Fri 12 Feb'],
+          ['<a href="#/profile">Profile</a>', num('1'), '11 parts, 5 not recorded'],
+          ['<a href="#/card">Emergency card</a>', num('1'), 'English and Chinese'],
+          ['Timeline', num('7'), 'Visit, Fri 12 Feb'],
           ['<a href="#/exam">Examinations</a>', num('3'), 'Wed 10 Feb, 2 laboratories'],
-          ['<a href="#/health">Medications</a>', num('1'), 'Prescribed only'],
-          ['<a href="#/health">Due and follow-up</a>', num('1'), 'Repeat lipid panel, about May'],
-          ['<a href="#/health">Expenses</a>', num('0'), '<span class="muted">Verified, none this year</span>'],
-          ['<a href="#/inbox">Intake</a>', num('1'), 'Partially read'],
-          ['<a href="#/visit">Summaries</a>', num('1'), 'Visit Brief, facts only']
+          ['<a href="#/meds">Medicines</a>', num('1'), 'Prescribed only'],
+          ['<a href="#/due">Due and follow-up</a>', num('1'), 'Repeat lipid panel, about May'],
+          ['Expenses', num('0'), '<span class="muted">Verified, none this year</span>'],
+          ['<a href="#/intake">Intake</a>', num('1'), 'Partially read'],
+          ['<a href="#/summaries">Summaries</a>', num('4'), 'Topic, question sheet, lists'],
+          ['<a href="#/visit">Visit Brief</a>', num('1'), 'Facts only'],
+          ['<a href="#/family">Family space</a>', num('4'), 'People, shared summaries only']
         ] })) +
         '<p class="tiny muted">' + U.ico('eyeoff', 12) + ' Nothing on this screen appears on Home, in notifications or in the widget. They show counts only.</p>'
     };
@@ -344,10 +347,11 @@
             ['Recorded in Aidar', 'Fri 12 Feb 09:14'],
             ['Assessment by Aidar', 'None. The mark and the words are the source’s.']
           ] })) +
-        '<div class="rowx wrap">' + U.btn('Open original report', { kind: 'primary', ext: true }) + U.btn('I have contacted them', { icon: 'check' }) + '</div>' +
+        '<div class="rowx wrap">' + U.btn('Open original report', { kind: 'primary', ext: true }) + U.btn('I have contacted them', { icon: 'check' }) + U.btn('Corrected or withdrawn', {}) + '</div>' +
         U.sec('When this leaves first place', '', U.tbl({ cls: 'tbl-last', caption: 'What ends the first place of an urgent notice', cols: [{ h: 'Event', w: 50 }, { h: 'Effect', w: 50 }], rows: [
           ['You record that you made contact', 'Leaves Today. Stays in Health with your time and note.'],
-          ['The source corrects or withdraws the mark', 'Leaves Today. Both versions stay in the history.'],
+          ['You record that the source corrected or withdrew the mark', 'Leaves Today. Every step stays in the history.'],
+          ['A newer report no longer carries the mark', 'Stays first and says so. You decide.'],
           ['You open it, wait, or sort the list', 'No effect. It stays first.']
         ] })) +
         '<p class="tiny muted">There is no Defer and no Hide. Today, notifications and the widget never show the value, the test or the clinic.</p>'
@@ -427,6 +431,21 @@
     brief: { title: 'Morning Brief', h: 'No edition yet', p: 'The first Morning Brief is made at 06:00 on the day after a source is connected or a record is added.', a: [['Choose sources', 'sources']] },
     log: { title: 'Daily Log', h: 'The log starts with your first record', p: 'Every material change is written here with who did it, the evidence, when it happened and when Aidar recorded it.' },
     widget: { title: 'Home Screen widget', back: 'services', h: 'The widget shows dashes until a source answers', p: 'A widget never shows zero for a source that is not connected. Set it up after your first source is verified.', a: [['Choose sources', 'sources']] },
+    tasks: { title: 'Tasks and dates', tab: 'agenda', back: 'agenda', h: 'No dates and no tasks yet', p: 'Add a date by hand or connect a task list. A date you add gets a reminder before it is due.', a: [['Add a date', 'inbox'], ['Connect a task list', 'sources']] },
+    proposals: { title: 'Proposals', tab: 'agenda', back: 'agenda', h: 'Nothing waits for your approval', p: 'When a source suggests a change to a calendar, a task or a drive, it appears here first. Nothing is written without you.' },
+    monitors: { title: 'Product and market monitors', back: 'services', h: 'No monitor is set', p: 'Choose exchange rates, indices or a product to watch. A product limit is checked only after you verified it against the issuer’s terms.', a: [['Add a monitor', 'rules']] },
+    activity: { title: 'Activity and Run Log', back: 'services', h: 'No run yet', p: 'The first scheduled run is listed here with its state, coverage and counts.' },
+    stats: { title: 'Statistics', back: 'services', h: 'Nothing to count yet', p: 'Totals appear with your first verified record. A missing period is named and never shown as zero.', a: [['Add a record', 'inbox']] },
+    rules: { title: 'Rules and approvals', back: 'services', h: 'No live rule', p: 'A rule, a monitor or an answer you give becomes active only after you approve it here.' },
+    profile: { title: 'Health profile', tab: 'health', back: 'health', h: 'Nothing is recorded', p: 'The eleven parts of the profile fill from reports you upload and from what you enter. Not recorded does not mean none.', a: [['Upload a report', 'inbox']] },
+    intake: { title: 'Intake', tab: 'health', back: 'health', h: 'No file yet', p: 'Upload a report or choose a health folder. Each file gets one outcome and the original is never changed.', a: [['Upload a report', 'inbox'], ['Choose a folder', 'sources']] },
+    meds: { title: 'Medicines', tab: 'health', back: 'health', h: 'No medicine is recorded', p: 'This does not mean that you take none. Add a medicine or upload a prescription.', a: [['Add a medicine', 'inbox']] },
+    due: { title: 'Due and follow-up', tab: 'health', back: 'health', h: 'Nothing is recorded as due', p: 'Dates appear from reports, orders and recalls, each with its source.', a: [['Add a date', 'inbox']] },
+    ami: { title: 'Medical review', tab: 'health', back: 'health', h: 'There is nothing to review', p: 'A review needs at least one verified result. If you feel seriously ill, call 911 or go to an emergency department now.', a: [['Upload a report', 'inbox']] },
+    card: { title: 'Emergency card', tab: 'health', back: 'health', h: 'Your card is empty', p: 'Start with your name, allergies, medicines and an emergency contact. Until then every field says “Not recorded”.', a: [['Fill in the card', 'inbox']] },
+    summaries: { title: 'Summaries', tab: 'health', back: 'health', h: 'No summary yet', p: 'A summary is made when you ask for it, from the records that exist at that moment.' },
+    sync: { title: 'Apple Health sync', tab: 'health', back: 'health', h: 'No iPhone is paired', p: 'Choose the types and the times, read what is sent, then pair this iPhone with the Shortcut. The pairing code is shown once.', a: [['Pair this iPhone', 'settings']] },
+    family: { title: 'Family space', tab: 'health', back: 'health', h: 'You are in no family space', p: 'A space opens when someone shares its folder with you. A family name gives nobody access.' },
     none: { title: 'Not found', chip: 'Nothing to open', h: 'This link does not open anything in your account', p: 'The record may have been removed, or the link may belong to another account. Aidar does not say which.', a: [['Go to Today', 'home']] }
   };
   var KINDS = [['mail', 'Mail', 'Gmail or Outlook. Aidar says honestly how often it can read each one.'], ['cal', 'Calendar', 'Read through your calendar operator. Aidar never writes without your approval.'], ['list', 'Tasks', 'Todoist. Writes are proposals until you approve them.'], ['cloud', 'Drives', 'Google Drive or OneDrive. You pick the folders; indexing starts off.'], ['mic', 'Meeting notes', 'Granola, one folder at a time, on demand.'], ['heart', 'Apple Health', 'An iPhone Shortcut uploads on a schedule you set.']];
@@ -437,7 +456,7 @@
   /* The screen to draw for this context. Every viewport goes through here. */
   A.screenFor = function (ctx) {
     var sc = A.scen(ctx), f = S[ctx.screen] || S.home, d;
-    if (!sc.first || ctx.screen === 'home' || ctx.screen === 'states') return f(ctx);
+    if (!sc.first || ctx.screen === 'home' || ctx.screen === 'states' || ctx.screen === 'settings') return f(ctx);
     if (ctx.screen === 'services') {
       return { hdr: { title: 'All of Aidar', sub: '13 services · nothing set up yet' }, tab: 'home',
         body: '<section class="panel" style="padding-top: 2px; padding-bottom: 2px">' + D.services.map(function (s, i) {
