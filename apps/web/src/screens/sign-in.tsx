@@ -1,0 +1,81 @@
+// SCR-SIGNIN (UX 21.3). It names no person and links to nothing inside Aidar.
+import { Arches, Mark } from "../icons.tsx";
+import { Panel, Table, useApp } from "../parts.tsx";
+import type { TextKey } from "../text.ts";
+import { LanguageChoice } from "./plain.tsx";
+
+type Problem = { kind: "stopped" | "refused" | "unavailable"; provider: "google" | "microsoft" };
+/** The reason in the address, set by the service when the browser itself had opened a refused address. */
+export function problemOf(params: URLSearchParams): Problem | null {
+  const kind = (["stopped", "refused", "unavailable"] as const).find((known) => known === params.get("sign_in"));
+  return kind ? { kind, provider: params.get("provider") === "microsoft" ? "microsoft" : "google" } : null;
+}
+
+const ANSWERS: [TextKey, TextKey][] = [
+  ["q_learns", "a_learns"],
+  ["q_mail", "a_mail"],
+  ["q_password", "a_password"],
+  ["q_ai", "a_ai"],
+];
+
+export function SignIn({ address }: { address: URL }) {
+  const { state, text } = useApp();
+  const { t } = text;
+  const problem = problemOf(address.searchParams);
+  const linked = address.pathname !== "/" && address.pathname !== "/home";
+  const line = !state.online
+    ? t("in_offline")
+    : problem
+      ? t(`in_${problem.kind}`, { provider: problem.provider === "google" ? "Google" : "Microsoft" })
+      : state.ended
+        ? t("in_ended")
+        : linked
+          ? t("in_link")
+          : null;
+  const query = new URLSearchParams({ zone: Intl.DateTimeFormat().resolvedOptions().timeZone, locale: text.locale });
+  if (linked) query.set("return_to", address.pathname + address.search);
+  return (
+    <>
+      <header className="header">
+        <Arches />
+        <div className="header-row">
+          <Mark />
+          <div className="header-title">
+            <h1 tabIndex={-1}>Aidar</h1>
+            <p>{t("tagline")}</p>
+          </div>
+        </div>
+      </header>
+      <main id="content" className="bare">
+        {line && (
+          <p className="line tone-unknown" role="status">
+            {line}
+          </p>
+        )}
+        <section className="panel" aria-label={t("sign_in")}>
+          <h2>{t("promise")}</h2>
+          {(["google", "microsoft"] as const).map((provider) => (
+            <a key={provider} className="button primary wide" href={`/api/v1/auth/${provider}/start?${query}`}>
+              {t(`with_${provider}`)}
+            </a>
+          ))}
+          <p>{t("first_time")}</p>
+          <p className="muted">{t("same_one")}</p>
+        </section>
+        <Panel title={t("what_sign_in")}>
+          <Table
+            label={t("what_sign_in")}
+            columns={[
+              { head: t("question"), width: 36 },
+              { head: t("answer"), width: 64 },
+            ]}
+            rows={ANSWERS.map(([question, answer]) => ({ id: question, cells: [t(question), t(answer)] }))}
+          />
+        </Panel>
+        <Panel title={t("language")}>
+          <LanguageChoice />
+        </Panel>
+      </main>
+    </>
+  );
+}

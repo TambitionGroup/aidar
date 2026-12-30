@@ -28,6 +28,15 @@ export default defineConfig({
           hookTimeout: 60_000,
         },
       },
+      {
+        test: {
+          name: "L4",
+          include: ["apps/web/test/**/*.interface.test.ts"],
+          globalSetup: ["ops/db/test/global-setup.ts", "apps/api/test/global-setup.ts"],
+          testTimeout: 60_000,
+          hookTimeout: 60_000,
+        },
+      },
       // Real provider (step CP-02). Not part of any default run: it exists only when its environment is given.
       ...(process.env.AIDAR_NEON_TEST_APP_URL
         ? [

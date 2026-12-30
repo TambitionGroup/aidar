@@ -342,6 +342,11 @@
                     "items": {
                       "type": "object",
                       "properties": {
+                        "binding": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                          "description": "The source in submit_event"
+                        },
                         "source_alias": {
                           "type": "string",
                           "minLength": 1,
@@ -386,6 +391,7 @@
                         }
                       },
                       "required": [
+                        "binding",
                         "source_alias",
                         "folder_class",
                         "verified_through",
@@ -408,6 +414,12 @@
                   "boundaries"
                 ],
                 "additionalProperties": false
+              },
+              "next_cursor": {
+                "description": "Left out when there is no further page",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
               }
             },
             "required": [
@@ -494,7 +506,79 @@
                       "answer.conflicting",
                       "original.disconnected",
                       "original.moved",
-                      "original.no_permission"
+                      "original.no_permission",
+                      "unfiled.marked_urgent",
+                      "closing.handled_elsewhere",
+                      "closing.not_urgent",
+                      "closing.filed_by_hand",
+                      "closing.not_needed",
+                      "title.health_follow_up",
+                      "title.health_appointment",
+                      "title.health_change",
+                      "title.processing_failure",
+                      "why.overdue",
+                      "why.overdue_waiting",
+                      "why.due_today",
+                      "why.due_today_approval",
+                      "why.processing_failure",
+                      "why.approval",
+                      "why.proposed_change",
+                      "why.waiting",
+                      "why.waiting_on",
+                      "why.waiting_on_review",
+                      "why.reminder",
+                      "why.agenda",
+                      "why.undated",
+                      "why.claim",
+                      "fact.weekly_review_day",
+                      "fact.relation",
+                      "suggest.ask_before",
+                      "suggest.set_date",
+                      "suggest.since",
+                      "suggest.no_date",
+                      "action.open",
+                      "action.check_response",
+                      "action.decide",
+                      "action.compare_and_decide",
+                      "action.review_change",
+                      "action.open_in_health",
+                      "action.open_failure",
+                      "action.review_claim",
+                      "status.overdue",
+                      "status.due_today",
+                      "status.failed",
+                      "status.approval_needed",
+                      "status.waiting",
+                      "status.pending",
+                      "status.reminder",
+                      "status.planned",
+                      "status.open",
+                      "fact.starts_at",
+                      "fact.ends_at",
+                      "fact.due",
+                      "fact.waiting_on",
+                      "fact.waiting_since",
+                      "fact.next_review",
+                      "fact.issuer",
+                      "fact.instance_ref",
+                      "fact.term_end",
+                      "fact.term_premium",
+                      "fact.quote",
+                      "fact.payment",
+                      "fact.premium_difference",
+                      "fact.before",
+                      "fact.after",
+                      "event.created",
+                      "event.quote_added",
+                      "event.quote_revised",
+                      "event.term_linked",
+                      "event.awaiting_decision",
+                      "event.proposed",
+                      "event.corrected",
+                      "item.recorded",
+                      "proposal.proposed",
+                      "proposal.corrected",
+                      "scope.personal"
                     ]
                   },
                   "issues": {
@@ -602,10 +686,48 @@
                             ]
                           },
                           "state": {
-                            "type": "string",
-                            "enum": [
-                              "proposed",
-                              "awaiting_decision"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "proposed",
+                                  "awaiting_decision"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "proposed",
+                                  "confirmed",
+                                  "disputed",
+                                  "declined",
+                                  "superseded"
+                                ]
+                              }
+                            ]
+                          },
+                          "fact_version": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opaque reference"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "fact_value": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },
@@ -981,6 +1103,12 @@
                   "result"
                 ],
                 "additionalProperties": false
+              },
+              "next_cursor": {
+                "description": "Left out when there is no further page",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
               }
             },
             "required": [
@@ -1067,7 +1195,79 @@
                       "answer.conflicting",
                       "original.disconnected",
                       "original.moved",
-                      "original.no_permission"
+                      "original.no_permission",
+                      "unfiled.marked_urgent",
+                      "closing.handled_elsewhere",
+                      "closing.not_urgent",
+                      "closing.filed_by_hand",
+                      "closing.not_needed",
+                      "title.health_follow_up",
+                      "title.health_appointment",
+                      "title.health_change",
+                      "title.processing_failure",
+                      "why.overdue",
+                      "why.overdue_waiting",
+                      "why.due_today",
+                      "why.due_today_approval",
+                      "why.processing_failure",
+                      "why.approval",
+                      "why.proposed_change",
+                      "why.waiting",
+                      "why.waiting_on",
+                      "why.waiting_on_review",
+                      "why.reminder",
+                      "why.agenda",
+                      "why.undated",
+                      "why.claim",
+                      "fact.weekly_review_day",
+                      "fact.relation",
+                      "suggest.ask_before",
+                      "suggest.set_date",
+                      "suggest.since",
+                      "suggest.no_date",
+                      "action.open",
+                      "action.check_response",
+                      "action.decide",
+                      "action.compare_and_decide",
+                      "action.review_change",
+                      "action.open_in_health",
+                      "action.open_failure",
+                      "action.review_claim",
+                      "status.overdue",
+                      "status.due_today",
+                      "status.failed",
+                      "status.approval_needed",
+                      "status.waiting",
+                      "status.pending",
+                      "status.reminder",
+                      "status.planned",
+                      "status.open",
+                      "fact.starts_at",
+                      "fact.ends_at",
+                      "fact.due",
+                      "fact.waiting_on",
+                      "fact.waiting_since",
+                      "fact.next_review",
+                      "fact.issuer",
+                      "fact.instance_ref",
+                      "fact.term_end",
+                      "fact.term_premium",
+                      "fact.quote",
+                      "fact.payment",
+                      "fact.premium_difference",
+                      "fact.before",
+                      "fact.after",
+                      "event.created",
+                      "event.quote_added",
+                      "event.quote_revised",
+                      "event.term_linked",
+                      "event.awaiting_decision",
+                      "event.proposed",
+                      "event.corrected",
+                      "item.recorded",
+                      "proposal.proposed",
+                      "proposal.corrected",
+                      "scope.personal"
                     ]
                   },
                   "issues": {
@@ -1175,10 +1375,48 @@
                             ]
                           },
                           "state": {
-                            "type": "string",
-                            "enum": [
-                              "proposed",
-                              "awaiting_decision"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "proposed",
+                                  "awaiting_decision"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "proposed",
+                                  "confirmed",
+                                  "disputed",
+                                  "declined",
+                                  "superseded"
+                                ]
+                              }
+                            ]
+                          },
+                          "fact_version": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opaque reference"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "fact_value": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },
@@ -1896,6 +2134,12 @@
                   "receipt_id"
                 ],
                 "additionalProperties": false
+              },
+              "next_cursor": {
+                "description": "Left out when there is no further page",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
               }
             },
             "required": [
@@ -1982,7 +2226,79 @@
                       "answer.conflicting",
                       "original.disconnected",
                       "original.moved",
-                      "original.no_permission"
+                      "original.no_permission",
+                      "unfiled.marked_urgent",
+                      "closing.handled_elsewhere",
+                      "closing.not_urgent",
+                      "closing.filed_by_hand",
+                      "closing.not_needed",
+                      "title.health_follow_up",
+                      "title.health_appointment",
+                      "title.health_change",
+                      "title.processing_failure",
+                      "why.overdue",
+                      "why.overdue_waiting",
+                      "why.due_today",
+                      "why.due_today_approval",
+                      "why.processing_failure",
+                      "why.approval",
+                      "why.proposed_change",
+                      "why.waiting",
+                      "why.waiting_on",
+                      "why.waiting_on_review",
+                      "why.reminder",
+                      "why.agenda",
+                      "why.undated",
+                      "why.claim",
+                      "fact.weekly_review_day",
+                      "fact.relation",
+                      "suggest.ask_before",
+                      "suggest.set_date",
+                      "suggest.since",
+                      "suggest.no_date",
+                      "action.open",
+                      "action.check_response",
+                      "action.decide",
+                      "action.compare_and_decide",
+                      "action.review_change",
+                      "action.open_in_health",
+                      "action.open_failure",
+                      "action.review_claim",
+                      "status.overdue",
+                      "status.due_today",
+                      "status.failed",
+                      "status.approval_needed",
+                      "status.waiting",
+                      "status.pending",
+                      "status.reminder",
+                      "status.planned",
+                      "status.open",
+                      "fact.starts_at",
+                      "fact.ends_at",
+                      "fact.due",
+                      "fact.waiting_on",
+                      "fact.waiting_since",
+                      "fact.next_review",
+                      "fact.issuer",
+                      "fact.instance_ref",
+                      "fact.term_end",
+                      "fact.term_premium",
+                      "fact.quote",
+                      "fact.payment",
+                      "fact.premium_difference",
+                      "fact.before",
+                      "fact.after",
+                      "event.created",
+                      "event.quote_added",
+                      "event.quote_revised",
+                      "event.term_linked",
+                      "event.awaiting_decision",
+                      "event.proposed",
+                      "event.corrected",
+                      "item.recorded",
+                      "proposal.proposed",
+                      "proposal.corrected",
+                      "scope.personal"
                     ]
                   },
                   "issues": {
@@ -2090,10 +2406,48 @@
                             ]
                           },
                           "state": {
-                            "type": "string",
-                            "enum": [
-                              "proposed",
-                              "awaiting_decision"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "proposed",
+                                  "awaiting_decision"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "proposed",
+                                  "confirmed",
+                                  "disputed",
+                                  "declined",
+                                  "superseded"
+                                ]
+                              }
+                            ]
+                          },
+                          "fact_version": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opaque reference"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "fact_value": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },
@@ -2465,7 +2819,8 @@
                       {
                         "type": "null"
                       }
-                    ]
+                    ],
+                    "description": "Null for a fact with several values, which are in values"
                   },
                   "version_id": {
                     "anyOf": [
@@ -2487,14 +2842,22 @@
                           "from": {
                             "anyOf": [
                               {
-                                "type": "string",
-                                "format": "date"
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date"
+                                  },
+                                  {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  }
+                                ]
                               },
                               {
-                                "type": "string",
-                                "format": "date-time"
+                                "type": "null"
                               }
-                            ]
+                            ],
+                            "description": "Null when the start is not limited"
                           },
                           "to": {
                             "anyOf": [
@@ -2704,6 +3067,436 @@
                       "known_at"
                     ],
                     "additionalProperties": false
+                  },
+                  "values": {
+                    "description": "Only for a fact that can have several values at one time",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        "normalized": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "weekday": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 7
+                                }
+                              },
+                              "required": [
+                                "weekday"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "version_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                          "description": "Opaque reference"
+                        },
+                        "effective": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Null when the start is not limited"
+                            },
+                            "to": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "precision": {
+                              "type": "string",
+                              "enum": [
+                                "instant",
+                                "day",
+                                "month",
+                                "year"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to",
+                            "precision"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "known": {
+                          "type": "object",
+                          "properties": {
+                            "recorded_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "superseded_at": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "recorded_at",
+                            "superseded_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "support": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "evidence": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                    "description": "Opaque reference"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "item_revision",
+                                      "mail_reference",
+                                      "meeting_note_revision",
+                                      "user_statement",
+                                      "operator_readback"
+                                    ]
+                                  },
+                                  "locator": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                        "description": "Opaque reference"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "evidence",
+                                  "kind",
+                                  "locator"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "decision": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                    "description": "Opaque reference"
+                                  }
+                                },
+                                "required": [
+                                  "decision"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "text",
+                        "normalized",
+                        "version_id",
+                        "effective",
+                        "known",
+                        "support"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "versions": {
+                    "description": "Every version the caller may see, newest first. A withdrawn source leaves no trace.",
+                    "maxItems": 50,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "version_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                          "description": "Opaque reference"
+                        },
+                        "value": {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
+                            },
+                            "normalized": {
+                              "anyOf": [
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "weekday": {
+                                      "type": "integer",
+                                      "minimum": 1,
+                                      "maximum": 7
+                                    }
+                                  },
+                                  "required": [
+                                    "weekday"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "text",
+                            "normalized"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "holds": {
+                          "type": "boolean",
+                          "description": "False when the version says that the value no longer holds"
+                        },
+                        "effective": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Null when the start is not limited"
+                            },
+                            "to": {
+                              "anyOf": [
+                                {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    {
+                                      "type": "string",
+                                      "format": "date-time"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            },
+                            "precision": {
+                              "type": "string",
+                              "enum": [
+                                "instant",
+                                "day",
+                                "month",
+                                "year"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "from",
+                            "to",
+                            "precision"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "known": {
+                          "type": "object",
+                          "properties": {
+                            "recorded_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "superseded_at": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time"
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ]
+                            }
+                          },
+                          "required": [
+                            "recorded_at",
+                            "superseded_at"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "change": {
+                          "type": "string",
+                          "enum": [
+                            "recorded",
+                            "retained",
+                            "correction",
+                            "later_change"
+                          ]
+                        },
+                        "actor": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "version_id",
+                        "value",
+                        "holds",
+                        "effective",
+                        "known",
+                        "change",
+                        "actor"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "effects": {
+                    "description": "For each decision among the versions of this page",
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "decision": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                          "description": "Opaque reference"
+                        },
+                        "decided_at": {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        "counts": {
+                          "type": "object",
+                          "properties": {
+                            "decisions_recorded": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "knowledge_versions": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "proposals_created": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "tasks_created": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "calendar_occurrences_moved": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "earlier_briefs_changed": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "decisions_recorded",
+                            "knowledge_versions",
+                            "proposals_created",
+                            "tasks_created",
+                            "calendar_occurrences_moved",
+                            "earlier_briefs_changed"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "decision",
+                        "decided_at",
+                        "counts"
+                      ],
+                      "additionalProperties": false
+                    }
                   }
                 },
                 "required": [
@@ -2717,6 +3510,12 @@
                   "clocks_used"
                 ],
                 "additionalProperties": false
+              },
+              "next_cursor": {
+                "description": "Left out when there is no further page",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
               }
             },
             "required": [
@@ -2803,7 +3602,79 @@
                       "answer.conflicting",
                       "original.disconnected",
                       "original.moved",
-                      "original.no_permission"
+                      "original.no_permission",
+                      "unfiled.marked_urgent",
+                      "closing.handled_elsewhere",
+                      "closing.not_urgent",
+                      "closing.filed_by_hand",
+                      "closing.not_needed",
+                      "title.health_follow_up",
+                      "title.health_appointment",
+                      "title.health_change",
+                      "title.processing_failure",
+                      "why.overdue",
+                      "why.overdue_waiting",
+                      "why.due_today",
+                      "why.due_today_approval",
+                      "why.processing_failure",
+                      "why.approval",
+                      "why.proposed_change",
+                      "why.waiting",
+                      "why.waiting_on",
+                      "why.waiting_on_review",
+                      "why.reminder",
+                      "why.agenda",
+                      "why.undated",
+                      "why.claim",
+                      "fact.weekly_review_day",
+                      "fact.relation",
+                      "suggest.ask_before",
+                      "suggest.set_date",
+                      "suggest.since",
+                      "suggest.no_date",
+                      "action.open",
+                      "action.check_response",
+                      "action.decide",
+                      "action.compare_and_decide",
+                      "action.review_change",
+                      "action.open_in_health",
+                      "action.open_failure",
+                      "action.review_claim",
+                      "status.overdue",
+                      "status.due_today",
+                      "status.failed",
+                      "status.approval_needed",
+                      "status.waiting",
+                      "status.pending",
+                      "status.reminder",
+                      "status.planned",
+                      "status.open",
+                      "fact.starts_at",
+                      "fact.ends_at",
+                      "fact.due",
+                      "fact.waiting_on",
+                      "fact.waiting_since",
+                      "fact.next_review",
+                      "fact.issuer",
+                      "fact.instance_ref",
+                      "fact.term_end",
+                      "fact.term_premium",
+                      "fact.quote",
+                      "fact.payment",
+                      "fact.premium_difference",
+                      "fact.before",
+                      "fact.after",
+                      "event.created",
+                      "event.quote_added",
+                      "event.quote_revised",
+                      "event.term_linked",
+                      "event.awaiting_decision",
+                      "event.proposed",
+                      "event.corrected",
+                      "item.recorded",
+                      "proposal.proposed",
+                      "proposal.corrected",
+                      "scope.personal"
                     ]
                   },
                   "issues": {
@@ -2911,10 +3782,48 @@
                             ]
                           },
                           "state": {
-                            "type": "string",
-                            "enum": [
-                              "proposed",
-                              "awaiting_decision"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "proposed",
+                                  "awaiting_decision"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "proposed",
+                                  "confirmed",
+                                  "disputed",
+                                  "declined",
+                                  "superseded"
+                                ]
+                              }
+                            ]
+                          },
+                          "fact_version": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opaque reference"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "fact_value": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },
@@ -2982,6 +3891,11 @@
                 "type": "string",
                 "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
                 "description": "Opaque reference"
+              },
+              "received_at": {
+                "description": "When the provider received this message, as the provider states it. For mail only: Aidar knows the time of a file. Without it another amount is held, because the later one is not known.",
+                "type": "string",
+                "format": "date-time"
               }
             },
             "required": [
@@ -3283,7 +4197,79 @@
                       "answer.conflicting",
                       "original.disconnected",
                       "original.moved",
-                      "original.no_permission"
+                      "original.no_permission",
+                      "unfiled.marked_urgent",
+                      "closing.handled_elsewhere",
+                      "closing.not_urgent",
+                      "closing.filed_by_hand",
+                      "closing.not_needed",
+                      "title.health_follow_up",
+                      "title.health_appointment",
+                      "title.health_change",
+                      "title.processing_failure",
+                      "why.overdue",
+                      "why.overdue_waiting",
+                      "why.due_today",
+                      "why.due_today_approval",
+                      "why.processing_failure",
+                      "why.approval",
+                      "why.proposed_change",
+                      "why.waiting",
+                      "why.waiting_on",
+                      "why.waiting_on_review",
+                      "why.reminder",
+                      "why.agenda",
+                      "why.undated",
+                      "why.claim",
+                      "fact.weekly_review_day",
+                      "fact.relation",
+                      "suggest.ask_before",
+                      "suggest.set_date",
+                      "suggest.since",
+                      "suggest.no_date",
+                      "action.open",
+                      "action.check_response",
+                      "action.decide",
+                      "action.compare_and_decide",
+                      "action.review_change",
+                      "action.open_in_health",
+                      "action.open_failure",
+                      "action.review_claim",
+                      "status.overdue",
+                      "status.due_today",
+                      "status.failed",
+                      "status.approval_needed",
+                      "status.waiting",
+                      "status.pending",
+                      "status.reminder",
+                      "status.planned",
+                      "status.open",
+                      "fact.starts_at",
+                      "fact.ends_at",
+                      "fact.due",
+                      "fact.waiting_on",
+                      "fact.waiting_since",
+                      "fact.next_review",
+                      "fact.issuer",
+                      "fact.instance_ref",
+                      "fact.term_end",
+                      "fact.term_premium",
+                      "fact.quote",
+                      "fact.payment",
+                      "fact.premium_difference",
+                      "fact.before",
+                      "fact.after",
+                      "event.created",
+                      "event.quote_added",
+                      "event.quote_revised",
+                      "event.term_linked",
+                      "event.awaiting_decision",
+                      "event.proposed",
+                      "event.corrected",
+                      "item.recorded",
+                      "proposal.proposed",
+                      "proposal.corrected",
+                      "scope.personal"
                     ]
                   },
                   "issues": {
@@ -3391,10 +4377,48 @@
                             ]
                           },
                           "state": {
-                            "type": "string",
-                            "enum": [
-                              "proposed",
-                              "awaiting_decision"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "proposed",
+                                  "awaiting_decision"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "proposed",
+                                  "confirmed",
+                                  "disputed",
+                                  "declined",
+                                  "superseded"
+                                ]
+                              }
+                            ]
+                          },
+                          "fact_version": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opaque reference"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "fact_value": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },
@@ -3892,7 +4916,79 @@
                       "answer.conflicting",
                       "original.disconnected",
                       "original.moved",
-                      "original.no_permission"
+                      "original.no_permission",
+                      "unfiled.marked_urgent",
+                      "closing.handled_elsewhere",
+                      "closing.not_urgent",
+                      "closing.filed_by_hand",
+                      "closing.not_needed",
+                      "title.health_follow_up",
+                      "title.health_appointment",
+                      "title.health_change",
+                      "title.processing_failure",
+                      "why.overdue",
+                      "why.overdue_waiting",
+                      "why.due_today",
+                      "why.due_today_approval",
+                      "why.processing_failure",
+                      "why.approval",
+                      "why.proposed_change",
+                      "why.waiting",
+                      "why.waiting_on",
+                      "why.waiting_on_review",
+                      "why.reminder",
+                      "why.agenda",
+                      "why.undated",
+                      "why.claim",
+                      "fact.weekly_review_day",
+                      "fact.relation",
+                      "suggest.ask_before",
+                      "suggest.set_date",
+                      "suggest.since",
+                      "suggest.no_date",
+                      "action.open",
+                      "action.check_response",
+                      "action.decide",
+                      "action.compare_and_decide",
+                      "action.review_change",
+                      "action.open_in_health",
+                      "action.open_failure",
+                      "action.review_claim",
+                      "status.overdue",
+                      "status.due_today",
+                      "status.failed",
+                      "status.approval_needed",
+                      "status.waiting",
+                      "status.pending",
+                      "status.reminder",
+                      "status.planned",
+                      "status.open",
+                      "fact.starts_at",
+                      "fact.ends_at",
+                      "fact.due",
+                      "fact.waiting_on",
+                      "fact.waiting_since",
+                      "fact.next_review",
+                      "fact.issuer",
+                      "fact.instance_ref",
+                      "fact.term_end",
+                      "fact.term_premium",
+                      "fact.quote",
+                      "fact.payment",
+                      "fact.premium_difference",
+                      "fact.before",
+                      "fact.after",
+                      "event.created",
+                      "event.quote_added",
+                      "event.quote_revised",
+                      "event.term_linked",
+                      "event.awaiting_decision",
+                      "event.proposed",
+                      "event.corrected",
+                      "item.recorded",
+                      "proposal.proposed",
+                      "proposal.corrected",
+                      "scope.personal"
                     ]
                   },
                   "issues": {
@@ -4000,10 +5096,48 @@
                             ]
                           },
                           "state": {
-                            "type": "string",
-                            "enum": [
-                              "proposed",
-                              "awaiting_decision"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "proposed",
+                                  "awaiting_decision"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "proposed",
+                                  "confirmed",
+                                  "disputed",
+                                  "declined",
+                                  "superseded"
+                                ]
+                              }
+                            ]
+                          },
+                          "fact_version": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opaque reference"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "fact_value": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },
@@ -4365,7 +5499,79 @@
                       "answer.conflicting",
                       "original.disconnected",
                       "original.moved",
-                      "original.no_permission"
+                      "original.no_permission",
+                      "unfiled.marked_urgent",
+                      "closing.handled_elsewhere",
+                      "closing.not_urgent",
+                      "closing.filed_by_hand",
+                      "closing.not_needed",
+                      "title.health_follow_up",
+                      "title.health_appointment",
+                      "title.health_change",
+                      "title.processing_failure",
+                      "why.overdue",
+                      "why.overdue_waiting",
+                      "why.due_today",
+                      "why.due_today_approval",
+                      "why.processing_failure",
+                      "why.approval",
+                      "why.proposed_change",
+                      "why.waiting",
+                      "why.waiting_on",
+                      "why.waiting_on_review",
+                      "why.reminder",
+                      "why.agenda",
+                      "why.undated",
+                      "why.claim",
+                      "fact.weekly_review_day",
+                      "fact.relation",
+                      "suggest.ask_before",
+                      "suggest.set_date",
+                      "suggest.since",
+                      "suggest.no_date",
+                      "action.open",
+                      "action.check_response",
+                      "action.decide",
+                      "action.compare_and_decide",
+                      "action.review_change",
+                      "action.open_in_health",
+                      "action.open_failure",
+                      "action.review_claim",
+                      "status.overdue",
+                      "status.due_today",
+                      "status.failed",
+                      "status.approval_needed",
+                      "status.waiting",
+                      "status.pending",
+                      "status.reminder",
+                      "status.planned",
+                      "status.open",
+                      "fact.starts_at",
+                      "fact.ends_at",
+                      "fact.due",
+                      "fact.waiting_on",
+                      "fact.waiting_since",
+                      "fact.next_review",
+                      "fact.issuer",
+                      "fact.instance_ref",
+                      "fact.term_end",
+                      "fact.term_premium",
+                      "fact.quote",
+                      "fact.payment",
+                      "fact.premium_difference",
+                      "fact.before",
+                      "fact.after",
+                      "event.created",
+                      "event.quote_added",
+                      "event.quote_revised",
+                      "event.term_linked",
+                      "event.awaiting_decision",
+                      "event.proposed",
+                      "event.corrected",
+                      "item.recorded",
+                      "proposal.proposed",
+                      "proposal.corrected",
+                      "scope.personal"
                     ]
                   },
                   "issues": {
@@ -4473,10 +5679,48 @@
                             ]
                           },
                           "state": {
-                            "type": "string",
-                            "enum": [
-                              "proposed",
-                              "awaiting_decision"
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "proposed",
+                                  "awaiting_decision"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "proposed",
+                                  "confirmed",
+                                  "disputed",
+                                  "declined",
+                                  "superseded"
+                                ]
+                              }
+                            ]
+                          },
+                          "fact_version": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opaque reference"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "fact_value": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              },
+                              {
+                                "type": "null"
+                              }
                             ]
                           }
                         },

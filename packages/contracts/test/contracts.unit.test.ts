@@ -209,6 +209,69 @@ describe("session and connection", () => {
   });
 });
 
+describe("Home and Attention", () => {
+  const sample = examples.find((e) => e.name === "home-counts-fx-home-0412");
+  const counts = (sample as { value: { counts: object } }).value.counts;
+  const home = {
+    header: { scope_key: "scope.self", local_date: "2027-04-12", zone: "America/Toronto" },
+    counts,
+    attention_rule: "distinct_union",
+    next_items: [],
+    next_appointment: null,
+  };
+  const line = {
+    exception_id: "x1",
+    row_version: 1,
+    text_key: "unfiled.marked_urgent",
+    source_alias: "Mail A",
+    evidence: "e1",
+    recorded_at: "2027-04-12T08:00:00-04:00",
+    counted_as: "processing_failure",
+  };
+
+  test("an item marked urgent that could not be filed is a group of its own, left out when there is none", () => {
+    expect(validate("Home", home)).toBe(true);
+    expect(validate("Home", { ...home, unfiled_urgent: [line] })).toBe(true);
+    expect(validate("Home", { ...home, unfiled_urgent: [] })).toBe(false);
+    const attention = { bucket: "needs_attention", counted_in_attention: true, total: 1, rows: [] };
+    expect(validate("Attention", { ...attention, unfiled_urgent: [line] })).toBe(true);
+  });
+
+  test("its line has no place for a person, a topic or a word of the source", () => {
+    for (const name of ["title", "subject", "service", "deadline", "marked_by", "source_words"])
+      expect([name, validate("Home", { ...home, unfiled_urgent: [{ ...line, [name]: "x" }] })]).toEqual([name, false]);
+    expect(validate("Home", { ...home, unfiled_urgent: [{ ...line, text_key: "Chest pain" }] })).toBe(false);
+  });
+
+  test("closing it needs the version the person saw and one of the four published reasons", () => {
+    const closing = { expected_version: 1, reason: "handled_elsewhere" };
+    for (const reason of ["handled_elsewhere", "not_urgent", "filed_by_hand", "not_needed"]) {
+      expect(validate("CloseExceptionInput", { ...closing, reason })).toBe(true);
+      for (const language of ["en", "zh-CN"] as const)
+        expect(MESSAGES[language]).toHaveProperty([`closing.${reason}`], expect.any(String));
+    }
+    expect(validate("CloseExceptionInput", { ...closing, note: "Called the sender" })).toBe(true);
+    for (const wrong of [{ ...closing, reason: "filed" }, { reason: "not_urgent" }, { expected_version: 1 }])
+      expect(validate("CloseExceptionInput", wrong)).toBe(false);
+  });
+
+  test("a row can say when it starts and when it reminds, and Home names the next appointment", () => {
+    const row = {
+      ...{ record_id: "r1", rank: 1, title: { text: "Review" }, service: null, buckets: ["agenda_today"] },
+      ...{ status: "confirmed", deadline: null, starts_at: "2027-04-12T11:30:00-04:00" },
+      ...{ ends_at: "2027-04-12T12:00:00-04:00", remind_on: null, reason: { key: "why.agenda_today" } },
+      ...{ next_action: null, secondary_action: null, evidence_count: 0, waiting_party: null },
+    };
+    expect(validate("Home", { ...home, next_items: [row] })).toBe(true);
+    const next_appointment = {
+      ...{ record_id: "r1", starts_at: row.starts_at, ends_at: row.ends_at, title: row.title },
+      ...{ source_alias: "Calendar A", conflict: { record_id: "r2", overlap_minutes: 15 } },
+      ...{ meeting_brief_available: false, verified_at: "2027-04-12T08:00:00-04:00" },
+    };
+    expect(validate("Home", { ...home, next_appointment })).toBe(true);
+  });
+});
+
 describe("REST document", () => {
   test("is a valid OpenAPI 3.1 document", async () => {
     expect(openapi.openapi).toMatch(/^3\.1\./);
@@ -301,5 +364,12 @@ test("what waits for a review or a later step is listed and has no schema", () =
   const built = new Set([...REST.map((o) => `${o.method} ${o.path}`), ...TOOLS.map((t) => t.name)]);
   for (const entry of waiting.tools) expect(built.has(entry.name)).toBe(false);
   for (const entry of waiting.routes) expect(built.has(entry.name)).toBe(false);
+  expect(built).toContain("post /api/v1/exceptions/{id}/closure");
+  expect(waiting.routes.map((r: { name: string }) => r.name)).toEqual(
+    expect.arrayContaining([
+      ...["get /api/v1/proposals", "post /api/v1/proposals/{id}/decisions", "post /api/v1/records"],
+      ...["post /api/v1/account/closure", "post /api/v1/rules/{id}/versions", "get /api/v1/monitors/{id}"],
+    ]),
+  );
   expect(TOOLS.length + waiting.tools.length).toBe(23);
 });

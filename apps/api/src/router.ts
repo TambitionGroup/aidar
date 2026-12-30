@@ -1,105 +1,42 @@
 // From a request to one handler. The order is fixed: own address, known route, credential of the right kind, own
 // interface, valid input, and only then the database.
-import {
-  CONTRACT,
-  type ConnectionDecisionData,
-  Id,
-  type Operation,
-  type OUTCOMES,
-  REST,
-  RequestKey,
-  schemas,
-} from "@aidar/contracts";
-import { DataAccessError, type Principal } from "@aidar/data-access";
-import {
-  authorize,
-  challenge,
-  decideRequest,
-  describeRequest,
-  resourceMetadata,
-  revoke,
-  serverMetadata,
-  token,
-} from "./authorization.ts";
+import { Cursor, Id, ListBucket, REST, RequestKey, type Schema, schemas } from "@aidar/contracts";
+import type { Principal } from "@aidar/data-access";
+import { authorize, resourceMetadata, revoke, serverMetadata, token } from "./authorization.ts";
+import { auditDenial, fingerprint, notBuilt, resolve, toRefusal } from "./caller.ts";
 import type { App } from "./config.ts";
-import { type CredentialKind, sha256, toHex } from "./credential.ts";
-import { check, json, Refusal, readBearer, readBody, readCookie, refusal } from "./http.ts";
+import { type Call, USER } from "./handlers.ts";
+import { check, invalid, isNavigation, Refusal, readBearer, readBody, readCookie, redirect, refusal } from "./http.ts";
 import type { ProviderName } from "./identity.ts";
-import { OPERATIONS, type Read, type Repeatable } from "./operations.ts";
-import { completeSignIn, forgetSession, forgetSignIn, SESSION_COOKIE, startSignIn } from "./sign-in.ts";
-
-type Call = {
-  app: App;
-  request: Request;
-  url: URL;
-  operation: Operation;
-  params: Record<string, string>;
-};
-type UserCall = Call & { person: Principal; body: unknown; repeatable: Repeatable };
-
-const envelope = ({ as_of, change_seq, data }: Read<unknown>): Response =>
-  json({
-    contract: CONTRACT,
-    code: "OK",
-    as_of,
-    snapshot: null,
-    change_seq,
-    valid_until: null,
-    coverage: { complete: true, gaps: [] },
-    data,
-    next_cursor: null,
-  });
-
-/** The operations of the contract that exist so far. Every other one answers CAPABILITY_BLOCKED. */
-const USER: Record<string, (call: UserCall) => Promise<Response>> = {
-  async getSession({ app, person }) {
-    return envelope((await app.data.call(person, OPERATIONS.getSession, {})).result);
-  },
-  async logout({ app, person, repeatable }) {
-    const response = json((await app.data.call(person, OPERATIONS.signOut, repeatable)).result);
-    forgetSession(response);
-    return response;
-  },
-  async listClients({ app, person }) {
-    return envelope((await app.data.call(person, OPERATIONS.listClients, {})).result);
-  },
-  async revokeClient({ app, person, repeatable, params }) {
-    const { result } = await app.data.call(person, OPERATIONS.revokeClient, { ...repeatable, id: params.id as string });
-    if (result.outcome !== "revoked") throw refused(result.outcome);
-    return json({ receipt_id: result.receipt_id, revoked_at: result.revoked_at });
-  },
-  async describeConnection({ app, person, body }) {
-    const offer = await describeRequest(app, (body as { request: string }).request);
-    const { result } = await app.data.call(person, OPERATIONS.describeConnection, {});
-    return envelope({ ...result, data: { ...offer, ...result.data } });
-  },
-  async decideConnection({ app, person, body, repeatable }) {
-    const confirm = () => app.data.call({ ...person, route: "rest:checkOnly" }, OPERATIONS.checkCredential, {});
-    const decided = await decideRequest(app, person, body as ConnectionDecisionData, repeatable, confirm);
-    if ("refused" in decided) throw refused(decided.refused);
-    return json({ redirect_to: decided.redirectTo });
-  },
-};
-const OUTCOME = { denied: "DENIED", invalid: "INVALID", conflict_key: "CONFLICT_KEY", not_found: "NOT_FOUND" } as const;
-const refused = (outcome: keyof typeof OUTCOME) => new Refusal(OUTCOME[outcome]);
+import { mcp } from "./mcp.ts";
+import { completeSignIn, forgetSignIn, SESSION_COOKIE, signInProblem, startSignIn } from "./sign-in.ts";
 
 async function publicRoute({ app, request, url, operation, params }: Call): Promise<Response> {
   const provider = params.provider as ProviderName;
-  if (operation.id === "startSignIn") return startSignIn(app, url, provider);
+  const starts = operation.id === "startSignIn";
   let response: Response;
   try {
-    response = await completeSignIn(app, request, url, provider);
+    response = await (starts ? startSignIn(app, url, provider) : completeSignIn(app, request, url, provider));
   } catch (error) {
-    response = refusal(toRefusal(error));
+    const refused = toRefusal(error);
+    response = isNavigation(request) ? signInProblem(app, url, provider, refused) : refusal(refused);
   }
-  forgetSignIn(response);
+  if (!starts) forgetSignIn(response);
   return response;
 }
 
-async function resolve(app: App, kind: CredentialKind, text: string): Promise<Uint8Array> {
-  const verifier = text && (await app.vault.read(kind, text));
-  if (!verifier) throw new Refusal("UNAUTHENTICATED");
-  return verifier;
+/** An original opens in a tab of its own. The reason why it cannot has to be readable there. */
+async function originalRoute(call: Call): Promise<Response> {
+  let reason: string;
+  try {
+    const response = await userRoute(call);
+    if (response.status === 302 || !isNavigation(call.request)) return response;
+    ({ reason } = (await response.json()) as { reason: string });
+  } catch (error) {
+    if (!isNavigation(call.request)) throw error;
+    reason = toRefusal(error).code.toLowerCase();
+  }
+  return redirect(`${call.app.origin}/original?${new URLSearchParams({ reason })}`);
 }
 
 async function userRoute(call: Call): Promise<Response> {
@@ -109,44 +46,43 @@ async function userRoute(call: Call): Promise<Response> {
   const own = request.headers.get("origin") === app.origin && request.headers.get("x-aidar-request") === "1";
   if (operation.method !== "get" && !own) throw new Refusal("DENIED");
   const handler = USER[operation.id];
-  if (!handler) return notBuilt(app, { kind: "user", verifier, route: "rest:checkOnly" });
+  const anyRoute: Principal = { kind: "user", verifier, route: "rest:checkOnly" };
+  if (!handler) return notBuilt(app, anyRoute);
 
-  for (const { name, schema } of operation.params ?? []) if (schema === "Id") check(Id, params[name], [name]);
+  const query = readParameters(call);
   const body = operation.body ? await readBody(request, schemas[operation.body]) : null;
   const repeatable = { request_key: "", fingerprint: "" };
   if (operation.write) {
     repeatable.request_key = check(RequestKey, request.headers.get("idempotency-key") ?? undefined, [
       "idempotency-key",
     ]);
-    repeatable.fingerprint = toHex(await sha256(canonical([operation.id, params, body])));
+    repeatable.fingerprint = await fingerprint([operation.id, params, body]);
   }
-  return handler({ ...call, person: { kind: "user", verifier, route: `rest:${operation.id}` }, body, repeatable });
-}
-
-/** The same content gives the same text, whatever the order of the properties was. */
-const canonical = (value: unknown): string =>
-  JSON.stringify(value, (_key, item) =>
-    item && typeof item === "object" && !Array.isArray(item)
-      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1)))
-      : item,
-  );
-
-/** The credential is proven, so that a route answers alike before and after its function arrives. */
-async function notBuilt(app: App, principal: Principal): Promise<Response> {
-  await app.data.call(principal, OPERATIONS.checkCredential, {});
-  throw new Refusal("CAPABILITY_BLOCKED");
-}
-
-async function mcp(app: App, request: Request): Promise<Response> {
-  const presented = readBearer(request);
+  const person: Principal = { kind: "user", verifier, route: `rest:${operation.id}` };
   try {
-    const verifier = await resolve(app, "access", presented);
-    return await notBuilt(app, { kind: "client", verifier, route: "mcp:connect" });
+    return await handler({ ...call, query, person, body, repeatable });
   } catch (error) {
-    const response = refusal(toRefusal(error));
-    if (response.status === 401) response.headers.set("www-authenticate", challenge(app, presented !== ""));
-    return response;
+    await auditDenial(app, anyRoute, operation.id, error);
+    throw error;
   }
+}
+
+const PARAMETER: Record<string, Schema<string>> = { Id, Cursor, Bucket: ListBucket };
+/** Checks the parameters of the path and returns those of the query. An unknown or repeated one is refused. */
+function readParameters({ url, operation, params }: Call): Record<string, string> {
+  const query: Record<string, string> = {};
+  const known = operation.params ?? [];
+  for (const name of url.searchParams.keys())
+    if (!known.some((param) => param.in === "query" && param.name === name))
+      throw invalid([name.slice(0, 100)], "issue.unknown_property");
+  for (const { name, in: place, required, schema } of known) {
+    const given = place === "path" ? [params[name]] : url.searchParams.getAll(name);
+    if (given.length > 1) throw invalid([name], "issue.not_allowed");
+    if (!required && given.length === 0) continue;
+    const value = check(PARAMETER[schema] as Schema<string>, given[0], [name]);
+    if (place === "query") query[name] = value;
+  }
+  return query;
 }
 
 const ROUTES = REST.map((operation) => ({
@@ -188,7 +124,7 @@ async function dispatch(app: App, request: Request): Promise<Response> {
       if (!Object.hasOwn(app.providers, found.params.provider ?? "")) throw new Refusal("NOT_FOUND");
       return publicRoute(call);
     case "user":
-      return userRoute(call);
+      return call.operation.id === "openOriginal" ? originalRoute(call) : userRoute(call);
     case "widget":
     case "device": {
       const kind = found.operation.principal;
@@ -198,29 +134,6 @@ async function dispatch(app: App, request: Request): Promise<Response> {
     default:
       throw new Refusal("NOT_FOUND");
   }
-}
-
-const BY_KIND = {
-  unauthenticated: "UNAUTHENTICATED",
-  forbidden: "DENIED",
-  rejected: "INVALID",
-  conflict: "UNAVAILABLE",
-  retry: "UNAVAILABLE",
-  timeout: "UNAVAILABLE",
-  unavailable: "UNAVAILABLE",
-  internal: "UNAVAILABLE",
-} as const satisfies Record<DataAccessError["kind"], keyof typeof OUTCOMES>;
-
-function toRefusal(error: unknown): Refusal {
-  if (error instanceof Refusal) return error;
-  const known = error instanceof DataAccessError;
-  // Neither a value nor a message: only what kind of failure it was.
-  if (!known || error.kind !== "unauthenticated") {
-    console.error(
-      JSON.stringify({ failure: known ? error.kind : "unexpected", sqlstate: known ? error.sqlstate : null }),
-    );
-  }
-  return new Refusal(known ? BY_KIND[error.kind] : "UNAVAILABLE");
 }
 
 export async function handle(app: App, request: Request): Promise<Response> {

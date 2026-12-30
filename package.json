@@ -13,7 +13,7 @@
     "ops/db"
   ],
   "scripts": {
-    "build": "wrangler deploy --dry-run --outdir ../../dist/api --config apps/api/wrangler.jsonc",
+    "build": "vite build --config apps/web/vite.config.ts && wrangler deploy --dry-run --outdir ../../dist/api --config apps/api/wrangler.jsonc",
     "contracts:check": "node packages/contracts/src/generate.ts --check",
     "contracts:generate": "node packages/contracts/src/generate.ts",
     "fixtures:check": "npm run --silent fixtures:fetch && node packages/fixtures/src/check.ts",
@@ -23,20 +23,24 @@
     "lint": "biome ci --error-on-warnings .",
     "scan": "node ops/checks/forbidden-content.ts",
     "stack:down": "docker compose down -v",
+    "browser:install": "playwright-core install --with-deps --only-shell chromium",
     "stack:up": "docker compose up -d --wait",
     "test": "vitest run",
     "test:select": "node ops/checks/select-suites.ts",
-    "typecheck": "tsc -p tsconfig.worker.json && tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.worker.json && tsc -p tsconfig.web.json && tsc -p tsconfig.json"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.12",
     "@cloudflare/workers-types": "5.20261227.1",
+    "@modelcontextprotocol/sdk": "1.32.3",
     "@seriousme/openapi-schema-validator": "2.12.0",
     "@types/node": "22.20.8",
     "@types/pg": "8.23.1",
     "ajv": "8.21.0",
     "ajv-formats": "3.0.1",
+    "axe-core": "4.14.1",
     "miniflare": "5.20261217.1",
+    "playwright-core": "1.63.0",
     "typescript": "7.1.2",
     "vitest": "5.1.2",
     "wrangler": "4.177.0"

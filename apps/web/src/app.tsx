@@ -1,0 +1,138 @@
+import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { Arches, Mark } from "./icons.tsx";
+import { bestLocale, type Locale } from "./locale.ts";
+import { type App, AppContext, Outside, useApp, Waiting } from "./parts.tsx";
+import type { Bucket } from "./route.ts";
+import { parseRoute, type Route } from "./route.ts";
+import { scrollOf, usePlace } from "./router.ts";
+import { BriefScreen } from "./screens/brief.tsx";
+import { ClaimsScreen } from "./screens/claims.tsx";
+import { HistoryScreen } from "./screens/history.tsx";
+import { ItemScreen } from "./screens/item.tsx";
+import { List } from "./screens/list.tsx";
+import { LaterPage, Menu, NotFound, Original, Sources } from "./screens/plain.tsx";
+import { SignIn } from "./screens/sign-in.tsx";
+import { Today } from "./screens/today.tsx";
+import { WikiScreen } from "./screens/wiki.tsx";
+import type { Copy, Store } from "./store.ts";
+import { createText } from "./text.ts";
+
+const LANGUAGE = "aidar.language"; // a choice of the device, not a fact about the person
+
+/** Before the first answer: loading, or no connection and no copy (UX 03.5). No number is shown, also no zero. */
+function Opening() {
+  const { store, state, text } = useApp();
+  const { t } = text;
+  return (
+    <>
+      <header className="header">
+        <Arches />
+        <div className="header-row">
+          <Mark />
+          <div className="header-title">
+            <h1 tabIndex={-1}>Aidar</h1>
+            <p>{t("tagline")}</p>
+          </div>
+        </div>
+      </header>
+      <main id="content" className="bare">
+        <Waiting failure={state.failure} retry={store.start} />
+        {state.failure && (
+          <div className="actions">
+            <Outside className="button" href="https://chatgpt.com/">
+              ChatGPT
+            </Outside>
+            <Outside className="button" href="https://claude.ai/">
+              Claude
+            </Outside>
+          </div>
+        )}
+      </main>
+    </>
+  );
+}
+
+function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket | null }) {
+  switch (route.screen) {
+    case "today":
+      return <Today copy={copy} />;
+    case "attention":
+      return <List copy={copy} bucket={route.bucket} />;
+    case "item":
+      return <ItemScreen copy={copy} id={route.id} evidence={route.evidence} from={from} />;
+    case "brief":
+      return <BriefScreen id={route.id} />;
+    case "claims":
+      return <ClaimsScreen key={route.id} by={route.by} id={route.id} />;
+    case "wiki":
+      return <WikiScreen id={route.id} />;
+    case "history":
+      return <HistoryScreen {...route} />;
+    case "sources":
+      return <Sources copy={copy} />;
+    case "menu":
+      return <Menu />;
+    case "original":
+      return <Original reason={route.reason} />;
+    case "later":
+      return <LaterPage area={route.area} />;
+    case "notFound":
+      return <NotFound />;
+  }
+}
+
+/** The screen without the parts that change in place: a filter, the sheet over a record or the days of a question. */
+const screenOf = (route: Route) => ("id" in route ? `${route.screen} ${route.id}` : route.screen);
+
+export function AidarApp({ store }: { store: Store }) {
+  const state = useSyncExternalStore(store.subscribe, store.get);
+  const { href, place: at } = usePlace();
+  const address = useMemo(() => new URL(href), [href]);
+  const route = useMemo(() => parseRoute(address), [address]);
+  const [chosen, setChosen] = useState(() => localStorage.getItem(LANGUAGE));
+  const locale = bestLocale(chosen, state.session?.locale ?? null, navigator.languages);
+  const { header } = state.copy?.home.data ?? {};
+  const zone = header?.zone ?? "UTC";
+  const text = useMemo(() => createText(locale, zone), [locale, zone]);
+  const app: App = {
+    ...{ store, state, text, place: { today: header?.local_date ?? "", zone, locale } },
+    chooseLocale: (next: Locale) => {
+      localStorage.setItem(LANGUAGE, next);
+      setChosen(next);
+    },
+  };
+
+  useEffect(() => {
+    document.documentElement.lang = locale === "en" ? "en" : "zh-Hans";
+  }, [locale]);
+
+  const signedIn = state.phase === "in";
+  const screen = signedIn ? screenOf(route) : state.phase;
+  // The place is restored before the page is painted, so that Back shows no jump.
+  useLayoutEffect(() => {
+    scrollTo(0, scrollOf(at.key));
+  }, [at.key]);
+  useEffect(() => {
+    if (route.screen !== "attention") store.forgetRecount();
+  }, [store, route.screen]);
+  useEffect(() => {
+    // A new screen is announced by its heading. A person who reads by touch sees no change.
+    if (screen) document.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
+  }, [screen]);
+
+  return (
+    <AppContext value={app}>
+      <a className="skip" href="#content">
+        {text.t("skip")}
+      </a>
+      <div className="status-band" />
+      {state.phase === "out" ? (
+        <SignIn address={address} />
+      ) : signedIn && state.copy ? (
+        <Routed route={route} copy={state.copy} from={at.from} />
+      ) : (
+        <Opening />
+      )}
+    </AppContext>
+  );
+}

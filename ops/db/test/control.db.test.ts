@@ -71,22 +71,27 @@ describe("receipts and audit rows", () => {
 });
 
 describe("the tenant clock", () => {
-  it("moves by one for each write of the workspace and only for it", async () => {
+  const AUDIT = `insert into ops.audit_event (tenant_id, actor, principal_kind, action, object_kind, outcome)
+    values ($1, $2, 'user', 'test', 'test', 'committed')`;
+
+  it("moves by one for each committed write of the workspace, however many rows it wrote, and only for it", async () => {
     const read = async () =>
       (await db.admin.query("select tenant_id, change_seq::int as seq from ops.tenant_clock")).rows as {
         tenant_id: string;
         seq: number;
       }[];
     const before = await read();
-    await asPrincipal(
-      db.app,
-      user("U-A1"),
-      async () => {
-        expect((await db.app.query("select ops.advance_clock()::int as seq")).rows[0].seq).toBe(1);
-        expect((await db.app.query("select ops.advance_clock()::int as seq")).rows[0].seq).toBe(2);
-      },
-      "commit",
-    );
+    for (const end of ["commit", "rollback", "commit"] as const) {
+      await asPrincipal(
+        db.app,
+        user("U-A1"),
+        async () => {
+          await db.app.query(AUDIT, [who("U-A1").tenant, who("U-A1").account]);
+          await db.app.query(AUDIT, [who("U-A1").tenant, who("U-A1").account]);
+        },
+        end,
+      );
+    }
     const after = await read();
     for (const row of before) {
       const moved = row.tenant_id === who("U-A1").tenant ? 2 : 0;
@@ -94,8 +99,10 @@ describe("the tenant clock", () => {
     }
   });
 
-  it("raises an error without a request context", async () => {
-    await expect(db.app.query("select ops.advance_clock()")).rejects.toMatchObject({ code: "AD001" });
+  it("cannot be moved by the runtime role itself", async () => {
+    await asPrincipal(db.app, user("U-A1"), async () => {
+      expect(await errorOf(db.app, "update ops.tenant_clock set change_seq = 0")).toBe("42501");
+    });
   });
 });
 

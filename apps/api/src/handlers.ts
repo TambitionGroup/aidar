@@ -1,0 +1,173 @@
+// What each operation of a signed-in person does with a request that the router has already checked. One handler makes
+// one call to the database. The rules about data stand in the database function, not here.
+import { CONTRACT, type ConnectionDecisionData, type Operation, OUTCOMES } from "@aidar/contracts";
+import type { Principal } from "@aidar/data-access";
+import { decideRequest, describeRequest } from "./authorization.ts";
+import type { App } from "./config.ts";
+import { sha256, toHex } from "./credential.ts";
+import { invalid, json, Refusal, redirect, versioned } from "./http.ts";
+import { type Frame, OPERATIONS, type Read, type Refused, type Repeatable, type Stored } from "./operations.ts";
+import { originalAddress } from "./original.ts";
+import { forgetSession } from "./sign-in.ts";
+
+export type Call = {
+  app: App;
+  request: Request;
+  url: URL;
+  operation: Operation;
+  params: Record<string, string>;
+};
+export type UserCall = Call & {
+  person: Principal;
+  query: Record<string, string>;
+  body: unknown;
+  repeatable: Repeatable;
+};
+
+const COMPLETE = { complete: true, gaps: [] };
+/** The envelope of a read. A read about the account itself waits for no source and has no snapshot. */
+const envelope = (frame: Read<unknown> | Frame<unknown>) => ({
+  contract: CONTRACT,
+  code: "OK",
+  ...{ snapshot: null, valid_until: null, coverage: COMPLETE, next_cursor: null },
+  ...frame,
+});
+const answer = (frame: Read<unknown> | Frame<unknown>): Response => json(envelope(frame));
+
+const REFUSED = {
+  denied: "DENIED",
+  invalid: "INVALID",
+  conflict_key: "CONFLICT_KEY",
+  not_found: "NOT_FOUND",
+  stale_cursor: "STALE_CURSOR",
+  stale_version: "STALE_VERSION",
+} as const;
+export type RefusedOutcome = { outcome: keyof typeof REFUSED } & Partial<Pick<Refusal, "issues" | "current">>;
+export const refused = ({ outcome, issues, current }: RefusedOutcome) => new Refusal(REFUSED[outcome], issues, current);
+
+export const STORED = { committed: "COMMITTED", replay: "REPLAY", held: "HELD" } as const;
+export const isStored = <Data>(result: Stored<Data> | RefusedOutcome): result is Stored<Data> =>
+  result.outcome in STORED;
+/** The receipt of a write, and where its result can be read. */
+function written<Data>(result: Stored<Data> | Refused | RefusedOutcome, readback: (data: Data) => string): Response {
+  if (!isStored(result)) throw refused(result);
+  const code = STORED[result.outcome];
+  const body = { contract: CONTRACT, code, data: result.data, readback: { href: readback(result.data) } };
+  return json(body, OUTCOMES[code].http);
+}
+
+/** The operations of the contract that exist so far. Every other one answers CAPABILITY_BLOCKED. */
+export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
+  async getSession({ app, person }) {
+    return answer((await app.data.call(person, OPERATIONS.getSession, {})).result);
+  },
+  async logout({ app, person, repeatable }) {
+    const response = json((await app.data.call(person, OPERATIONS.signOut, repeatable)).result);
+    forgetSession(response);
+    return response;
+  },
+  async listClients({ app, person }) {
+    return answer((await app.data.call(person, OPERATIONS.listClients, {})).result);
+  },
+  async revokeClient({ app, person, repeatable, params }) {
+    const { result } = await app.data.call(person, OPERATIONS.revokeClient, { ...repeatable, id: params.id as string });
+    if (result.outcome !== "revoked") throw refused(result);
+    return json({ receipt_id: result.receipt_id, revoked_at: result.revoked_at });
+  },
+  async describeConnection({ app, person, body }) {
+    const offer = await describeRequest(app, (body as { request: string }).request);
+    const { result } = await app.data.call(person, OPERATIONS.describeConnection, {});
+    return answer({ ...result, data: { ...offer, ...result.data } });
+  },
+  async decideConnection({ app, person, body, repeatable }) {
+    const confirm = () => app.data.call({ ...person, route: "rest:checkOnly" }, OPERATIONS.checkCredential, {});
+    const decided = await decideRequest(app, person, body as ConnectionDecisionData, repeatable, confirm);
+    if ("refused" in decided) throw refused({ outcome: decided.refused });
+    return json({ redirect_to: decided.redirectTo });
+  },
+
+  async getHome({ app, request, person }) {
+    const { result } = await app.data.call(person, OPERATIONS.getHome, {});
+    // The change number alone would hide what only time has changed, such as an item that is overdue since a minute.
+    const { change_seq, valid_until, coverage, data } = result;
+    const version = await sha256(JSON.stringify([change_seq, valid_until, coverage, data]));
+    return versioned(request, toHex(version).slice(0, 32), envelope(result));
+  },
+  async listAttention({ app, person, query }) {
+    const { snapshot = "", bucket = "", cursor = null } = query;
+    const { result } = await app.data.call(person, OPERATIONS.listAttention, { snapshot, bucket, cursor });
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async getEvent({ app, person, params }) {
+    const { result } = await app.data.call(person, OPERATIONS.getEvent, { id: params.id as string });
+    if (result.outcome) throw refused(result);
+    // Coverage and withdrawn evidence change without a new version, so this ETag names the version for If-Match only.
+    const response = answer(result);
+    response.headers.set("etag", `"${result.data.row_version}"`);
+    return response;
+  },
+  async openOriginal({ app, person, params }) {
+    const { result } = await app.data.call(person, OPERATIONS.openOriginal, { id: params.id as string });
+    if (result.outcome === "not_found") throw refused(result);
+    if (result.outcome === "open") {
+      const address = originalAddress(result.provider, result.ref);
+      if (!address) throw new Refusal("UNAVAILABLE");
+      return redirect(address);
+    }
+    const code = result.outcome === "no_permission" ? "DENIED" : "UNAVAILABLE";
+    const message_key = `original.${result.outcome}`;
+    return json({ contract: CONTRACT, code, message_key, reason: result.outcome }, OUTCOMES[code].http);
+  },
+  async getExamination({ app, person, params, query }) {
+    const { subject = "", id = "" } = params;
+    const cursor = query.cursor ?? null;
+    const { result } = await app.data.call(person, OPERATIONS.getExamination, { subject, id, cursor });
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async submitEvent({ app, person, body, repeatable }) {
+    const input = body as { request_key: string };
+    if (input.request_key !== repeatable.request_key) throw invalid(["request_key"], "issue.not_allowed");
+    const { result } = await app.data.call(person, OPERATIONS.submitEvent, { ...repeatable, input });
+    // A held submission has no effect that could be read. A person finds it among the items of Home.
+    return written(result, ({ event_id }) =>
+      result.outcome === "held" || !event_id ? "/api/v1/home" : `/api/v1/events/${event_id}`,
+    );
+  },
+  async getHistory({ app, person, body }) {
+    const { result } = await app.data.call(person, OPERATIONS.getHistory, body as Record<string, unknown>);
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async prepareBrief({ app, person, body }) {
+    const { result } = await app.data.call(person, OPERATIONS.prepareBrief, body as Record<string, unknown>);
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async resolvePage({ app, person, body }) {
+    const { result } = await app.data.call(person, OPERATIONS.resolvePage, body as Record<string, unknown>);
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async listClaims({ app, person, query }) {
+    const { result } = await app.data.call(person, OPERATIONS.listClaims, query);
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async reviewClaim({ app, person, body, repeatable }) {
+    const input = body as Record<string, unknown>;
+    const { result } = await app.data.call(person, OPERATIONS.reviewClaim, { ...input, ...repeatable });
+    return written(
+      result,
+      ({ note_revision_id }) => `/api/v1/meetings/claims?note_revision_id=${encodeURIComponent(note_revision_id)}`,
+    );
+  },
+  async closeException({ app, person, params, body, repeatable }) {
+    const input = body as { expected_version: number; reason: string; note?: string };
+    const { result } = await app.data.call(person, OPERATIONS.closeException, {
+      ...{ ...repeatable, ...input, id: params.id as string },
+    });
+    return written(result, () => "/api/v1/home");
+  },
+};

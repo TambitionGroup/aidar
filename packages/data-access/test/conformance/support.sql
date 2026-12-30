@@ -40,8 +40,10 @@ create function conformance.write(p_args jsonb) returns jsonb language plpgsql v
 begin
   insert into ops.exception (tenant_id, kind, object_kind)
   values (access.ctx_tenant(), 'conformance', p_args ->> 'marker');
+  insert into ops.audit_event (tenant_id, actor, principal_kind, action, object_kind, outcome)
+  values (access.ctx_tenant(), access.ctx_actor(), access.ctx_kind(), 'conformance', 'exception', 'committed');
   if p_args ? 'sqlstate' then raise exception 'after the write' using errcode = p_args ->> 'sqlstate'; end if;
-  return jsonb_build_object('seq', ops.advance_clock()::text);
+  return jsonb_build_object('seq', (select c.change_seq::text from ops.tenant_clock c));
 end $$;
 
 create function conformance.find(p_args jsonb) returns jsonb language sql stable

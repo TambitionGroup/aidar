@@ -62,8 +62,8 @@ describe("the deployment check", () => {
     ["function-search-path", "alter function ops.stamp_row() set search_path = pg_catalog, ops"],
     ["function-search-path", "alter function access.ctx() set search_path = pg_temp, pg_catalog, access"],
     ["function-search-path", "alter function access.ctx() reset search_path"],
-    ["definer-functions", "alter function ops.advance_clock() security definer"],
-    ["public-execute", "grant execute on function ops.advance_clock() to public"],
+    ["definer-functions", "alter function ops.stamp_row() security definer"],
+    ["public-execute", "grant execute on function ops.stamp_row() to public"],
     [
       "api-route",
       "create function api.f(p jsonb) returns jsonb language plpgsql set search_path = pg_catalog, api, pg_temp as 'begin return p; end'",

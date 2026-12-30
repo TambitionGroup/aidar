@@ -17,6 +17,8 @@ const RAW = { getTypeParser: () => (value: unknown) => value } as unknown as pg.
 export type NeonHttp = {
   /** Requests received so far. One application request must cost at most one. */
   requests(): number;
+  /** Sets the clock of the test database for the transactions that follow. */
+  setClock(at: string): void;
   handle(headers: Headers, body: string): Promise<{ status: number; body: string }>;
   close(): Promise<void>;
 };
@@ -24,6 +26,7 @@ export type NeonHttp = {
 export function createNeonHttp(target: (connectionString: URL) => pg.PoolConfig): NeonHttp {
   const pools = new Map<string, pg.Pool>();
   let requests = 0;
+  let clock: string | null = null;
   const poolFor = (connectionString: string) => {
     const url = new URL(connectionString);
     const key = `${url.username}@${url.pathname}`;
@@ -42,6 +45,9 @@ export function createNeonHttp(target: (connectionString: URL) => pg.PoolConfig)
   };
   return {
     requests: () => requests,
+    setClock: (at) => {
+      clock = at;
+    },
     async handle(headers, body) {
       requests += 1;
       const connectionString = headers.get("neon-connection-string");
@@ -53,6 +59,7 @@ export function createNeonHttp(target: (connectionString: URL) => pg.PoolConfig)
         const isolation = ISOLATION[headers.get("neon-batch-isolation-level") ?? "ReadCommitted"];
         const access = headers.get("neon-batch-read-only") === "true" ? "read only" : "read write";
         await client.query(`begin isolation level ${isolation} ${access}`);
+        if (clock !== null) await client.query("select set_config('aidar_test.now', $1, true)", [clock]);
         const results = [];
         for (const query of request.queries) results.push(await run(client, query));
         await client.query("commit");

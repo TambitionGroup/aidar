@@ -1,5 +1,6 @@
-# Full checks: L0 to L3, the fixture checker and the machine-readable summary. L4, the R1 rehearsal and drill D1 join
-# with the steps that build them. No secret is used.
+# Full checks: L0 to L4, the fixture checker and the machine-readable summary. L2 holds the adapter conformance
+# suite and the part of drill D1 that the first slice needs, L4 the ten steps of FX-FIRST-SLICE. The rest of D1 joins with
+# DD-05 and DD-06, the R1 rehearsal with the step that builds it. No secret is used.
 # Start it by hand, by marking the pull request ready, or with the label run-full after about ten changes.
 name: full
 
@@ -39,7 +40,9 @@ jobs:
           npm run fixtures:check
       - name: Start the database stack
         run: npm run stack:up
-      - name: L1 to L3
+      - name: Install the browser of the interface tests
+        run: npm run browser:install
+      - name: L1 to L4
         run: npx vitest run --reporter=default --reporter=json --outputFile.json=test-results/vitest.json
       # The summary is one JSON document in the log and on the run page. It holds identifiers and counts only.
       - name: Summary

@@ -1,0 +1,121 @@
+// The scheduled handler of the built Worker against the real database and a simulated drive (step W-04, DOC-QUOTE of
+// FX-RENEWAL). Simulation: no schedule is configured and no provider is called.
+import { createHash, randomBytes } from "node:crypto";
+import { loadFixtures } from "@aidar/fixtures";
+import { createSimulatedDrive } from "@aidar/simulators/drive";
+import { beforeAll, describe, expect, it } from "vitest";
+import { idOf } from "../../../ops/db/test/seed.ts";
+import { type Place, type Renewal, seedSources } from "../../../ops/db/test/slice-seed.ts";
+import { Browser, placeOf, useStack } from "../../api/test/stack.ts";
+import type { TestWorker } from "../../api/test/worker.ts";
+
+const drive = createSimulatedDrive();
+const stack = useStack("sweep", { simulators: [drive] });
+const EVENING = "2027-02-11T18:04:00-05:00";
+const MORNING = "2027-02-12T08:04:00-05:00";
+let worker: TestWorker;
+let a: Place;
+
+const quote = (loadFixtures().get("FX-RENEWAL") as unknown as Renewal).sources.find((doc) => doc.id === "DOC-QUOTE");
+const deposit = (no: 1 | 2) => {
+  const revision = quote?.revisions?.find(({ rev }) => rev === no);
+  drive.put({
+    ...{ id: "DOC-QUOTE", parent: "SRC-A-GD1.Insurance", name: quote?.name as string },
+    ...{ revision: `head-${no}`, modified: revision?.modified as string },
+  });
+};
+const run = async (at: string) => {
+  const before = { drive: drive.requests(), database: stack.neon.requests() };
+  stack.neon.setClock(at);
+  await worker.scheduled(at);
+  return { drive: drive.requests() - before.drive, database: stack.neon.requests() - before.database };
+};
+const revisions = async () =>
+  (
+    await stack.admin.query(
+      `select r.revision_no as no, r.revision_ref as ref, r.name_label as name,
+              (select count(*)::int from ops.receipt x where x.result ->> 'item_revision_id' = r.item_revision_id::text) as receipts,
+              (select count(*)::int from source.evidence e where e.item_revision_id = r.item_revision_id) as evidence
+       from source.item_revision r join source.drive_item i using (tenant_id, drive_item_id)
+       where i.native_item_ref = 'DOC-QUOTE' order by 1`,
+    )
+  ).rows;
+
+beforeAll(async () => {
+  const [first, second] = [new Browser(stack.worker), new Browser(stack.worker)];
+  await first.signIn(stack);
+  await second.signIn(stack);
+  a = await placeOf(first);
+  await seedSources(stack.admin, { "WS-A": a, "WS-B": await placeOf(second) }, "2027-02-11T17:00:00-05:00");
+  await stack.admin.query("update ops.job set due_at = $1", [EVENING]);
+  const secret = randomBytes(32).toString("base64url");
+  await stack.admin.query(
+    "insert into access.service_credential (kind, session_role, verifier) values ('job_service', 'aidar_app', $1)",
+    [createHash("sha256").update(secret).digest()],
+  );
+  for (const root of ["Receipts", "Insurance", "Inbox"]) drive.addFolder(`SRC-A-GD1.${root}`);
+  drive.addFolder("SRC-A-GD2.Inbox");
+  worker = await stack.another({
+    ...{ AIDAR_JOB_CREDENTIAL: secret, AIDAR_ACTIVE_ZONES: "America/Toronto", AIDAR_SIMULATED_DRIVE: drive.origin },
+  });
+});
+
+describe("the scheduled handler", () => {
+  it("calls nothing outside the active window, and nothing without its settings", async () => {
+    expect(await run("2027-02-11T05:04:00-05:00")).toEqual({ drive: 0, database: 0 });
+    const before = stack.neon.requests();
+    await stack.worker.scheduled(EVENING);
+    expect(stack.neon.requests()).toBe(before);
+  });
+
+  it("registers both revisions of DOC-QUOTE once, inside the request limit", async () => {
+    deposit(1);
+    const evening = await run(EVENING);
+    expect(evening.drive).toBeGreaterThan(0);
+    expect(evening.drive + evening.database).toBeLessThanOrEqual(50);
+    deposit(2);
+    await run(MORNING);
+    await run("2027-02-13T08:04:00-05:00");
+    expect(await revisions()).toEqual([
+      { no: 1, ref: "head-1", name: quote?.name, receipts: 1, evidence: 1 },
+      { no: 2, ref: "head-2", name: quote?.name, receipts: 1, evidence: 1 },
+    ]);
+  });
+
+  it("goes on in the next hour after the provider stopped in the middle of a folder", async () => {
+    for (let i = 0; i < 5; i += 1) {
+      drive.put({
+        ...{ id: `N-${i}`, parent: "SRC-A-GD1.Insurance", name: `${i}.pdf`, revision: "1" },
+        modified: "2027-02-13T12:00:00-05:00",
+      });
+    }
+    drive.limitPages(2);
+    const insurance = idOf(a.tenant, "SRC-A-GD1/Insurance");
+    await stack.admin.query(
+      "update ops.job set due_at = case when object_id = $1 then $2::timestamptz else 'infinity' end",
+      [insurance, "2027-02-14T08:00:00-05:00"],
+    );
+    drive.fail(503, "backendError", 3);
+    await run("2027-02-14T08:04:00-05:00");
+    const count = async () =>
+      (await stack.admin.query("select count(*)::int as n from source.drive_item where native_item_ref like 'N-%'"))
+        .rows[0].n;
+    const partly = await count();
+    expect(partly).toBeGreaterThan(0);
+    expect(partly).toBeLessThan(5);
+    await run("2027-02-14T09:04:00-05:00");
+    expect(await count()).toBe(5);
+    const { rows } = await stack.admin.query(
+      "select count(*)::int as receipts from ops.receipt where operation = 'register_revision'",
+    );
+    expect(rows).toEqual([{ receipts: 7 }]);
+  });
+
+  it("shows a drive for which no reader is built as a gap, never as read", async () => {
+    const { rows } = await stack.admin.query(
+      "select v.last_outcome from source.coverage v where v.connection_id = $1 and v.folder_class = 'drive_knowledge'",
+      [idOf(a.tenant, "SRC-A-OD1")],
+    );
+    expect(rows).toEqual([{ last_outcome: "failed" }]);
+  });
+});

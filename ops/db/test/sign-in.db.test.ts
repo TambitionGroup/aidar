@@ -122,6 +122,94 @@ describe("first sign-in", () => {
   });
 });
 
+describe("sign-out", () => {
+  const signOut = (session: string, more: object = {}, client = db.app) =>
+    asPrincipal(
+      client,
+      ["user", Buffer.from(session, "hex"), "rest:logout"],
+      () => call(client, "api.sign_out", { request_key: "same-key", fingerprint: "ab".repeat(32), ...more }),
+      "commit",
+    );
+
+  it("ends the session also when the request key was used before, each with a receipt of its own", async () => {
+    const subject = randomUUID();
+    const sessions = [hex(), hex()] as [string, string];
+    for (const session of sessions) await signIn({ subject, session });
+    const [one, two] = [await signOut(sessions[0]), await signOut(sessions[1])];
+    expect(await resolve(sessions[0])).toBeNull();
+    expect(await resolve(sessions[1])).toBeNull();
+    expect(two.receipt_id).not.toBe(one.receipt_id);
+  });
+
+  it("answers two sign-outs of one session at the same moment alike", async () => {
+    const session = hex();
+    await signIn({ session });
+    const [first, second] = [await db.connect("aidar_app"), await db.connect("aidar_app")];
+    const begin = (client: pg.Client) =>
+      client
+        .query("begin")
+        .then(() =>
+          client.query("select access.begin_request('user', $1, 'rest:logout')", [Buffer.from(session, "hex")]),
+        );
+    await begin(first);
+    await begin(second);
+    const args = { request_key: "k", fingerprint: hex() };
+    const one = await call(first, "api.sign_out", args);
+    const waiting = call(second, "api.sign_out", args);
+    await first.query("commit");
+    expect(await waiting).toEqual(one);
+    await second.query("commit");
+  });
+});
+
+describe("the change sequence of the tenant", () => {
+  it("moves by one with every committed write, and not with a read or a repetition", async () => {
+    const [subject, session, phone] = [randomUUID(), hex(), hex()];
+    await signIn({ subject, session });
+    const tenant = (await resolve(session))?.tenant;
+    const sequence = async () =>
+      Number(
+        (await db.admin.query("select change_seq from ops.tenant_clock where tenant_id = $1", [tenant])).rows[0]
+          .change_seq,
+      );
+    const step = async (work: () => Promise<unknown>) => {
+      const before = await sequence();
+      const result = await work();
+      return [(await sequence()) - before, result] as const;
+    };
+    const as = (route: string, name: string, args: object, credential = session) =>
+      asPrincipal(
+        db.app,
+        ["user", Buffer.from(credential, "hex"), `rest:${route}`],
+        () => call(db.app, name, args),
+        "commit",
+      );
+    const code = {
+      code: hex(),
+      client_ref: "sim",
+      redirect_uri: "https://client.test/cb",
+      code_challenge: "c".repeat(43),
+      resource: "https://aidar.test/mcp",
+    };
+    const [approve, revoke] = [randomUUID(), randomUUID()].map((request_key) => ({ request_key, fingerprint: hex() }));
+
+    expect((await step(() => signIn({ subject, session: phone })))[0]).toBe(1);
+    expect((await step(() => as("getSession", "api.get_session", {})))[0]).toBe(0);
+    const approval = { ...code, ...approve, client_name: "Sim", scopes: ["aidar.context"], health_subjects: [] };
+    expect((await step(() => as("decideConnection", "api.approve_connection", approval)))[0]).toBe(1);
+    const { rows } = await db.admin.query(
+      "select client_grant_id as id from access.client_grant where tenant_id = $1",
+      [tenant],
+    );
+    const end = () => as("revokeClient", "api.revoke_client", { ...revoke, id: rows[0].id });
+    expect((await step(end))[0]).toBe(1);
+    expect((await step(end))[0]).toBe(0);
+    expect((await step(() => as("logout", "api.sign_out", { request_key: "k", fingerprint: hex() }, phone)))[0]).toBe(
+      1,
+    );
+  });
+});
+
 describe("a connected client", () => {
   const owner = () => db.seed.actors["U-A1"] as Actor;
   const RESOURCE = "https://aidar.test/mcp";
@@ -167,6 +255,55 @@ describe("a connected client", () => {
     expect(await opens(first.access)).toBe(true);
     expect((await exchange(code)).result).toEqual({ outcome: "invalid_grant" });
     expect(await opens(first.access)).toBe(false);
+  });
+
+  it("has one live code: an approval that is sent again ends the code of the lost answer", async () => {
+    const same = { request_key: randomUUID(), fingerprint: hex() };
+    const [lost, code] = [await connect(same), await connect(same)];
+    expect([lost.answer, code.answer]).toEqual([{ outcome: "approved" }, { outcome: "approved" }]);
+    const early = await exchange(lost);
+    expect(early.result).toEqual({ outcome: "invalid_grant" });
+    const tokens = await exchange(code);
+    expect(tokens.result).toMatchObject({ outcome: "issued" });
+    expect(await opens(tokens.access)).toBe(true);
+  });
+
+  it("leaves an audit line for each token that is issued, refused or revoked, and moves no snapshot", async () => {
+    const { tenant } = owner();
+    const lines = async () => {
+      const { rows } = await db.admin.query(
+        `select action, outcome, reason_code from ops.audit_event
+         where tenant_id = $1 and action like 'token_%' order by audit_id`,
+        [tenant],
+      );
+      return rows.map((row) => Object.values(row).join(" ")).sort();
+    };
+    const sequence = async () =>
+      (await db.admin.query("select change_seq from ops.tenant_clock where tenant_id = $1", [tenant])).rows[0]
+        .change_seq;
+    const code = await connect();
+    const [before, start] = [await lines(), await sequence()];
+    const added = async () => {
+      const left = [...before];
+      return (await lines()).filter((line) => {
+        const at = left.indexOf(line);
+        if (at >= 0) left.splice(at, 1);
+        return at < 0;
+      });
+    };
+    await exchange(code, db.app, { redirect_uri: "https://client.test/other" });
+    expect(await added()).toEqual(["token_refused denied code"]);
+    const second = await exchange(await connect());
+    const changed = await sequence();
+    await call(db.app, "access.revoke_token", { token: second.access, client_ref: "sim" });
+    await call(db.app, "access.revoke_token", { token: second.access, client_ref: "sim" });
+    expect(await added()).toEqual([
+      "token_issued committed code",
+      "token_refused denied code",
+      "token_revoked committed access",
+    ]);
+    // Only the second connection is a change that a person sees.
+    expect([Number(changed) - Number(start), await sequence()]).toEqual([1, changed]);
   });
 
   it("rotates a refresh token, and of two uses at the same moment at most one is served", async () => {

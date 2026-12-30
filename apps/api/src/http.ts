@@ -8,16 +8,20 @@ import {
   type SchemaIssue,
 } from "@aidar/contracts";
 
+export type Current = Extract<ErrorBody, { code: "STALE_VERSION" }>["current"];
 export type Issues = Extract<ErrorBody, { issues?: unknown }>["issues"];
 
 /** A refusal with one code of the outcome catalogue. It carries no text for the caller. */
 export class Refusal extends Error {
   readonly code: ErrorCode;
   readonly issues: Issues;
-  constructor(code: ErrorCode, issues?: Issues) {
+  /** The present values, for STALE_VERSION. */
+  readonly current: Current | undefined;
+  constructor(code: ErrorCode, issues?: Issues, current?: Current) {
     super(code);
     this.code = code;
     this.issues = issues;
+    this.current = current;
   }
 }
 export const invalid = (path: (string | number)[], reason: NonNullable<Issues>[number]["reason"]) =>
@@ -32,10 +36,23 @@ type HeaderList = Record<string, string>;
 
 export const json = (body: unknown, status = 200, headers: HeaderList = {}): Response =>
   Response.json(body, { status, headers: { ...COMMON, ...headers } });
+/** A read with its version as ETag, or 304 when the caller already holds that version. */
+export function versioned(request: Request, version: string, body: unknown): Response {
+  const etag = `"${version}"`;
+  const known = (request.headers.get("if-none-match") ?? "").split(",").map((tag) => tag.trim().replace(/^W\//, ""));
+  if (known.includes(etag)) return new Response(null, { status: 304, headers: { ...COMMON, etag } });
+  return json(body, 200, { etag });
+}
 export const redirect = (location: string): Response =>
   new Response(null, { status: 302, headers: { ...COMMON, location } });
-export const refusal = ({ code, issues }: Refusal): Response =>
-  json({ contract: CONTRACT, code, message_key: `code.${code}`, ...(issues && { issues }) }, OUTCOMES[code].http);
+/** The browser itself opened this address, so that a refusal has to lead to a page and not to a body. */
+export const isNavigation = (request: Request): boolean => request.headers.get("sec-fetch-mode") === "navigate";
+export const errorBody = ({ code, issues, current }: Refusal) => ({
+  ...{ contract: CONTRACT, code, message_key: `code.${code}` },
+  ...(issues && { issues }),
+  ...(current && { current }),
+});
+export const refusal = (refused: Refusal): Response => json(errorBody(refused), OUTCOMES[refused.code].http);
 
 // Cookies: the __Host- prefix makes the browser refuse one that another host or a plain connection has set.
 export const cookie = (name: string, value: string, maxAge: number): string =>
@@ -75,18 +92,18 @@ export function single(parameters: URLSearchParams): Map<string, string> | null 
   return map.size === [...parameters].length ? map : null;
 }
 
-export async function readBody(request: Request, schema: Schema): Promise<unknown> {
+export async function readJson(request: Request): Promise<unknown> {
   if (!isMediaType(request, "application/json")) throw invalid([], "issue.not_json");
   const text = await readText(request);
   if (text === null) throw invalid([], "issue.out_of_range");
-  let value: unknown;
   try {
-    value = JSON.parse(text);
+    return JSON.parse(text);
   } catch {
     throw invalid([], "issue.not_json");
   }
-  return check(schema, value);
 }
+export const readBody = async (request: Request, schema: Schema): Promise<unknown> =>
+  check(schema, await readJson(request));
 
 export function check<Out>(schema: Schema<Out>, value: unknown, at: string[] = []): Out {
   const result = schema.safeParse(value, { reportInput: true });

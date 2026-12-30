@@ -2,15 +2,17 @@
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
 
-export type Layer = "L1" | "L2" | "L3";
-const ALL: Layer[] = ["L1", "L2", "L3"];
+export type Layer = "L1" | "L2" | "L3" | "L4";
+const ALL: Layer[] = ["L1", "L2", "L3", "L4"];
 
 const MAP: [prefix: RegExp, layers: Layer[]][] = [
   [/^(?:docs\/|README\.md$|LICENSE$)/, ["L1"]],
   [/^packages\/(?:contracts|simulators)\//, ["L1", "L3"]],
-  [/^apps\//, ALL],
-  [/^packages\/(?:data-access|fixtures)\//, ALL],
-  [/^ops\/db\//, ALL],
+  [/^apps\/web\//, ["L1", "L3", "L4"]],
+  // The interface over a change of the service or of the database is tested in the full workflow.
+  [/^apps\//, ["L1", "L2", "L3"]],
+  [/^packages\/(?:data-access|fixtures)\//, ["L1", "L2", "L3"]],
+  [/^ops\/db\//, ["L1", "L2", "L3"]],
 ];
 
 export function selectLayers(paths: string[]): Layer[] {

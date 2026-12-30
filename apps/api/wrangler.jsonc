@@ -7,5 +7,14 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
-  "observability": { "enabled": false }
+  "observability": { "enabled": false },
+  // The interface. Its files are served without the Worker, so that opening Aidar costs no request of the plan. Only the
+  // addresses of the service reach the Worker, and any other address gets the shell.
+  "assets": {
+    "directory": "../../dist/web",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*", "/mcp", "/oauth/*", "/.well-known/*"]
+  },
+  // The build tool reports nothing about this machine.
+  "send_metrics": false
 }

@@ -1,11 +1,12 @@
 // The settings of one deployment. The values are secrets or belong to the deployment, so the repository names only
 // the keys. A deployment with a missing or malformed setting serves nothing.
 import { createNeonDataAccess, type DataAccess } from "@aidar/data-access";
+import type { SweepEnv } from "@aidar/worker";
 import { type AuthorizationStore, createDatabaseStore } from "./authorization-store.ts";
 import { createVault, type Vault } from "./credential.ts";
 import { createProviders, type Providers } from "./identity.ts";
 
-export type Env = {
+export type Env = SweepEnv & {
   AIDAR_ORIGIN?: string;
   AIDAR_DATABASE_URL?: string;
   /** 32 random bytes or more, base64url. */
@@ -47,6 +48,13 @@ const isWebAddress = (text: unknown): text is string =>
   URL.canParse(text) &&
   text.startsWith("https://") &&
   !text.includes("#");
+/** A client on the computer of the person listens on its own machine, where there is no certificate (RFC 8252, 7.3). */
+export function isRedirectAddress(text: unknown): text is string {
+  if (typeof text !== "string" || text.length > 500 || text.includes("#") || !URL.canParse(text)) return false;
+  const { protocol, hostname, username, password } = new URL(text);
+  if (username || password) return false;
+  return protocol === "https:" || (protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(hostname));
+}
 
 function readClients(text: string): Map<string, Client> {
   const list: unknown = JSON.parse(text);
@@ -60,7 +68,7 @@ function readClients(text: string): Map<string, Client> {
       name.length > 0 &&
       name.length <= 200 &&
       Array.isArray(redirect_uris) &&
-      redirect_uris.every(isWebAddress);
+      redirect_uris.every(isRedirectAddress);
     if (!valid || clients.has(id)) return fail("AIDAR_MCP_CLIENTS");
     clients.set(id, { id, name, redirectUris: redirect_uris });
   }

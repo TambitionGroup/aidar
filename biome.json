@@ -11,5 +11,9 @@
       "suspicious": { "noConsole": "off" },
       "correctness": { "noUnusedImports": "error", "noUnusedVariables": "error" }
     }
-  }
+  },
+  "overrides": [
+    { "includes": ["apps/*/test/**"], "linter": { "rules": { "correctness": { "useHookAtTopLevel": "off" } } } },
+    { "includes": ["**/*.css"], "linter": { "rules": { "style": { "noDescendingSpecificity": "off" } } } }
+  ]
 }

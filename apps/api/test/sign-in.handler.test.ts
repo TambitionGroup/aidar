@@ -237,3 +237,42 @@ describe("sign-out", () => {
     expect((await one.fetch("/api/v1/session")).status).toBe(200);
   });
 });
+
+describe("a refused address that the browser itself has opened", () => {
+  const navigate = { headers: { "sec-fetch-mode": "navigate" } };
+  it("leads back to the sign-in page, which says what happened and names no person", async () => {
+    const one = browser();
+    const callback = await one.leaveFor(stack, "google", { subject: randomUUID() });
+    const { pathname, searchParams } = new URL(callback, ORIGIN);
+    const stopped = `${pathname}?${new URLSearchParams({ error: "access_denied", state: searchParams.get("state") ?? "" })}`;
+    const response = await one.fetch(stopped, navigate);
+    expect([response.status, response.headers.get("location")]).toEqual([
+      302,
+      `${ORIGIN}/?sign_in=stopped&provider=google`,
+    ]);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(one.cookies.size).toBe(0);
+    const again = await one.fetch(callback, navigate);
+    expect(again.headers.get("location")).toBe(`${ORIGIN}/?sign_in=stopped&provider=google`);
+  });
+  it("tells a refused account and a silent provider apart", async () => {
+    const full = new Browser(await stack.another({ AIDAR_ACCOUNT_LIMIT: "0" }));
+    const refused = await full.fetch(await full.leaveFor(stack, "microsoft", { subject: randomUUID() }), navigate);
+    expect(refused.headers.get("location")).toBe(`${ORIGIN}/?sign_in=refused&provider=microsoft`);
+    const cut = new Browser(await stack.another({ AIDAR_DATABASE_URL: "postgresql://u@db.elsewhere.test/d" }));
+    const silent = await cut.fetch(await cut.leaveFor(stack, "google", { subject: randomUUID() }), navigate);
+    expect(silent.headers.get("location")).toBe(`${ORIGIN}/?sign_in=unavailable&provider=google`);
+  });
+  it("shows the reason on a page when an original cannot be opened", async () => {
+    const path = `/api/v1/evidence/${randomUUID()}/open`;
+    const one = browser();
+    expect((await one.fetch(path, navigate)).headers.get("location")).toBe(`${ORIGIN}/original?reason=unauthenticated`);
+    await one.signIn(stack);
+    expect((await one.fetch(path, navigate)).headers.get("location")).toBe(`${ORIGIN}/original?reason=not_found`);
+    expect((await one.fetch(path)).status).toBe(404);
+  });
+  it("answers every other address with the body of the contract", async () => {
+    const response = await browser().fetch("/api/v1/home", navigate);
+    expect([response.status, await codeOf(response)]).toEqual([401, "UNAUTHENTICATED"]);
+  });
+});

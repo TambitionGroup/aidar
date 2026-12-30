@@ -1,7 +1,13 @@
 // The Worker bundle with a database of its own and simulated identity providers. Synthetic people only.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { cloneDatabase, dropDatabase } from "@aidar/db/testing";
-import { createIdentityProvider, type IdentityProvider, type Tamper } from "@aidar/simulators/identity";
+import {
+  createIdentityProvider,
+  type IdentityProvider,
+  type SimulatedRequest,
+  type SimulatedResponse,
+  type Tamper,
+} from "@aidar/simulators/identity";
 import { createNeonHttp, type NeonHttp } from "@aidar/simulators/neon-http";
 import { Response as MfResponse } from "miniflare";
 import pg from "pg";
@@ -19,13 +25,36 @@ export type Stack = {
   admin: pg.Client;
   providers: Record<ProviderName, IdentityProvider>;
   bindings: Record<string, string>;
-  /** Starts a second Worker on the same database with other settings. */
+  /** Every host that a Worker called, also one for which no simulator answers. */
+  hosts: Set<string>;
+  /** Starts a second Worker with other settings, on the same database unless they name another one. */
   another(bindings: Record<string, string>): Promise<TestWorker>;
   /** Runs the work and returns how many requests reached the database. */
   databaseRequests(work: () => Promise<unknown>): Promise<number>;
 };
 
-export function useStack(label: string): Stack {
+/** Pins the clock of the database for the Worker. Before the first request only, because a connection keeps its value. */
+export async function pinClock(stack: Stack, at: string): Promise<void> {
+  const database = new URL(stack.bindings.AIDAR_DATABASE_URL as string).pathname.slice(1);
+  await stack.admin.query(
+    `alter role aidar_app in database ${pg.escapeIdentifier(database)} set aidar_test.now = ${pg.escapeLiteral(at)}`,
+  );
+}
+
+/** The signed-in person in the form that the seeds of the database suites take. */
+export async function placeOf(browser: Browser) {
+  const { data } = await browser.session();
+  const self = data.subjects[0]?.id as string;
+  return { account: data.account_id, tenant: data.workspace.id, self, session: Buffer.alloc(0), sessionId: "" };
+}
+
+/** A further service that answers for its own host. */
+export type Simulator = {
+  serves(url: string): boolean;
+  handle(request: SimulatedRequest): SimulatedResponse | Promise<SimulatedResponse>;
+};
+
+export function useStack(label: string, { simulators = [] }: { simulators?: Simulator[] } = {}): Stack {
   const stack = {} as Stack;
   const workers: TestWorker[] = [];
   let database = "";
@@ -55,11 +84,13 @@ export function useStack(label: string): Stack {
       MICROSOFT_CLIENT_ID: microsoft.id,
       MICROSOFT_CLIENT_SECRET: microsoft.secret,
     };
+    stack.hosts = new Set();
     stack.another = async (bindings) => {
       const worker = await startWorker({ ...stack.bindings, ...bindings }, async (request) => {
         const { url: address, method } = request;
         const headers = new Headers([...request.headers]);
         const body = await request.text();
+        stack.hosts.add(new URL(address).hostname);
         if (new URL(address).hostname === "api.aidar.test") {
           const answer = await stack.neon.handle(headers, body);
           return new MfResponse(answer.body, {
@@ -67,7 +98,7 @@ export function useStack(label: string): Stack {
             headers: { "content-type": "application/json" },
           });
         }
-        const provider = Object.values(stack.providers).find((candidate) => candidate.serves(address));
+        const provider = [...Object.values(stack.providers), ...simulators].find((one) => one.serves(address));
         if (!provider) return null;
         const answer = await provider.handle({ method, url: address, headers, body });
         return new MfResponse(answer.body, { status: answer.status, headers: answer.headers });
@@ -143,7 +174,9 @@ export class Browser {
 
   async session() {
     const response = await this.fetch("/api/v1/session");
-    return (await response.json()) as { data: { account_id: string; subjects: { id: string }[] } };
+    return (await response.json()) as {
+      data: { account_id: string; workspace: { id: string }; subjects: { id: string }[] };
+    };
   }
 }
 
@@ -184,7 +217,7 @@ export class AiClient {
 
   async approvedCode(browser: Browser, scopes = ["aidar.context"], health_subjects: string[] = []): Promise<string> {
     const answer = await browser.post("/api/v1/connections", {
-      request: await this.request(),
+      request: await this.request({ scope: scopes.join(" ") }),
       decision: "approve",
       scopes,
       health_subjects,
@@ -224,12 +257,14 @@ export class AiClient {
     return (await response.json()) as Tokens;
   }
 
-  mcp(token?: string) {
+  /** One message to the MCP endpoint, as a client sends it that knows no more than the protocol. */
+  rpc(token: string | undefined, message: unknown, headers: Record<string, string> = {}) {
     return this.worker.fetch("/mcp", {
       method: "POST",
-      headers: { "content-type": "application/json", ...(token && { authorization: `Bearer ${token}` }) },
-      body: "{}",
+      headers: { "content-type": "application/json", ...(token && { authorization: `Bearer ${token}` }), ...headers },
+      body: typeof message === "string" ? message : JSON.stringify(message),
     });
   }
+  mcp = (token?: string) => this.rpc(token, { jsonrpc: "2.0", id: 1, method: "initialize", params: {} });
 }
 export type Tokens = { access_token: string; refresh_token: string; expires_in: number; scope: string };

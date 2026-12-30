@@ -46,12 +46,13 @@ const ROUTES: Record<Kind, [method: string, path: string]> = {
   widget: ["GET", "/api/v1/widget/summary"],
   device: ["POST", "/api/v1/health/batches"],
 };
+const INITIALIZE = { jsonrpc: "2.0", id: 1, method: "initialize", params: {} };
 const present = (route: Kind, headers: Record<string, string>) => {
   const [method, path] = ROUTES[route];
   return stack.worker.fetch(path, {
     method,
     headers: { "idempotency-key": randomUUID(), "content-type": "application/json", ...headers },
-    ...(method === "POST" && { body: "{}" }),
+    ...(method === "POST" && { body: JSON.stringify(route === "client" ? INITIALIZE : {}) }),
   });
 };
 const asCookie = (value: string) => ({ cookie: `__Host-aidar_session=${value}` });
@@ -62,9 +63,10 @@ describe("one credential, one kind of route", () => {
   it.each(kinds)("a %s credential opens its own route", async (kind) => {
     const requests = await stack.databaseRequests(async () => {
       const response = await present(kind, (kind === "user" ? asCookie : asBearer)(credentials[kind]));
-      // The functions behind the other three routes come with later steps. Their credential is accepted already.
-      expect([kind, response.status]).toEqual([kind, kind === "user" ? 200 : 403]);
-      if (kind !== "user") expect(await response.json()).toMatchObject({ code: "CAPABILITY_BLOCKED" });
+      // The functions behind the last two routes come with later steps. Their credential is accepted already.
+      const built = kind === "user" || kind === "client";
+      expect([kind, response.status]).toEqual([kind, built ? 200 : 403]);
+      if (!built) expect(await response.json()).toMatchObject({ code: "CAPABILITY_BLOCKED" });
     });
     expect(requests).toBe(1);
   });
@@ -186,7 +188,7 @@ describe("the Worker", () => {
   });
 
   it("forbids storing every answer", async () => {
-    for (const path of ["/api/v1/session", "/api/v1/auth/google/start", "/oauth/authorize", "/nothing"]) {
+    for (const path of ["/api/v1/session", "/api/v1/auth/google/start", "/oauth/authorize", "/api/nothing"]) {
       expect((await stack.worker.fetch(path)).headers.get("cache-control")).toBe("no-store");
     }
   });
