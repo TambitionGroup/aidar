@@ -263,7 +263,8 @@ MCP availability in interactive chat and scheduled execution must be proven sepa
   "source": {
     "binding": "mail-demo",
     "message_ref": "synthetic-42",
-    "revision": "1"
+    "revision": "1",
+    "received_at": "2027-03-02T09:14:00-05:00"
   },
   "event": {
     "kind": "policy_renewal",
@@ -275,7 +276,7 @@ MCP availability in interactive chat and scheduled execution must be proven sepa
 }
 ```
 
-The server derives the workspace and actor from the validated grant. Reject unknown properties, body text and raw attachments. Validate the binding and business reference. A unique issuer, policy instance and term identify the event. The quote is not a payment.
+The server derives the workspace and actor from the validated grant. Reject unknown properties, body text and raw attachments. Validate the binding and business reference. A unique issuer, policy instance and term identify the event. The quote is not a payment. received_at is the time at which the provider received the message. It is optional, for mail only, and orders two amounts (Data Design 09, An amount that waits for a person).
 
 | Outcome | Client behavior |
 | --- | --- |
@@ -372,7 +373,7 @@ RC7. Status on 30 December 2026, from published documents only. ChatGPT document
 | Logical destination | Binding and behavior |
 | --- | --- |
 | Personal | Bind the former general intake folder by ID, or create a new private Aidar Inbox for a new registrant. General records use approved filing policy. |
-| Vehicle | Register the former vehicle subfolder separately. Most specific authorized binding wins. Never process it again via its parent. |
+| Vehicle | Register the former vehicle subfolder separately. Most specific authorized binding wins. Never process it again via its parent, also when it is paused, unverified or removed (Data Design 08, Folders, exclusions and what a sweep may read). |
 | Health | Bind a private folder for exactly one member. Display that destination before submission. No automatic routing into the shared family area. |
 | Exchange B | Optional recovery-only folder for validated structured envelopes. Never mix with files submitted for knowledge or health intake. |
 
@@ -409,7 +410,7 @@ Open Drive Inbox takes the user to the selected folder. A file placed there from
 | Relation | Important fields and constraints |
 | --- | --- |
 | connection | workspace_id, connection_id, provider, stable provider subject and tenant where applicable, display alias, protected grant reference, state, graph_enabled default false, policy_epoch |
-| drive_binding | connection_id, native_drive_id, purpose, approved_root_id, validation state, last complete generation. Separate INBOX and KNOWLEDGE purposes. |
+| drive_binding | connection_id, native_drive_id, purpose, approved_root_id, validation state, last complete generation. Separate INBOX and KNOWLEDGE purposes: one row and one sweep per folder, and each purpose is switched alone (Data Design 08). |
 | scope_rule | binding, native folder ID, effect, reason class, version, source and review time. Account-wide hard denies precede every binding. Never store Vault contents. |
 | projection_source | workspace, subject, connection, drive, item, revision, policy epoch and grant dependencies. Separate file identity from revision and from business event. |
 | scan_checkpoint | binding, purpose, current folder ID, protected continuation, generation, lease fence and retry time. No filenames in operational logs. |

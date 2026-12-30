@@ -68,7 +68,7 @@ Rules:
 }
 ```
 
-valid_until is the earliest instant at which a time-derived value in the snapshot changes, for example a due time or local midnight. The PWA refreshes when change_seq differs or valid_until has passed (TA UI-04). A conditional GET with If-None-Match on change_seq returns 304 with no body.
+valid_until is the earliest instant at which a time-derived value in the snapshot changes, for example a due time or local midnight. The PWA refreshes when change_seq differs or valid_until has passed (TA UI-04). The ETag of GET /home is a digest over change_seq, valid_until, coverage and data, because an item becomes overdue without a change. A conditional GET with that value in If-None-Match returns 304 with no body. The ETag of one record is its row_version, for If-Match. It never gives 304, because coverage and withdrawn evidence change without a new version.
 
 ### Outcome codes
 
@@ -77,7 +77,7 @@ valid_until is the earliest instant at which a time-derived value in the snapsho
 | OK | 200 | Read succeeded | Use the data with its coverage |
 | COMMITTED | 201 | Write committed, receipt returned | Read back independently and compare |
 | REPLAY | 200 | Same key and payload seen before | Use the stored receipt. Never resend a different payload under this key. |
-| HELD | 202 | Stored for review. No confirmed business effect. | Show the held state. Do not retry. |
+| HELD | 202 | Stored for review. No confirmed business effect. | Show the held state. Do not retry. The one exception is resend of submit_event (section 05). |
 | ACCEPTED | 202 | Asynchronous work recorded, for example a medical review | Poll the returned resource |
 | UNAUTHENTICATED | 401 | Missing, malformed, expired or revoked credential | Sign in again. For /mcp the response carries the protected resource metadata pointer. |
 | DENIED | 403 | Visible record, action not permitted | Do not retry |
@@ -128,6 +128,7 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | GET /attention | TA 15 | snapshot and bucket. Returns the exact permitted IDs that were counted, total and cursor. A stale snapshot returns STALE_CURSOR. | SUR-ATTENTION |
 | GET /tasks, GET /agenda | NEW | Open obligations with waiting state. With state closed the done and cancelled ones, newest first, by page. Agenda for a date range with source and proposal markers. | SUR-TASKS, SUR-AGENDA |
 | POST /intake/{id}/decisions | NEW | A person says whose a held item is and whether it concerns health, or that it is not to be read. Only for an item with owner_needed. Not available to a client. | SUR-INBOX |
+| POST /events/{id}/waiting-amounts | NEW | A person says which of two amounts stands when Aidar cannot know the order. Not available to a client. Section 05C. | SUR-DETAIL |
 | POST /exceptions/{id}/closure | NEW | A person closes an item that could not be filed or read, with a reason. Not available to a client. | SUR-HOME, SUR-ATTENTION |
 | GET /proposals, POST /proposals/{id}/decisions | NEW | List proposed appointments, external changes, write-back lists, and the entries and rules that started in an AI client. A decision names one revision: approve, correct, reject, decline, check, retry, withdraw or close, and on a list the items for the last four. Approval creates an effect for an operator, or the record of an entry or a rule, and never calls a provider. Section 05C. | SUR-PROPOSALS |
 | GET /services, GET /services/{svc} | NEW | The 13 services SVC-01 to SVC-13 with dashboard, timeline and detail handles. A service is a view of shared records. | SUR-SVC-01 to SUR-SVC-13 |
@@ -152,8 +153,8 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | POST /uploads/{intent}/complete | TA 09 | Provider reference. The server re-reads provider metadata before accepting. Returns the intake link. | SUR-INBOX |
 | POST /inbox/{binding}/check | NEW | Check now. Runs that binding's reconciliation inside this request (TA JOB-06). | SUR-INBOX |
 | GET /sources | TA 10A | Own accounts, scope, exclusions, coverage, mail and operator status | SUR-SOURCES |
-| POST /sources/{id}/preview | TA 10A | Checks explicit choices without crawling | SUR-SOURCES |
-| PATCH /sources/{id}/policy | TA 10A | Owner only, If-Match, explicit scope and confirmation. A mandatory deny cannot be cleared. | SUR-SOURCES |
+| POST /sources/{id}/preview | TA 10A | Checks the complete choice of folders and exclusions without listing a folder. Section 05C. | SUR-SOURCES |
+| PATCH /sources/{id}/policy | TA 10A | The account that owns the source only. If-Match, the choice, its confirmations and the digest of the preview. A mandatory deny cannot be cleared. Section 05C. | SUR-SOURCES |
 
 ### Knowledge, Wiki and meetings
 
@@ -283,6 +284,19 @@ answer_state is resolved, not_recorded, indeterminate or conflicting. not_record
 ### submit_event
 
 The synthetic payload of TA 07A is normative: schema aidar.event.v1, request_key, source binding, message reference and revision, event kind, instance reference and typed fields. No body text and no attachment. The committed result returns receipt_id, event_id, row_version, disposition, committed_at and the readback handle.
+
+The payload may also carry source.received_at, the time at which the provider received the message, as the provider states it. The operator sends it for every mail. It is INVALID for a file, whose time Aidar reads itself, and when it lies more than five minutes ahead. A payload without it stays valid. A time once stored does not change.
+
+Another amount for the same renewal is ordered by the time of the source and never by the time of the call (Data Design 09, An amount that waits for a person). When the order is not known, or a person has decided or corrected, the answer is HELD. The receipt then carries two more fields:
+
+| Field | Value |
+| --- | --- |
+| reason | several_matches, decided, corrected_by_person, other_amount_in_message, order_unknown, source_unavailable, owner_needed, or no_health_right (a health mark from a client without health.write) |
+| resend | with_received_at only for order_unknown when this message came without its time. Otherwise null. |
+
+With with_received_at the operator may send this one message again, with source.received_at added and nothing else changed, under a new request key with the next extraction revision. That is the only case in which a held submission is sent again. The payload names no issuer. Several events with the same policy and term give several_matches.
+
+A held submission has no event that it changed. Its readback is get_receipt, and /open/{receipt_id} shows the person the event with the amount that waits, or the line on Home.
 
 ### Health batch
 
@@ -504,7 +518,7 @@ Offline copy. GET /home already carries the coverage gaps and the urgent notices
 }
 ```
 
-state is disconnected, expired, paused, not_permitted, delayed or never_checked. Which count depends on which source is fixed in Data Design 05. A source that is covered by events is not a gap while its connection works. It is listed with the word event_only and its last event time in coverage.event_only (TA TIME-05), so that nobody reads the counts as a full mailbox. sources_total counts only the sources that the caller may know of. A source bound to Health is left out of both numbers and of the gaps for a caller without a health scope, so coverage never hints at a hidden source.
+state is disconnected, expired, paused, not_permitted, delayed or never_checked. Which count depends on which source is fixed in Data Design 05. A source that is covered by events is not a gap while its connection works. It is listed with the word event_only and its last event time in coverage.event_only (TA TIME-05), so that nobody reads the counts as a full mailbox. A connection with mail folders and a calendar is one source with two classes. Its gap names only the counts of the class that is not verified. sources_total counts only the sources that the caller may know of. A source bound to Health is left out of both numbers and of the gaps for a caller without a health scope, so coverage never hints at a hidden source.
 
 ### Section and field state
 
@@ -562,7 +576,7 @@ The last visit is one marker per account and device class in ops.config. PATCH /
 | GET /events/{id}, trip | One trip ID. Per part (outbound, hotel, return) the value before, the current value, the state and the source of the change. | Trip itinerary |
 | GET /events/{id}, travel document check | Return date, expiry date, months of margin asked for, the date until which the document is needed, days of margin, and the mark planning_check. Computed by the service. It is not a ruling on entry. | Travel document check |
 | GET /events/{id}, facts | Label key, value, unit, origin, state, evidence references | SCR-DETAIL Facts by origin |
-| GET /events/{id}, comparison | One set per currency: for each term or quote its kind (term, quote, payment), amount, document date, revision, payment evidence or missing. Difference as amount and percent, computed by the service. No difference across currencies. | Comparison |
+| GET /events/{id}, comparison | One set per currency: for each term or quote its kind (term, quote, payment), amount, document date, revision, payment evidence or missing. An amount that waits stands in a group of its own, waiting: evidence ID, amount, source, received_at or not_known, reason, the choices allowed now, and the other messages that name an amount. It takes no part in the difference. Difference as amount and percent, computed by the service. No difference across currencies. | Comparison |
 | GET /events/{id}, difference | One entry per target with a difference: provider, last_read_at, no_entry, state (on_the_way, open or answered) and the day of the answer, and per field the value of Aidar, who wrote it and when, and the value last read. For a start or a due date also the one that the reminder uses. | Aidar and the calendar differ |
 | PATCH /events/{id} | A4 for a refused correction. due and next_reminder are separate fields, both returned after a change. Moving a reminder never moves the due date. | Correct a value, Defer a reminder |
 | GET /evidence/{id}/open | On failure a reason: disconnected, moved or no_permission. For a record outside the caller's scope only NOT_FOUND. Each opening and each refusal is one audit row in the same database call (TA SAFE-02). Without the row there is no redirect. | SCR-EVIDENCE Open original |
@@ -573,11 +587,11 @@ The last visit is one marker per account and device class in ops.config. PATCH /
 
 | Route and group | Fields | Screen blocks |
 | --- | --- | --- |
-| POST /meetings/brief | Occurrence, prepared_at, last meeting date. Items by kind (decision, obligation, waiting, question, document) with text, state and source, and one count per kind. People with display name, role in this meeting and a distinguishing fact when two share a name. Suggestions in a list of their own, each with its reason. | SCR-MEETING-BRIEF Brief, People, Suggestions |
+| POST /meetings/brief | Occurrence, prepared_at, last meeting date. Items by kind (decision, obligation, waiting, question, document) with text, state and source, and one count per kind. People with display name, role in this meeting and a distinguishing fact when two share a name. Suggestions in a list of their own, each with its reason. The rules are below. | SCR-MEETING-BRIEF Brief, People, Suggestions |
 | POST /meetings/brief, coverage | Per source alias, what was read, state, first readable date of the notes (the later of the source limit and the start of the binding window) and cutoff. One failure code: restricted_folder, binding_changed, outside_window, rate_limited or folder_filter_unavailable. A code never carries a title or a count of what was not read. | Coverage and failure mode |
-| GET /meetings/claims (NEW) | Claims that wait for review, by occurrence and note revision: claim ID, kind, text, locator, state, expected revision, and the last confirmed state beside a changed claim | SCR-MEETING-REVIEW Claims of one note revision |
+| GET /meetings/claims (NEW) | Claims that wait for review, by occurrence and note revision: claim ID, kind, text, locator, state, expected revision, fact (the fact that the claim is about, with entity and predicate) and the last confirmed state beside a changed claim, with its version. The query may name one claim. | SCR-MEETING-REVIEW Claims of one note revision |
 | POST /meetings/claims/review, effects | Decisions recorded, knowledge versions, proposals created, tasks created, calendar occurrences moved, earlier briefs changed | What the review did |
-| POST /knowledge/history, versions | Every permitted version of the fact: value, effective interval, recorded_at, superseded_at, change kind (correction or later change), approving actor. Rows come from the replay of Data Design 10, so a withdrawn source leaves no trace. | SCR-HISTORY Versions kept |
+| POST /knowledge/history, versions | Every permitted version of the fact: value, effective interval, recorded_at, superseded_at, change kind (correction or later change), approving actor. An interval without a first day has null as its start. Rows come from the replay of Data Design 10, so a withdrawn source leaves no trace. | SCR-HISTORY Versions kept |
 | POST /knowledge/history, effects | For each decision the counts of the review answer above. They are counted from rows that carry the receipt of the decision. A zero is a counted zero. | What the correction touched |
 | POST /wiki/index | Changes: page, what changed, learned_at. Counts of statements by label: source-confirmed, authored, proposed, disputed. | SCR-KNOWLEDGE Changed today, Facts by label |
 | GET /knowledge/health | Sources verified, pending changes, ambiguous pairs, unsupported claims, outdated references, missing expected evidence. Per open item its ID and next step. | Knowledge Health |
@@ -586,6 +600,19 @@ The last visit is one marker per account and device class in ops.config. PATCH /
 | POST /search, first match | Record ID, title, the alias or identifier that matched, matched facts, what changed, gaps | SCR-SEARCH Strongest verified match |
 | POST /search, sources | Per source alias, method and state: searched, excluded_by_settings, disconnected or indexing_delayed. Methods unavailable. | What was searched |
 | POST /search, health_redirect | Marker true when the words of the query belong to a fixed health vocabulary. It is decided from the query text alone, before any search, and is returned only to a caller with a health scope. It carries no result and no count. | Health redirect |
+
+Rules of the brief and the page, taken over from the working slice:
+
+1. Both are computed for each request from the rows that the caller may see now, in one round trip and without a model call. Nothing of them is stored, so a withdrawn source is gone at the next request.
+2. A brief exists for a calendar entry with a start time that is not about someone's health. Every other ID gives the same NOT_FOUND.
+3. The entries are those of the same series or project before the meeting. The last meeting is the confirmed occurrence of the series before it. Lines of the notes of the meeting itself never appear. Records about health appear neither in a brief nor on a page of SCR-WIKI.
+4. At an earlier known_at, records that were written later are left out. An open item has no second clock and shows its state of today, with the date of today beside it.
+5. A brief has at most 20 lines of one kind and a page at most 50 lines. The counts of the brief are exact, and a list that was cut says so.
+6. The coverage of notes is always partial, because the provider gives a limited time. The notes of a folder that is paused, suspended or unverified are not used.
+7. A suggestion comes by a rule from one recorded gap: an answer that is awaited, or an open item without a date. At most five.
+8. What changed on a page comes from the replay of Data Design 10.
+9. "Verified across N sources" and "Every source was verified" are said only when no expected source has a gap. The line of the next appointment calls the calendar verified only while every calendar source is.
+10. The neutral title of a record about health depends on its kind alone: calendar_entry reads "Health appointment", every other kind "Health follow-up".
 
 ### Health screens
 
@@ -618,7 +645,7 @@ Every group of this table is H.
 | GET /inbox, items | Display name, destination, state, next step, provider link reference, revision, duplicate_of. A duplicate link is given only when the caller may see both items. | SCR-INBOX Open items |
 | GET /inbox, period_counts | Counts by state for a stated period | This week |
 | GET /inbox, bindings | State, unverified_since, result of the last check now | Disconnected drive |
-| GET /sources | Alias, provider, state, use, allowed folders, exclusions, Inbox destination, verified_through per folder class, last scan, backlog, errors as classes | SCR-SOURCES Connected sources |
+| GET /sources | The fields of section 05C, Sources and folders | SCR-SOURCES Connected sources |
 | GET /services/{svc} | Headline, open items, as_of, and no_data_reason when a view is empty: nothing_recorded, source_unverified or not_in_scope_of_release | SCR-SERVICE Dashboard |
 | GET /series | Snapshot, metric, unit, period, grouping, series list as in A6 with reference band where the metric has one, rows with record IDs, complete, comparable with a reason when false. The PWA draws no chart when comparable is false and shows the table. | Chart and its table, SCR-STATS |
 | GET /series, daily activity | Per day the entry count and has_record. A day without a record is null, never zero. | SCR-LOG Activity over five weeks |
@@ -701,6 +728,7 @@ Points A12 to A25 of the iPhone design track at 03007bc. The rules of section 05
 | POST /forget/preview | kind and ID. Returns goes and stays, each line with the kind, the date and the reason, whether the entry is withdrawn first, and the digest. goes also names every proposal in any state, edition, page, summary and question sheet that loses words with it. INVALID with not_forgettable and the reason: change_open for a change at a provider and notice_open for an urgent notice that a person must close first. |
 | POST /forget | kind and ID; the digest of the preview; confirm true. STALE_VERSION with the new preview. The answer holds the receipt and no word of the entry. |
 | POST /events/{id}/difference | target; answer provider, aidar or send; the version of the event and last_read_at that the screen showed. STALE_VERSION with the present difference. The answer names the new version, the reminder and item that followed, the changes that ended, or the proposal of send. Data Design 09, A calendar or task change, rule 6. |
+| POST /events/{id}/waiting-amounts | evidence (the ID of the waiting row); answer use or keep; the version of the event that the page showed; Idempotency-Key. STALE_VERSION with the present amounts. INVALID with not_waiting when the line is closed, and with keep_only for use on a renewal that is decided. The answer has the new version and the amount that is current. Data Design 09, An amount that waits for a person. |
 | POST /pins | kind and ID; pinned true or false |
 | POST /health/{subject}/family-exclusions | topic in own words, or the ID and expected version with end. Returns the rows of the shared record on that topic that this workspace added. |
 | POST /family | label; shown_as; folder (the reference that the look or the picker of the provider gave) or none; spaces_seen. STALE_VERSION with the spaces that were not named. INVALID with folder_has_space, or folder_not_open when the connection of the caller cannot change it. |
@@ -716,8 +744,9 @@ Points A12 to A25 of the iPhone design track at 03007bc. The rules of section 05
 | POST /rules/{id}/versions | expected version; what and scope, for a change of the words; per limit: key or new, measured item, side, value, unit, source, checked_on, or removed; per band: value or none, unit, source, checked_on. Fields that are left out stay as they are. |
 | POST /rules/{id}/decisions | expected version; activate, reject, pause or retire; reason. INVALID with too_many_rules when 50 general rules, or 50 about this person's health, are active |
 | POST /urgent-notices/{id}/resolution | state contact_recorded, confirmed, corrected or withdrawn; note; evidence or the person's own statement. For confirmed on a vehicle notice: affected yes or no; with yes also repaired yes or no, and with repaired yes the day; confirmed_on; confirmed_by (retailer or manufacturer). The answer gives the state of the notice and the vehicle status. Affected and not repaired is stored and returns the notice as still open. INVALID with vehicle_confirmation_needed when a part is missing or contact_recorded is sent for a vehicle, and with date_in_future |
-| POST /intake/{id}/decisions | expected version; subject (a person of the workspace) and health yes or no, or not_to_read. Both answers are needed. health yes needs both health rights for that person. Every answer needs them for the person whose marker the item carries now, because it changes that marker (Data Design 05, rule 5). INVALID with owner_needed while one is missing. |
-| POST /exceptions/{id}/closure | expected version; reason: handled_elsewhere, not_urgent, filed_by_hand, not_needed, no_mark_in_source or not_health; note when given. For a line of an item marked urgent only the last two let no_urgent_mark become true again (Data Design 12, What was read). The owner can send another reason for a closed line. |
+| POST /meetings/claims/review | claim ID; note_revision_id; disposition; expected_fact_version (the confirmed version that the person saw, or null); for correct corrected.value and the other corrected fields; change_kind; effective date; review date. STALE_VERSION carries fact_version and fact_value of today. |
+| POST /intake/{id}/decisions | expected version; subject (a person of the workspace) and health yes or no, or not_to_read. The same for a file that moved into a health folder and was known before: health yes marks the file, its evidence and what was filed from it (Data Design 08, Folders, exclusions and what a sweep may read, rule 12). Both answers are needed. health yes needs both health rights for that person. Every answer needs them for the person whose marker the item carries now, because it changes that marker (Data Design 05, rule 5). INVALID with owner_needed while one is missing. |
+| POST /exceptions/{id}/closure | expected version; reason: handled_elsewhere, not_urgent, filed_by_hand, not_needed, no_mark_in_source or not_health; note when given. For a line of an item marked urgent only the last two let no_urgent_mark become true again (Data Design 12, What was read). The owner can send another reason for a closed line. INVALID with other_way for a line that has an answer of its own: held_message on an event (the route above for waiting amounts) and unknown_location (PATCH /sources/{id}/policy). |
 | POST /proposals/{id}/decisions, kinds entry and rule | revision; decision approve, correct or reject; for correct the changed fields; for approve and correct concerns_health_of or absent, only for a proposal without a marker (then with both rights, and INVALID with other_person when it carries one); for approve of a cancel of an item that repeats scope this or all; for approve of an entry similar_seen and link_to as in POST /records; for approve of a condition, dose_taken, visit or other felt_now no, and for correct of one of them type symptom with severe_or_worse; for approve of a kept_report of type analysis about_health no; for correct of the type other also another type; for approve of a rule activate as in POST /rules, and checked_on for a limit or a band; for approve of family_history the space, the member, and the answers special_topic and add_special_topic; for approve of a family_change the space and the members, and for one of type condition the row with its version and, for new words or another relative, the two answers as for family_history; reason when given. The answer to approve names the record: kind, ID and version, and for a correction of a symptom also the notice. INVALID with the names of missing fields, with severity_needed for a symptom, with symptom_needed for a condition, dose, visit or other entry that the person feels now, with use_health for an analysis that speaks of someone's health, or with the reason of the function that the approval runs. STALE_VERSION with the present similar records, with the present values of the record that would be changed, or for another revision. |
 | POST /proposals/{id}/decisions, other kinds | revision; decision; for approve of a calendar or task change similar_seen and link_to as in POST /records, and the version of the event that the screen showed; for correct the changed fields, and concerns_health_of as in the row above except on a list, or, for a list, the items left out; items (their numbers) for check, retry and close on a list, and for withdraw when it does not concern all unwritten items; for withdraw and close of a calendar or task change also keep (provider or aidar) with the version of the event and the time of the reading that the screen showed, never required; reason when given. Without keep the event stays as it is, and the answer names each open difference (Data Design 09, A calendar or task change, rule 6). INVALID with item_required without them. INVALID with target_needed for a completion without the date of its occurrence. STALE_VERSION names the items that are out of date (Data Design 09, Ending a change), and gives the present similar events or the newer version of the event. |
 | POST /account/closure | the typed word. A valid session of the owner is enough. |
@@ -762,6 +791,49 @@ Points A12 to A25 of the iPhone design track at 03007bc. The rules of section 05
 | GET /family/{space}/access | Per member: ID in this list, shown_as, role, way, since, holder. For the holder also the open links with ID, role and end, never the link itself. actions allowed now. | New screen of the iPhone design |
 | GET /tasks, item | Adds priority, waiting (on whom or what, since, next review), version, and the actions allowed now. A closed one also done_on or the reason, and by whom. | SCR-TASKS |
 | GET /sources, folder_classes | Per class: mode (slot, event, on_request, not_connected), verified_through, last_outcome with time, open_failures, next slot | SCR-SOURCES |
+
+### Sources and folders, GET /sources, POST /sources/{id}/preview and PATCH /sources/{id}/policy
+
+Only the account that owns the source has these routes, in a signed-in browser session. For every other account, a client, device, widget or job credential the source is NOT_FOUND or the route is DENIED. The rules are in Data Design 08, Folders, exclusions and what a sweep may read. The routes work on connections that exist. The way to connect an account comes with the steps CP-07 and CP-08.
+
+GET /sources returns data.sources. Each has:
+
+| Group | Fields |
+| --- | --- |
+| Source | source_id, row_version, alias, kind (mail, calendar, drive, tasks, meeting_notes or wellness), provider, state, state_since, concerns (a person or null), uses (knowledge, inbox, mail, calendar, health) |
+| folders | folder_id, label (typed by the person), knowledge, destination (personal, vehicle, health, exchange_b or null), subject_id, state, last_outcome, last_outcome_at, verified_at |
+| exclusions | exclusion_id, reason, note (typed by the person), mandatory, since. Never a name from the provider. For OneDrive also a line personal_vault, mandatory, without an ID. |
+| allowed_locations | The special locations that the person allowed: ID and since. Each can be ended like an exclusion, and the location then stops the root again. |
+| folder_classes | folder_class, mode, verified_through, last_outcome, last_outcome_at, open_failures, next_slot |
+| Work | limited (true when an Inbox works and knowledge is off), backlog (folders that wait in the running sweep, null when none runs), errors as classes, question (the exception ID of an unknown location, or null) |
+| cleanup | null, or the number of evidence rows withdrawn and of derived records that are still to be removed (SKIP-05) |
+
+The body of the preview is the complete choice and never a difference:
+
+| Field | Value |
+| --- | --- |
+| alias | Text, optional. Left out it stays. |
+| state | active, paused or disconnected. active for a disconnected source is INVALID with reconnect_needed. |
+| folders | Per folder root_ref, drive_ref, label, knowledge, destination, subject_id |
+| exclusions | Per exclusion target_ref, drive_ref, reason, note |
+| allowed_locations | Per location target_ref and drive_ref |
+
+For a mail or calendar source only alias and state are accepted. folders, exclusions or allowed_locations are INVALID there.
+
+The preview reads the metadata of the named folders and of the folders above them, and lists no folder. At most 20 folders and 100 exclusions stand in one choice, otherwise too_many. A folder that is already selected is not read again here, because every sweep checks it: its stored chain of parents is compared with the choice. When the new folders of one choice need more than 40 reads, those that are left get the result not_checked and count as refused. The person saves the first ones and adds the rest with a second change. The preview answers with:
+
+| Field | Value |
+| --- | --- |
+| folders | Per folder accepted or refused, with the reason inside_exclusion, protected, unknown_location, incomplete_ancestry, shortcut, shared_drive, not_found, health_not_allowed or not_checked |
+| overlaps | Outer and inner folder. The inner one holds its files alone. |
+| removed | The folders, exclusions and allowed locations that this choice ends, and for each inner folder that ends inside a remaining one the exclusion former_folder that is added |
+| to_confirm | photo_collections, mobile_sync or private_folders, with the folder that it is about. For Google Drive photo_collections and mobile_sync always stand here for a new folder. |
+| mandatory | The exclusions that stay whatever is chosen |
+| digest | Over the choice, the result and row_version |
+
+PATCH carries If-Match with row_version, Idempotency-Key, the same choice, confirmed (the codes of to_confirm) and the digest of the preview. The server makes the check again. Another version or digest is STALE_VERSION with a new preview. A refused folder, a missing confirmation or the end of a mandatory exclusion is INVALID with its path. The answer has the receipt, row_version and evidence_withdrawn. The destination health needs health.read and health.write for that person, in the preview as in the change, otherwise health_not_allowed.
+
+An unknown location is answered with the same two routes: the person adds the location to exclusions or to allowed_locations. That closes the exception. POST /exceptions/{id}/closure is INVALID for it.
 
 ## 05D / Links, health finance, checks and a requested closure
 
@@ -952,7 +1024,7 @@ Tool names use letters, digits and underscores only, because not every client ac
 
 | Tool | Source | Kind | Input | Result |
 | --- | --- | --- | --- | --- |
-| get_context | TA 07 | Read | none | Contract version, actor role, permitted scope, policy digest, allowed capabilities, effective writer role (the functions that this client writes), expected slots, and boundaries: per source and folder class binding (the connection ID that submit_event and report_coverage take as the source), verified_through and the last outcome. Only sources that this client may use are in it. For the brief author also the active monitors with rule ID and, per measured item, key, source address and unit. person_only (below). rules: the active rules of the workspace that this client may read, each with ID, version, scope, words, activated_at and, when another account activated it, that name, at most 50 general ones and 50 per person's health, the oldest first, and the number of those left out, which is above zero only after a transfer. A rule about a person's health only with aidar.health.read for them. |
+| get_context | TA 07 | Read | none | Contract version, actor role, permitted scope, policy digest, allowed capabilities, effective writer role (the functions that this client writes), expected slots, and boundaries: per source and folder class binding (the connection ID that submit_event and report_coverage take as the source), verified_through and the last outcome. For a source in mode event also open_messages: the messages with an open failure, at most 50, the oldest first, each with its reference, first_seen and the number of the next attempt, and the number of all. destinations: for a client with aidar.intake the Inbox destinations that it may claim from, each with ID, kind and person, without a state or a number. Only sources that this client may use are in it. For the brief author also the active monitors with rule ID and, per measured item, key, source address and unit. person_only (below). rules: the active rules of the workspace that this client may read, each with ID, version, scope, words, activated_at and, when another account activated it, that name, at most 50 general ones and 50 per person's health, the oldest first, and the number of those left out, which is above zero only after a transfer. A rule about a person's health only with aidar.health.read for them. |
 | search_records | TA 07 | Read | Query, filters, effective_at, known_at, limit | Redacted structured facts with evidence references and coverage. With a filter also a brief as it was, a kept edition or the family record (What search_records returns, below). |
 | knowledge_search | TA 07B knowledge.search | Read | Query, resource filters, as-of time, maximum size | Permitted matches, reasons, coverage, references |
 | knowledge_expand | TA 07B knowledge.expand | Read | Node, relation filter, cursor | One hop with evidence type, confidence class and provenance |
@@ -962,18 +1034,18 @@ Tool names use letters, digits and underscores only, because not every client ac
 | get_system_check | OPH-09 | Read | Person, and system or full | The items of the group system_check (section 05A) for that person, with the time of the check and what could not be tested. It repairs nothing and closes no issue. |
 | get_receipt | TA 07, 07B receipt.read | Read | request_key or receipt_id | The stored receipt within the same principal and scope |
 | get_event | TA 07 | Read | event_id, optional receipt_id | Current permitted fields and version, and with a receipt_id the state of the read back |
-| report_coverage | TA 07 | Write | Account alias, slot or trigger identity, folder class (mail folder or calendar), mode (range or message), covered interval, opaque start and end position for mode range, the opaque message reference for mode message, count per disposition, outcome (completed, partial, held, failed), request_key | Coverage receipt with the resulting verified_through, last outcome and open failures per folder class. Mode message never advances verified_through (TA TIME-05). A later completed report for the same reference closes its failure (Data Design 05). |
-| submit_event | TA 07, 07A | Write | aidar.event.v1 payload, optional urgent_mark | COMMITTED, REPLAY or HELD with receipt, and the notice ID when one was raised |
+| report_coverage | TA 07 | Write | Account alias, slot or trigger identity, folder class (mail folder or calendar), mode (range or message), covered interval, opaque start and end position for mode range, the opaque message reference and the number of the attempt for mode message, count per disposition, outcome (completed, partial, held, failed), request_key | Coverage receipt with the resulting verified_through, last outcome and open failures per folder class. Mode message never advances verified_through (TA TIME-05). A later completed report for the same reference closes its failure. INVALID for a reading time in the future and for a slot that has not begun. A range that does not start at the stored position is stored and moves nothing (Data Design 08). |
+| submit_event | TA 07, 07A | Write | aidar.event.v1 payload with received_at for a mail, optional urgent_mark | COMMITTED, REPLAY or HELD with receipt, reason and resend (section 05), and the notice ID when one was raised |
 | memory_propose | TA 07B memory.propose | Write | One thing that Aidar holds (a fact by entity and predicate, or the kind and ID of a record) with its expected version; the changed fields, or done, cancel or reopen for an open item, or close, correct or reopen for a case; effective date; evidence reference, or the mark statement when the person said it in the conversation; replaces; request_key | HELD proposal of kind entry, type change. The approval runs the function that corrects the same thing on the screen (Data Design 09, What the approval of memory_propose writes). INVALID with use_propose_entry for something new or a health record, and INVALID when it is only a link that a person rejected (Data Design 10). |
 | record_statement | BPC-PAA-24, MEM-01 | Write | kind (event, decision or review); what (at most 500 characters); when with precision day or instant, or absent; optional person, service, case with case_part, concerns_health_of; similar_seen; link_to; request_key. No transcript, quotation of a mail or attachment. | COMMITTED as a reported entry, REPLAY with recorded_at of the first call, or STALE_VERSION with the similar records. Data Design 09, A statement that a person makes in an AI client. |
 | propose_entry | LOG-02, DATE-01, CARE-02, RULE-01, ACT-04 | Write | kind (deadline, case, expense, odometer, experience, case_experience, points_balance, membership, contact, contract, invoice, vehicle, trip_purpose, kept_report, health_statement, health_request, family_history, family_change, rule, calendar_change or task_change); the typed fields of the kind (below); concerns_health_of, required for the health and family kinds; replaces (an earlier proposal of this client) or absent; request_key. No transcript, quotation of a mail or attachment. | HELD with proposal_id, revision and missing (the fields that the approval will need), or REPLAY. Never COMMITTED. A symptom, a condition, a dose taken, a visit and another entry about one's health also carry safety, whatever the code (below). Data Design 09, An entry that starts in an AI client. |
-| claim_intake | TA 07 | Write | Destination, or one item by its intake ID, by the reference of the provider object, or by its name | Bounded lease on one eligible item with its authorized source reference. For one named original see below. |
+| claim_intake | TA 07 | Write | Destination, or one item by its intake ID, by the reference of the provider object, or by its name | Bounded lease on one eligible item: intake ID, lease, expected revision and the provider reference. For a client that may write and not read the person nothing else is in it, and DENIED for one that may read and not write (Data Design 05, Write without read). For one named original see below. |
 | submit_findings | TA 07 | Write | Lease, expected revision, page coverage, typed findings, optional urgent_mark per finding, optional urgent_mark_absent, request_key | COMMITTED or HELD, the notice ID when one was raised, and links_not_written when a person had rejected a link (Data Design 10) |
 | submit_health_revision | TA 07 | Write | Subject, source locator, prior version, reason, typed fields, optional assistant_fields (the names of the fields whose text the assistant wrote itself, empty when there are none), optional urgent_mark or urgent_mark_absent, request_key | Appended version or an opened issue on conflict |
 | list_pending_actions | TA 07 | Read | Operator role | Exact approved operations with target, intended version, revision and effect ID, one per item of a list, and the checks that a person asked for, marked read only. An ended change is never in the answer. A client that is not the writer of effects gets DENIED (Data Design 06). With an effect ID as input it returns that one, or nothing when it is not to be written any more. |
 | report_effect | TA 07 | Write | Effect ID, before state, attempted action (none when the intended state was already there), provider readback with the time of the reading, request_key. For a check: check ID and outcome (absent, present, different, unavailable) with the readback. | Effect receipt. A missing readback, or one without its time, leaves the effect unverified. A check never starts a new attempt. A report after the change was ended is stored, and the receipt says ended. |
 | publish_brief | TA 07 | Write | Local date, scope, edition, 12 ordered sections, actual coverage, optional monitor_results, request_key. A monitor result carries rule ID, per measured item its key, observed_at, published_at, value, unit, source address, verified mark and missing_reason, and the reference figure and valuation, the last two each with their own date and verified mark. A change, distance, state or flag in the input is rejected with INVALID. | Edition receipt with the computed monitor states. A second original for the date returns CONFLICT_KEY. |
-| close_run | TA 07 | Write | Run identity, closing evidence, request_key | Run closure receipt, separate from the frozen content. The scope follows the function of the run: aidar.events.write for mail_event and mail_slot, aidar.brief.write for morning_brief. The client must be the present writer of that function. A run of another client is NOT_FOUND. |
+| close_run | TA 07 | Write | Run identity, closing evidence, request_key | Run closure receipt with closed, or closed_with_gaps and the folder classes or messages that are missing (Data Design 08). It is separate from the frozen content. The scope follows the function of the run: aidar.events.write for mail_event and mail_slot, aidar.brief.write for morning_brief. The client must be the present writer of that function. A run of another client is NOT_FOUND. |
 | submit_meeting_claims | TA 08B | Write | Binding, note reference, revision digest, meeting time and zone, typed claims with locators, request_key | HELD claims for review. Full text is rejected with INVALID. |
 | claim_review | TA 13B | Write | Review ID, reviewer role | Short lease bound to review, actor, role, purpose and manifest |
 | get_review_evidence | TA 13B | Read | Lease | Approved observations and reference tokens for this lease only |
@@ -1109,6 +1181,8 @@ safety is an object beside message, with key, locale, text and open. The Worker 
 
 Its open is the fixed address https://{app origin}/open/urgent, the same for every call and person. After the sign-in it leads to the urgent entry, where the person chooses whom it is about. It is the second form of path that the sign-in keeps (rule 2 of the address). The safety text is the one sentence of a result that speaks of health. It says no more than the client has just sent, and nothing about a record, a person or a right.
 
+A tool result with more rows than fit carries next_cursor, and the same tool takes it as cursor.
+
 ### One named original
 
 A person asks an assistant to file one file by its name. It is evidence, so no proposal and no confirmation is needed, and the scope is aidar.intake. claim_intake tests the item against the allowed roots and the exclusions first.
@@ -1173,6 +1247,10 @@ All rows are NOT_RUN.
 | get_system_check: the same items as the screen, nothing changed, DENIED without the health scope for that person | generated | OP-09 |
 | claim_intake for one named original: each case of its table, and the same answer for an excluded, an outside and a missing item. A health report in a general folder gets no lease before a person has said whose it is, also when it is named twice. An item on hold gets none by its name. | FX-SCOPE, generated | PA-01, XO-07 |
 | Home counts and drill-down | FX-HOME-0412, AT-03 | W-02 |
+| HELD of submit_event: every reason, resend only where it helps, and the one repeated submission with the time. POST /events/{id}/waiting-amounts is refused for every client credential. | FX-RENEWAL with a second quote, generated | PA-04 |
+| Sources: the preview lists no folder and stores nothing, a changed digest or version saves nothing, a mandatory exclusion cannot be ended, and every route is closed to an account that does not own the source and to every client | FX-SCOPE, FX-TENANTS | KD-01 |
+| get_context: open_messages, the attempt and destinations, for a client with and without health.write. No count and no label of an item. | FX-TENANTS, generated | XO-01 |
+| The ETag of Home changes when an item becomes overdue without a change, and a detail never answers 304 | FX-HOME-0412 | W-02, DD-02 |
 | Widget payload in both published forms, the Health option on and off, no other field | FX-WIDGET, FX-HOME-0412, AT-33, AT-34 | UX-05 |
 | A refused correction returns the current value under the caller's rights, and NOT_FOUND when the record left the caller's scope | FX-RENEWAL, FX-TENANTS | W-02 |
 | Every count is verified or names its gap. A health-bound source never appears in the coverage of a caller without a health scope. | FX-HOME-0412 with its variants | W-02 |

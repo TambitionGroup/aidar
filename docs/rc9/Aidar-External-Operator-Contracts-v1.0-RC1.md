@@ -40,21 +40,21 @@ Two clients can hold read scopes at once. For each write role from R1 to R8 exac
 
 | Step | Operator obligation | Aidar response |
 | --- | --- | --- |
-| 1. Context | Call get_context first | Contract version, effective writer role for this client, permitted accounts and folders, policy digest, last verified boundary per source, expected slot identity |
+| 1. Context | Call get_context first | Contract version, effective writer role for this client, permitted accounts and folders, policy digest, last verified boundary per source, messages with an open failure and their next attempt, expected slot identity |
 | 2. Stop conditions | Stop without any provider read when the contract version is unknown, the role is not assigned to this client or the capability is paused | CAPABILITY_BLOCKED or DENIED names the reason and the PWA route |
 | 3. Provider work | Read only inside the returned scope, with the operator's own connector. Extract typed fields. | none |
 | 4. Submit | One call per business event with a request_key from the table below | COMMITTED, REPLAY or HELD with a receipt |
 | 5. Read back | Call the readback named in the result and compare ID, version, scope and key fields. A role without aidar.health.read, such as R7, calls get_receipt and compares the ID, the version and the digest of the sent fields in the receipt instead. | Current permitted record, or the receipt |
 | 6. Coverage | Call report_coverage once per folder class with the trigger or slot identity, actual read time, covered interval and outcome. A mail trigger also gives the message reference. A failed read is reported too | Coverage receipt. A failed read does not advance contiguous coverage. |
-| 7. Close | A run of R1, R2 or R3 ends with close_run, under the scope of its own function | Run closure receipt |
+| 7. Close | A run of R1, R2 or R3 ends with close_run, under the scope of its own function | Run closure receipt. closed only when every part that the run had to read is reported as completed and nothing is open, otherwise closed_with_gaps with what is missing |
 
 Request keys are deterministic so that a second delivery of the same thing replays instead of duplicating. The one exception is the statement in a conversation, because two statements can have the same words:
 
 | Write | request_key built from |
 | --- | --- |
-| Event from mail | role, account alias, provider message reference, attachment reference if any, extraction revision |
+| Event from mail | role, account alias, provider message reference, attachment reference if any, extraction revision. The revision rises by one when the same message is read again, and for the one repeated submission with received_at (API 05, submit_event). |
 | Slot coverage | role, account alias, folder class, policy version, local date, slot hour |
-| Event coverage | role, account alias, provider event or message reference |
+| Event coverage | role, account alias, provider event or message reference, number of the attempt. The first attempt is 1. The number of a later one comes from open_messages of get_context. |
 | Brief edition | scope, local date, edition |
 | Effect report | effect ID, attempt number |
 | Meeting claims | binding, note reference, revision digest |
@@ -73,7 +73,9 @@ On a timeout the operator calls get_receipt with the same key before anything el
 4. Duplicate notifications produce the same request key and a REPLAY.
 5. Silence proves nothing. Aidar shows the last event time and the coverage certainty as two separate values.
 6. Report coverage in mode message for a single notified message. It never advances contiguous coverage. Report mode range only when the provider gave a change range that starts at the stored position, with the opaque start and end positions (TA TIME-05).
-7. Sent and junk mail are not assumed to raise an event. Until CP-05 shows it, they are read only when the user asks, in the accounts, folders and dates that the user names.
+7. The operator sends the time at which the provider received the message with every event, as source.received_at. Without it Aidar cannot order two amounts, and a person has to choose. When an answer is HELD with resend with_received_at, the operator reads the time at the provider and sends the same event once more with it. For every other held answer it does nothing more.
+8. At the start of each run the operator reads the messages in open_messages again, the oldest first and at most ten, and reports each under its next attempt. Aidar starts no run for them. A message that the provider no longer has is reported as failed, and a person closes the line.
+9. Sent and junk mail are not assumed to raise an event. Until CP-05 shows it, they are read only when the user asks, in the accounts, folders and dates that the user names.
 
 ### R2 Outlook slots
 
@@ -84,7 +86,9 @@ On a timeout the operator calls get_receipt with the same key before anything el
 5. Each authorized folder class (inbox, sent, junk) has its own position and its own coverage report. A failure in one folder does not stop the others, and that folder resumes from its own earliest gap.
 6. The report counts items per disposition: filed record, open item, event entry, no action. Items that need no action are counted and not listed. Junk is never moved, deleted or marked.
 7. A missed slot is not repaired by Aidar. Aidar derives the gap at read time from the expected slots and the coverage receipts (TA JOB-07), and the next slot covers the interval.
-8. The Aidar sweep runs at minute 4 of the hour so that the slot and the sweep share one database wake (TA JOB-05).
+8. The operator sends source.received_at and handles a held answer as in R1, point 7.
+9. The operator also reads the calendars that get_context names for its accounts, of any provider, in the same slots and with the same key, folder class calendar. It reads changes since the boundary from its own connector and reports them as their own class. A calendar that cannot be read does not hold up the mail. Until the first completed report the agenda is shown as not verified, and the mail count is judged without it. How one appointment, its series and a removal are submitted is fixed in the contract of step XO-03 (item N196 of the index).
+10. The Aidar sweep runs at minute 4 of the hour so that the slot and the sweep share one database wake (TA JOB-05).
 
 ### R3 Morning Brief and Watch
 
@@ -108,7 +112,7 @@ On a timeout the operator calls get_receipt with the same key before anything el
 
 ### Urgent marks in R1, R5 and R7
 
-When the source itself marks a result as critical or an instruction as urgent, the operator copies that mark with its words and its locator into urgent_mark (API 05B). It does so even when it cannot complete the rest of the finding. It never derives a mark from a value, a range, a flag or its own reading, and it can neither close nor change a notice. When it has read a newer revision completely and the mark is gone, it reports urgent_mark_absent and a person decides. R1 and R2 have no health.write, so a health mark in a mail is HELD and Aidar shows a line without content that opens the original.
+When the source itself marks a result as critical or an instruction as urgent, the operator copies that mark with its words and its locator into urgent_mark (API 05B). It does so even when it cannot complete the rest of the finding. It never derives a mark from a value, a range, a flag or its own reading, and it can neither close nor change a notice. When it has read a newer revision completely and the mark is gone, it reports urgent_mark_absent and a person decides. R1 and R2 have no health.write, so a health mark in a mail is HELD with the reason no_health_right and Aidar shows a line without content that opens the original.
 
 ### R5 Inbox intake
 
@@ -189,6 +193,9 @@ An unattended proof is one scheduled run that commits a receipt with no person p
 | Connector sign-in expired | Stop, report nothing | Gap derived at read time, shown with last coverage |
 | Provider throttling | Stop at the last verified page, honor the delay, report partial coverage | Coverage not advanced past the verified point |
 | Timeout after submit | get_receipt with the same key, then decide | Replay returns the stored receipt |
+| HELD with resend with_received_at | Send the same event once more with the time of the message, under the next extraction revision | The amount is ordered by time, and the line for the person closes when that settles it |
+| HELD with any other reason | Nothing more | The person sees the line or the amount that waits and decides in Aidar |
+| A message with an open failure from an earlier run | Read it again in this run, under the next attempt | A completed report closes the line. Nothing else but a person does. |
 | Same event from Gmail and Outlook | Submit both with their own keys | One business event by its proven key, two evidence rows |
 | A link between two records that a person rejected or removed | Do not send it again. Aidar answers INVALID or names it under links_not_written | Only new evidence from a source reopens it, as a suggestion (Data Design 10) |
 | Conflicting edit by the user meanwhile | Receive STALE_VERSION, re-read, submit an explicit revision only if justified | User-confirmed changes outrank late AI suggestions |
@@ -205,6 +212,7 @@ All rows are NOT_RUN. Simulated operators are test programs that follow section 
 | Run protocol with a simulated operator: context, submit, readback, coverage, close | FX-RENEWAL | W-03 |
 | Wrong writer receives DENIED and keeps read tools | FX-TENANTS | W-03 |
 | Duplicate notification replays. Gmail and Outlook copies become one event. | FX-RENEWAL, FX-DUPLICATE | XO-02 |
+| A failed message comes back in open_messages, is read under the next attempt, and the run is closed only then. A held amount is sent again once with its time and never otherwise. | FX-RENEWAL, FX-MAIL, generated | XO-01, XO-02 |
 | Fifteen slots, early and late firings, clock change, missed slot shown as a gap, one failing folder | FX-MAIL | XO-03 |
 | Gmail coverage stays event only. The message that was never notified is not claimed as covered, and no zero is shown. | FX-MAIL | XO-02 |
 | One brief per date, frozen content, one Watch closure | FX-MORNING-SEED | XO-04 |
