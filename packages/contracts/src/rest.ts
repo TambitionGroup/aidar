@@ -135,6 +135,18 @@ export const REST: readonly Operation[] = [
     errors: ["STALE_CURSOR", "INVALID"],
   },
   {
+    id: "closeException",
+    method: "post",
+    path: "/api/v1/exceptions/{id}/closure",
+    principal: "user",
+    summary: "A person closes an item that could not be filed or read, with a reason. Never open to a client.",
+    write: true,
+    params: [id],
+    body: "CloseExceptionInput",
+    answer: { kind: "write", schema: "ExceptionReceipt" },
+    errors: ["DENIED", "NOT_FOUND", "CONFLICT_KEY", "STALE_VERSION", "INVALID"],
+  },
+  {
     id: "submitEvent",
     method: "post",
     path: "/api/v1/events",

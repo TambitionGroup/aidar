@@ -125,6 +125,44 @@ describe("a caller with health.write alone", () => {
     });
   });
 
+  it("finds the receipt of its own write under a read route, as long as it holds the right, and nobody else does", async () => {
+    const receipts = (principal: readonly [string, Buffer, string]) =>
+      asPrincipal(db.app, [...principal], async () =>
+        (await db.app.query("select request_key from ops.receipt where health_subject_id = $1", [subject])).rows.map(
+          (row) => row.request_key,
+        ),
+      );
+    const keep = `insert into ops.receipt (tenant_id, principal_kind, principal_id, operation, request_key, fingerprint,
+        outcome, result, health_subject_id)
+      values (access.ctx_tenant(), access.ctx_kind(), access.ctx_principal(), 'submitEvent', $1, sha256('x'), 'committed',
+        '{}', $2)`;
+    await asPrincipal(
+      db.app,
+      ["client", client, "mcp:submit_event"],
+      () => db.app.query(keep, ["of-client", subject]),
+      "commit",
+    );
+    await asPrincipal(
+      db.app,
+      ["user", owner.session, "rest:submitEvent"],
+      () => db.app.query(keep, ["of-person", subject]),
+      "commit",
+    );
+    expect(await receipts(["client", client, "mcp:get_receipt"])).toEqual(["of-client"]);
+    expect(await receipts(["user", owner.session, "rest:getEvent"])).toEqual(["of-person"]);
+
+    const withdraw = (state: string) =>
+      db.admin.query("update access.grant set state = $1 where subject_id = $2 and grantee_account_id = $3", [
+        state,
+        subject,
+        owner.account,
+      ]);
+    await withdraw("revoked");
+    expect(await receipts(["client", client, "mcp:get_receipt"])).toEqual([]);
+    expect(await receipts(["user", owner.session, "rest:getEvent"])).toEqual([]);
+    await withdraw("active");
+  });
+
   it("cannot hand the wider list to a job that outlives the transaction", async () => {
     const job = (scope: object) =>
       errorOf(

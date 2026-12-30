@@ -125,11 +125,115 @@
     {
       "name": "post /api/v1/widget/requests",
       "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/account/export",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "get /api/v1/account/export/{id}",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "get /api/v1/account/export/{id}/pages",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/account/closure",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "delete /api/v1/account/closure",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/settings/retention/preview",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/records/similar",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/records",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/records/{kind}/{id}/versions",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "get /api/v1/proposals",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/proposals/{id}/decisions",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "get /api/v1/monitors/{id}",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "get /api/v1/rules",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/rules/{id}/versions",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/rules/{id}/decisions",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/meetings/claims/review",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "get /api/v1/health/{subject}/reviews",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "get /api/v1/reviews/{id}",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/health/{subject}/records/similar",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/health/{subject}/records",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/health/{subject}/records/{kind}/{id}/versions",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/health/{subject}/issues/{id}/answer",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/health/{subject}/topics/{id}/decisions",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "patch /api/v1/health/{subject}/question-sheets/{id}",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/health/{subject}/calendar-proposals",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/health/devices/{id}/stored-values",
+      "reason": "Added by the step that builds it, with the other routes of its section"
     }
   ],
   "fields": [
     {
-      "name": "GET /home: next_appointment, changes, brief, work, health_counts, inbox_counts, knowledge_counts, log_summary, monitors, services",
+      "name": "GET /home: changes, brief, work, health_counts, inbox_counts, knowledge_counts, log_summary, monitors, services",
       "reason": "Added by the step that builds the group"
     },
     {

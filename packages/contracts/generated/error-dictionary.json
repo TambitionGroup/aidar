@@ -132,7 +132,12 @@
       "answer.conflicting": "Conflicting records",
       "original.disconnected": "The source of this original is disconnected.",
       "original.moved": "The original was moved or removed at the provider.",
-      "original.no_permission": "The provider does not allow access to this original."
+      "original.no_permission": "The provider does not allow access to this original.",
+      "unfiled.marked_urgent": "An item marked urgent could not be filed. Open the original now.",
+      "closing.handled_elsewhere": "Handled elsewhere",
+      "closing.not_urgent": "Not urgent",
+      "closing.filed_by_hand": "Filed by hand",
+      "closing.not_needed": "Not needed"
     },
     "zh-CN": {
       "code.OK": "已完成。",
@@ -183,7 +188,12 @@
       "answer.conflicting": "记录相互冲突",
       "original.disconnected": "此原件的来源已断开。",
       "original.moved": "原件已在提供方处移动或删除。",
-      "original.no_permission": "提供方不允许访问此原件。"
+      "original.no_permission": "提供方不允许访问此原件。",
+      "unfiled.marked_urgent": "有一项标记为紧急的内容未能归档,请立即打开原件。",
+      "closing.handled_elsewhere": "已在别处处理",
+      "closing.not_urgent": "并不紧急",
+      "closing.filed_by_hand": "已手动归档",
+      "closing.not_needed": "不需要"
     }
   }
 }

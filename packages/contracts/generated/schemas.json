@@ -25,7 +25,60 @@
         "total": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 9007199254740991
+          "maximum": 9007199254740991,
+          "description": "Records behind the count, with the lines of unfiled_urgent"
+        },
+        "unfiled_urgent": {
+          "description": "Shown before every other row, for the owner of the source only. Left out when there is none.",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "exception_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              "row_version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "text_key": {
+                "type": "string",
+                "const": "unfiled.marked_urgent"
+              },
+              "source_alias": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "evidence": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opens the original"
+              },
+              "recorded_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "counted_as": {
+                "type": "string",
+                "const": "processing_failure"
+              }
+            },
+            "required": [
+              "exception_id",
+              "row_version",
+              "text_key",
+              "source_alias",
+              "evidence",
+              "recorded_at",
+              "counted_as"
+            ],
+            "additionalProperties": false
+          }
         },
         "rows": {
           "maxItems": 50,
@@ -125,6 +178,41 @@
                   }
                 ]
               },
+              "starts_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Set on an appointment"
+              },
+              "ends_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "remind_on": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Day of the next active reminder"
+              },
               "reason": {
                 "type": "object",
                 "properties": {
@@ -223,6 +311,9 @@
               "buckets",
               "status",
               "deadline",
+              "starts_at",
+              "ends_at",
+              "remind_on",
               "reason",
               "next_action",
               "secondary_action",
@@ -304,6 +395,35 @@
       },
       "required": [
         "clients"
+      ],
+      "additionalProperties": false
+    },
+    "CloseExceptionInput": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "reason": {
+          "type": "string",
+          "enum": [
+            "handled_elsewhere",
+            "not_urgent",
+            "filed_by_hand",
+            "not_needed"
+          ]
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "expected_version",
+        "reason"
       ],
       "additionalProperties": false
     },
@@ -1298,7 +1418,12 @@
                 "answer.conflicting",
                 "original.disconnected",
                 "original.moved",
-                "original.no_permission"
+                "original.no_permission",
+                "unfiled.marked_urgent",
+                "closing.handled_elsewhere",
+                "closing.not_urgent",
+                "closing.filed_by_hand",
+                "closing.not_needed"
               ]
             },
             "issues": {
@@ -2262,6 +2387,42 @@
       ],
       "additionalProperties": false
     },
+    "ExceptionReceipt": {
+      "type": "object",
+      "properties": {
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "exception_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "row_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "disposition": {
+          "type": "string",
+          "const": "closed"
+        },
+        "committed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "receipt_id",
+        "exception_id",
+        "row_version",
+        "disposition",
+        "committed_at"
+      ],
+      "additionalProperties": false
+    },
     "GetEventInput": {
       "type": "object",
       "properties": {
@@ -2982,6 +3143,58 @@
           "type": "string",
           "const": "distinct_union"
         },
+        "unfiled_urgent": {
+          "description": "Shown before every other row, for the owner of the source only. Left out when there is none.",
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "exception_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              "row_version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "text_key": {
+                "type": "string",
+                "const": "unfiled.marked_urgent"
+              },
+              "source_alias": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "evidence": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opens the original"
+              },
+              "recorded_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "counted_as": {
+                "type": "string",
+                "const": "processing_failure"
+              }
+            },
+            "required": [
+              "exception_id",
+              "row_version",
+              "text_key",
+              "source_alias",
+              "evidence",
+              "recorded_at",
+              "counted_as"
+            ],
+            "additionalProperties": false
+          }
+        },
         "next_items": {
           "maxItems": 50,
           "type": "array",
@@ -3079,6 +3292,41 @@
                     "type": "null"
                   }
                 ]
+              },
+              "starts_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Set on an appointment"
+              },
+              "ends_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "remind_on": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Day of the next active reminder"
               },
               "reason": {
                 "type": "object",
@@ -3178,6 +3426,9 @@
               "buckets",
               "status",
               "deadline",
+              "starts_at",
+              "ends_at",
+              "remind_on",
               "reason",
               "next_action",
               "secondary_action",
@@ -3187,13 +3438,143 @@
             "additionalProperties": false,
             "description": "In the order the service computed. The screen sorts nothing."
           }
+        },
+        "next_appointment": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "record_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "Opaque reference"
+                },
+                "starts_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "ends_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "neutral_key": {
+                          "type": "string",
+                          "pattern": "^[a-z_.]{1,100}$"
+                        }
+                      },
+                      "required": [
+                        "neutral_key"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "source_alias": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "conflict": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "record_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                          "description": "Opaque reference"
+                        },
+                        "overlap_minutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "record_id",
+                        "overlap_minutes"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "meeting_brief_available": {
+                  "type": "boolean"
+                },
+                "verified_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "When the calendar was last verified"
+                }
+              },
+              "required": [
+                "record_id",
+                "starts_at",
+                "ends_at",
+                "title",
+                "source_alias",
+                "conflict",
+                "meeting_brief_available",
+                "verified_at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null without a later confirmed appointment today"
         }
       },
       "required": [
         "header",
         "counts",
         "attention_rule",
-        "next_items"
+        "next_items",
+        "next_appointment"
       ],
       "additionalProperties": false
     },

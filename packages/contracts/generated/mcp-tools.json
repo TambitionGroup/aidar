@@ -494,7 +494,12 @@
                       "answer.conflicting",
                       "original.disconnected",
                       "original.moved",
-                      "original.no_permission"
+                      "original.no_permission",
+                      "unfiled.marked_urgent",
+                      "closing.handled_elsewhere",
+                      "closing.not_urgent",
+                      "closing.filed_by_hand",
+                      "closing.not_needed"
                     ]
                   },
                   "issues": {
@@ -1067,7 +1072,12 @@
                       "answer.conflicting",
                       "original.disconnected",
                       "original.moved",
-                      "original.no_permission"
+                      "original.no_permission",
+                      "unfiled.marked_urgent",
+                      "closing.handled_elsewhere",
+                      "closing.not_urgent",
+                      "closing.filed_by_hand",
+                      "closing.not_needed"
                     ]
                   },
                   "issues": {
@@ -1982,7 +1992,12 @@
                       "answer.conflicting",
                       "original.disconnected",
                       "original.moved",
-                      "original.no_permission"
+                      "original.no_permission",
+                      "unfiled.marked_urgent",
+                      "closing.handled_elsewhere",
+                      "closing.not_urgent",
+                      "closing.filed_by_hand",
+                      "closing.not_needed"
                     ]
                   },
                   "issues": {
@@ -2803,7 +2818,12 @@
                       "answer.conflicting",
                       "original.disconnected",
                       "original.moved",
-                      "original.no_permission"
+                      "original.no_permission",
+                      "unfiled.marked_urgent",
+                      "closing.handled_elsewhere",
+                      "closing.not_urgent",
+                      "closing.filed_by_hand",
+                      "closing.not_needed"
                     ]
                   },
                   "issues": {
@@ -3283,7 +3303,12 @@
                       "answer.conflicting",
                       "original.disconnected",
                       "original.moved",
-                      "original.no_permission"
+                      "original.no_permission",
+                      "unfiled.marked_urgent",
+                      "closing.handled_elsewhere",
+                      "closing.not_urgent",
+                      "closing.filed_by_hand",
+                      "closing.not_needed"
                     ]
                   },
                   "issues": {
@@ -3892,7 +3917,12 @@
                       "answer.conflicting",
                       "original.disconnected",
                       "original.moved",
-                      "original.no_permission"
+                      "original.no_permission",
+                      "unfiled.marked_urgent",
+                      "closing.handled_elsewhere",
+                      "closing.not_urgent",
+                      "closing.filed_by_hand",
+                      "closing.not_needed"
                     ]
                   },
                   "issues": {
@@ -4365,7 +4395,12 @@
                       "answer.conflicting",
                       "original.disconnected",
                       "original.moved",
-                      "original.no_permission"
+                      "original.no_permission",
+                      "unfiled.marked_urgent",
+                      "closing.handled_elsewhere",
+                      "closing.not_urgent",
+                      "closing.filed_by_hand",
+                      "closing.not_needed"
                     ]
                   },
                   "issues": {

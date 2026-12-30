@@ -222,22 +222,66 @@ const Item = object({
   buckets: z.array(Bucket),
   status: z.string().regex(/^[a-z_]{1,64}$/),
   deadline: z.union([LocalDate, Instant]).nullable(),
+  starts_at: Instant.nullable().describe("Set on an appointment"),
+  ends_at: Instant.nullable(),
+  remind_on: LocalDate.nullable().describe("Day of the next active reminder"),
   reason: Phrase,
   next_action: Action.nullable(),
   secondary_action: Action.nullable(),
   evidence_count: Total,
   waiting_party: Label.nullable(),
 }).describe("In the order the service computed. The screen sorts nothing.");
+const Appointment = object({
+  record_id: Id,
+  starts_at: Instant,
+  ends_at: Instant.nullable(),
+  title: Title,
+  source_alias: Label.nullable(),
+  conflict: object({ record_id: Id, overlap_minutes: z.int().min(1) }).nullable(),
+  meeting_brief_available: z.boolean(),
+  verified_at: Instant.nullable().describe("When the calendar was last verified"),
+});
+/** An item that a source marked urgent and that could not be filed. It says that it exists, never what it is about. */
+const UnfiledUrgent = z
+  .array(
+    object({
+      exception_id: Id,
+      row_version: Version,
+      text_key: z.literal("unfiled.marked_urgent"),
+      source_alias: Label,
+      evidence: Id.describe("Opens the original"),
+      recorded_at: Instant,
+      counted_as: z.literal("processing_failure"),
+    }),
+  )
+  .min(1)
+  .optional()
+  .describe("Shown before every other row, for the owner of the source only. Left out when there is none.");
 export const Home = object({
   header: object({ scope_key: z.string().regex(/^[a-z_.]{1,100}$/), local_date: LocalDate, zone: Zone }),
   ...HomeCountsShape,
+  unfiled_urgent: UnfiledUrgent,
   next_items: z.array(Item).max(PAGE_SIZE),
+  next_appointment: Appointment.nullable().describe("Null without a later confirmed appointment today"),
 });
 export const Attention = object({
   bucket: ListBucket,
   counted_in_attention: z.boolean(),
-  total: Total,
+  total: Total.describe("Records behind the count, with the lines of unfiled_urgent"),
+  unfiled_urgent: UnfiledUrgent,
   rows: z.array(Item).max(PAGE_SIZE),
+});
+export const CloseExceptionInput = object({
+  expected_version: Version,
+  reason: z.enum(["handled_elsewhere", "not_urgent", "filed_by_hand", "not_needed"]),
+  note: Text.optional(),
+});
+export const ExceptionReceipt = object({
+  receipt_id: Id,
+  exception_id: Id,
+  row_version: Version,
+  disposition: z.literal("closed"),
+  committed_at: Instant,
 });
 
 // Evidence
@@ -564,6 +608,7 @@ export const ToolResult = object({
 const schemaMap = {
   Attention,
   Clients,
+  CloseExceptionInput,
   CloseRunInput,
   ConnectionAnswer,
   ConnectionDecision,
@@ -579,6 +624,7 @@ const schemaMap = {
   EventDetail,
   EventReceipt,
   Examination,
+  ExceptionReceipt,
   GetEventInput,
   GetReceiptInput,
   HealthBatch,
