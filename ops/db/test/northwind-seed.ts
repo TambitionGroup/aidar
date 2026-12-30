@@ -19,6 +19,7 @@ export type Version = {
   support?: string[];
 };
 export type Query = {
+  label: string;
   effective_at: string;
   known_at: string;
   expected_answer: string;

@@ -1,5 +1,6 @@
 export { cloneDatabase, dropDatabase, TEMPLATE } from "../src/test-stack.ts";
 export * from "./day-seed.ts";
+export * from "./drill.ts";
 export * from "./northwind-seed.ts";
 export * from "./seed.ts";
 export * from "./slice-seed.ts";

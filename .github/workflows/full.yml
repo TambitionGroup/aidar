@@ -1,5 +1,6 @@
-# Full checks: L0 to L4, the fixture checker and the machine-readable summary. The R1 rehearsal and drill D1 join with
-# the steps that build them. No secret is used.
+# Full checks: L0 to L4, the fixture checker and the machine-readable summary. L2 holds the adapter conformance
+# suite and the part of drill D1 that the first slice needs, L4 the ten steps of FX-FIRST-SLICE. The rest of D1 joins with
+# DD-05 and DD-06, the R1 rehearsal with the step that builds it. No secret is used.
 # Start it by hand, by marking the pull request ready, or with the label run-full after about ten changes.
 name: full
 

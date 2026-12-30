@@ -25,7 +25,9 @@ export type Stack = {
   admin: pg.Client;
   providers: Record<ProviderName, IdentityProvider>;
   bindings: Record<string, string>;
-  /** Starts a second Worker on the same database with other settings. */
+  /** Every host that a Worker called, also one for which no simulator answers. */
+  hosts: Set<string>;
+  /** Starts a second Worker with other settings, on the same database unless they name another one. */
   another(bindings: Record<string, string>): Promise<TestWorker>;
   /** Runs the work and returns how many requests reached the database. */
   databaseRequests(work: () => Promise<unknown>): Promise<number>;
@@ -82,11 +84,13 @@ export function useStack(label: string, { simulators = [] }: { simulators?: Simu
       MICROSOFT_CLIENT_ID: microsoft.id,
       MICROSOFT_CLIENT_SECRET: microsoft.secret,
     };
+    stack.hosts = new Set();
     stack.another = async (bindings) => {
       const worker = await startWorker({ ...stack.bindings, ...bindings }, async (request) => {
         const { url: address, method } = request;
         const headers = new Headers([...request.headers]);
         const body = await request.text();
+        stack.hosts.add(new URL(address).hostname);
         if (new URL(address).hostname === "api.aidar.test") {
           const answer = await stack.neon.handle(headers, body);
           return new MfResponse(answer.body, {
