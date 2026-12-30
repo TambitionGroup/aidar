@@ -43,7 +43,7 @@ Two clients can hold read scopes at once. For each write role exactly one client
 | 2. Stop conditions | Stop without any provider read when the contract version is unknown, the role is not assigned to this client or the capability is paused | CAPABILITY_BLOCKED or DENIED names the reason and the PWA route |
 | 3. Provider work | Read only inside the returned scope, with the operator's own connector. Extract typed fields. | none |
 | 4. Submit | One call per business event with a deterministic request_key | COMMITTED, REPLAY or HELD with a receipt |
-| 5. Read back | Call the readback named in the result and compare ID, version, scope and key fields. A role without aidar.health.read, such as R7, compares the ID, the version and the digest of the sent fields in the receipt instead. | Current permitted record, or the receipt |
+| 5. Read back | Call the readback named in the result and compare ID, version, scope and key fields. A role without aidar.health.read, such as R7, calls get_receipt and compares the ID, the version and the digest of the sent fields in the receipt instead. | Current permitted record, or the receipt |
 | 6. Coverage | Call report_coverage once per folder class with the trigger or slot identity, actual read time, covered interval and outcome. A mail trigger also gives the message reference. A failed read is reported too | Coverage receipt. A failed read does not advance contiguous coverage. |
 | 7. Close | A scheduled run ends with close_run | Run closure receipt |
 
@@ -124,7 +124,7 @@ When the source itself marks a result as critical or an instruction as urgent, t
 ### R7 and R8 Health
 
 1. Whether a consumer AI subscription may process a user's health documents is a policy question for each vendor and each plan. Until it is confirmed from the vendor's published terms and recorded in the capability register, R7 and R8 are BLOCKED_POLICY for unattended use and interactive use is the user's explicit choice per document.
-2. submit_health_revision appends a version with subject, source locator, prior version and reason. A conflict opens an issue and changes nothing.
+2. submit_health_revision appends a version with subject, source locator, prior version and reason. A conflict opens an issue and changes nothing. assistant_fields names the fields whose text the operator wrote itself, such as a short title or a translation, and is empty when it wrote none. Left out, the screen says that this is not known. A tax choice is never written by an operator. It opens an issue for the person.
 3. A medical review runs on a lease bound to one review, one manifest and one reviewer. get_review_evidence returns approved observations and reference tokens only. A cancelled review rejects late sections.
 4. Health content never appears in a tool result for a client without a health scope for that subject.
 

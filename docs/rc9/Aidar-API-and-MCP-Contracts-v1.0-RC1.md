@@ -103,7 +103,8 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | --- | --- | --- | --- |
 | GET /auth/{provider}/start | NEW | provider is google or microsoft. Authorization code flow with PKCE, state and nonce held in a signed short-lived cookie. No database call. | SUR-SIGNIN |
 | GET /auth/{provider}/callback | NEW | Validate issuer, signature, audience, expiry and nonce. Then one database call creates or finds the account by issuer and subject, creates the private workspace on first sign-in and issues the session. | SUR-SIGNIN |
-| GET /session | NEW | Actor, workspace, permitted subjects and spaces, locale, zone, capability flags. No mail address. | all |
+| GET /session | NEW | Actor, workspace, permitted subjects and spaces, locale, zone, capability flags. No mail address. For the owner also closure, the state of a requested closure of the workspace (section 05D). | all |
+| GET /open/{id} | NEW | What an address in a tool result opens: kind, surface and the ID to read there, under the rights of the signed-in person. Otherwise NOT_FOUND. It changes nothing. Section 07. | all |
 | POST /session/logout | NEW | Revoke the session and its dependent widget grants where policy says so | SUR-SETTINGS |
 | POST /connections/describe | NEW | What an external AI client asks for: who it is and how that was checked, the host that receives the answer, the scopes with the health ones marked, the people whose health rights the caller holds, the access that the client already has, and the state and the end of the request. Fields in section 06. The signed request of /oauth/authorize travels in the body. A read. | SUR-SOURCES |
 | POST /connections | NEW | The decision of the signed-in person on that request: approve with the scopes chosen and reading and adding per person, or refuse. Idempotency-Key. Returns the address to go back to. Never wider than the request together with the grant that it replaces. DENIED for a health right that the caller does not hold. Section 06. | SUR-SOURCES |
@@ -153,8 +154,9 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | Endpoint | Source | Contract | Surface |
 | --- | --- | --- | --- |
 | POST /search | TA 15D | Query in the body, selected sources, typed filters, effective_at and known_at. Returns IDs, typed match reasons, methods available, snapshot cursor and stale coverage. | SUR-WORKSPACE |
-| GET /graph/{id} | TA 15 | One hop from a permitted node with reasons and an accessible list equivalent | SUR-GRAPH |
-| POST /edges/{id}/decisions | TA 15 | Accept, reject or correct against the expected edge version | SUR-GRAPH |
+| GET /graph/{id} | TA 15 | One hop from a permitted node with reasons and an accessible list equivalent. Fields in section 05D. | SUR-GRAPH |
+| POST /graph/path | NEW | The way between two chosen records, over confirmed links that the caller may see. A read. Section 05D. | SUR-GRAPH |
+| POST /edges/{id}/decisions | TA 15 | Confirm, reject, unlink or change the type of a link, or correct a fact, against the expected version. Section 05D. | SUR-GRAPH |
 | POST /knowledge/history | TA 14D | entity_id, predicate, effective_at, known_at, locale, cursor. Section 05 gives the schema. | SUR-HISTORY |
 | GET /knowledge/health | NEW | Coverage, ambiguous pairs, missing evidence, open issues | SUR-KNOW-HEALTH |
 | POST /wiki/resolve, POST /wiki/index | TA 14C | Page for one subject at two clocks. Index of permitted topics, aliases, pins and changed-since counts. | SUR-WIKI, SUR-WIKI-INDEX |
@@ -176,7 +178,7 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | GET /health/{subject}/examinations/{id} | NEW | Every row of the current report revision, paged, with total_rows, declared_row_count, revision chain and locators | SUR-HEALTH-EXAM |
 | GET /health/{subject}/results/history | NEW | normalized test, specimen, method and comparison class. Original values beside converted ones with the conversion rule. | SUR-HEALTH-RESULT-HISTORY |
 | POST /health/{subject}/urgent-notices | NEW | A person or a relative with health.write reports a possibly life-threatening symptom in their own words. Idempotency-Key. | SUR-HEALTH-HOME |
-| POST /health/{subject}/records/similar, POST /health/{subject}/records | NEW | Home measurement, medicine in use or symptom, entered by a person. As POST /records. | SUR-INBOX, SUR-HEALTH-MEDS |
+| POST /health/{subject}/records/similar, POST /health/{subject}/records | NEW | Home measurement, medicine in use, symptom, interaction check or tax choice, entered by a person. As POST /records. | SUR-INBOX, SUR-HEALTH-MEDS, SUR-HEALTH-EXPENSES |
 | POST /health/{subject}/records/{kind}/{id}/versions | NEW | Correct a record, mark it as wrong, or record the stop of a medicine. Expected version, reason, Idempotency-Key. | SUR-HEALTH-PROFILE, SUR-HEALTH-MEDS |
 | POST /health/{subject}/issues/{id}/answer | NEW | Answer an intake question, or close it without a fix with the reason | SUR-HEALTH-INTAKE |
 | POST /health/{subject}/topics/{id}/decisions, PATCH /health/{subject}/question-sheets/{id} | NEW | Merge or stop a topic. Save the person's own items of a question sheet as the next version. | SUR-HEALTH-SUMMARIES |
@@ -402,7 +404,7 @@ Every group of this table is H.
 | --- | --- | --- | --- |
 | GET /health/{subject}/profile | Parts HP-01 to HP-11 with source references, and for each view refreshed_at, the fact change that triggers a refresh, and a stale flag. Profile, timeline, trends, emergency card and the family views refresh on change. The others refresh on request. | report.profile, report.timeline, report.health_trends, report.emergency_card, report.family_tree, report.family_history_summary | BF-OPH-080 |
 | views/card | Name, birth date, allergies, medicines, conditions, implants, main doctor, emergency contact, in Chinese and English. A field with no data is not_recorded. | report.emergency_card | BF-OPH-040 |
-| views/timeline | Date, type, event, institution, source, newest first | report.timeline | BF-OPH-082 |
+| views/timeline | Date, type, event, institution, source, newest first. Section 05D adds the body region and the AI mark. | report.timeline | BF-OPH-082 |
 | views/intake, ledger | Source number, archive name with its parts (source date, source code VOC-30, institution or doctor, short description, source number), source status (VOC-29), pages total and done, hold reason, run. An existing archive name is returned as stored. | ops.source_ledger, source.item_revision | BF-OPH-031 |
 | views/intake, checks | The system_check and health_issues groups of GET /activity | ops.config, ops.source_ledger, ops.issues | BF-OPH-047, BF-OPH-048, BF-OPH-056, BF-OPH-075 |
 | views/summaries | The summary kinds on offer: topic, overview of topics, one disease domain, examinations, medicines, dental care, vision, care team, open orders, source index, summary for a doctor, dated health report, combined review. For each: as_of, coverage, uncertainties, gaps, sections, the voice of every statement (VOC-37) with the AI label on the assistant's own reading, a translation marker with the original terms in brackets, and questions for the clinician. Names carry no platform, version or batch. | report.health_report, report.topics_and_translations, report.visit_prep, report.profile, report.timeline, report.health_trends | BF-OPH-007, BF-OPH-017, BF-OPH-035, BF-OPH-041, BF-OPH-042, BF-OPH-095, BF-OPH-096 |
@@ -561,7 +563,7 @@ The last visit is one marker per account and device class in ops.config. PATCH /
 | POST /wiki/index | Changes: page, what changed, learned_at. Counts of statements by label: source-confirmed, authored, proposed, disputed. | SCR-KNOWLEDGE Changed today, Facts by label |
 | GET /knowledge/health | Sources verified, pending changes, ambiguous pairs, unsupported claims, outdated references, missing expected evidence. Per open item its ID and next step. | Knowledge Health |
 | POST /wiki/resolve | Subject, aliases, current status, what changed, next obligation, waiting party. The value at the chosen knowledge time beside the current value. Statements as in A5 with a pin. Upcoming occurrence, open proposals, people, linked pages. | SCR-WIKI Status and then-and-now, Facts on this page, Related |
-| GET /graph/{id} | Filters provider, type, date range, subject and evidence state. One hop, breadcrumb and list equivalent. | SCR-GRAPH Cross-drive graph |
+| GET /graph/{id} | Filters provider, type, date range, subject and evidence state. One hop, breadcrumb and list equivalent. Fields per link in section 05D. | SCR-GRAPH Cross-drive graph |
 | POST /search, first match | Record ID, title, the alias or identifier that matched, matched facts, what changed, gaps | SCR-SEARCH Strongest verified match |
 | POST /search, sources | Per source alias, method and state: searched, excluded_by_settings, disconnected or indexing_delayed. Methods unavailable. | What was searched |
 | POST /search, health_redirect | Marker true when the words of the query belong to a fixed health vocabulary. It is decided from the query text alone, before any search, and is returned only to a caller with a health scope. It carries no result and no count. | Health redirect |
@@ -583,10 +585,10 @@ Every group of this table is H.
 | visit-brief, result rows | Every row of each examination in the range, missing rows included: test, value, comparator, unit, reference text, laboratory flag, laboratory, report status and revision, collected_at, reported_on, previous value of the same series with date and flag, and the earlier value when the report was corrected | Result rows |
 | visit-brief, evidence | Per source its name, date and state, with a handle to open the original in the signed-in view only. Print time with zone and the list of what was left out. | Evidence appendix and print |
 | examinations/{id} and views/trends, state | As in A10 | Record without a current value |
-| views/medications | Identity, strength, form. Prescribed, dispensed, in use and stopped as separate dated facts. Computed run-out date with its inputs, null when an input is missing. | SCR-HEALTH-MEDS |
+| views/medications | Identity, strength, form. Prescribed, dispensed, in use and stopped as separate dated facts. Computed run-out date with its inputs, null when an input is missing. The interaction check stands in section 05D. | SCR-HEALTH-MEDS |
 | views/due | Due items with the source of each date, appointments with their changes, orders | SCR-HEALTH-DUE |
 | views/card | Section 05A, with a state for every field, and refreshed_at. Always present: name and date of birth, with only the part that is recorded when the date is partial, allergies and reactions, medicines in use, prescribed with use not recorded, conditions, implants, emergency contact, doctor, record reference. Chinese and English together. Record references show type, issuer and last digits only when the source is not a government identifier. | SCR-HEALTH-CARD |
-| views/expenses | Per invoice amount, discount, provider receipts, write-offs, outstanding, with patient and insurer amounts apart | SCR-HEALTH-EXPENSES |
+| views/expenses | Per invoice amount, discount, provider receipts, write-offs, outstanding, with patient and insurer amounts apart. Claims, benefits and the tax choice stand in section 05D. | SCR-HEALTH-EXPENSES |
 | views/intake | Per file status (done, duplicate, another person, on hold, partial, error, skipped, in progress), issue, question, next step | SCR-HEALTH-INTAKE |
 | views/summaries | Section 05A, with the version of the question sheet | SCR-HEALTH-SUMMARIES |
 
@@ -657,7 +659,7 @@ Points A12 to A25 of the iPhone design track at 03007bc. The rules of section 05
 | kind expense | what; date; amount paid; tax; currency; paid by; service. An amount without a currency is INVALID. |
 | kind odometer | vehicle; km; date, not in the future |
 | POST /records/{kind}/{id}/versions | kind deadline, expense, odometer or event; expected version; action correct or withdraw; for correct the changed fields of the kind; reason, required for withdraw. event accepts withdraw only. Returns the new version and, for a deadline or an event, the approved changes that were ended with it. Another state of the record gives INVALID with the reason belongs_to_event, document_linked or withdrawn. |
-| POST /health/{subject}/records | kind home_measurement: what, value, unit, time, device or method. kind medicine_in_use: medicine, amount, times a day, since. A symptom uses POST /health/{subject}/urgent-notices when the person says that it is severe or getting worse, and kind symptom here otherwise: own words, since. |
+| POST /health/{subject}/records | kind home_measurement: what, value, unit, time, device or method. kind medicine_in_use: medicine, amount, times a day, since. A symptom uses POST /health/{subject}/urgent-notices when the person says that it is severe or getting worse, and kind symptom here otherwise: own words, since. kind interaction_check: date, who or what checked, edition when given, the medicines covered, whether the check was complete, outcome, words of the source. kind tax_choice: invoice ID, tax year, choice claim, not_claim or undecided, amount and basis when given. |
 | POST /health/{subject}/records/{kind}/{id}/versions | expected version; action correct, mark_wrong or stop; changed fields; change_kind (correction or later_change); reason. For stop: stopped_on, decided_by, and the reason when given. |
 | POST /health/{subject}/issues/{id}/answer | expected version; answer (one of the offered keys or a text), or closed_unfixed with a reason |
 | POST /health/{subject}/topics/{id}/decisions | expected version; merge with the ID of the topic that remains, or stop; reason when given |
@@ -700,9 +702,106 @@ Points A12 to A25 of the iPhone design track at 03007bc. The rules of section 05
 | GET /settings, widget_grants | Per grant: ID, device context, granted_at, fields granted, health_count included, last read | SCR-SETTINGS Home Screen widget |
 | GET /settings, retention | Per kind of record: kept for, next review. The preview returns per kind the number of records and the earliest date that a shorter time removes. | Retention |
 | GET /account/export/{id} | Areas, health chosen per subject (off by default), state (not_requested, open, closed, failed), ready_until, rows per area, changed_since_request. The app shows preparing while it reads the pages. | Export |
-| GET /settings, closure | State none, requested, cancelled or running, requested_at, cancel_until | Close account |
+| GET /settings, closure | State none, requested, cancelled or running, requested_at, cancel_until. The notice on every page reads GET /session (section 05D). | Close account |
 | GET /series, not_counted | Per reason (transfer, released_hold, rebated_fee, quote, payment_not_verified, no_receipt): number, sum per currency or null, and the record IDs. From the same query as the total and never part of it. unknown_parts: rows whose amount is not recorded. | SCR-STATS |
 | GET /sources, folder_classes | Per class: mode (slot, event, on_request, not_connected), verified_through, last_outcome with time, open_failures, next slot | SCR-SOURCES |
+
+## 05D / Links, health finance, checks and a requested closure
+
+Points A27 to A30 of the iPhone design track at 877028f. The rules of sections 05A and 05C apply. A27 is answered in section 07, Address and sentence of a result.
+
+### Links of one record, GET /graph/{id}
+
+Request: the ID in the centre, filters, cursor, and via, the IDs of at most ten records on the way here. The breadcrumb returns those of via that the caller may still see, in their order. The others are left out and nothing says so.
+
+| Field | Content |
+| --- | --- |
+| center | ID, kind, title, source alias, date |
+| totals | Number of links under the filters in force: confirmed, disputed, suggested and all together. Each link counts once, also when both ends are on the screen. |
+| by_source | Per source alias of the other end the number confirmed, disputed and suggested. A record without a provider has the source aidar. The rows add up to the totals. |
+| links | At most 50 per page: confirmed, then disputed, then suggested, then the newest date of the other end, then the ID. The map draws the first ones of this list, and the list is complete over its pages. |
+| link: edge_id, version | version is opaque and is the value to name in a decision |
+| link: other | The record at the other end: ID, kind, title, source alias, date |
+| link: relation | Type key, end (from or to, where the centre stands), and the localization key of the name as read from the centre and as read from the other end, for example renews and renewed by |
+| link: state | confirmed, suggested or disputed. A rejected link is returned only with the filter evidence state rejected. It is in no total. |
+| link: made_by | person, rule with its version, or assistant |
+| link: reason | One sentence, or the localization key and values of the rule |
+| link: holds_from, holds_to | Effective time with precision, or unbounded, open or unknown |
+| link: known_since | Knowledge time |
+| link: evidence | Per permitted item: ID, name, date, source alias, role supports or contradicts, revision, unverified_since or null |
+| link: earlier_answer | Only when a link that was rejected or unlinked is asked again: decision, decided_at, by whom, reason when given, and the IDs of the evidence that is new since then |
+| link: decisions | The decisions that this caller may take now. Empty without the right to write. |
+
+A link needs both ends and at least one supporting item that the caller may see and that is available. Otherwise it does not exist for this caller, in no list, number, breadcrumb or answer. A contradicting item that the caller may not see is not mentioned.
+
+A source that is not verified now keeps its links. unverified_since stands at the evidence and at the coverage gap.
+
+The tool knowledge_expand returns the same fields, with decisions always empty.
+
+### Decisions on a link, POST /edges/{id}/decisions
+
+From a signed-in browser session only, by the common rules of section 05C.
+
+| Decision | Body beside version, reason and Idempotency-Key | Effect |
+| --- | --- | --- |
+| confirm | none | The suggestion becomes a confirmed link. On a rejected link, whose version names the rejection, it lifts the rejection. |
+| reject | none | The suggestion is closed and stays closed (Data Design 10, Links) |
+| unlink | holds_to when the link was true until a date. Without it the link was never true. | The confirmed link ends or is withdrawn, and no rule makes it again |
+| change_type | The new type | The old link is withdrawn and the new one confirmed, in one transaction |
+
+correct, for a fact that is not a link, stays as it was. A version that is no longer current gives STALE_VERSION, saves nothing and returns the link as it is now, in the fields above, or NOT_FOUND when the caller may no longer see it. No decision changes a file, a total of money, a task or a calendar. A link marked for a person's health needs both health rights for that person.
+
+### The way between two records, POST /graph/path
+
+Body: from and to, two different records. Both must be visible to the caller, otherwise NOT_FOUND.
+
+| Field | Content |
+| --- | --- |
+| state | found or none_within_limits |
+| steps | In order: from, link, to. Each link has the fields above, each record ID, kind, title and source alias. |
+| limit_reached | null, steps, links or time |
+
+1. The way uses confirmed links only. A suggestion is never part of it, and the answer does not say that one would help.
+2. It is the shortest way in number of links. Among equal ones the newest confirmed link goes first, so the same data gives the same way.
+3. At most four links, 400 links read and 500 milliseconds in the database. Each record is visited once.
+4. The rights are applied before the search. The answer is the one that the same search gives on a graph without the hidden records. Nothing says that a way through a hidden record exists.
+5. none_within_limits is worded "No way found between these two records" and names the limit when one was reached. It never says that the records are not connected.
+
+### Health expenses, views/expenses
+
+Every group is H and appears in Health only. No amount of it enters GET /series, a service page or Home. Data Design 12, Health finance, has the calculations.
+
+| Group | Fields |
+| --- | --- |
+| figures | Per currency: outstanding, approved and not yet paid, and per plan and period the benefit left. Each with value or null, verified as in section 05B, and the number of rows that it leaves out with the reason. |
+| invoices | ID, provider, service date with precision, service year, currency, amount, discount or not_recorded, discounted amount, provider receipts from the patient and from the insurer, write-offs, outstanding or null with reason, number of documents that mention it, evidence |
+| invoice payments | Per payment: date, payment year, amount, currency, payer, recipient, kind |
+| claims | ID, invoice ID, plan label, order and earlier claim for a second insurer, sent_on, claimed, approved or null, paid by the insurer, approved and not yet paid or null with reason, state as the insurer wrote it, and the evidence that holds the explanation of the insurer. approved is never shown as paid. |
+| benefits | Plan label, cover, rate, deductible as recorded, limit (amount, no_limit, as_text or not_recorded), used, left, at_most, period, deadline |
+| tax_choice | Per invoice: payment years with their amounts, and per recorded choice tax year, choice, amount and basis when recorded, who chose, on what date, version. An invoice without one has none_recorded. Aidar returns no default, no hint and no total of what could be claimed. |
+
+### Timeline and medicines
+
+| Route and group | Fields |
+| --- | --- |
+| views/timeline, filter | body_region beside institution, period and kind. regions: the regions of this person with their number of events, and region_not_recorded with its number, so that a filtered list does not pass for a complete one. |
+| views/timeline, row | body_region: the key, or null, and the words of the source. ai_text: yes, no or not_known, whether a text of this row was written by an assistant and is not copied from the source, with the names of those fields. entered_by: person, assistant, device or import. |
+| views/timeline, head | as_of, refreshed_at, and ai_text: yes when one row in view has it, not_known when none has yes and one is not known, otherwise no |
+| views/medications, interaction_check | state not_checked, checked, outdated, incomplete or failed. checked_on, source with edition, the medicines covered, medicines_not_covered, outcome (mentions or no_mention), the statements as the source wrote them with evidence. last_attempt when a later one failed. A mention is returned in every state, also outdated and incomplete. |
+
+not_checked is returned whenever no check is recorded. The words for no_mention are "The source named none on this date", with the source. No text says that there is no interaction (BRD AMI-10, AT-44). Aidar makes no such check itself.
+
+### A requested closure, GET /session
+
+| Field | Content |
+| --- | --- |
+| closure | null, or state requested or running, requested_at, cancel_until, last_day in the zone of the account, may_cancel |
+
+1. Only the owner of the workspace gets it. For every other caller the field is absent. No client, device or widget gets it.
+2. It is null when nothing was requested, and after a cancellation. GET /settings keeps the last state.
+3. may_cancel is true while the state is requested and cancel_until is not reached. DELETE /account/closure tests the same condition again under a lock.
+4. A request and a cancellation raise change_seq like every write. The app reads GET /session when it starts, when it returns to the foreground, and whenever change_seq differs or valid_until has passed. valid_until of the session answer is never later than cancel_until. A request made on another device is therefore on the page after the next poll.
+5. The notice stands on every page of the owner as long as closure is not null, and cannot be hidden. When GET /session cannot be read, the page says that the state of the account is not known, and shows the last notice if there was one. It does not take the missing answer for null.
 
 ## 06 / MCP authorization profile
 
@@ -791,7 +890,7 @@ Tool names use letters, digits and underscores only, because not every client ac
 
 | Tool | Source | Kind | Input | Result |
 | --- | --- | --- | --- | --- |
-| get_context | TA 07 | Read | none | Contract version, actor role, permitted scope, policy digest, allowed capabilities, effective writer role, expected slots. For the brief author also the active monitors with rule ID and, per measured item, key, source address and unit. |
+| get_context | TA 07 | Read | none | Contract version, actor role, permitted scope, policy digest, allowed capabilities, effective writer role, expected slots. For the brief author also the active monitors with rule ID and, per measured item, key, source address and unit. person_only (below). |
 | search_records | TA 07 | Read | Query, filters, effective_at, known_at, limit | Redacted structured facts with evidence references and coverage |
 | knowledge_search | TA 07B knowledge.search | Read | Query, resource filters, as-of time, maximum size | Permitted matches, reasons, coverage, references |
 | knowledge_expand | TA 07B knowledge.expand | Read | Node, relation filter, cursor | One hop with evidence type, confidence class and provenance |
@@ -799,13 +898,13 @@ Tool names use letters, digits and underscores only, because not every client ac
 | get_history | TA 14D | Read | entity_id, predicate, effective_at, known_at | The history response of section 05 |
 | memory_recall | TA 07B memory.recall | Read | Case or subject, date range, purpose | Small cited evidence bundle with as-of date |
 | get_receipt | TA 07, 07B receipt.read | Read | request_key or receipt_id | The stored receipt within the same principal and scope |
-| get_event | TA 07 | Read | event_id | Current permitted fields and version |
+| get_event | TA 07 | Read | event_id, optional receipt_id | Current permitted fields and version, and with a receipt_id the state of the read back |
 | report_coverage | TA 07 | Write | Account alias, slot or trigger identity, folder class (mail folder or calendar), mode (range or message), covered interval, opaque start and end position for mode range, the opaque message reference for mode message, count per disposition, outcome (completed, partial, held, failed), request_key | Coverage receipt with the resulting verified_through, last outcome and open failures per folder class. Mode message never advances verified_through (TA TIME-05). A later completed report for the same reference closes its failure (Data Design 05). |
 | submit_event | TA 07, 07A | Write | aidar.event.v1 payload, optional urgent_mark | COMMITTED, REPLAY or HELD with receipt, and the notice ID when one was raised |
 | memory_propose | TA 07B memory.propose | Write | Typed proposed fact or correction, evidence reference, event key, expected version, request_key | HELD proposal for the decision gate |
 | claim_intake | TA 07 | Write | Destination or item hint | Bounded lease on one eligible item with its authorized source reference |
 | submit_findings | TA 07 | Write | Lease, expected revision, page coverage, typed findings, optional urgent_mark per finding, optional urgent_mark_absent, request_key | COMMITTED or HELD, and the notice ID when one was raised |
-| submit_health_revision | TA 07 | Write | Subject, source locator, prior version, reason, typed fields, optional urgent_mark or urgent_mark_absent, request_key | Appended version or an opened issue on conflict |
+| submit_health_revision | TA 07 | Write | Subject, source locator, prior version, reason, typed fields, optional assistant_fields (the names of the fields whose text the assistant wrote itself, empty when there are none), optional urgent_mark or urgent_mark_absent, request_key | Appended version or an opened issue on conflict |
 | list_pending_actions | TA 07 | Read | Operator role | Exact approved operations with target, intended version, revision and effect ID, one per item of a list, and the checks that a person asked for, marked read only. An ended change is never in the answer. With an effect ID as input it returns that one, or nothing when it is not to be written any more. |
 | report_effect | TA 07 | Write | Effect ID, before state, attempted action (none when the intended state was already there), provider readback, request_key. For a check: check ID and outcome (absent, present, different, unavailable) with the readback. | Effect receipt. A missing readback leaves the effect unverified. A check never starts a new attempt. A report after the change was ended is stored, and the receipt says ended. |
 | publish_brief | TA 07 | Write | Local date, scope, edition, 12 ordered sections, actual coverage, optional monitor_results, request_key. A monitor result carries rule ID, per measured item its key, observed_at, published_at, value, unit, source address, verified mark and missing_reason, and the reference figure and valuation, the last two each with their own date and verified mark. A change, distance, state or flag in the input is rejected with INVALID. | Edition receipt with the computed monitor states. A second original for the date returns CONFLICT_KEY. |
@@ -823,13 +922,55 @@ Tool names use letters, digits and underscores only, because not every client ac
     "contract": "aidar.v1",
     "code": "COMMITTED",
     "data": { "receipt_id": "opaque", "event_id": "opaque", "row_version": 1 },
-    "readback": { "tool": "get_event", "arguments": { "event_id": "opaque" } }
+    "readback": { "tool": "get_event", "arguments": { "event_id": "opaque", "receipt_id": "opaque" } },
+    "open": "https://{app origin}/open/{receipt_id}",
+    "message": { "key": "tool.committed", "locale": "en", "text": "Recorded. Not read back yet." }
   },
+  "content": [ { "type": "text", "text": "the same object as JSON" } ],
   "isError": false
 }
 ```
 
-isError is true for every code from UNAUTHENTICATED to UNAVAILABLE in the table of section 03. HELD is not an error. A write result always names the readback call.
+isError is true for every code from UNAUTHENTICATED to UNAVAILABLE in the table of section 03. HELD is not an error. A write result always names the readback call. content repeats the object as one text block, as the protocol revision advises for clients that read text only.
+
+### Address and sentence of a result
+
+Point A27 of the iPhone design. open is the address that shows the same record in Aidar. message is one sentence for the person. Both are part of the answer and no instruction to the assistant. Aidar cannot make an assistant use them.
+
+The address:
+
+1. It is the public origin of the application, /open/ and one record ID, which the client has in the result anyway. It holds no name, kind, word of the record, scope or credential, and it gives no right. A key made by uuidv7() shows when its row was made, and nothing else.
+2. The page behind it is the same for every ID until the person is signed in. The sign-in keeps only a path of this exact form as the place to return to. Then GET /open/{id} looks for the ID among the records that this person may see and answers with the place to go, or NOT_FOUND. A forgotten, hidden and never existing record give the same answer. Opening never writes, decides or confirms.
+3. A read of one record carries the ID of that record. In a list each row has its own open and the list has none.
+4. A write with a receipt (COMMITTED, REPLAY and HELD) carries the ID of the receipt and nothing else. The client wrote it and may see it, so the address does not depend on what the client may not see. In Aidar the receipt leads to the record, or to the place where the submission waits.
+5. DENIED, CAPABILITY_BLOCKED and STALE_VERSION carry the ID that the call named, and only when this client may read that record. Every other result has open null. No text says why.
+
+The sentence comes from the localization set by its key, in the language of the account. It names no record, person, reason or number, and nothing about health. When Aidar answers before it knows the account, the language is English.
+
+| Result | Key | English text |
+| --- | --- | --- |
+| OK with complete coverage | none | message is null |
+| OK with a coverage gap | tool.incomplete | Not every source could be read. Something may be missing. |
+| COMMITTED | tool.committed | Recorded. Not read back yet. |
+| Readback of a committed receipt | tool.read_back | Recorded and read back. |
+| The same, and the record has a later version | tool.read_back_changed | Recorded and read back. It has changed since. |
+| REPLAY | tool.replay | This was recorded before. It was not added twice. |
+| HELD, and the readback of a held receipt | tool.held | Saved for your review. It is not a fact yet. |
+| ACCEPTED | tool.accepted | Started. The result is not there yet. |
+| DENIED, CAPABILITY_BLOCKED | tool.denied | I cannot do that here. Nothing has changed. |
+| NOT_FOUND | tool.not_found | Aidar gave no record for this. |
+| STALE_VERSION | tool.stale | The record changed. Nothing was saved. |
+| CONFLICT_KEY, INVALID | tool.not_accepted | Aidar did not accept this. Nothing new was saved. |
+| STALE_CURSOR | tool.list_changed | The list changed. It has to be read again from the start. |
+| RATE_LIMITED, DEFERRED | tool.later | Aidar cannot do this now. Nothing was saved. Try again later. |
+| UNAVAILABLE, read tool | tool.unavailable | Aidar does not answer now. |
+| UNAVAILABLE, write tool | tool.unavailable_write | Aidar does not answer now. I do not know if it was saved. |
+
+UNAUTHENTICATED is an answer of the transport and has no result object.
+
+Read back. get_event takes an optional receipt_id. When that receipt belongs to this client and to this event, the result adds readback with the state confirmed, or changed_since when the current version is a later one, and the sentence follows it. A receipt that does not fit gives NOT_FOUND. get_receipt does the same for its own receipt. For a caller that may write and not read it is the readback, and it always says confirmed, because a later version is not that caller's to know. The client still compares the fields that it sent (TA section 06).
+
+Decisions of a person. No tool takes one, so no result can refuse it. get_context therefore returns person_only: the key tool.person_only with the text "Aidar lets only you record this decision, signed in to Aidar. Nothing has changed." The assistant uses it with the open of the record that it read.
 
 ### Rules for every tool
 
@@ -851,6 +992,7 @@ isError is true for every code from UNAUTHENTICATED to UNAVAILABLE in the table 
 | Poll interval while visible | 60 seconds, five minutes after ten idle minutes | TA UI-02, UI-04 |
 | Widget refresh | Not before the next hour boundary | TA WD-05 |
 | Evidence bundle | Two hops, 40 nodes, 60 edges | TA RET-07 |
+| Way between two records | Four links, 400 links read, 500 milliseconds | TA KG-05. Longer than the evidence bundle, and it reads one way only. |
 | Search candidates per channel | 50 | TA 14A |
 | Per-principal budgets | Counted in ops.usage_bucket by route class, enforced inside the same transaction | TA OPS-05. No extra store. |
 
@@ -873,6 +1015,10 @@ All rows are NOT_RUN.
 | Two units or two methods give two series, and a value never gets a previous value from another series | FX-EXAM | OP-02, OP-03 |
 | Every field group of section 05B is returned by its route | the fixture that the Screen Data Contract names for the block | The step that builds the surface |
 | Every write of section 05C is refused for a client, device, widget and job credential, needs its rights, replays once, and returns the current values for an older version | FX-TENANTS, generated | The step that builds the surface |
+| Tool results: every code has its sentence in both languages. open is present and absent as listed, and is equal for a hidden, a forgotten and a missing record. A write to a person whose records the client may not read gets the address of its receipt only. /open answers another account and an expired session without a sign of the record, and writes nothing. The readback of a receipt of another client gives NOT_FOUND. | FX-RENEWAL, FX-TENANTS, AT-02 | W-03 follow-up before CP-03 and CP-04 |
+| Links: one link read from both ends counts once. Totals equal the list over all pages. A link whose other end, or whose only support, is hidden leaves no trace, also in via, by_source and the way. The way equals that on a graph without the hidden records. A decision on an older version saves nothing. | FX-RENEWAL, FX-TENANTS, generated | KD-07, UX-06 |
+| Health expenses, timeline, interaction check: the fields of section 05D. A filter by region names the events without one. No answer says that there is no interaction. No default tax choice. | FX-HEALTH-CALC, FX-EXAM, generated | OP-03, UX-07 |
+| A requested closure is in GET /session of the owner on a second device after the next poll, gone after the cancellation, absent for a member, a client, a device and a widget, and not taken for null when the answer is missing | FX-TENANTS, generated | Before the closure job of DD-04 |
 | Every field group of section 05C is returned by its route. The twelve review sections are always present. A list with a lost source or an unavailable one has complete false, and no_urgent_mark is null while anything was not read. The representative row and the rows not counted come from the query of the series. | FX-EXAM, FX-AMI, FX-AHL, FX-PAA-PARITY | OP-02 to OP-06, PA-02, PA-03, UX-02 |
 | Every field group of section 05A is returned by its route, and a group marked H is absent without a health scope | FX-PAA-PARITY and FX-OPH-INTAKE, FX-HOME-0412 | The PA, KD, OP and UX step that builds the surface |
 | Monitor states and flags are computed by Aidar, equal the published cases, and cannot be sent by an operator. Every active monitor appears in the edition. | FX-PAA-PARITY product_monitor_cases, linked_product_cases | PA-03 |
