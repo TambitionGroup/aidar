@@ -5,7 +5,7 @@ import { appendFileSync, writeFileSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { build } from "esbuild";
 import { neon } from "@neondatabase/serverless";
-import { chooseAccount, refuseForeignWorkers, planFromLimitProbe, redact } from "./guards.mjs";
+import { chooseAccount, refuseForeignWorkers, planFromLimitProbe, projectFromScopeRefusal, redact } from "./guards.mjs";
 
 const SCRIPT = "aidar-cp-probe";
 const NEON_PROJECT = "aidar-test";
@@ -73,12 +73,11 @@ function upload(account, source, bindings, limits) {
 
 /** Returns a connection string for a role created with SQL, whose password only the Neon API ever sets. */
 async function runtimeConnection() {
-  const projects = (await nn("/projects?limit=100")).projects ?? [];
-  const match = projects.filter((p) => p.name === NEON_PROJECT);
-  if (projects.length !== 1 || match.length !== 1) {
-    throw new Error(`the key lists ${projects.length} project(s); it must be scoped to the test project only`);
-  }
-  const project = hide(match[0].id);
+  // A project-scoped key may not list projects. The refusal names the one project it is scoped to.
+  const refusal = await nn("/projects?limit=100").then(() => "", (e) => e.message);
+  const project = hide(projectFromScopeRefusal(refusal));
+  if ((await nn(`/projects/${project}`)).project.name !== NEON_PROJECT) throw new Error("the key is scoped to another project");
+  record("CP-02 Neon key is limited to the test project", "PASSED", "listing projects is refused, the one project it reaches is the test project");
   const { branches } = await nn(`/projects/${project}/branches`);
   const branch = hide(branches.find((b) => b.default).id);
   const { databases } = await nn(`/projects/${project}/branches/${branch}/databases`);

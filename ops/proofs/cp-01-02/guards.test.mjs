@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chooseAccount, refuseForeignWorkers, planFromLimitProbe, redact } from "./guards.mjs";
+import { chooseAccount, refuseForeignWorkers, planFromLimitProbe, projectFromScopeRefusal, redact } from "./guards.mjs";
 import worker from "./worker.mjs";
 
 test("account guard", () => {
@@ -26,6 +26,16 @@ test("redaction", () => {
   const id = "0123456789abcdef0123456789abcdef";
   const out = redact(`x ${id} postgresql://u:p@h/db https://a.b.workers.dev me@example.com topsecret`, ["topsecret"]);
   for (const s of [id, "u:p", "a.b.workers.dev", "me@example.com", "topsecret"]) assert.ok(!out.includes(s), s);
+  for (const s of ["sample-shadow-12345678", "br-sample-hill-a1b2c3d4", "ep-sample-hill-a1b2c3d4", "org-sample-bar-12345678"]) {
+    assert.equal(redact(`id:"${s}"`), 'id:"[redacted-id]"');
+  }
+  assert.equal(redact("a project-scoped key, 2026-12-01, aidar-cp-probe"), "a project-scoped key, 2026-12-01, aidar-cp-probe");
+});
+
+test("a Neon key must be refused outside one project", () => {
+  const refusal = 'Neon 404: not allowed to perform actions outside the project this key is scoped to; subject_project_id:"sample-shadow-12345678"';
+  assert.equal(projectFromScopeRefusal(refusal), "sample-shadow-12345678");
+  assert.throws(() => projectFromScopeRefusal(""), /not limited to one project/);
 });
 
 test("the Worker answers 404 without its key and never uses the database", async () => {

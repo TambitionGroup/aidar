@@ -25,6 +25,13 @@ export function planFromLimitProbe({ ok, errors }) {
   return ok ? "NOT_FREE" : "UNKNOWN";
 }
 
+/** The project ID in Neon's refusal to a project-scoped key. A key that is not refused reaches too much. */
+export function projectFromScopeRefusal(message) {
+  const id = /project this key is scoped to; subject_project_id:"([a-z0-9-]+)"/.exec(message)?.[1];
+  if (!id) throw new Error("the Neon key is not limited to one project; nothing was changed");
+  return id;
+}
+
 /** Removes every known private value and anything that looks like an identifier or an address. */
 export function redact(text, secrets = []) {
   let out = String(text);
@@ -33,5 +40,6 @@ export function redact(text, secrets = []) {
     .replace(/postgres(ql)?:\/\/\S+/gi, "[redacted-url]")
     .replace(/[a-z0-9.-]+\.(workers\.dev|neon\.tech)/gi, "[redacted-host]")
     .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "[redacted-email]")
-    .replace(/\b[0-9a-f]{32}\b/gi, "[redacted-id]");
+    .replace(/\b[0-9a-f]{32}\b/gi, "[redacted-id]")
+    .replace(/\b(?:[a-z]+-){2,3}[a-z]*\d[a-z0-9]{5,}\b/g, "[redacted-id]"); // Neon project, branch, endpoint, organization
 }
