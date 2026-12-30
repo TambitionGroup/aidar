@@ -23,6 +23,8 @@ export const sha256 = async (text: string): Promise<Uint8Array> =>
   new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(text)));
 export const randomText = (): string => toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
 
+export type Unsealed = { value: unknown; ended: boolean; digest: Uint8Array };
+
 export type Vault = {
   issue(kind: CredentialKind): Promise<Issued>;
   /** The verifier of a credential of exactly this kind, or null. */
@@ -30,6 +32,9 @@ export type Vault = {
   /** A value that a browser or a client carries for a short time. It is signed, not secret. */
   seal(purpose: string, value: unknown, seconds: number, now?: number): Promise<string>;
   open(purpose: string, text: string, now?: number): Promise<unknown>;
+  /** As open, but it tells a value whose time is over from one that Aidar never signed, which is null. The digest names
+   *  the value: it covers what was signed and not the tag, because one tag can be written in more than one way. */
+  unseal(purpose: string, text: string, now?: number): Promise<Unsealed | null>;
 };
 
 export async function createVault(secret: string, origin: string): Promise<Vault> {
@@ -40,7 +45,7 @@ export async function createVault(secret: string, origin: string): Promise<Vault
   const tag = async (text: string) => toBase64Url(new Uint8Array(await crypto.subtle.sign("HMAC", key, bound(text))));
   const matches = (text: string, given: string) => crypto.subtle.verify("HMAC", key, fromBase64Url(given), bound(text));
 
-  return {
+  const vault: Vault = {
     async issue(kind) {
       const body = `${VERSION}.${KIND[kind]}.${randomText()}`;
       return { text: `${body}.${await tag(body)}`, verifier: await sha256(body) };
@@ -54,11 +59,16 @@ export async function createVault(secret: string, origin: string): Promise<Vault
       const body = toBase64Url(encoder.encode(JSON.stringify([now + seconds * 1000, value])));
       return `${body}.${await tag(`seal:${purpose}\n${body}`)}`;
     },
-    async open(purpose, text, now = Date.now()) {
+    async open(purpose, text, now) {
+      const unsealed = await vault.unseal(purpose, text, now);
+      return unsealed && !unsealed.ended ? unsealed.value : null;
+    },
+    async unseal(purpose, text, now = Date.now()) {
       const [, body, given] = /^([A-Za-z0-9_-]{1,8000})\.([A-Za-z0-9_-]{43})$/.exec(text) ?? [];
       if (!body || !given || !(await matches(`seal:${purpose}\n${body}`, given))) return null;
       const [until, value] = JSON.parse(decoder.decode(fromBase64Url(body))) as [number, unknown];
-      return now < until ? value : null;
+      return { value, ended: now >= until, digest: await sha256(body) };
     },
   };
+  return vault;
 }

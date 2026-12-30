@@ -3,7 +3,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Actor, idOf, put, verifierOf } from "./seed.ts";
-import { asPrincipal, errorOf, useDatabase } from "./suite.ts";
+import { asPrincipal, errorOf, grantClient, useDatabase } from "./suite.ts";
 
 const db = useDatabase("exception");
 let owner: Actor;
@@ -21,17 +21,7 @@ beforeAll(async () => {
      values ($1, $2, $3, now() + interval '1 day', now() + interval '1 day')`,
     [owner.tenant, member.account, member.session],
   );
-  client = verifierOf(randomBytes(32));
-  const { rows } = await db.admin.query(
-    `insert into access.client_grant (tenant_id, account_id, client_ref, client_name, scopes)
-     values ($1, $2, 'sim', 'Simulated client', '{aidar.events.write}') returning client_grant_id`,
-    [owner.tenant, owner.account],
-  );
-  await db.admin.query(
-    `insert into access.client_token (tenant_id, client_grant_id, kind, verifier, resource, grant_epoch, expires_at)
-     values ($1, $2, 'access', $3, 'https://aidar.test/mcp', 1, now() + interval '1 hour')`,
-    [owner.tenant, rows[0].client_grant_id, client],
-  );
+  client = (await grantClient(db.admin, owner, ["aidar.events.write"])).verifier;
   connection = idOf(owner.tenant, "mail");
   await put(db.admin, "source.connection", {
     tenant_id: owner.tenant,

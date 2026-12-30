@@ -200,10 +200,16 @@ describe("session and connection", () => {
   });
 
   test("a decision on a connection is an approval with scopes, or a refusal without any", () => {
-    const approve = { request: "r", decision: "approve", scopes: ["aidar.context"], health_subjects: [] };
+    const approve = { request: "r", decision: "approve", scopes: ["aidar.context"], health: [] };
     expect(validate("ConnectionDecision", approve)).toBe(true);
     expect(validate("ConnectionDecision", { ...approve, scopes: [] })).toBe(false);
     expect(validate("ConnectionDecision", { ...approve, scopes: ["aidar.everything"] })).toBe(false);
+    expect(validate("ConnectionDecision", { ...approve, scopes: ["aidar.context", "aidar.review"] })).toBe(true);
+    expect(validate("ConnectionDecision", { ...approve, scopes: ["aidar.context", "aidar.health.read"] })).toBe(false);
+    const person = "0b9f6a52-8f0e-4c37-9a55-3b7f6e2f8d10";
+    expect(validate("ConnectionDecision", { ...approve, health: [{ person, read: false, add: true }] })).toBe(true);
+    expect(validate("ConnectionDecision", { ...approve, health: [{ person, read: true }] })).toBe(false);
+    expect(validate("ConnectionDecision", { ...approve, replaces: person })).toBe(true);
     expect(validate("ConnectionDecision", { request: "r", decision: "refuse" })).toBe(true);
     expect(validate("ConnectionDecision", { request: "r", decision: "refuse", scopes: ["aidar.context"] })).toBe(false);
   });

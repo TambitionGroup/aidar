@@ -3,7 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Actor, grantHealth, verifierOf } from "./seed.ts";
-import { asPrincipal, errorOf, useDatabase } from "./suite.ts";
+import { asPrincipal, errorOf, grantClient, useDatabase } from "./suite.ts";
 
 const db = useDatabase("writeonly");
 const SCOPES = ["aidar.context", "aidar.events.write", "aidar.health.write"];
@@ -41,17 +41,7 @@ beforeAll(async () => {
 
   // The holder of the workspace granted one client health.write for S-A4, and holds no read right for S-A4 herself.
   await grantHealth(db.admin, owner, owner, subject, "health.write");
-  client = verifierOf(randomBytes(32));
-  const grant = await db.admin.query(
-    `insert into access.client_grant (tenant_id, account_id, client_ref, client_name, scopes, health_subject_ids)
-     values ($1, $2, 'sim', 'Simulated client', $3, $4) returning client_grant_id`,
-    [owner.tenant, owner.account, SCOPES, [subject]],
-  );
-  await db.admin.query(
-    `insert into access.client_token (tenant_id, client_grant_id, kind, verifier, resource, grant_epoch, expires_at)
-     values ($1, $2, 'access', $3, 'https://aidar.test/mcp', 1, now() + interval '1 hour')`,
-    [owner.tenant, grant.rows[0].client_grant_id, client],
-  );
+  client = (await grantClient(db.admin, owner, SCOPES, { add: [subject] })).verifier;
   // A relative with an own account and the same single right.
   relative = verifierOf(randomBytes(32));
   await db.admin.query("insert into access.membership (tenant_id, account_id, role) values ($1, $2, 'viewer')", [
@@ -192,17 +182,7 @@ describe("other callers", () => {
   });
 
   it("a health scope that the client does not hold adds nothing on a write route", async () => {
-    const verifier = verifierOf(randomBytes(32));
-    const { rows } = await db.admin.query(
-      `insert into access.client_grant (tenant_id, account_id, client_ref, client_name, scopes)
-       values ($1, $2, 'sim', 'Simulated client', '{aidar.events.write}') returning client_grant_id`,
-      [owner.tenant, owner.account],
-    );
-    await db.admin.query(
-      `insert into access.client_token (tenant_id, client_grant_id, kind, verifier, resource, grant_epoch, expires_at)
-       values ($1, $2, 'access', $3, 'https://aidar.test/mcp', 1, now() + interval '1 hour')`,
-      [owner.tenant, rows[0].client_grant_id, verifier],
-    );
+    const { verifier } = await grantClient(db.admin, owner, ["aidar.events.write"]);
     await asPrincipal(db.app, ["client", verifier, "mcp:submit_event"], async (context) =>
       expect(context).toMatchObject({ write_only: [], subjects: { "health.read": [], "health.write": [] } }),
     );

@@ -1,11 +1,12 @@
 // Where the state of the connections of external AI clients lives. Owner decision OD-A4 is open: the database is the
 // default, and another store would take the place of createDatabaseStore without a change to the endpoints.
 import type { DataAccess, Principal } from "@aidar/data-access";
-import { type Approval, type Issue, OPERATIONS } from "./operations.ts";
+import { type Decided, type Decision, type Issue, OPERATIONS } from "./operations.ts";
 
 /** Every code and token crosses this interface as the hexadecimal SHA-256 verifier, never as the value itself. */
 export interface AuthorizationStore {
-  approve(person: Principal, approval: Approval): Promise<"approved" | "denied" | "invalid" | "conflict_key">;
+  /** The one answer of a person to one request. The first one wins. */
+  decide(person: Principal, decision: Decision): Promise<Decided>;
   /** Uses the code up. A second use ends the connection with all its tokens. */
   exchangeCode(
     exchange: Record<
@@ -19,7 +20,7 @@ export interface AuthorizationStore {
 }
 
 export const createDatabaseStore = (data: DataAccess): AuthorizationStore => ({
-  approve: async (person, approval) => (await data.call(person, OPERATIONS.approveConnection, approval)).result.outcome,
+  decide: async (person, decision) => (await data.call(person, OPERATIONS.approveConnection, decision)).result,
   exchangeCode: (exchange) => data.callAnonymous(OPERATIONS.exchangeCode, exchange),
   rotateRefresh: (rotation) => data.callAnonymous(OPERATIONS.rotateRefresh, rotation),
   async revoke(token, client_ref) {

@@ -54,6 +54,21 @@ describe("signed values", () => {
     expect(await vault.open("login", sealed, at + 600_000)).toBeNull();
   });
 
+  it("tell an ended value from a forged one, and have one digest however the tag is written", async () => {
+    const sealed = await vault.seal("connection", "v", 600, at);
+    const unsealed = await vault.unseal("connection", sealed, at + 1);
+    expect(unsealed).toMatchObject({ value: "v", ended: false });
+    expect(await vault.unseal("connection", sealed, at + 600_000)).toEqual({ ...unsealed, ended: true });
+    expect(await vault.unseal("connection", `x${sealed}`, at)).toBeNull();
+    // The last character of a tag carries two bits that no byte holds, so four texts stand for one tag.
+    const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    const same = `${sealed.slice(0, -1)}${letters[letters.indexOf(sealed.slice(-1)) ^ 1]}`;
+    expect(await vault.unseal("connection", same, at + 1)).toEqual(unsealed);
+    expect((await vault.unseal("connection", await vault.seal("connection", "w", 600, at), at))?.digest).not.toEqual(
+      unsealed?.digest,
+    );
+  });
+
   it("are refused when changed, cut, or used for another purpose", async () => {
     const sealed = await vault.seal("login", { state: "s" }, 600, at);
     const [body = "", tag = ""] = sealed.split(".");

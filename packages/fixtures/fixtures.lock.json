@@ -1,10 +1,10 @@
 {
   "note": "The reviewed fixture set of the requirements track. Development reads it and never edits it. A missing case is requested from that track.",
-  "commit": "780d474551f8c8c90971ff81456d510d7a1db8b0",
+  "commit": "5079387225402e271f5c77d40ca65e466028fb98",
   "fixtures": "docs/rc9/Aidar-Synthetic-Fixtures-v1.0-RC9.json",
   "checker": "docs/rc9/tools/check_fixtures.py",
   "sha256": {
-    "docs/rc9/Aidar-Synthetic-Fixtures-v1.0-RC9.json": "317fe098f920ac5bde5a98240dc8588be792fb7297464ec864a0c0643aeffafb",
-    "docs/rc9/tools/check_fixtures.py": "cef1f0706256ddf8ba8418dab81d120c9443314e7bddd15588dbf4ede8169a70"
+    "docs/rc9/Aidar-Synthetic-Fixtures-v1.0-RC9.json": "4b3fb67239c1748278a6c26a863526d6a691f2b627ae091344617cffcba06910",
+    "docs/rc9/tools/check_fixtures.py": "ebfe7b400077d3dec0251cfed1bdfc33584da552f80e42f908a941fdff7eafde"
   }
 }

@@ -2,7 +2,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { type Actor, grantHealth, verifierOf } from "./seed.ts";
-import { asPrincipal, errorOf, useDatabase } from "./suite.ts";
+import { asPrincipal, errorOf, grantClient, type HealthPeople, useDatabase } from "./suite.ts";
 
 const db = useDatabase("context");
 const who = (id: string) => db.seed.actors[id] as Actor;
@@ -296,24 +296,10 @@ describe("what a credential resolves to", () => {
 describe("client, widget and device credentials", () => {
   // Over HTTP every request gets a new connection, so no plan of an earlier credential kind may be needed.
   const fresh = () => db.connect("aidar_app");
-  const client = async (scopes: string[], subjects: string[] = []) => {
-    const verifier = verifierOf(randomBytes(32));
-    const actor = who("U-A1");
-    const { rows } = await db.admin.query(
-      `insert into access.client_grant (tenant_id, account_id, client_ref, client_name, scopes, health_subject_ids)
-       values ($1, $2, 'sim', 'Simulated client', $3, $4) returning client_grant_id`,
-      [actor.tenant, actor.account, scopes, subjects],
-    );
-    await db.admin.query(
-      `insert into access.client_token (tenant_id, client_grant_id, kind, verifier, resource, grant_epoch, expires_at)
-       values ($1, $2, 'access', $3, 'https://aidar.test/mcp', 1, now() + interval '1 hour')`,
-      [actor.tenant, rows[0].client_grant_id, verifier],
-    );
-    return { verifier, id: rows[0].client_grant_id as string };
-  };
+  const client = (scopes: string[], people?: HealthPeople) => grantClient(db.admin, who("U-A1"), scopes, people);
 
   it("a client holds the purposes of its scopes, and no health subject without a health scope", async () => {
-    const { verifier } = await client(["aidar.context"], [who("U-A1").self]);
+    const { verifier } = await client(["aidar.context"]);
     await asPrincipal(await fresh(), ["client", verifier, "mcp:get_context"], async (context) =>
       expect(context).toMatchObject({
         kind: "client",
@@ -324,8 +310,8 @@ describe("client, widget and device credentials", () => {
   });
 
   it("a client with a health scope reaches only the named subjects that the user still holds", async () => {
-    const named = [who("U-A1").self, db.seed.subjects["S-A4"] as string, who("U-B1").self];
-    const { verifier } = await client(["aidar.context", "aidar.health.read"], named);
+    const read = [who("U-A1").self, db.seed.subjects["S-A4"] as string, who("U-B1").self];
+    const { verifier } = await client(["aidar.context", "aidar.health.read"], { read });
     await asPrincipal(db.app, ["client", verifier, "mcp:get_context"], async (context) =>
       expect(context?.subjects).toEqual({ "health.read": [who("U-A1").self], "health.write": [] }),
     );

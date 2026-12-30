@@ -6,6 +6,7 @@ import { AiClient, Browser, CLIENT, pkce, RESOURCE, type Tokens, useStack } from
 import { ORIGIN } from "./worker.ts";
 
 const stack = useStack("api_connection");
+const NOT_TRUSTED = `${ORIGIN}/connect?problem=request_not_trusted`;
 let browser: Browser;
 beforeAll(async () => {
   browser = new Browser(stack.worker);
@@ -27,6 +28,7 @@ describe("discovery", () => {
       response_types_supported: ["code"],
       grant_types_supported: ["authorization_code", "refresh_token"],
       token_endpoint_auth_methods_supported: ["none"],
+      client_id_metadata_document_supported: true,
     });
     const resource = await (await stack.worker.fetch("/.well-known/oauth-protected-resource")).json();
     expect(resource).toMatchObject({ resource: RESOURCE, authorization_servers: [ORIGIN] });
@@ -49,9 +51,12 @@ describe("a request for authorization", () => {
     ["a longer redirect address", { redirect_uri: `${CLIENT.redirect}/more` }],
     ["a redirect address with a query", { redirect_uri: `${CLIENT.redirect}?x=1` }],
     ["no redirect address", { redirect_uri: null }],
-  ])("with %s is refused and redirects nowhere", async (_name, change) => {
+    ["an address without https", { client_id: "http://assistant-a.example.com/client.json" }],
+    ["an address without a path", { client_id: "https://assistant-a.example.com" }],
+    ["an address of Aidar itself", { client_id: `${ORIGIN}/client.json` }],
+  ])("with %s opens the page that says so, without a way back", async (_name, change) => {
     const response = await stack.worker.fetch(client().authorizePath(change));
-    expect([response.status, response.headers.get("location")]).toEqual([400, null]);
+    expect([response.status, response.headers.get("location")]).toEqual([302, NOT_TRUSTED]);
   });
 
   it.each([
@@ -60,7 +65,6 @@ describe("a request for authorization", () => {
     ["no method, which would mean plain", { code_challenge_method: null }, "invalid_request"],
     ["a malformed challenge", { code_challenge: "short" }, "invalid_request"],
     ["another response type", { response_type: "token" }, "unsupported_response_type"],
-    ["an unknown scope", { scope: "aidar.context admin" }, "invalid_scope"],
     ["another resource", { resource: "https://other.test/mcp" }, "invalid_target"],
     ["no resource", { resource: null }, "invalid_target"],
   ])("with %s goes back to the client as an error", async (_name, change, error) => {
@@ -72,26 +76,51 @@ describe("a request for authorization", () => {
 
   it("with a repeated parameter is refused", async () => {
     const path = `${client().authorizePath()}&redirect_uri=${encodeURIComponent("https://evil.test/")}`;
-    expect((await stack.worker.fetch(path)).status).toBe(400);
+    expect((await stack.worker.fetch(path)).headers.get("location")).toBe(NOT_TRUSTED);
   });
 });
 
 describe("the step of the person", () => {
-  it("shows the client, the scopes with health apart, and the people", async () => {
-    const response = await browser.post("/api/v1/connections/describe", { request: await client().request() });
+  const describeRequest = async (request: string) => {
+    const response = await browser.post("/api/v1/connections/describe", { request });
     const body = await response.json();
-    expect(readBody("ConnectionOffer").parse(body)).toEqual(body);
-    expect(body).toMatchObject({
-      data: {
-        client: { name: CLIENT.name, redirect_host: "client.test" },
-        scopes: [
-          { scope: "aidar.context", health: false },
-          { scope: "aidar.events.write", health: false },
-          { scope: "aidar.health.read", health: true },
-        ],
-        subjects: [{ kind: "self", health: { read: true, write: true } }],
+    if (response.status === 200) expect(readBody("ConnectionOffer").parse(body)).toEqual(body);
+    return body as { data: Record<string, unknown> & { scopes: { key: string }[] } };
+  };
+
+  it("shows who asks, who receives the answer, the scopes with health apart, and the people", async () => {
+    const { data } = await browser.session();
+    expect((await describeRequest(await client().request())).data).toEqual({
+      state: "open",
+      client: {
+        ...{ name: CLIENT.name, name_checked: true, address: "https://client.test", address_checked: true },
+        ...{ identified_by: "registered", mark: "verified" },
       },
+      receives_answer: { host: "client.test", only_this_device: false },
+      account: { id: data.account_id, name: expect.any(String) },
+      scopes: [
+        { key: "aidar.context", health: false, always_on: true },
+        { key: "aidar.events.write", health: false, always_on: false },
+        { key: "aidar.health.read", health: true, always_on: false },
+      ],
+      people: [
+        {
+          person: { id: data.subjects[0]?.id, kind: "self", name: expect.any(String) },
+          ...{ may_give_read: true, may_give_add: false },
+        },
+      ],
+      present: [],
+      ends_at: expect.any(String),
     });
+  });
+
+  it.each([
+    ["no scope", null, ["aidar.context"]],
+    ["only unknown scopes", "admin openid", ["aidar.context"]],
+    ["an unknown scope beside a known one", "aidar.search admin", ["aidar.context", "aidar.search"]],
+  ])("a request with %s asks for what Aidar knows, and always for the basics", async (_name, scope, keys) => {
+    const { data } = await describeRequest(await client().request({ scope }));
+    expect(data.scopes.map((one) => one.key)).toEqual(keys);
   });
 
   it("needs a session, and refuses a changed request before the database", async () => {
@@ -100,8 +129,16 @@ describe("the step of the person", () => {
     expect((await stranger.post("/api/v1/connections/describe", { request })).status).toBe(401);
     const requests = await stack.databaseRequests(async () => {
       for (const changed of [`${request.slice(0, -2)}xx`, "x", request.replace(/^../, "xx")]) {
-        const response = await browser.post("/api/v1/connections", { request: changed, decision: "refuse" });
-        expect(response.status).toBe(422);
+        for (const [path, more] of [
+          ["", { decision: "refuse" }],
+          ["/describe", {}],
+        ] as const) {
+          const response = await browser.post(`/api/v1/connections${path}`, { request: changed, ...more });
+          expect([response.status, await response.json()]).toMatchObject([
+            422,
+            { issues: [{ path: ["request"], reason: "issue.request_not_trusted" }] },
+          ]);
+        }
       }
     });
     expect(requests).toBe(0);
@@ -123,22 +160,9 @@ describe("the step of the person", () => {
     expect(await count()).toBe(before);
   });
 
-  it("cannot approve a scope that was not asked for, and a health scope needs a named person", async () => {
-    const decide = async (scopes: string[], health_subjects: string[]) => {
-      const request = await client().request();
-      return (await browser.post("/api/v1/connections", { request, decision: "approve", scopes, health_subjects }))
-        .status;
-    };
-    expect(await decide(["aidar.context", "aidar.review"], [])).toBe(422);
-    expect(await decide(["aidar.context", "aidar.health.read"], [])).toBe(422);
-    expect(await decide(["aidar.context", "aidar.health.read"], [randomUUID()])).toBe(403);
-    const own = (await browser.session()).data.subjects[0]?.id as string;
-    expect(await decide(["aidar.context", "aidar.health.read"], [own])).toBe(200);
-  });
-
   it("sent again with the same key gives a code for the same connection, and another decision a conflict", async () => {
     const one = client();
-    const body = { request: await one.request(), decision: "approve", scopes: ["aidar.context"], health_subjects: [] };
+    const body = { request: await one.request(), decision: "approve", scopes: ["aidar.context"], health: [] };
     const key = { "idempotency-key": randomUUID() };
     const grants = async () =>
       (await stack.admin.query("select count(*)::int as n from access.client_grant")).rows[0].n as number;
@@ -148,7 +172,7 @@ describe("the step of the person", () => {
     expect(await grants()).toBe(before + 1);
     const code = new URL(((await again.json()) as { redirect_to: string }).redirect_to).searchParams.get("code");
     expect((await one.exchange(code ?? "")).status).toBe(200);
-    const other = { ...body, scopes: ["aidar.events.write"] };
+    const other = { ...body, scopes: ["aidar.context", "aidar.events.write"] };
     expect((await browser.post("/api/v1/connections", other, key)).status).toBe(409);
   });
 });
@@ -228,7 +252,10 @@ describe("the list of connected clients", () => {
     await person.signIn(stack);
     const tokens = await client().connect(person);
     const [entry] = await list(person);
-    expect(entry).toMatchObject({ name: CLIENT.name, scopes: ["aidar.context"] });
+    expect(entry).toMatchObject({
+      ...{ name: CLIENT.name, name_checked: true, address: "https://client.test", identified_by: "registered" },
+      ...{ only_this_device: false, mark: "verified", scopes: ["aidar.context"], health: [], last_used_at: null },
+    });
     expect((await list(browser)).map((other) => other.id)).not.toContain(entry?.id);
 
     const path = `/api/v1/clients/${entry?.id}`;

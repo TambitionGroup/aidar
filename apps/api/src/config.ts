@@ -3,6 +3,8 @@
 import { createNeonDataAccess, type DataAccess } from "@aidar/data-access";
 import type { SweepEnv } from "@aidar/worker";
 import { type AuthorizationStore, createDatabaseStore } from "./authorization-store.ts";
+import { createDocumentReader, type DocumentReader } from "./client-document.ts";
+import { type Client, isRedirectAddress } from "./client-identity.ts";
 import { createVault, type Vault } from "./credential.ts";
 import { createProviders, type Providers } from "./identity.ts";
 
@@ -13,7 +15,7 @@ export type Env = SweepEnv & {
   AIDAR_CREDENTIAL_KEY?: string;
   /** Open accounts up to which a new person may register. Missing or 0 keeps registration closed (OD-A7). */
   AIDAR_ACCOUNT_LIMIT?: string;
-  /** Pre-registered external AI clients: [{"id", "name", "redirect_uris": []}] */
+  /** Pre-registered external AI clients: [{"id", "name", "address", "redirect_uris": [], "source", "checked_on"}] */
   AIDAR_MCP_CLIENTS?: string;
   /** Microsoft tenants whose accounts may sign in, separated by commas. The default is personal accounts only. */
   AIDAR_MICROSOFT_TENANTS?: string;
@@ -22,7 +24,6 @@ export type Env = SweepEnv & {
   MICROSOFT_CLIENT_ID?: string;
   MICROSOFT_CLIENT_SECRET?: string;
 };
-export type Client = { id: string; name: string; redirectUris: string[] };
 export type App = {
   origin: string;
   /** The canonical address of the MCP resource, and the audience of every access token. */
@@ -32,6 +33,7 @@ export type App = {
   providers: Providers;
   authorizations: AuthorizationStore;
   clients: ReadonlyMap<string, Client>;
+  readDocument: DocumentReader;
   accountLimit: number;
 };
 
@@ -48,29 +50,34 @@ const isWebAddress = (text: unknown): text is string =>
   URL.canParse(text) &&
   text.startsWith("https://") &&
   !text.includes("#");
-/** A client on the computer of the person listens on its own machine, where there is no certificate (RFC 8252, 7.3). */
-export function isRedirectAddress(text: unknown): text is string {
-  if (typeof text !== "string" || text.length > 500 || text.includes("#") || !URL.canParse(text)) return false;
-  const { protocol, hostname, username, password } = new URL(text);
-  if (username || password) return false;
-  return protocol === "https:" || (protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(hostname));
-}
+const isDate = (text: unknown): boolean =>
+  typeof text === "string" &&
+  /^\d{4}-\d{2}-\d{2}$/.test(text) &&
+  !Number.isNaN(Date.parse(text)) &&
+  new Date(text).toISOString().startsWith(text);
 
+/** A client stands here only when the official documentation of its publisher states its addresses. The entry names that
+ *  source and the day of the check, so that both can be read again. */
 function readClients(text: string): Map<string, Client> {
   const list: unknown = JSON.parse(text);
   if (!Array.isArray(list)) return fail("AIDAR_MCP_CLIENTS");
   const clients = new Map<string, Client>();
-  for (const { id, name, redirect_uris } of list as Record<string, unknown>[]) {
+  for (const { id, name, address, redirect_uris, source, checked_on } of list as Record<string, unknown>[]) {
     const valid =
       typeof id === "string" &&
       /^[\x21-\x7e]{1,200}$/.test(id) &&
       typeof name === "string" &&
       name.length > 0 &&
-      name.length <= 200 &&
+      name.length <= 80 &&
+      isWebAddress(address) &&
+      address.length <= 200 &&
+      isWebAddress(source) &&
+      isDate(checked_on) &&
       Array.isArray(redirect_uris) &&
+      redirect_uris.length > 0 &&
       redirect_uris.every(isRedirectAddress);
     if (!valid || clients.has(id)) return fail("AIDAR_MCP_CLIENTS");
-    clients.set(id, { id, name, redirectUris: redirect_uris });
+    clients.set(id, { id, name, address, identifiedBy: "registered", redirectUris: redirect_uris });
   }
   return clients;
 }
@@ -95,6 +102,7 @@ export async function createApp(env: Env): Promise<App> {
     }),
     authorizations: createDatabaseStore(data),
     clients: readClients(env.AIDAR_MCP_CLIENTS || "[]"),
+    readDocument: createDocumentReader(),
     accountLimit,
   };
 }

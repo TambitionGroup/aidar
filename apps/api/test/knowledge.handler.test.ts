@@ -75,9 +75,9 @@ beforeAll(async () => {
   const token = async (browser: Browser, scopes: string[]) =>
     (await new AiClient(stack.worker).connect(browser, scopes)).access_token;
   tokens = {
-    search: await token(a, ["aidar.search"]),
+    search: await token(a, ["aidar.context", "aidar.search"]),
     context: await token(a, ["aidar.context"]),
-    other: await token(b, ["aidar.search"]),
+    other: await token(b, ["aidar.context", "aidar.search"]),
   };
 });
 

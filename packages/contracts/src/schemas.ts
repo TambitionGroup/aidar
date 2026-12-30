@@ -130,6 +130,7 @@ export const ErrorResult = z.union([
         state: z.union([EventState, ClaimState]).optional(),
         fact_version: Id.nullable().optional(),
         fact_value: Text.nullable().optional(),
+        client: Id.nullable().optional(),
       }),
     }).describe("Present values of the refused fields, read under the caller's own rights"),
   }),
@@ -161,34 +162,109 @@ export const Session = object({
   zone: Zone,
   capabilities: z.record(z.string().regex(/^[a-z_.]{1,64}$/), z.enum(["available", "paused", "blocked"])),
 }).describe("Carries no mail address");
+// External AI clients: who asks, how that was checked, and what a person has allowed (section 06)
+export const IDENTIFIED_BY = ["registered", "metadata_document", "self_registered"] as const;
+const ClientIdentity = {
+  name: Label,
+  name_checked: z.boolean().describe("False when the name is the client's own word"),
+  address: Label.nullable(),
+  identified_by: z.enum(IDENTIFIED_BY),
+  mark: z
+    .enum(["verified", "device_only", "not_checked"])
+    .describe("Speaks of the address only, never of the name or of good faith"),
+};
+const HealthAccess = object({ person: Id, read: z.boolean(), add: z.boolean() }).describe(
+  "Reading and adding are two rights. Neither includes the other.",
+);
+export const WriterFunction = z
+  .enum(["mail_event", "mail_slot", "morning_brief", "effects"])
+  .describe("What one client at a time does for an account");
 export const Clients = object({
   clients: z.array(
     object({
       id: Id,
-      name: Label,
+      ...ClientIdentity,
+      only_this_device: z.boolean(),
       scopes: z.array(z.string()),
-      health_subjects: z.array(Id),
-      granted_at: Instant,
+      health: z.array(HealthAccess),
+      connected_at: Instant,
       last_used_at: Instant.nullable(),
     }),
   ),
+  writers: z
+    .array(
+      object({
+        function: WriterFunction,
+        client: Id.nullable().describe("The one client that writes. Null: nothing arrives or is carried out"),
+        left_open: z.boolean().describe("The person emptied it, so no client that connects later takes it"),
+        since: Instant.nullable(),
+        version: z.int().min(0).describe("0 until the function had its first writer"),
+        can_write: z.array(Id).describe("The connected clients whose scopes cover the function"),
+      }),
+    )
+    .length(4),
+});
+export const SetWriterInput = object({
+  client: Id.nullable().describe("Null leaves the function open"),
+  expected_version: z.int().min(0),
+});
+export const WriterReceipt = object({
+  receipt_id: Id,
+  function: WriterFunction,
+  client: Id.nullable(),
+  version: Version,
+  committed_at: Instant,
 });
 // Connecting an external AI client: the user step of the authorization profile (section 06)
 const ScopeName = z.enum(SCOPES);
 const SignedRequest = z.string().min(1).max(4000).describe("The signed request that /oauth/authorize handed over");
 export const ConnectionRequest = object({ request: SignedRequest });
-export const ConnectionOffer = object({
-  client: object({ name: Label, redirect_host: Label }),
-  scopes: z.array(object({ scope: ScopeName, health: z.boolean().describe("Off until the user ticks it") })),
-  subjects: z.array(Person),
-  expires_at: Instant,
-});
+export const ConnectionOffer = z.discriminatedUnion("state", [
+  object({
+    state: z.literal("open"),
+    client: object({ ...ClientIdentity, address_checked: z.boolean() }),
+    receives_answer: object({ host: z.string().min(1).max(500), only_this_device: z.boolean() }),
+    account: object({ id: Id, name: Label.nullable() }),
+    scopes: z.array(
+      object({
+        key: ScopeName,
+        health: z.boolean().describe("Off until the person switches it on"),
+        always_on: z.boolean(),
+      }),
+    ),
+    people: z.array(
+      object({
+        person: object({ id: Id, kind: Person.shape.kind, name: Label }),
+        may_give_read: z.boolean(),
+        may_give_add: z.boolean(),
+      }),
+    ),
+    present: z.array(
+      object({
+        id: Id,
+        connected_at: Instant,
+        last_used_at: Instant.nullable(),
+        scopes: z.array(z.string()),
+        health: z.array(HealthAccess),
+        may_carry_over: z.boolean().describe("Only then may the answer name this access as the one it replaces"),
+      }),
+    ),
+    ends_at: Instant,
+  }),
+  object({ state: z.literal("answered"), answered_at: Instant, answer: z.enum(["approved", "refused"]) }),
+  object({ state: z.literal("ended") }),
+]);
 export const ConnectionDecision = z.discriminatedUnion("decision", [
   object({
     request: SignedRequest,
     decision: z.literal("approve"),
-    scopes: z.array(ScopeName).min(1).max(SCOPES.length),
-    health_subjects: z.array(z.uuid()).max(50),
+    scopes: z
+      .array(ScopeName.exclude(["aidar.health.read", "aidar.health.write"]))
+      .min(1)
+      .max(SCOPES.length)
+      .describe("The whole access afterwards. The two health scopes follow from health."),
+    health: z.array(object({ person: z.uuid(), read: z.boolean(), add: z.boolean() })).max(50),
+    replaces: z.uuid().optional().describe("The present access that ends when the client connects"),
   }),
   object({ request: SignedRequest, decision: z.literal("refuse") }),
 ]);
@@ -841,6 +917,8 @@ const schemaMap = {
   ClaimReceipt,
   Claims,
   Clients,
+  SetWriterInput,
+  WriterReceipt,
   CloseExceptionInput,
   CloseRunInput,
   ConnectionAnswer,
@@ -904,6 +982,7 @@ export const toolOutput = (name: SchemaName, write: boolean) =>
 
 export type SessionData = z.infer<typeof Session>;
 export type ClientsData = z.infer<typeof Clients>;
+export type IdentifiedBy = (typeof IDENTIFIED_BY)[number];
 export type ConnectionOfferData = z.infer<typeof ConnectionOffer>;
 export type ConnectionDecisionData = z.infer<typeof ConnectionDecision>;
 export type ErrorBody = z.infer<typeof ErrorResult>;

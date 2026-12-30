@@ -18,6 +18,7 @@ import {
   type SchemaName,
   schemas,
   toolOutput,
+  WriterFunction,
   writeBody,
 } from "./schemas.ts";
 import { TOOLS } from "./tools.ts";
@@ -49,6 +50,7 @@ function named(prefix: string, extra: Record<string, z.ZodType> = {}): Record<st
 const paramSchemas = {
   Id,
   Bucket: ListBucket,
+  WriterFunction,
   Provider,
   Cursor: z.string().min(1).max(2000),
 } satisfies Record<Param["schema"], z.ZodType>;
@@ -174,7 +176,7 @@ function tools() {
           destructiveHint: false,
           openWorldHint: false,
         },
-        scope: tool.scope,
+        scopes: tool.scopes,
       };
     }),
   };

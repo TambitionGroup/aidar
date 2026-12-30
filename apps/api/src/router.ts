@@ -1,6 +1,6 @@
 // From a request to one handler. The order is fixed: own address, known route, credential of the right kind, own
 // interface, valid input, and only then the database.
-import { Cursor, Id, ListBucket, REST, RequestKey, type Schema, schemas } from "@aidar/contracts";
+import { Cursor, Id, ListBucket, REST, RequestKey, type Schema, schemas, WriterFunction } from "@aidar/contracts";
 import type { Principal } from "@aidar/data-access";
 import { authorize, resourceMetadata, revoke, serverMetadata, token } from "./authorization.ts";
 import { auditDenial, fingerprint, notBuilt, resolve, toRefusal } from "./caller.ts";
@@ -67,7 +67,7 @@ async function userRoute(call: Call): Promise<Response> {
   }
 }
 
-const PARAMETER: Record<string, Schema<string>> = { Id, Cursor, Bucket: ListBucket };
+const PARAMETER: Record<string, Schema<string>> = { Id, Cursor, Bucket: ListBucket, WriterFunction };
 /** Checks the parameters of the path and returns those of the query. An unknown or repeated one is refused. */
 function readParameters({ url, operation, params }: Call): Record<string, string> {
   const query: Record<string, string> = {};

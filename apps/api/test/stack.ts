@@ -16,7 +16,14 @@ import { connection } from "../../../ops/db/src/connect.ts";
 import { ORIGIN, startWorker, type TestWorker } from "./worker.ts";
 
 export const RESOURCE = `${ORIGIN}/mcp`;
+export type ClientData = { id: string; name: string; redirect: string };
 export const CLIENT = { id: "sim-client", name: "Simulated client", redirect: "https://client.test/callback" };
+/** A client in the configuration, with the place where its publisher states the addresses. */
+export const registered = ({ id, name, redirect }: ClientData) => ({
+  ...{ id, name, address: "https://client.test", redirect_uris: [redirect] },
+  ...{ source: "https://docs.client.test/connect", checked_on: "2026-12-30" },
+});
+export type HealthAnswer = { person: string; read: boolean; add: boolean };
 export type ProviderName = "google" | "microsoft";
 
 export type Stack = {
@@ -78,7 +85,7 @@ export function useStack(label: string, { simulators = [] }: { simulators?: Simu
       AIDAR_DATABASE_URL: url.href,
       AIDAR_CREDENTIAL_KEY: randomBytes(32).toString("base64url"),
       AIDAR_ACCOUNT_LIMIT: "1000",
-      AIDAR_MCP_CLIENTS: JSON.stringify([{ id: CLIENT.id, name: CLIENT.name, redirect_uris: [CLIENT.redirect] }]),
+      AIDAR_MCP_CLIENTS: JSON.stringify([registered(CLIENT)]),
       GOOGLE_CLIENT_ID: google.id,
       GOOGLE_CLIENT_SECRET: google.secret,
       MICROSOFT_CLIENT_ID: microsoft.id,
@@ -189,15 +196,17 @@ export const pkce = () => {
 export class AiClient {
   readonly worker: TestWorker;
   readonly proof = pkce();
-  constructor(worker: TestWorker) {
+  readonly self: ClientData;
+  constructor(worker: TestWorker, self: ClientData = CLIENT) {
     this.worker = worker;
+    this.self = self;
   }
 
   authorizePath(change: Record<string, string | null> = {}): string {
     const query = new URLSearchParams({
       response_type: "code",
-      client_id: CLIENT.id,
-      redirect_uri: CLIENT.redirect,
+      client_id: this.self.id,
+      redirect_uri: this.self.redirect,
       scope: "aidar.context aidar.events.write aidar.health.read",
       state: "client-state",
       code_challenge: this.proof.challenge,
@@ -215,12 +224,23 @@ export class AiClient {
     return location.searchParams.get("request") ?? "";
   }
 
-  async approvedCode(browser: Browser, scopes = ["aidar.context"], health_subjects: string[] = []): Promise<string> {
+  async approvedCode(
+    browser: Browser,
+    scopes = ["aidar.context"],
+    health: HealthAnswer[] = [],
+    replaces?: string,
+  ): Promise<string> {
+    const asked = [
+      ...scopes,
+      health.some((one) => one.read) && "aidar.health.read",
+      health.some((one) => one.add) && "aidar.health.write",
+    ];
     const answer = await browser.post("/api/v1/connections", {
-      request: await this.request({ scope: scopes.join(" ") }),
+      request: await this.request({ scope: asked.filter(Boolean).join(" ") }),
       decision: "approve",
       scopes,
-      health_subjects,
+      health,
+      ...(replaces && { replaces }),
     });
     if (answer.status !== 200) throw new Error(`the approval answered ${answer.status}`);
     const { redirect_to } = (await answer.json()) as { redirect_to: string };
@@ -239,8 +259,8 @@ export class AiClient {
     return this.token({
       grant_type: "authorization_code",
       code,
-      client_id: CLIENT.id,
-      redirect_uri: CLIENT.redirect,
+      client_id: this.self.id,
+      redirect_uri: this.self.redirect,
       code_verifier: this.proof.verifier,
       resource: RESOURCE,
       ...change,
@@ -248,11 +268,11 @@ export class AiClient {
   }
 
   refresh(refresh_token: string, change: Record<string, string> = {}) {
-    return this.token({ grant_type: "refresh_token", refresh_token, client_id: CLIENT.id, ...change });
+    return this.token({ grant_type: "refresh_token", refresh_token, client_id: this.self.id, ...change });
   }
 
-  async connect(browser: Browser, scopes?: string[], subjects?: string[]): Promise<Tokens> {
-    const response = await this.exchange(await this.approvedCode(browser, scopes, subjects));
+  async connect(browser: Browser, scopes?: string[], health?: HealthAnswer[], replaces?: string): Promise<Tokens> {
+    const response = await this.exchange(await this.approvedCode(browser, scopes, health, replaces));
     if (response.status !== 200) throw new Error(`the exchange answered ${response.status}`);
     return (await response.json()) as Tokens;
   }

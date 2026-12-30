@@ -96,25 +96,64 @@ export async function callApi<Result = Answer>(
 export const keepSessions = (admin: pg.Client) =>
   admin.query("update access.session set idle_expires_at = '2030-01-01Z', absolute_expires_at = '2030-01-01Z'");
 
-/** A connected AI client of a person, with the verifier of its access token. As at a real connection, it becomes the
- *  writer of each function that its scopes cover and that no other client holds. */
-export async function connectClient(
+export type Holder = { tenant: string; account: string };
+/** The people of a health scope: one list for reading and one for adding. */
+export type HealthPeople = { read?: unknown[]; add?: unknown[] };
+/** A connected grant of an AI client, written directly, with the verifier of its access token. */
+export async function grantClient(
   admin: pg.Client,
-  person: { tenant: string; account: string },
+  person: Holder,
   scopes: string[],
-  subjects: string[] = [],
-): Promise<Buffer> {
+  { read = [], add = [] }: HealthPeople = {},
+): Promise<{ id: string; verifier: Buffer }> {
   const verifier = createHash("sha256").update(randomBytes(32)).digest();
   const { rows } = await admin.query(
-    `insert into access.client_grant (tenant_id, account_id, client_ref, client_name, scopes, health_subject_ids)
-     values ($1, $2, 'sim', 'Simulated client', $3, $4) returning client_grant_id`,
-    [person.tenant, person.account, scopes, subjects],
+    `insert into access.client_grant (tenant_id, account_id, client_ref, client_name, identified_by, client_address,
+       redirect_host, only_this_device, scopes, health_read_subject_ids, health_write_subject_ids, connected_at)
+     values ($1, $2, 'sim', 'Simulated client', 'registered', 'https://client.test', 'client.test', false, $3, $4, $5, now())
+     returning client_grant_id as id`,
+    [person.tenant, person.account, scopes, read, add],
   );
   await admin.query(
     `insert into access.client_token (tenant_id, client_grant_id, kind, verifier, resource, grant_epoch, expires_at)
      values ($1, $2, 'access', $3, 'https://aidar.test/mcp', 1, '2030-01-01Z')`,
-    [person.tenant, rows[0].client_grant_id, verifier],
+    [person.tenant, rows[0].id, verifier],
   );
-  await admin.query("select access.assign_writer($1, $2)", [person.tenant, rows[0].client_grant_id]);
+  return { id: rows[0].id, verifier };
+}
+const hex = () => randomBytes(32).toString("hex");
+/** The answer of a person to the request of a simulated AI client, as the Worker hands it to api.approve_connection. */
+export const approvalOf = (more: object = {}) => ({
+  request_key: hex(),
+  fingerprint: hex(),
+  request: hex(),
+  decision: "approve",
+  client: {
+    ref: "sim",
+    name: "Simulated client",
+    identified_by: "registered",
+    address: "https://client.test",
+    redirect_host: "client.test",
+    only_this_device: false,
+  },
+  asked: ["aidar.context", "aidar.search", "aidar.events.write", "aidar.health.read", "aidar.health.write"],
+  scopes: ["aidar.context"],
+  health: [] as { person: unknown; read: boolean; add: boolean }[],
+  replaces: null as string | null,
+  redirect_uri: "https://client.test/cb",
+  code_challenge: "c".repeat(43),
+  resource: "https://aidar.test/mcp",
+  code: hex(),
+  ...more,
+});
+/** As at a real connection, the client becomes the writer of each function that its scopes cover and that nobody holds. */
+export async function connectClient(
+  admin: pg.Client,
+  person: Holder,
+  scopes: string[],
+  health: HealthPeople = {},
+): Promise<Buffer> {
+  const { id, verifier } = await grantClient(admin, person, scopes, health);
+  await admin.query("select access.assign_writer($1, $2)", [person.tenant, id]);
   return verifier;
 }
