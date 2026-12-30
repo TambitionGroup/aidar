@@ -1,0 +1,14 @@
+{
+  "name": "aidar-cp-01-02-probe",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Capability proof CP-01 and CP-02 against the test environment. Not application code.",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node --test",
+    "proof": "node run-proof.mjs"
+  },
+  "dependencies": { "@neondatabase/serverless": "1.2.2" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
