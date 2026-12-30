@@ -73,6 +73,13 @@ export async function completeSignIn(app: App, request: Request, url: URL, provi
   return response;
 }
 
+/** Why a sign-in ended without a session, as the sign-in page of the interface words it. */
+export function signInProblem(app: App, url: URL, provider: ProviderName, { code }: Refusal): Response {
+  const stopped = code === "UNAUTHENTICATED" || url.searchParams.get("error") === "access_denied";
+  const reason = stopped ? "stopped" : code === "DENIED" ? "refused" : "unavailable";
+  return redirect(`${app.origin}/?${new URLSearchParams({ sign_in: reason, provider })}`);
+}
+
 /** A started sign-in ends with its callback, whatever the result was. */
 export const forgetSignIn = (response: Response) => {
   response.headers.append("set-cookie", cookie(LOGIN_COOKIE, "", 0));

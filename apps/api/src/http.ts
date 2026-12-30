@@ -45,6 +45,8 @@ export function versioned(request: Request, version: string, body: unknown): Res
 }
 export const redirect = (location: string): Response =>
   new Response(null, { status: 302, headers: { ...COMMON, location } });
+/** The browser itself opened this address, so that a refusal has to lead to a page and not to a body. */
+export const isNavigation = (request: Request): boolean => request.headers.get("sec-fetch-mode") === "navigate";
 export const errorBody = ({ code, issues, current }: Refusal) => ({
   ...{ contract: CONTRACT, code, message_key: `code.${code}` },
   ...(issues && { issues }),

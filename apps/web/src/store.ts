@@ -1,0 +1,221 @@
+// Everything that the interface holds about the person. It lives in the memory of the open page only and is never
+// stored on the device (PUB-03). The end of the session clears it at once.
+import { Failure, type FailureCode, read, write } from "./api.ts";
+import { sameContent } from "./counts.ts";
+import { nextCheck } from "./refresh.ts";
+import type { Bucket } from "./route.ts";
+import type { Attention, Detail, Home, Item, Session } from "./types.ts";
+
+/** A copy of Today with the time of the device at which it arrived. */
+export type Copy = { home: Home; etag: string | null; receivedAt: number };
+export type List = { rows: Item[]; last: Attention };
+export type Slot<Value> = { value?: Value; failure?: FailureCode; loading?: boolean };
+export type State = {
+  phase: "starting" | "in" | "out";
+  /** Why the page is signed out, when it was signed in before. */
+  ended: boolean;
+  session: Session | null;
+  copy: Copy | null;
+  /** A newer copy with other content. It waits, so that nothing moves under the finger (UX 03.5). */
+  newer: Copy | null;
+  online: boolean;
+  failure: FailureCode | null;
+  checking: boolean;
+  /** The time of a count that replaced the one the person had opened. */
+  recounted: string | null;
+  lists: Partial<Record<Bucket, Slot<List>>>;
+  details: Record<string, Slot<Detail>>;
+};
+const EMPTY: State = {
+  ...{ phase: "starting", ended: false, session: null, copy: null, newer: null, online: true, failure: null },
+  ...{ checking: false, recounted: null, lists: {}, details: {} },
+};
+
+const HOME = "/api/v1/home";
+const ACCOUNT = "aidar.account"; // an opaque reference in the storage of this tab
+const codeOf = (error: unknown): FailureCode => (error instanceof Failure ? error.code : "UNAVAILABLE");
+
+export function createStore(onOtherPerson: () => void) {
+  let state = EMPTY;
+  let person = 0; // rises when the memory is cleared, so that a late answer for the earlier person is dropped
+  let checkedAt = 0;
+  let interactedAt = Date.now();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const listeners = new Set<() => void>();
+  const tabs = "BroadcastChannel" in globalThis ? new BroadcastChannel("aidar") : null;
+
+  const set = (change: Partial<State>) => {
+    state = { ...state, ...change };
+    for (const listener of listeners) listener();
+    schedule();
+  };
+  const clear = (ended: boolean) => {
+    person += 1;
+    set({ ...EMPTY, phase: "out", ended });
+  };
+  /** Runs a read for the present person. Null when that person is gone in the meantime. */
+  async function forPerson<Value>(work: () => Promise<Value>): Promise<{ value: Value } | null> {
+    const asked = person;
+    try {
+      const value = await work();
+      if (asked !== person) return null;
+      if (!state.online) set({ online: true });
+      return { value };
+    } catch (error) {
+      if (asked !== person) return null;
+      const code = codeOf(error);
+      if (code === "UNAUTHENTICATED") {
+        clear(state.phase === "in");
+        return null;
+      }
+      set({ online: code !== "OFFLINE" });
+      throw error;
+    }
+  }
+
+  const validUntil = ({ home, receivedAt }: Copy): number | null =>
+    home.valid_until === null ? null : receivedAt + Date.parse(home.valid_until) - Date.parse(home.as_of);
+  const expired = (copy: Copy) => (validUntil(copy) ?? Number.POSITIVE_INFINITY) <= Date.now();
+
+  function schedule() {
+    clearTimeout(timer);
+    if (state.phase !== "in" || !state.copy || state.checking) return;
+    const visible = document.visibilityState === "visible";
+    const at = nextCheck({ visible, checkedAt, interactedAt, validUntil: validUntil(state.copy) }, Date.now());
+    if (at !== null) timer = setTimeout(() => check(false), Math.max(1000, at - Date.now()));
+  }
+
+  const show = (copy: Copy) => set({ copy, newer: null, lists: {} });
+  /** Asks for Today again. With `now` a new copy replaces the shown one, otherwise it waits for the person. */
+  async function check(now: boolean): Promise<void> {
+    if (state.checking) return;
+    set({ checking: true });
+    try {
+      const held = state.newer ?? state.copy;
+      const answer = await forPerson(() => read(HOME, held?.etag));
+      if (!answer) return;
+      checkedAt = Date.now();
+      const copy = answer.value
+        ? { home: answer.value.body as Home, etag: answer.value.etag, receivedAt: checkedAt }
+        : held;
+      set({ failure: null });
+      if (!copy) return;
+      if (now || !state.copy || expired(state.copy)) show(copy);
+      else if (copy !== state.copy) sameContent(copy.home, state.copy.home) ? show(copy) : set({ newer: copy });
+    } catch (error) {
+      checkedAt = Date.now();
+      set({ failure: codeOf(error) });
+    } finally {
+      set({ checking: false });
+    }
+  }
+
+  async function start(): Promise<void> {
+    set({ failure: null });
+    try {
+      const answer = await forPerson(() => Promise.all([read("/api/v1/session"), read(HOME)]));
+      const [session, home] = answer?.value ?? [];
+      if (!session || !home) return;
+      checkedAt = Date.now();
+      const own = (session.body as { data: Session }).data;
+      const before = sessionStorage.getItem(ACCOUNT);
+      sessionStorage.setItem(ACCOUNT, own.account_id);
+      if (before && before !== own.account_id) onOtherPerson();
+      const copy = { home: home.body as Home, etag: home.etag, receivedAt: checkedAt };
+      set({ phase: "in", ended: false, session: own, copy });
+      tabs?.postMessage(own.account_id);
+    } catch (error) {
+      set({ failure: codeOf(error) });
+    }
+  }
+
+  const setList = (bucket: Bucket, slot: Slot<List>) => set({ lists: { ...state.lists, [bucket]: slot } });
+  /** The set behind one count, for the snapshot that is on the screen, or its next page. */
+  async function openList(bucket: Bucket, more = false, again = false): Promise<void> {
+    const { copy } = state;
+    const slot = state.lists[bucket];
+    if (!copy || slot?.loading || (slot?.value && !more)) return;
+    const known = more ? slot?.value : undefined;
+    setList(bucket, { ...slot, loading: true });
+    try {
+      const query = new URLSearchParams({ snapshot: copy.home.snapshot ?? "", bucket });
+      if (known?.last.next_cursor) query.set("cursor", known.last.next_cursor);
+      const answer = await forPerson(() => read(`/api/v1/attention?${query}`));
+      if (!answer?.value || state.copy !== copy) return;
+      const last = answer.value.body as Attention;
+      setList(bucket, { value: { rows: [...(known?.rows ?? []), ...last.data.rows], last } });
+    } catch (error) {
+      const code = codeOf(error);
+      if (state.copy !== copy) return;
+      if (code !== "STALE_CURSOR" || again) return setList(bucket, { ...slot, loading: false, failure: code });
+      // The data changed. The list and Today are counted again together, and the person is told.
+      setList(bucket, {});
+      if (state.newer) show(state.newer);
+      await check(true);
+      if (state.copy) set({ recounted: state.copy.home.as_of });
+      await openList(bucket, false, true);
+    }
+  }
+
+  async function openDetail(id: string): Promise<void> {
+    const put = (slot: Slot<Detail>) => set({ details: { ...state.details, [id]: slot } });
+    const { value } = state.details[id] ?? {};
+    put({ ...(value && { value }), loading: true });
+    try {
+      const answer = await forPerson(() => read(`/api/v1/events/${encodeURIComponent(id)}`));
+      if (answer?.value) put({ value: answer.value.body as Detail });
+    } catch (error) {
+      const failure = codeOf(error);
+      // What the person may no longer see leaves the screen at once. A temporary failure keeps the copy.
+      const kept = value && (failure === "OFFLINE" || failure === "UNAVAILABLE");
+      put({ failure, ...(kept && { value }) });
+    }
+  }
+
+  async function signOut(): Promise<boolean> {
+    try {
+      await write("/api/v1/session/logout");
+    } catch (error) {
+      if (codeOf(error) !== "UNAUTHENTICATED") return false;
+    }
+    sessionStorage.removeItem(ACCOUNT);
+    clear(false);
+    tabs?.postMessage(null);
+    return true;
+  }
+
+  tabs?.addEventListener("message", ({ data }) => {
+    if (state.phase !== "in" || data === state.session?.account_id) return;
+    clear(true);
+    if (data !== null) start();
+  });
+  const resume = () => {
+    interactedAt = Date.now();
+    if (document.visibilityState !== "visible") return schedule();
+    if (state.phase === "in") check(true);
+  };
+  document.addEventListener("visibilitychange", resume);
+  addEventListener("pageshow", ({ persisted }) => persisted && resume());
+  addEventListener("online", () => (state.phase === "in" ? check(true) : state.phase === "starting" && start()));
+  addEventListener("offline", () => set({ online: false }));
+  for (const name of ["pointerdown", "keydown"])
+    addEventListener(name, () => {
+      const idle = Date.now() - interactedAt > 60_000;
+      interactedAt = Date.now();
+      if (idle) schedule();
+    });
+
+  return {
+    get: () => state,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    ...{ start, openList, openDetail, signOut },
+    refresh: () => check(true),
+    showNewer: () => state.newer && show(state.newer),
+    forgetRecount: () => state.recounted && set({ recounted: null }),
+    isStale: () => !state.online || (state.copy !== null && expired(state.copy)),
+  };
+}
+export type Store = ReturnType<typeof createStore>;

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./messages": "./src/messages.ts",
     "./mcp-tools.json": "./generated/mcp-tools.json"
   },
   "dependencies": {

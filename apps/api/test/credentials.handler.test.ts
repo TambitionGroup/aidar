@@ -188,7 +188,7 @@ describe("the Worker", () => {
   });
 
   it("forbids storing every answer", async () => {
-    for (const path of ["/api/v1/session", "/api/v1/auth/google/start", "/oauth/authorize", "/nothing"]) {
+    for (const path of ["/api/v1/session", "/api/v1/auth/google/start", "/oauth/authorize", "/api/nothing"]) {
       expect((await stack.worker.fetch(path)).headers.get("cache-control")).toBe("no-store");
     }
   });

@@ -3,5 +3,5 @@
   "extends": "./tsconfig.base.json",
   "compilerOptions": { "lib": ["es2024"], "types": ["@cloudflare/workers-types"] },
   "include": ["apps/*/src", "packages/contracts/src", "packages/data-access/src/index.ts"],
-  "exclude": ["packages/contracts/src/generate.ts"]
+  "exclude": ["apps/web", "packages/contracts/src/generate.ts"]
 }

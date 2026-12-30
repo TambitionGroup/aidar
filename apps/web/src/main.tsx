@@ -1,0 +1,22 @@
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { AidarApp } from "./app.tsx";
+import { forgetPositions, navigate } from "./router.ts";
+import { createStore } from "./store.ts";
+
+// Another person signed in: nothing of the page that the earlier one had open is shown to them (UX 21.3).
+const store = createStore(() => {
+  forgetPositions();
+  navigate("/", { replace: true });
+});
+const root = document.getElementById("root");
+if (!root) throw new Error("the page has no root");
+createRoot(root).render(
+  <StrictMode>
+    <AidarApp store={store} />
+  </StrictMode>,
+);
+store.start();
+
+if ("serviceWorker" in navigator)
+  navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch(() => {});

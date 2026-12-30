@@ -83,3 +83,24 @@ This file lists what the slice decided where a design left room, where it differ
 | 53 | The reader of Google Drive accepts only a simulator, on a name under .test. A OneDrive source answers not_connected and shows as a gap | No step has stored a token for a connection yet. A real provider is NOT_RUN |
 | 54 | No schedule is configured. The handler does nothing without AIDAR_JOB_CREDENTIAL and AIDAR_ACTIVE_ZONES | A production schedule needs the Owner's authorization |
 | 55 | Each finished sweep leaves one row in ops.run, about 15 a day for an hourly root | Retention belongs to the daily maintenance run |
+
+## W-05, the interface
+
+| No. | Decision or difference | Reason |
+| --- | --- | --- |
+| 56 | The screens are built from PR 4 at 46421f0: sign-in, Today, the attention list with today's agenda, one record, its evidence, not found. Sources and coverage and a small menu are added | A coverage gap needs a place that explains it, and signing out needs one too |
+| 57 | One theme (Classical Heritage) and one density. The design has no dark theme, so the interface looks the same under both settings of the phone. The accessibility checks run under both | Themes, density and a dark theme belong to UX-01. Point for the UX track |
+| 58 | Charts are HTML and CSS: bars, the strip of the day, the evidence map. Each one stands beside a table with the same data. No chart library yet | The words in a chart grow with the type size, and the page stays small. ECharts and Cytoscape come with UX-04 |
+| 59 | The evidence map is drawn for up to four sources. Beyond that the table stands alone | More nodes are not readable at a width of 390 |
+| 60 | A record is overdue on its own page when its recorded time has passed, by the same rule as in the list | EventDetail.due holds the day only. The time stands in the facts |
+| 61 | A new count waits as a line to tap. When a list no longer belongs to the shown count, both are counted again together and the page says so | Nothing moves under the finger, and a number never opens another set |
+| 62 | The line names the time of the new count and not how many items are new | The contract does not say it, and a difference of two totals can be wrong |
+| 63 | Today is asked again once a minute while the page is visible, every five minutes after ten minutes without a touch, and not in the background | Free limits of the Worker and of the database |
+| 64 | Nothing about the person is stored on the device. The storage of the tab holds an opaque account reference, to clear the other person's pages. The device keeps the chosen language | PUB-03 |
+| 65 | The service worker stores the files of one build by name. An address of a screen is asked from the network first, and the stored shell answers only without a connection | It never stores an answer to an address that a person opened |
+| 66 | A refused navigation leads to a page of the interface: a stopped sign-in to `/?sign_in=...`, a refused original to `/original?reason=...`. A call by the program gets the error of the contract as before | A person must not land on a JSON text |
+| 67 | Decisions, deferring, corrections, connecting a source, the closing of an unfiled urgent line, search, Knowledge, Health and Inbox say that they are not built yet | Their steps are PA-01, PA-02, OP-04, KD and UX |
+| 68 | A processing failure on Today opens Sources and coverage | A failure has no record of its own to open |
+| 69 | The tests of the service now run with the static files and the routing of the release, over HTTPS | The rule for which address the Worker answers is part of what is tested |
+| 70 | The fast workflow runs the interface tests when apps/web or a shared file changed. The full workflow always runs them | They need a browser and about a minute |
+| 71 | Physical iPhone, installation to the Home Screen and VoiceOver are NOT_RUN. The interface tests are Chromium with the measures of the phone | Separate evidence class |

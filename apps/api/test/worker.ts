@@ -1,5 +1,4 @@
 // Runs the built Worker bundle in the local Workers runtime (workerd) through Miniflare.
-import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import {
   convertV4MiniflareOptions,
@@ -8,6 +7,7 @@ import {
   Miniflare,
   type RequestInit,
 } from "miniflare";
+import { unstable_getMiniflareWorkerOptions } from "wrangler";
 
 const root = resolve(import.meta.dirname, "../../..");
 export const ORIGIN = "https://aidar.test";
@@ -17,30 +17,37 @@ export type TestWorker = {
   /** Runs the scheduled handler as the hourly trigger would at this instant. */
   scheduled(at: string): Promise<void>;
   compatibilityDate: string;
+  /** The port of a browser test, with a certificate of its own. */
+  port: number;
   stop(): Promise<void>;
 };
 
-function configuration(): { compatibility_date: string } {
-  const text = readFileSync(resolve(root, "apps/api/wrangler.jsonc"), "utf8");
-  return JSON.parse(text.replace(/^\s*\/\/.*$/gm, ""));
+/** The configuration of the release: its date, and which addresses the static files answer. */
+function configuration() {
+  const { workerOptions } = unstable_getMiniflareWorkerOptions(resolve(root, "apps/api/wrangler.jsonc"));
+  const { compatibilityDate, assets } = workerOptions;
+  if (!compatibilityDate || !assets) throw new Error("wrangler.jsonc names no date or no static files");
+  return { compatibilityDate, assets } as { compatibilityDate: string; assets: { directory: string } };
 }
 
 export type Outbound = (request: MfRequest) => Promise<MfResponse | null>;
 
 export async function startWorker(bindings: Record<string, string> = {}, outbound?: Outbound): Promise<TestWorker> {
-  const { compatibility_date } = configuration();
+  const { compatibilityDate, assets } = configuration();
   const miniflare = new Miniflare(
     convertV4MiniflareOptions({
       modules: true,
       scriptPath: resolve(root, "dist/api/index.js"),
-      compatibilityDate: compatibility_date,
+      compatibilityDate,
+      assets,
+      https: true,
       bindings,
       // Nothing leaves the machine from a test. A simulator answers for the host that it stands for.
       outboundService: async (request) =>
         (await outbound?.(request)) ?? new MfResponse("no outbound access in tests", { status: 502 }),
     }),
   );
-  await miniflare.ready;
+  const { port } = await miniflare.ready;
   return {
     fetch: (path, init) => miniflare.dispatchFetch(new URL(path, ORIGIN).href, { redirect: "manual", ...init }),
     scheduled: async (at) => {
@@ -49,7 +56,8 @@ export async function startWorker(bindings: Record<string, string> = {}, outboun
       });
       if (outcome !== "ok") throw new Error(`the scheduled handler ended with ${outcome}`);
     },
-    compatibilityDate: compatibility_date,
+    compatibilityDate,
+    port: Number(port),
     stop: () => miniflare.dispose(),
   };
 }

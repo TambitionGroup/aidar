@@ -1,0 +1,6 @@
+{
+  // The interface: browser types only. The service worker states its own few types.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": { "lib": ["es2024", "dom", "dom.iterable"], "types": [], "jsx": "react-jsx" },
+  "include": ["apps/web/src"]
+}

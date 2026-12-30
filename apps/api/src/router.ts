@@ -6,22 +6,37 @@ import { authorize, resourceMetadata, revoke, serverMetadata, token } from "./au
 import { auditDenial, fingerprint, notBuilt, resolve, toRefusal } from "./caller.ts";
 import type { App } from "./config.ts";
 import { type Call, USER } from "./handlers.ts";
-import { check, invalid, Refusal, readBearer, readBody, readCookie, refusal } from "./http.ts";
+import { check, invalid, isNavigation, Refusal, readBearer, readBody, readCookie, redirect, refusal } from "./http.ts";
 import type { ProviderName } from "./identity.ts";
 import { mcp } from "./mcp.ts";
-import { completeSignIn, forgetSignIn, SESSION_COOKIE, startSignIn } from "./sign-in.ts";
+import { completeSignIn, forgetSignIn, SESSION_COOKIE, signInProblem, startSignIn } from "./sign-in.ts";
 
 async function publicRoute({ app, request, url, operation, params }: Call): Promise<Response> {
   const provider = params.provider as ProviderName;
-  if (operation.id === "startSignIn") return startSignIn(app, url, provider);
+  const starts = operation.id === "startSignIn";
   let response: Response;
   try {
-    response = await completeSignIn(app, request, url, provider);
+    response = await (starts ? startSignIn(app, url, provider) : completeSignIn(app, request, url, provider));
   } catch (error) {
-    response = refusal(toRefusal(error));
+    const refused = toRefusal(error);
+    response = isNavigation(request) ? signInProblem(app, url, provider, refused) : refusal(refused);
   }
-  forgetSignIn(response);
+  if (!starts) forgetSignIn(response);
   return response;
+}
+
+/** An original opens in a tab of its own. The reason why it cannot has to be readable there. */
+async function originalRoute(call: Call): Promise<Response> {
+  let reason: string;
+  try {
+    const response = await userRoute(call);
+    if (response.status === 302 || !isNavigation(call.request)) return response;
+    ({ reason } = (await response.json()) as { reason: string });
+  } catch (error) {
+    if (!isNavigation(call.request)) throw error;
+    reason = toRefusal(error).code.toLowerCase();
+  }
+  return redirect(`${call.app.origin}/original?${new URLSearchParams({ reason })}`);
 }
 
 async function userRoute(call: Call): Promise<Response> {
@@ -109,7 +124,7 @@ async function dispatch(app: App, request: Request): Promise<Response> {
       if (!Object.hasOwn(app.providers, found.params.provider ?? "")) throw new Refusal("NOT_FOUND");
       return publicRoute(call);
     case "user":
-      return userRoute(call);
+      return call.operation.id === "openOriginal" ? originalRoute(call) : userRoute(call);
     case "widget":
     case "device": {
       const kind = found.operation.principal;

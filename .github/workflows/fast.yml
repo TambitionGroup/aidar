@@ -32,7 +32,7 @@ jobs:
 
   tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -44,6 +44,9 @@ jobs:
         id: select
         run: echo "projects=$(node ops/checks/select-suites.ts origin/docs/rc7-health-meetings-photos-wiki)" >> "$GITHUB_OUTPUT"
       - name: Start the database stack
-        if: contains(steps.select.outputs.projects, 'L2') || contains(steps.select.outputs.projects, 'L3')
+        if: contains(steps.select.outputs.projects, 'L2') || contains(steps.select.outputs.projects, 'L3') || contains(steps.select.outputs.projects, 'L4')
         run: npm run stack:up
+      - name: Install the browser of the interface tests
+        if: contains(steps.select.outputs.projects, 'L4')
+        run: npm run browser:install
       - run: npx vitest run ${{ steps.select.outputs.projects }}

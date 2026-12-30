@@ -1,0 +1,55 @@
+// The lines above the counts, in their fixed order: unfiled urgent items, offline, age, a newer count, coverage gaps.
+import { formatDay, formatTime } from "./format.ts";
+import { Icon } from "./icons.tsx";
+import { Link, useApp } from "./parts.tsx";
+import { UnfiledLines } from "./row.tsx";
+import type { Copy } from "./store.ts";
+
+export const NO_SOURCE = "-"; // the alias of a kind of source of which none is connected
+
+/** The attention list draws the unfiled items inside of its own set. */
+export function Notices({ copy, unfiled = true }: { copy: Copy; unfiled?: boolean }) {
+  const { store, state, text, place } = useApp();
+  const { t } = text;
+  const { home } = copy;
+  const time = formatTime(home.as_of, place.zone, place.locale);
+  const gaps = home.coverage.gaps.filter((gap) => gap.source_alias !== NO_SOURCE);
+  const [gap] = gaps;
+  return (
+    <>
+      {unfiled && <UnfiledLines lines={home.data.unfiled_urgent} />}
+      {!state.online ? (
+        <p className="line tone-stale" role="status">
+          <Icon name="stale" size={16} />
+          <span>{t("offline_line", { time })}</span>
+        </p>
+      ) : (
+        store.isStale() && (
+          <p className="line tone-stale" role="status">
+            <Icon name="stale" size={16} />
+            <span>{t("stale_line", { time })}</span>
+          </p>
+        )
+      )}
+      {state.newer && (
+        <button type="button" className="line tone-waiting" onClick={store.showNewer}>
+          <Icon name="refresh" size={16} />
+          <span>{t("newer", { time: formatTime(state.newer.home.as_of, place.zone, place.locale) })}</span>
+          <b>{t("newer_show")}</b>
+        </button>
+      )}
+      {gap && (
+        <Link className="line tone-unknown" to="/sources">
+          <Icon name="unknown" size={16} />
+          <span>
+            {gap.unverified_since
+              ? t("gap_line", { source: gap.source_alias, since: formatDay(gap.unverified_since, place) })
+              : t("gap_line_never", { source: gap.source_alias })}
+            {gaps.length > 1 && ` ${t("gap_more", { count: gaps.length - 1 })}`}
+          </span>
+          <Icon name="chevron" size={14} />
+        </Link>
+      )}
+    </>
+  );
+}
