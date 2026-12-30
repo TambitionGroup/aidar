@@ -43,7 +43,7 @@ Two clients can hold read scopes at once. For each write role exactly one client
 | 2. Stop conditions | Stop without any provider read when the contract version is unknown, the role is not assigned to this client or the capability is paused | CAPABILITY_BLOCKED or DENIED names the reason and the PWA route |
 | 3. Provider work | Read only inside the returned scope, with the operator's own connector. Extract typed fields. | none |
 | 4. Submit | One call per business event with a deterministic request_key | COMMITTED, REPLAY or HELD with a receipt |
-| 5. Read back | Call the readback named in the result and compare ID, version, scope and key fields | Current permitted record |
+| 5. Read back | Call the readback named in the result and compare ID, version, scope and key fields. A role without aidar.health.read, such as R7, compares the ID, the version and the digest of the sent fields in the receipt instead. | Current permitted record, or the receipt |
 | 6. Coverage | Call report_coverage once per folder class with the trigger or slot identity, actual read time, covered interval and outcome. A mail trigger also gives the message reference. A failed read is reported too | Coverage receipt. A failed read does not advance contiguous coverage. |
 | 7. Close | A scheduled run ends with close_run | Run closure receipt |
 

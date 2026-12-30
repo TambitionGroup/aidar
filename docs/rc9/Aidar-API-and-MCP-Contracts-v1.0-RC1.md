@@ -114,7 +114,7 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | Endpoint | Source | Contract | Surface |
 | --- | --- | --- | --- |
 | GET /home | TA 15 | Snapshot ID, as-of, cutoffs per source, counts per bucket, next decision, brief status, changes since the brief, agenda today, deadlines, 13 service summaries, coverage, next Outlook slot | SUR-HOME |
-| POST /urgent-notices/{id}/resolution | NEW | Records contact, a dated confirmation for a vehicle, or a wrong mark. State, note, evidence where the state needs it, If-Match and Idempotency-Key. Needs health.write for a health notice. Not available to an operator. | SUR-DETAIL |
+| POST /urgent-notices/{id}/resolution | NEW | Records contact, a dated confirmation for a vehicle, or a wrong mark. State, note, evidence where the state needs it, If-Match and Idempotency-Key. Needs health.read and health.write for a health notice. Not available to an operator. | SUR-DETAIL |
 | GET /attention | TA 15 | snapshot and bucket. Returns the exact permitted IDs that were counted, total and cursor. A stale snapshot returns STALE_CURSOR. | SUR-ATTENTION |
 | GET /tasks, GET /agenda | NEW | Open obligations with waiting state. Agenda for a date range with source and proposal markers. | SUR-TASKS, SUR-AGENDA |
 | GET /proposals, POST /proposals/{id}/decisions | NEW | List proposed appointments and external changes. Approve, reject or correct against the expected version. Approval creates an effect for an operator and never calls a provider. | SUR-PROPOSALS |
@@ -443,7 +443,7 @@ The iPhone design track lists 124 data blocks in its Screen Data Contract and as
 | A1 Order and reasons | GET /home and GET /attention return items in the order the service computed, with rank, reason, next action and bucket memberships. The screen sorts nothing. |
 | A2 Why a count is partial | Every count is an object with value and verified. When verified is false, value is null, or it is a lower bound and the object also carries at_least true. at_least is absent in every other case. gap_refs points to entries of coverage.gaps, each with source alias, state, unverified_since and what it affects. |
 | A3 Origin of a fact | Every fact carries origin: original, computed, ai_inference, user_correction, decision or verified_outcome. |
-| A4 Refused correction | STALE_VERSION carries current: the row_version and the present values of the fields that the request tried to change, read in the same transaction under the caller's own rights. If the caller may no longer see the record the answer is NOT_FOUND and nothing else. The refused values are not stored. |
+| A4 Refused correction | STALE_VERSION carries current: the row_version and the present values of the fields that the request tried to change, read in the same transaction under the caller's own rights. A caller who may write and not read a person's health gets the version number without values. If the caller may no longer see the record the answer is NOT_FOUND and nothing else. The refused values are not stored. |
 | A5 Lines of a Wiki page | Every statement carries effective_from, effective_to with precision, recorded_at, source reference and label. |
 | A6 Units and methods | A series is identified by metric, specimen, unit and method. The answer is a list of series. Points of two units or two methods never share a series. |
 | A7 Widget | Section 05, widget summary. |
@@ -613,7 +613,7 @@ Scopes:
 | aidar.brief.write | publish_brief, close_run |
 | aidar.meetings.write | submit_meeting_claims |
 | aidar.health.read | Health content in read tools, for named subjects |
-| aidar.health.write | submit_health_revision, for named subjects |
+| aidar.health.write | submit_health_revision, and a health mark on submit_event or submit_findings, for named subjects. It never includes reading: without aidar.health.read no tool returns a stored health value, and a write returns its receipt only (Data Design 05). |
 | aidar.review | claim_review, get_review_evidence, submit_review_sections |
 
 Only the member who holds a subject's health rights can grant a health scope for that subject (TA MCP-02).

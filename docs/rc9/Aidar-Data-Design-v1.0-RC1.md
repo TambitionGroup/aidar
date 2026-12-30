@@ -190,6 +190,7 @@ begin
   select * into k from access.signing_key where retired_at is null order by key_id desc limit 1;
   c := c || jsonb_build_object(
          'kid', k.key_id,
+         'route', p_route,
          'pid', pg_backend_pid(),
          'xts', (extract(epoch from transaction_timestamp()) * 1000000)::bigint);
   payload := c::text;
@@ -235,7 +236,7 @@ create function access.ctx_spaces() returns uuid[] language sql stable
   as $$ select coalesce(array(select jsonb_array_elements_text(access.ctx()->'spaces'))::uuid[], '{}') $$;
 ```
 
-The context document holds tenant, actor, principal kind (the key kind), client, purposes, permitted subjects per purpose, family spaces, grant epoch and expiry. It holds no name, mail address or label. An export context has the kind export and no tenant, so every tenant policy denies it and only the policy export_read admits it. access.resolve_credential, like every function that a definer function calls, carries the same search_path setting. It returns an export context only when the session user is aidar_export.
+The context document holds tenant, actor, principal kind (the key kind), client, purposes, permitted subjects per purpose, family spaces, grant epoch, expiry and the route. It holds no name, mail address or label. An export context has the kind export and no tenant, so every tenant policy denies it and only the policy export_read admits it. access.resolve_credential, like every function that a definer function calls, carries the same search_path setting. It returns an export context only when the session user is aidar_export.
 
 | Threat | Why it fails |
 | --- | --- |
@@ -305,6 +306,16 @@ The scalar subquery form makes PostgreSQL evaluate each context function once pe
 Evidence availability. knowledge.assertion_usable (section 10) and the current views of section 12 read source.evidence as the caller. The read policy of source.evidence therefore accepts any read purpose of the tenant, with the marker rule unchanged. The table holds references and the availability state, never content. A caller who cannot read an evidence row gets no fact and no current row that rests on it, which is the fail-closed direction.
 
 A widget credential carries the purpose life.count only, plus health.due_count for one subject when the user enabled the Health option. A device credential carries health.batch for one subject. Neither satisfies any policy of aidar_app, so neither can read a row.
+
+### Write without read
+
+A user can grant a client health.write for a person without health.read, and a relative can hold the same. Such a caller appends and never sees what is stored. An append still has to find the earlier version and to recognize a replay, so the write itself needs to see the row.
+
+1. resolve_credential fills the list health.read from read grants only. On a write route, and only there, it adds the subjects that the caller holds for health.write alone, for this one transaction. It also names them in a second list, write_only.
+2. The write routes are rows of access.write_route, a class C table that only a migration fills: submit_event, submit_findings, submit_health_revision, POST /events and POST /health/{subject}/urgent-notices. No read route and no route that changes or decides on an existing record is in it.
+3. The route is part of the signed context. Every api function first calls access.require_route with the routes that it serves, and ends with DENIED when the signed route is another one. A read function therefore never runs with the wider list, also when the Worker pairs the two statements wrongly.
+4. For a subject in write_only the answer of a write holds the outcome, the identifiers, the row version, the reason code and a digest of the fields that this caller sent. It holds no stored value. STALE_VERSION and an opened issue name the version or the issue, without current values. get_receipt returns the same content. This receipt is the readback of such a caller.
+5. Correcting, closing or deciding on an existing record or notice needs health.read and health.write for the subject. A caller with health.write alone gets NOT_FOUND there, as for any row that it cannot read.
 
 ### Widget counts
 
@@ -377,6 +388,8 @@ Second self-check on the same day after round 1 of the review of these additions
 
 Third self-check on the same day, after round 2, of the rule per folder class. A failed Outlook inbox beside a current sent folder, a failed Gmail message followed by a later success, a drive that was never read or has no row, a missed sweep and a disconnected account each gave an unverified source. With every row current all three sources were verified, also at 07:30 when the last slot was on the day before.
 
+Fourth self-check on the same day, of write without read, on a reduced model with signed contexts. A caller with health.write alone appended a version, replayed it and got a stale version without the current value. The same caller read nothing under a read route, and a read function under a write route, a write function under a read route and a changed route in the context each ended with DENIED. A caller with both rights read the value.
+
 ### Health content outside the health tables
 
 Health follow-ups, health appointments, filings of health documents, their file names, Daily Log entries, brief sections, search documents, knowledge nodes and edges about a person's health all live in class T tables. Without a marker a principal with the life purpose and no health access could read them. The marker closes this.
@@ -387,7 +400,7 @@ Health follow-ups, health appointments, filings of health documents, their file 
 | 2. Who sets it | The database write function, from the linked health row, the folder binding or the classification. A client never supplies it as authority. A writer needs health.write for that subject to create a marked row, which the insert policy enforces. |
 | 3. Derived rows | A row derived from a marked row carries the same marker: Daily Log entry, brief section, search document, knowledge node, edge, case link, exception, outbox row, audit row and projection row. One derived row never combines inputs with different markers, so health content of a brief or a search result sits in rows of its own. |
 | 4. Uncertain | When it is not yet known whether content is health, or whose, the row is marked with the subject of the folder binding or connection that delivered it. If that is unknown too, it is marked with the tenant owner's own subject until a person resolves it. Unmarked is never the default for content from a health source. |
-| 5. Changing it | Setting or changing a marker happens in the transaction that classifies the row, and invalidates its projections. Clearing a marker needs a decision by a person who holds health.write for that subject. |
+| 5. Changing it | Setting or changing a marker happens in the transaction that classifies the row, and invalidates its projections. Clearing a marker needs a decision by a person who holds health.read and health.write for that subject. |
 | 6. What an authorized caller sees on a compact surface | Home, the widget and the Watch receive a neutral projection of a marked row: kind, bucket and due date. The title, the counterparty and the topic are returned only by the Health routes (fixture FX-HOME-0412, item C). |
 | 7. What an unauthorized caller sees | Nothing. The row is absent from lists, counts, search results, suggestions and history, exactly as if it did not exist (API contract, MCP rule 6). |
 
@@ -561,11 +574,11 @@ BRD MED-07, DOM-09 and AMI-06. A notice stands first on Home until a person clos
 2. notice_key is the kind, the record identity and its revision. It is unique per tenant. A replay raises no second notice.
 3. The mark comes from the source. source_words holds the marked words only, at most 500 characters. A value outside its reference range, an ordinary laboratory flag and an AI reading never raise a notice.
 4. A notice is raised in the transaction that accepts the submission. It is raised even when the rest of the finding is HELD, provided that the person is established. When the person is in doubt, nothing is raised for anyone and the line without content of rule 5 is written instead.
-5. Writing a health notice needs health.write for the person, under the same row policies as every marked row. There is no narrower permission. resolve_credential puts every subject of health.write into the list of health.read as well, because appending a version and recognizing a replay both read the stored row. The tool scopes still decide which tools a client may call, and a write tool returns only its receipt. The write function tests the permission before its first insert, so a missing permission gives HELD and never an aborted transaction.
+5. Writing a health notice needs health.write for the person, under the same row policies as every marked row. There is no narrower permission, and health.write never gives a right to read (section 05, Write without read). For a row of this table with a marker the two subject lists decide alone, so a health client needs no life purpose. A row without a marker needs life.read or life.write. The write function tests the permission before its first insert, so a missing permission gives HELD and never an aborted transaction.
    A client without health.write, for example the mail operator, raises no health notice. Its submission is HELD, and one ops.exception of kind marked_urgent_unplaced is written for the owner of the source. It carries no marker, no person, no words and no topic, only the source reference and the time. It is a processing failure in the counts and stands directly after the urgent notices, with the text key for an item marked urgent that could not be filed. It opens the original. It closes when the item is filed or when a person closes it.
    The kind is limited by the way in: reported_symptom comes only from the signed-in REST route, vehicle_safety needs life.write and a row of life.vehicle_notice, and the other two come only with a locator in the source.
 6. An open notice is one member of due_today and of the union. It is never overdue. No separate obligation is created for it. It ranks before every other item, newest first.
-7. An operator cannot close a notice. A missing mark never closes one: a later revision, a correction or a partial reading that says nothing about the mark leaves the notice open and unchanged. When an operator has read a newer revision completely and the mark is gone from it, it says so with urgent_mark_absent (API 05B). That adds the event mark_absent with the revision and its locator, and the notice stays open with the text that a newer report no longer carries the mark. A person then decides. A revision that repeats the mark replaces the open notice of the same record by one for the new revision in the same transaction, so that exactly one is open. A person with health.write, or with life.write for a vehicle, closes a notice as contact_recorded, confirmed, corrected or withdrawn. The history keeps every step.
+7. An operator cannot close a notice. A missing mark never closes one: a later revision, a correction or a partial reading that says nothing about the mark leaves the notice open and unchanged. When an operator has read a newer revision completely and the mark is gone from it, it says so with urgent_mark_absent (API 05B). That adds the event mark_absent with the revision and its locator, and the notice stays open with the text that a newer report no longer carries the mark. A person then decides. A revision that repeats the mark replaces the open notice of the same record by one for the new revision in the same transaction, so that exactly one is open. A person with health.read and health.write, or with life.read and life.write for a vehicle, closes a notice as contact_recorded, confirmed, corrected or withdrawn. The history keeps every step.
 8. When the source loses its authorization the notice stays open and its words are withheld. It says that the source is not available. A forget request removes it like any other row.
 9. Home, the attention list and the widget show no words, value, test, clinic or condition. Only the detail does.
 
@@ -1261,6 +1274,7 @@ All rows are NOT_RUN. Simulation, real provider, unattended and physical-device 
 | Shadowing denial: aidar_app cannot create a temporary or a permanent object. With TEMPORARY granted back for the test only, a shadowing type, function or operator in the temporary schema is never used inside a context function and the signing key is not disclosed. Every function of every Aidar schema has a search path that ends in pg_temp. | none | F-03 |
 | The export credential presented by aidar_app resolves to nothing. aidar_export without an export context reads no row. api.widget_counts and any other function of aidar_census gets no row through census_read in a user, client, device, job or widget context, and with no context. aidar_app cannot run the census, write a tombstone or a journal row, or keep its own change stamp. | FX-TENANTS | F-03 |
 | Health content outside the health tables: a principal with a life scope and no health scope for the subject sees no health-marked obligation, event, version, filing, evidence, brief section or Daily Log row, through SQL, API, MCP, search and Home counts. With the health scope the same rows appear. | FX-HOME-0412 with its variant life_scope_without_health_scope, FX-TENANTS | W-02 to W-04, OP-02 |
+| Write without read: a client and a relative with health.write and without health.read append a version, replay it and raise an urgent notice, and get receipts without a stored value. The same caller gets no health-marked row and no health row from get_event, search, history, evidence, Home and the exports of the interface, and STALE_VERSION without current values. A read function called under a write route, and a write function under a read route, end with DENIED. Resolving a notice gives NOT_FOUND. | FX-TENANTS, generated | F-03, W-03, OP-02 |
 | Bootstrap against a database where a design role name already exists with other attributes, and against a database whose platform owner is named after it: the bootstrap aborts in the first case and creates nothing, and in both cases no Aidar object is owned by the platform owner | none | F-03, repeated on Neon in CP-02 |
 | U-A1 and U-B1 see no row, count, suggestion or name of each other through SQL, API, MCP and jobs | FX-TENANTS | W-02 to W-04 |
 | Replay returns the stored receipt. Same key with different content returns conflict. Two concurrent first submissions create one event. | FX-RENEWAL | W-02 |
