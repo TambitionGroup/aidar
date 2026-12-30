@@ -11,9 +11,10 @@ This file fixes the identifiers and the synthetic test data that every Aidar tra
 | Item | Value |
 | --- | --- |
 | Design baseline | Repository TambitionGroup/aidar, branch docs/rc7-health-meetings-photos-wiki, head ede85bf8f26d721188772ea8c5f21d46859f93b4, verified 30 December 2026 |
-| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Technical Architecture V1.0 RC6, Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2 |
+| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit 82d98b7. |
 | Functional baselines | OPH V5.0 and PAA V3.4-R10-C01 (effective). PAA R10-C02 is a candidate and a design input only. |
 | Machine-readable fixtures | Aidar-Synthetic-Fixtures-v1.0-RC9.json in this folder |
+| Traceability | Aidar-Baseline-Traceability-Matrix-v1.0-RC9.csv and Aidar-Baseline-Gap-and-Conflict-Register-v1.0-RC9.csv in this folder. Section 08A gives their conventions. |
 | Self-check | tools/check_fixtures.py in this folder. It checks that the definitions are internally consistent. It is not a test of Aidar. |
 | Execution status | NOT_RUN. No fixture has been run against any build. |
 
@@ -41,9 +42,10 @@ Rules of use:
 | Baseline function | BF-OPH-NNN, BF-PAA-NNN | BF-PAA-041 | Requirements | Baseline Traceability Matrix |
 | Candidate baseline function | BF-C02-NN | BF-C02-03 | Requirements | Baseline Traceability Matrix. Never effective. |
 | Inherited vocabulary | VOC-NN | VOC-07 | Requirements | BRD appendix F |
+| Reference parameter | PAR-NN | PAR-06 | Requirements | BRD appendix G |
 | Entity type | namespace.record | life.obligation | Architecture owns the design. Requirements owns this register. | Section 06 |
 | Module | MOD-name | MOD-health | Architecture | Section 07 |
-| Interface | METHOD path, or MCP tool name | POST /api/v1/knowledge/history, submit_event | Architecture | Technical Architecture |
+| Interface | METHOD path, or MCP tool name | POST /knowledge/history, submit_event | Architecture | Technical Architecture, API and MCP Contracts RC1. Every route is under /api/v1. |
 | Requirement-level surface | SUR-NAME | SUR-HEALTH-EXAM | Requirements. UX maps its screen IDs to these keys. | Section 08 |
 | Screen | owned by UX | to be published by the UX track | UX | UX design documents |
 | Fixture | FX-NAME | FX-NORTHWIND | Requirements | Section 09 and the JSON file |
@@ -51,10 +53,13 @@ Rules of use:
 | Gap, conflict, discrepancy | GAP-NNN, CON-NNN, DIS-NNN | CON-001 | Requirements | Baseline Gap and Conflict Register |
 | RC9 change | CHG-RC9-NN | CHG-RC9-04 | Requirements | Change Summary |
 | Migration control | as in the plan | LOAD-03, HAND-05 | Migration | Migration Plan RC3 |
+| Development step | as in the plan | W-06, CP-03 | Architecture | Development Plan RC1 of the architecture track |
 
 ## 03 / Business requirement families
 
-RC8 holds 213 numbered requirements in 44 families. RC9 keeps every one with the same ID and meaning. RC9 additions extend the families and are listed in the Change Summary.
+RC8 holds 213 numbered requirements in 44 families. RC9 keeps every one with the same ID, text and meaning. RC9 adds 32 requirements, for 245 in all. Each addition takes the next free number of its family and sits in a block titled Added in RC9 at the end of its BRD section.
+
+RC9 additions: GOV-05; NUM-03; BRIEF-03 to BRIEF-05; LOG-02; IN-08 to IN-10; ACT-08 to ACT-11; DATE-04, DATE-05; DOM-07 to DOM-09; KNOW-06, KNOW-07; STAT-03; TKG-06, TKG-07; CARE-04 to CARE-06; PUB-06, PUB-07; REL-05; RULE-04 to RULE-06. Their subjects and sources are in BRD 01B and appendix H.
 
 | Family | BRD section | RC8 range | Subject |
 | --- | --- | --- | --- |
@@ -109,23 +114,23 @@ Acceptance IDs: active AT-01 to AT-64, AT-66, AT-68 to AT-72, AT-76 to AT-78 and
 
 ## 04 / Services
 
-| ID | Service | PAA domain classes that feed it | OPH |
+| ID | Service | Inherited PAA domains that feed it (BRD 7.5) | OPH |
 | --- | --- | --- | --- |
 | SVC-01 | Morning Brief | All | Counts only |
 | SVC-02 | Travel and airline rewards | Travel | — |
-| SVC-03 | Banking and cards | Banking and tax, personal evidence | — |
-| SVC-04 | Home insurance renewal | Housing and utility, documents and insurance | — |
+| SVC-03 | Banking and cards | Banking and tax, the banking sub-classes | — |
+| SVC-04 | Home insurance renewal | Housing and utility | — |
 | SVC-05 | Health and family | Health, family | All OPH V5.0 functions |
 | SVC-06 | Vehicle and transport | Vehicle | — |
 | SVC-07 | Shopping and memberships | Shopping | — |
 | SVC-08 | Home and utilities | Housing and utility | — |
-| SVC-09 | Government services | Legal and immigration, compliance dates | — |
+| SVC-09 | Government services | Legal and immigration. Banking and tax, the personal tax authority sub-class. Personal, for identity documents | — |
 | SVC-10 | Education and family | Child education, family | — |
-| SVC-11 | Balnexa | Banking and tax, personal handoff | Health expenses stay in SVC-05 |
-| SVC-12 | TaxFinanceAI | Banking and tax, corporate handoff, company | — |
-| SVC-13 | Cloud documents | All filed evidence | Originals by reference only |
+| SVC-11 | Balnexa | Banking and tax, personal handoff lists | Health expenses stay in SVC-05 |
+| SVC-12 | TaxFinanceAI | Banking and tax, the corporate and sales tax sub-class. Company | — |
+| SVC-13 | Cloud documents | Every filed original, whatever its domain | Originals by reference only |
 
-Work and personal records that fit no service stay visible in agenda, actions, cases and search (BRD DOM-07). A service is a view. It never owns a second copy of a record.
+The twelve inherited domains are banking and tax, vehicle, shopping, housing and utility, child education, health, family, personal, travel, work, company, and legal and immigration. Two of these labels are private in the reference profile and appear here under generic names. Work and personal records that fit no service stay visible in agenda, actions, cases and search (BRD DOM-07). A service is a view. It never owns a second copy of a record. The machine-readable catalogue is Aidar-Service-Catalogue-v1.0-RC9.csv.
 
 ## 05 / Journeys and day scenes
 
@@ -155,7 +160,7 @@ The full case-to-journey crosswalk is in the Acceptance Register RC9.
 
 ## 06 / Entity types
 
-An entity ID is the logical name namespace.record. The architecture track owns tables, keys and columns. This register only fixes the names that requirements, mapping, tests and fixtures use. Status values: TA (named in Technical Architecture RC6), MAP (bound to a row of the Migration Mapping), PROVISIONAL (needed by a requirement, name to be confirmed by the architecture track).
+An entity ID is the logical name namespace.record. The architecture track owns tables, keys and columns. This register only fixes the names that requirements, mapping, tests and fixtures use. Status values: TA (named in Technical Architecture RC6), MAP (bound to a row of the Migration Mapping), CONFIRMED (first proposed here, confirmed by Data Design RC1), ARCH (registered by the architecture track in Data Design RC1), PROVISIONAL (needed by a requirement, proposed by this track, not yet in the data design).
 
 ### access
 
@@ -167,8 +172,9 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | access.grant | Who may see or do what, for which subject, period and record type | TA 05 |
 | access.session | Server-side session | TA 05 |
 | access.connector, access.consent_event | Connected provider and its consent history | TA 05 |
-| access.widget_grant | Read-only display grant for the Home Screen widget | PROVISIONAL, TA 15B |
-| access.device_binding | Paired iPhone Shortcut uploader | PROVISIONAL, TA 13E |
+| access.widget_grant | Read-only display grant for the Home Screen widget | CONFIRMED, TA 15B |
+| access.device_binding | Paired iPhone Shortcut uploader | CONFIRMED, TA 13E |
+| access.client_grant | One authorization of one external AI client by one user | ARCH |
 
 ### source
 
@@ -182,7 +188,9 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | source.coverage | Verified-through point and gaps per source | TA 05 |
 | source.source_event | Provider message or notice bound to a business event | TA 05, MAP |
 | source.projection_source, source.scan_checkpoint | Dependency and scan progress | TA 10A |
-| source.meeting_revision | One revision of an authorized meeting note | PROVISIONAL, TA 08B |
+| source.meeting_revision | One revision of an authorized meeting note | CONFIRMED, TA 08B |
+| source.meeting_binding | Authorized meeting workspace, folder or note scope, with its epoch | ARCH, TA 08B |
+| source.filing | One filed document revision: classification, document date, service, counterparty and an optional business event | ARCH. Replaces the source.record name this track first proposed (GAP-009) |
 
 ### life
 
@@ -197,7 +205,8 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | life.contract, life.invoice | Contracts and receivables | TA 05, MAP |
 | life.contact, life.household | Contacts, school and household administration | TA 05, MAP |
 | life.vehicle, life.trip, life.expense, life.maintenance | Vehicle records | TA 05, MAP |
-| life.meeting_claim | Reviewed claim from a meeting note: decision or action | PROVISIONAL, TA 08B |
+| life.meeting_claim | Reviewed claim from a meeting note: decision or action. Holds the review state. | CONFIRMED, TA 08B |
+| life.vehicle_notice | Vehicle notice history by vehicle, component or event, with status, threshold and source revision | PROVISIONAL, DOM-09 |
 
 ### health
 
@@ -211,19 +220,20 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | health.benefits, health.claims, health.coverage_plans, health.expenses, health.payments, health.tax_claim_selections | Health finance | MAP |
 | health.record_links, health.label_equivalence | Evidence links and label equivalence | MAP |
 | health.historical_evidence | Read-only earlier evidence register | MAP |
-| health.examination, health.report_revision, health.panel | Examination, report revision and panel for row-level access | PROVISIONAL, TA 13F |
+| health.examination, health.report_revision, health.panel | Examination, report revision and panel for row-level access | CONFIRMED, TA 13F |
 | health.health_sample, health.health_period | Apple Health samples and period snapshots | TA 13E |
-| health.review, health.review_result | Medical review job and returned sections | PROVISIONAL, TA 13A–13B |
+| health.sync_slot, health.health_batch | Expected upload slots of a device binding. One accepted, duplicate, held or rejected upload batch. | ARCH, TA 13E |
+| health.review, health.review_result | Medical review job and its returned sections, one row per MR section | CONFIRMED, TA 13A–13B |
 
 ### family
 
 | Entity ID | Meaning | Status |
 | --- | --- | --- |
 | family.shared_space, family.visibility | One shared family space and its effective access | TA 05 |
-| family.family_members | People in the shared summary. TA alias: participant. | MAP |
-| family.family_relationships | Directed relationships. TA alias: relationship. | MAP |
-| family.family_medical_history | Family-relevant conditions. TA alias: history_summary. | MAP |
-| family.family_change_log | Corrections, merges and writer instance. TA alias: change_log. | MAP |
+| family.family_members | People in the shared summary | MAP |
+| family.family_relationships | Directed relationships | MAP |
+| family.family_medical_history | Family-relevant conditions | MAP |
+| family.family_change_log | Corrections, merges and writer instance | MAP |
 
 ### knowledge
 
@@ -248,15 +258,23 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | report.projection, report.projection_history | Rebuildable statistics and their refresh history | TA 05, MAP |
 | report.profile, report.timeline, report.health_trends, report.emergency_card, report.health_report, report.visit_prep, report.expense_summary, report.topics_and_translations, report.family_tree, report.family_history_summary | Health and family views rebuilt from facts | MAP |
 | report.dashboard, report.event_index, report.vehicle_totals and the other statistics views | Statistics views rebuilt from facts | MAP |
+| report.monitor_result | One dated observation of an active monitor or a web source | PROVISIONAL, DOM-06 |
+| report.period_summary | Weekly, monthly, yearly and March review summaries derived from daily originals | PROVISIONAL, STAT-03 |
+| report.notes_export | Rebuildable linked notes, each labelled a derived copy | PROVISIONAL, KNOW-05 |
+| report.trip_summary, report.vehicle_dashboard | Derived trip totals per vehicle and period, and the derived vehicle dashboard | PROVISIONAL, DOM-02 |
 | ops.rules, ops.local_rules, ops.config, ops.version_history, ops.permission_history | Live rules, member rules, settings and their history | TA 05, MAP |
-| ops.run, ops.run_log, ops.source_ledger, ops.issues | Runs, health processing runs, source ledger and issues | TA 05, MAP |
+| ops.run | Identity of every run in every domain | TA 05, MAP |
+| ops.run_log | Health processing detail of a run. One row per health run under the same run. | MAP |
+| ops.source_ledger, ops.issues | Health source ledger and issues | MAP |
 | ops.receipt, ops.job, ops.outbox, ops.exception, ops.audit_event | Receipts, jobs, exceptions and audit | TA 05 |
+| ops.usage_bucket, ops.capability | Internal usage ledger. One row of the capability register (BRD COST-05). | ARCH |
 
-Naming notes for the architecture track. These are recorded as DIS items in the Gap and Conflict Register:
+Naming decisions. The architecture track settled these in Data Design RC1. They are recorded in the Gap and Conflict Register:
 
-- Family records have two name sets, TA 05 and Mapping RC1. This register keeps the Mapping names because transfer rows are bound to them.
-- ops.run (PAA run history) and ops.run_log (OPH processing runs) are two different records with similar names.
-- PAA filed-evidence index rows map to life.event in Mapping RC1. A filed record with no business event still needs a home.
+- Family records use the Migration Mapping names. The TA RC6 names participant, relationship, history_summary and change_log are retired (DIS-003).
+- ops.run and ops.run_log both stay. Inherited PAA run history loads into ops.run. Inherited OPH run history loads one ops.run row and one ops.run_log row (DIS-004).
+- A filed-evidence index row becomes source.drive_item, source.item_revision and source.filing. It becomes life.event only for a verified occurrence. Cloud documents reads source.filing (GAP-009).
+- Six names are still PROVISIONAL: life.vehicle_notice, report.monitor_result, report.period_summary, report.notes_export, report.trip_summary and report.vehicle_dashboard (GAP-017).
 
 ## 07 / Modules
 
@@ -275,10 +293,10 @@ The UX track owns screens, navigation and layout. These keys name what the requi
 | SUR-ATTENTION | The exact filtered set behind one count | NUM-01, DETAIL-01 |
 | SUR-WORKSPACE | Search results and evidence map around one case | LAUNCH-01 to LAUNCH-04 |
 | SUR-DETAIL | Level two: record, versions, decisions, evidence panel, original | DETAIL-01 to DETAIL-05 |
-| SUR-BRIEF | Morning Brief original, 12 sections, delivery and Watch | BRIEF-01, BRIEF-02 |
-| SUR-LOG | Daily Log across dates, heatmap, changes since cutoff | LOG-01, MEM-01 to MEM-05 |
-| SUR-TASKS, SUR-AGENDA | Tasks and deadlines; today and next seven days | ACT-01 to ACT-07, DATE-01 |
-| SUR-PROPOSALS | Proposed appointments and external changes awaiting a decision | ACT-04 to ACT-07 |
+| SUR-BRIEF | Morning Brief original, 12 sections, delivery and Watch | BRIEF-01 to BRIEF-05 |
+| SUR-LOG | Daily Log across dates, heatmap, changes since cutoff | LOG-01, LOG-02, MEM-01 to MEM-05 |
+| SUR-TASKS, SUR-AGENDA | Tasks and deadlines; today and next seven days | ACT-01 to ACT-09, DATE-01 |
+| SUR-PROPOSALS | Proposed appointments and external changes awaiting a decision | ACT-04 to ACT-07, ACT-10, ACT-11 |
 | SUR-INBOX | Inbox, Upload, Open Drive Inbox, intake states | BOX-01 to BOX-07 |
 | SUR-SVC-01 to SUR-SVC-13 | One per service, each with Dashboard, Graph, Timeline and Detail views | HUB-01, HUB-02, VIS-03 |
 | SUR-GRAPH | Cross-drive graph with accessible list | GRAPH-05 to GRAPH-09 |
@@ -292,18 +310,53 @@ The UX track owns screens, navigation and layout. These keys name what the requi
 | SUR-HEALTH-MEDS, SUR-HEALTH-DUE, SUR-HEALTH-CARD | Medicines by stage, due list, emergency card | MED-03, CARE-01, CARE-02 |
 | SUR-HEALTH-EXPENSES | Coverage, invoices, claims, payments | CARE-03 |
 | SUR-HEALTH-INTAKE | Health intake states, issues and questions | OPH-02 to OPH-06, OPH-09, OPH-12 |
-| SUR-HEALTH-SUMMARIES | Topics, specialty and portable summaries, translations, source index, dated reports | CARE-01 |
+| SUR-HEALTH-SUMMARIES | Topics, specialty and portable summaries, translations, source index, dated reports, question sheet | CARE-01, CARE-04, CARE-05 |
 | SUR-VISIT-BRIEF | One-tap factual Visit Brief with print and PDF | VISIT-01 to VISIT-04 |
 | SUR-AMI | Gated medical review and its 12 sections | AMI-01 to AMI-11 |
 | SUR-HEALTH-SYNC | Apple Health sync status and gaps | AHL-01 to AHL-04 |
 | SUR-FAMILY | Family Tree and History Summary within the shared space | FAM-01 to FAM-03 |
-| SUR-STATS | Statistics, comparisons and periodic reviews | STAT-01, STAT-02 |
+| SUR-STATS | Statistics, comparisons and periodic reviews | STAT-01 to STAT-03 |
 | SUR-SOURCES | Accounts, scope, exclusions, coverage, mail and operator status | SCOPE-01 to SCOPE-04, SKIP-01 to SKIP-05, IN-02 |
-| SUR-RULES | Live rules, paused functions, capability register | RULE-01, ACT-07, COST-05 |
+| SUR-RULES | Live rules, paused functions, capability register | RULE-01, RULE-04 to RULE-06, ACT-07, COST-05 |
 | SUR-ACTIVITY | Runs, receipts, exceptions, audit | REL-03, FAM-04 |
 | SUR-SETTINGS | Language, zone, theme, density, privacy, retention, closure | PUB-01, PUB-02, VIS-01 |
 | SUR-WIDGET | Home Screen widget in three sizes | WID-01 to WID-05 |
 | SUR-CLIENT | Conversational client or Aidar AI Project through the shared contracts | ENTRY-01 to ENTRY-03 |
+
+## 08A / Traceability conventions
+
+The Baseline Traceability Matrix has one row per baseline function. A function is described in our own words and cited by baseline document number and section.
+
+| Column | Content |
+| --- | --- |
+| BF_ID, Baseline, Area | Row ID, the baseline it comes from and the functional area |
+| Baseline_Function, Baseline_Ref | What the baseline does, and where it says so |
+| Requirement_IDs, RC9_Additions | Every requirement that carries the function, and which of them RC9 added |
+| Module, Data_Structure | Module IDs of section 07 and entity IDs of section 06 |
+| Interface, Interface_Basis | Route or MCP tool, and where the name comes from |
+| Surface | Surface keys of section 08. The UX track maps its screen IDs to these keys (GAP-016). |
+| Tests, Fixtures | Acceptance cases, baseline parity checks and fixture IDs |
+| Coverage, Gap_Conflict_IDs, Notes | Coverage value, register items and remarks |
+
+| Coverage | Meaning |
+| --- | --- |
+| COVERED | RC8 already requires the function |
+| COVERED_RC9 | Required once the RC9 additions are counted. A row that cites an RC9 addition is never plain COVERED. |
+| CHANGED | Kept, with a deliberate change of form recorded as a discrepancy |
+| CONFLICT | Sources conflict. The higher source is applied and the function is kept. |
+| GAP | No requirement or transfer rule existed. Recorded as a gap. |
+| OUT_OF_SCOPE | Outside Aidar by an existing boundary |
+| CANDIDATE | Exists only in the PAA R10-C02 candidate. Conditional under RULE-06. Never parity evidence. |
+
+| Interface_Basis | Meaning |
+| --- | --- |
+| TA_RC6 | The route or tool is named in Technical Architecture RC6 |
+| ARCH_RC1 | Named only in the architecture track's draft (Technical Architecture RC7, API and MCP Contracts RC1) |
+| ARCH_RC1_BY_SURFACE | TA RC6 named none. The row takes the route that API and MCP Contracts RC1 gives for its surface key. It keeps GAP-007 until the architecture track confirms the fields that route returns. |
+| RULE_OR_STORAGE | A storage or governance rule. It has no interface and is tested through its records. |
+| TO_DEFINE | No interface can be named yet |
+
+Register statuses: RESOLVED_IN_RC9, BY_DESIGN, FOR_ARCHITECTURE, FOR_UX, NEEDS_PRIVATE_SOURCE, OPEN (closed at the migration step) and OWNER_LATER (an Owner decision that is not needed before development). Coverage and test status are different things. Every test is NOT_RUN.
 
 ## 09 / Synthetic fixtures
 
@@ -320,6 +373,7 @@ All values are invented. The JSON file is the binding definition. EXACT fixtures
 | FX-EXAM | Two same-day examinations, four panels, preliminary, final and corrected revisions, limit, missing, qualitative and text results, second laboratory, another person | EXACT | AT-78, AT-17, AT-49 |
 | FX-FIRST-SLICE | Which fixtures the first build loads together | EXACT | Launch slice |
 | FX-WIDGET | Widget payload rules | EXACT | AT-33, AT-34 |
+| Reserved | FX-MEETING, FX-WIKI, FX-TWO-CLOCK-CONFLICT, FX-OPH-INTAKE, FX-HEALTH-CALC, FX-FAMILY, FX-AHL, FX-MAIL, FX-DUPLICATE, FX-FINVEH, FX-DATES, FX-SCOPE, FX-SEARCH-SET, FX-AMI, FX-PAA-PARITY | RESERVED | Published in the next commit of this track |
 
 ### The two-clock fixture in one table
 
@@ -370,7 +424,7 @@ Overdue, due today, waiting and approval hold 7 memberships and 5 distinct items
 
 | Track | Use |
 | --- | --- |
-| Architecture and capability | Entity IDs in section 06, module IDs in section 07, the interval rules and versions of FX-NORTHWIND, the wire sample tied to FX-RENEWAL, the naming notes |
-| iPhone UX | Surface keys in section 08, journeys and scenes in section 05, the answer keys of FX-HOME-0412, FX-MORNING-SEED and FX-DAY-0212 |
+| Architecture and capability | Entity IDs in section 06, module IDs in section 07, the interval rules and versions of FX-NORTHWIND, the wire sample tied to FX-RENEWAL, the Interface_Basis column of the matrix, and the items marked FOR_ARCHITECTURE in the Gap and Conflict Register |
+| iPhone UX | Surface keys in section 08, journeys and scenes in section 05, the answer keys of FX-HOME-0412, FX-MORNING-SEED and FX-DAY-0212, and GAP-016 |
 | Development | The JSON file as seed input. Internal UUIDs are generated by the build. Fixture object IDs are labels. |
 | Independent test | Expected answers and fail conditions. Record every run privately with status NOT_RUN, BLOCKED, FAILED or PASSED. |
