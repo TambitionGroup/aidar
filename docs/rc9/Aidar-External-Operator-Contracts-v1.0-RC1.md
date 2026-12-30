@@ -1,0 +1,194 @@
+# Aidar | External Operator Contracts
+
+AIDAR-XOC-1.0-RC1 • 30 December 2026 • Public technical draft
+
+Companion to AIDAR-TA-1.0-RC7 and AIDAR-API-1.0-RC1. Proposed contract, not deployment evidence. No operator has run against Aidar. Every capability in this file is UNPROVEN and every test is NOT_RUN.
+
+## 01 / Boundary
+
+An external operator is an AI client that runs under a subscription the user already holds, reads the user's mail, calendar, tasks, Drive or meeting notes with its own connectors, and writes typed facts to Aidar through the MCP tools. Aidar is the system of record. The operator is the only party that touches a mailbox or a provider write.
+
+| Aidar never | The operator never |
+| --- | --- |
+| Holds a mailbox token or calls a mail, calendar or task API | Sends mail text, document text, transcripts or attachments to Aidar |
+| Starts, schedules or impersonates an external task | Names a workspace, owner or subject as authority |
+| Polls a provider on a timer to replace a missing operator | Reads outside the account, folder or note scope that get_context returns |
+| Fabricates a run, a brief or a delivery that did not happen | Retries an ambiguous provider write without a readback |
+| Changes a PAA or OPH rule, prompt, workbook or schedule | Reports a run as complete before the Aidar readback matches |
+
+Creating, changing or enabling a scheduled task in a real ChatGPT or Claude account is a production schedule. It needs the Owner's authorization each time. This track creates none.
+
+## 02 / Operator roles
+
+A role is a function, not a product. External setup assigns each role to one client. Aidar stores the assignment and rejects a write from any other client (TA MCP-03).
+
+| Role | Function | Tools | Scopes | Trigger |
+| --- | --- | --- | --- | --- |
+| R1 Gmail event operator | Turn one notified Gmail message into typed events | get_context, submit_event, report_coverage, get_receipt, get_event | aidar.context, aidar.events.write | Provider event only |
+| R2 Outlook slot operator | Read permitted Outlook folders at 15 local slots | Same as R1 | Same as R1 | One hourly task, 08:00 to 22:00 local |
+| R3 Brief author | Compose and publish the 06:00 Morning Brief, then close the Watch | get_context, search_records, get_history, publish_brief, close_run | aidar.context, aidar.search, aidar.brief.write | One daily task at 06:00 local |
+| R4 Effect operator | Perform approved calendar and task changes and report the readback | list_pending_actions, report_effect | aidar.effects | Inside R2 and R3 runs, and on request |
+| R5 Intake processor | Read one claimed Inbox file and return typed findings | claim_intake, submit_findings | aidar.intake | Interactive, or inside a scheduled run once proven |
+| R6 Meeting operator | Read an authorized meeting note and submit typed claims | submit_meeting_claims, get_receipt | aidar.meetings.write | Interactive after a meeting |
+| R7 Health intake operator | Append health facts from an authorized health document | submit_health_revision, claim_intake, submit_findings | aidar.intake, aidar.health.write | Interactive only until policy is confirmed |
+| R8 Medical review operator | Return review sections for one leased review | claim_review, get_review_evidence, submit_review_sections | aidar.review, aidar.health.read | Interactive, user-started |
+
+Two clients can hold read scopes at once. For each write role exactly one client is the designated writer. Owner decision OD-A2 selects the unattended writer after the proofs of section 08.
+
+## 03 / Run protocol common to every role
+
+| Step | Operator obligation | Aidar response |
+| --- | --- | --- |
+| 1. Context | Call get_context first | Contract version, effective writer role for this client, permitted accounts and folders, policy digest, last verified boundary per source, expected slot identity |
+| 2. Stop conditions | Stop without any provider read when the contract version is unknown, the role is not assigned to this client or the capability is paused | CAPABILITY_BLOCKED or DENIED names the reason and the PWA route |
+| 3. Provider work | Read only inside the returned scope, with the operator's own connector. Extract typed fields. | none |
+| 4. Submit | One call per business event with a deterministic request_key | COMMITTED, REPLAY or HELD with a receipt |
+| 5. Read back | Call the readback named in the result and compare ID, version, scope and key fields | Current permitted record |
+| 6. Coverage | Call report_coverage with the trigger or slot identity, actual read time, covered interval and outcome | Coverage receipt. A failed read does not advance contiguous coverage. |
+| 7. Close | A scheduled run ends with close_run | Run closure receipt |
+
+Request keys are deterministic so that a second delivery of the same thing replays instead of duplicating:
+
+| Write | request_key built from |
+| --- | --- |
+| Event from mail | role, account alias, provider message reference, attachment reference if any, extraction revision |
+| Slot coverage | role, account alias, policy version, local date, slot hour |
+| Brief edition | scope, local date, edition |
+| Effect report | effect ID, attempt number |
+| Meeting claims | binding, note reference, revision digest |
+| Intake findings | intake ID, expected revision, lease generation |
+
+On a timeout the operator calls get_receipt with the same key before anything else. An unknown provider write is reconciled by exact provider identity. Automatic retries of an ambiguous provider write: zero (TA section 06 step 5).
+
+## 04 / Flows
+
+### R1 Gmail event
+
+1. The provider event names one account and one message. If it cannot, the operator reports coverage with outcome held and stops. No timed fallback and no mailbox sweep.
+2. A message that arrives at night is eligible at once.
+3. One notification can cover several changes. The operator resolves the notified range, never assumes one message.
+4. Duplicate notifications produce the same request key and a REPLAY.
+5. Silence proves nothing. Aidar shows the last event time and the coverage certainty as two separate values.
+
+### R2 Outlook slots
+
+1. One scheduled task fires every hour. Outside 08:00 to 22:00 in the configured zone the task ends at once with no provider read and no Aidar call, so that it does not wake the database.
+2. Inside the window the slot identity is policy version, account, local date and hour. Fifteen slots a day, hours 08 to 22 inclusive.
+3. The operator reads changes since the last verified boundary from get_context. The 08:00 slot covers the overnight gap. A started 22:00 slot may finish.
+4. A firing before the hour waits or skips. A second firing in the same hour replays.
+5. A missed slot is not repaired by Aidar. Aidar derives the gap at read time from the expected slots and the coverage receipts (TA JOB-07), and the next slot covers the interval.
+6. The Aidar sweep runs at minute 4 of the hour so that the slot and the sweep share one database wake (TA JOB-05).
+
+### R3 Morning Brief and Watch
+
+1. At 06:00 local the author calls get_context for the reporting subject, the local date and the committed cutoff.
+2. It gathers verified facts with the read tools and composes the twelve sections MB-01 to MB-12. It does not read Outlook and does not wait for 08:00. The brief states the last verified Outlook boundary and the next slot.
+3. publish_brief stores one immutable original per workspace and local date. A second original returns CONFLICT_KEY. A changed fact after the cutoff appears in live views and in the Daily Log, never in the stored edition.
+4. Delivery states are reported as evidence, each separately: requested, accepted, delivered, archived, verified.
+5. close_run closes one Watch against that evidence. A missing author or an incomplete edition stays visible on Home. Aidar may record that no run arrived. It never writes a substitute edition.
+
+### R4 Effects
+
+1. A change to a calendar, a task list or a filed document starts as a proposal in Aidar and needs the user's approval there.
+2. list_pending_actions returns the exact approved operations with provider target, intended version and effect ID.
+3. The operator performs one operation, reads the provider object back and calls report_effect with the before state, the attempted action and the readback.
+4. A saved receipt and a verified effect are different states. A missing readback leaves the effect unverified and blocks an automatic repeat.
+5. An update reuses the bound provider object. One active target exists per event, purpose and provider target.
+
+### R5 Inbox intake
+
+1. claim_intake grants a bounded lease on one eligible item and returns its authorized source reference.
+2. The operator reads the file with its own Drive connector and returns typed findings with the expected revision and the page coverage.
+3. A revision that changed since the claim returns STALE_VERSION. Partial page coverage returns HELD.
+4. Filing or moving the file is an effect under R4.
+
+### R6 Meeting notes
+
+1. The operator works only inside the active meeting binding: workspace, folder or exact note. If it cannot constrain its search to that scope, the user names one note.
+2. submit_meeting_claims carries the note reference, the revision digest, the meeting time and zone, and typed claims with locators. Each claim is a decision or an action with owner, due precision and attribution.
+3. Claims arrive as proposed. The user reviews them in Aidar. A confirmed decision runs the correction transaction and may create a separate proposal, as in fixture FX-NORTHWIND.
+4. The free meeting-notes plan read on 30 December 2026 exposes 30 days of history and no transcripts. A note that ages out is not a deletion.
+5. Interactive success is no promise of unattended use.
+
+### R7 and R8 Health
+
+1. Whether a consumer AI subscription may process a user's health documents is a policy question for each vendor and each plan. Until it is confirmed from the vendor's published terms and recorded in the capability register, R7 and R8 are BLOCKED_POLICY for unattended use and interactive use is the user's explicit choice per document.
+2. submit_health_revision appends a version with subject, source locator, prior version and reason. A conflict opens an issue and changes nothing.
+3. A medical review runs on a lease bound to one review, one manifest and one reviewer. get_review_evidence returns approved observations and reference tokens only. A cancelled review rejects late sections.
+4. Health content never appears in a tool result for a client without a health scope for that subject.
+
+## 05 / Schedule and wake budget
+
+| Client limit read on 30 December 2026 | Value | Use in this design |
+| --- | --- | --- |
+| ChatGPT scheduled tasks | At most hourly. Five active on Plus, fifteen on Pro. | Three active: one hourly Outlook task, one 06:00 task, one Gmail trigger |
+| ChatGPT write tools | Confirmation by default. A scheduled run pauses when an action needs approval. | Unattended write UNPROVEN. See section 07. |
+| Claude scheduled tasks | Hourly, daily or weekly. A run may wait when a tool is set to ask. | Same three roles if selected as writer, with always-allow set per write tool |
+
+| Daily operator activity, Owner pilot | Database wakes | Shared with |
+| --- | --- | --- |
+| 15 Outlook slots | 15 | The hourly Aidar sweep |
+| One 06:00 brief | 1 | The 06:00 sweep |
+| Gmail events | One per event outside an awake period | Nothing. This is the variable part of the estimate in TA EDGE-06. |
+| Effects and intake | Inside runs that are already awake | R2 and R3 |
+
+No Aidar timer is added to shorten an operator delay. A second or faster operator schedule is a change of usage and needs an Owner decision.
+
+## 06 / Operator packs
+
+Each role has a versioned instruction text, the operator pack, kept in the repository under integrations/operators with synthetic examples only. A pack states the role, the tools, the run protocol, the request key rule, the stop conditions and the wording of the status report. It contains no account name, folder ID, mail address or credential. The user installs a pack in the client. get_context returns the pack version that the contract expects, and a mismatch stops the run at step 2.
+
+## 07 / When a client pauses a scheduled write
+
+1. The run stays pending in the client. Nothing reaches Aidar.
+2. Aidar derives a due but unreported slot, or a missing edition, at the next read and shows it on Home with the last verified coverage.
+3. The user can approve the paused run in the client, run the role interactively, or enter the fact by hand in the PWA.
+4. The capability register marks unattended writes for that client BLOCKED_POLICY and keeps its interactive and read paths (TA MCP-06).
+5. Owner decision OD-A2 then chooses the unattended writer. Aidar adds no polling and no metered API as a substitute.
+
+## 08 / Evidence required per capability
+
+Evidence classes are kept apart: simulation, real provider interactive, real provider unattended, physical device. A result in one class proves nothing in another, and a capability observed in another system proves nothing here.
+
+| Capability | Simulation | Interactive, real client | Unattended, real client | Proof step |
+| --- | --- | --- | --- | --- |
+| Custom connector installs and lists tools, ChatGPT | W-03 | NOT_RUN | n/a | CP-03 |
+| Custom connector installs and lists tools, Claude | W-03 | NOT_RUN | n/a | CP-04 |
+| Read tools return scoped data | W-03 | NOT_RUN | NOT_RUN | CP-03, CP-04 |
+| Write tool commits and reads back | W-03 | NOT_RUN | NOT_RUN | CP-03, CP-04 |
+| Gmail event reaches the designated operator and targets one message | XO-02 | n/a | NOT_RUN | CP-05 |
+| Fifteen Outlook slots, guarded outside the window | XO-03 | n/a | NOT_RUN | CP-06 |
+| 06:00 brief published and Watch closed | XO-04 | NOT_RUN | NOT_RUN | CP-06 |
+| Approved effect performed and read back | XO-05 | NOT_RUN | NOT_RUN | CP-03, CP-04 |
+| Meeting note read inside one binding | XO-06 | NOT_RUN | n/a | CP-09 |
+| Health document processing permitted by the vendor's terms | n/a | Policy check | Policy check | OP-08 |
+
+An unattended proof is one scheduled run that commits a receipt with no person present, followed by an independent readback, recorded with scheduled time, actual time, account alias and covered interval.
+
+## 09 / Failure matrix
+
+| Condition | Operator | Aidar |
+| --- | --- | --- |
+| Connector sign-in expired | Stop, report nothing | Gap derived at read time, shown with last coverage |
+| Provider throttling | Stop at the last verified page, honor the delay, report partial coverage | Coverage not advanced past the verified point |
+| Timeout after submit | get_receipt with the same key, then decide | Replay returns the stored receipt |
+| Same event from Gmail and Outlook | Submit both with their own keys | One business event by its proven key, two evidence rows |
+| Conflicting edit by the user meanwhile | Receive STALE_VERSION, re-read, submit an explicit revision only if justified | User-confirmed changes outrank late AI suggestions |
+| Grant revoked during a run | Receive UNAUTHENTICATED or DENIED, stop | Reads denied first, leases expire, projections purged afterwards |
+| Run fires in a repeated or missing local hour at a clock change | Use the slot identity from get_context | One execution per slot identity (TA EDGE-02) |
+| Operator unavailable for days | none | Aidar keeps serving verified facts with their age. Nothing is retired on a missing capability. |
+
+## 10 / Verification
+
+All rows are NOT_RUN. Simulated operators are test programs that follow section 03 against the MCP endpoint with synthetic fixtures.
+
+| Check | Fixture | Step |
+| --- | --- | --- |
+| Run protocol with a simulated operator: context, submit, readback, coverage, close | FX-RENEWAL | W-03 |
+| Wrong writer receives DENIED and keeps read tools | FX-TENANTS | W-03 |
+| Duplicate notification replays. Gmail and Outlook copies become one event. | FX-RENEWAL, FX-DUPLICATE when published | XO-02 |
+| Fifteen slots, early and late firings, clock change, missed slot shown as a gap | FX-MAIL when published | XO-03 |
+| One brief per date, frozen content, one Watch closure | FX-MORNING-SEED | XO-04 |
+| Effect with and without readback | FX-NORTHWIND proposal PROP-NW-SERIES | XO-05 |
+| Meeting claims, review, confirmation and revocation | FX-NORTHWIND, FX-MEETING when published | W-06, XO-06 |
+| Real clients, interactive and unattended | none | CP-03 to CP-09, after Owner decisions OD-A1, OD-A2 and OD-A6 |

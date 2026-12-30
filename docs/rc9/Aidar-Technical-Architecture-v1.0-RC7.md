@@ -25,11 +25,11 @@ Governing inputs are the RC8 project launch directive of 29 December 2026, BRD R
 | R7-11 | 16 | Schedule table, JOB-05 to JOB-08 | Wake budget |
 | R7-12 | 17 | Topology rows for account, sizing, environments and edge state. OPS-01 reports cold and warm starts. | Verified limits |
 | R7-13 | 17A | Hosting row, OPS-05 and OPS-06 | Consumption API unavailable on Free. Transfer budget. |
-| R7-14 | 17B | EDGE-01 extended, EDGE-06 to EDGE-08 | Verified numbers |
+| R7-14 | 17B | EDGE-01 extended, EDGE-06 to EDGE-09 | Verified numbers. An unauthenticated caller must not be able to spend database compute. |
 | R7-15 | 17C | Dated plan figures | Recheck |
 | R7-16 | 18 | REC-01 revised, REC-04 to REC-06 | Free restore limits |
 | R7-17 | 19 | Working-slice row W, trace table repaired, pointer to the Development Plan | Launch directive |
-| R7-18 | 20 | Owner review rows OD-A1 to OD-A9 | Choices that affect usage, quota, cost or access |
+| R7-18 | 20 | Owner review rows OD-A1 to OD-A10 | Choices that affect usage, quota, cost or access |
 | R7-19 | 21 | 21D sources | Dated evidence |
 
 ## 01 / Architecture decision
@@ -834,6 +834,7 @@ Publish the compiled PWA and Workers together. Reserve aidar.tambition.com for a
 - EDGE-06 | RC7. Neon compute budget at a fixed 0.25 CU. A month has about 730 hours. Always on costs 182.5 CU-hours, above the 100 included. The allowance equals 400 running hours, about 13.1 hours a day. Warn at 70 CU-hours and defer at 85. A trigger every five minutes keeps compute always on and exhausts the month in about 17 days. Every 15 minutes, with nothing else running, costs about 8.3 hours a day. Hourly costs about 2.2 hours a day, 16 CU-hours a month. The Owner pilot is estimated at 45 to 72 CU-hours a month, depending on how much activity shares a wake. Several independently active users approach always on. These are estimates, to be replaced by the OPS-05 ledger.
 - EDGE-07 | RC7. Other Workers Free ceilings that shape the code: 50 subrequests per invocation, six simultaneous outgoing connections, 128 MB of memory, five Cron Triggers per account and up to 15 minutes for a trigger change to propagate. Requests for static assets are free and unlimited. One Neon HTTP transaction is one subrequest. Sources S44 and S45.
 - EDGE-08 | RC7. Storage budget inside 1 GB per Neon project: 400 MB for facts, versions and indexes, 150 MB for health observations and period data, 150 MB for knowledge, search and optional vectors, 100 MB for audit, log and receipts, and 200 MB of headroom. Instant restore history on Free holds six hours and at most 1 GB of changes. Enforce per-tenant budgets and stop optional backfills first.
+- EDGE-09 | RC7. No unauthenticated request reaches Neon. Every credential issued by Aidar is a version, a random value and a tag keyed by a Worker secret. The Worker checks the tag before any database call and rejects a malformed or guessed value at the edge. Sign-in reaches the database only after the ID token is validated. A pending widget request or client authorization request is a signed, expiring, stateless value until a signed-in user approves it. Discovery metadata is static. Without this rule any caller on the Internet could keep the database awake and spend the monthly compute allowance.
 
 ### Official platform references
 Cloudflare limits: https://developers.cloudflare.com/workers/platform/limits/
@@ -935,6 +936,7 @@ RC7. Step identifiers, dependencies and exit criteria are in the Development Pla
 | OD-A7 Public registration | RC7. Keep registration closed on the Free plan. Several active users exceed the Neon compute allowance. Opening it needs measured headroom or an authorized paid plan. |
 | OD-A8 Recovery point | RC7. Accept a 24-hour export interval with six hours of instant restore, or fund a plan with longer history. |
 | OD-A9 Region | RC7. Neon offers no Canadian region. Recommended: AWS US East 2 (Ohio), which the Owner's other projects use. Record the residency consequence for health data. |
+| OD-A10 Connector reach | RC7. An AI connection with organization-wide Neon access can run SQL as an administrator role, which bypasses row security. Recommended: before any live data is loaded, authorize AI connections only for projects other than Aidar production, and keep the test project reachable. No cost. Needed before live migration, not before development. |
 
 This revision reserves all production effects for separate approval. It does not claim an operational endpoint, completed transfer or automatic schedule.
 

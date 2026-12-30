@@ -254,6 +254,7 @@ Each item is also a row in TA RC7 section 20. Work that does not depend on an it
 | OD-A7 | Does public registration stay closed on the Free plan? | Several active users exceed 100 CU-hours | Keep closed and invite only. Fund a paid plan | Keep closed | Nothing in the pilot |
 | OD-A8 | Is a 24-hour recovery point acceptable for the pilot? | Free keeps six hours of history | Accept. Fund longer history | Accept for the pilot | REC targets in the release record |
 | OD-A9 | Which Neon region holds Aidar data? | No Canadian region exists | AWS US East 2. AWS US East 1 | AWS US East 2 | CP-02 |
+| OD-A10 | Which AI connections may reach the Aidar production database once it holds real data? | No cost. The Neon connection checked on 30 December 2026 covers the whole organization in write mode, and an administrator role bypasses row security | Authorize AI connections for other projects only. Accept organization-wide reach | Exclude Aidar production before live migration. Keep the test project reachable | Live data migration only |
 
 ## 15 / Sources read on 30 December 2026
 
