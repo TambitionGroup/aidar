@@ -227,6 +227,16 @@ A capability whose proof is not PASSED in the class it needs stays UNPROVEN in t
 | 5 Transition | MG-01 to MG-05, then MG-06 to MG-08 on authorization | IV-07 | Rehearsal, reconciliation, cutover dry run |
 | Whole product | Integrated build | IV-08 | Day-in-the-life run on FX-DAY-0212 and the production-gate audit |
 
+| Step | Scope of the independent verification | Depends on | Exit criteria |
+| --- | --- | --- | --- |
+| IV-02 | Foundation: isolation on every surface with the full schema, sign-in and grant life cycle, recovery drill D1 | DD-01, DD-05, DD-06 | No open blocker after at most three rounds. Run summary published. Deferred findings logged. |
+| IV-03 | Core write path: source identity, revisions, duplicates, lost receipt, stale edit, convergence | DD-02 to DD-04, KD-01 to KD-04, PA-01, XO-01 to XO-03 | The same |
+| IV-04 | Product: thirteen services, frozen brief, Watch, Daily Log, search, Wiki, no legacy call | PA-02 to PA-06, KD-05, KD-07 to KD-09, XO-04 to XO-06, UX-01 to UX-03, UX-06 | The same |
+| IV-05 | Health and family, including both parity sets | OP-01 to OP-09, XO-07, UX-07 | The same |
+| IV-06 | Enhancements: widget, charts, optional vectors, usage guardrails, absence of any paid dependency | UX-04, UX-05, KD-06, DD-07 | The same |
+| IV-07 | Transition on synthetic data: rehearsal R1, reconciliation report, cutover and rollback dry run | MG-01 to MG-05 | The same |
+| IV-08 | Whole product: the day-in-the-life run on FX-DAY-0212, an audit of the capability-proof evidence records, and an audit of the production gate (MRT 11) | IV-02 to IV-07 and the CP results available at that time | The same. Every gate line is reported as met, not met or waiting for the Owner. |
+
 Each IV step follows MRT 10: at most three rounds, blocking findings only, remaining blockers to the Owner.
 
 ## 09 / Owner decisions and what waits
