@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Track | iPhone-first UX and functional design, one of three parallel design tracks |
-| Status | The version at `72a5137` passed its independent review in round 2. This revision adds the product monitors and writes the thin screens in full. It is a new step and not reviewed yet. Nothing here is acceptance evidence. All acceptance cases stay NOT_RUN. |
+| Status | The versions at `72a5137` and `03007bc` passed their independent review, each in round 2. Later changes are not reviewed yet: the match with contract answers A13 to A25, Sign-in, and Allow an AI client. Nothing here is acceptance evidence. All acceptance cases stay NOT_RUN. |
 | Date | 2026-12-30 |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4` |
 | Requirements read | Draft PR 1, branch `claude/project-thread-ja0v5k` at `780d474551f8c8c90971ff81456d510d7a1db8b0`: BRD RC9 (247 requirements), Acceptance Register RC9 (141 rows), Shared IDs and Fixtures RC9 (24 fixtures), Service Catalogue RC9 (13 services) |

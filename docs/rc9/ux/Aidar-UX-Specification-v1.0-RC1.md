@@ -4,7 +4,7 @@
 | --- | --- |
 | Document ID | AIDAR-UX-1.0-RC1 |
 | Date | 2026-12-30 |
-| Status | Draft. The design passed its independent review at `72a5137`. The product monitors, the screens of sections 16 and 20.8 to 20.15 and 21.4 to 21.7, and the changes listed in section 22.4 came later and have not been reviewed. Builder checks only. No acceptance case has been run. |
+| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. Later changes have not been reviewed: the behaviour that answers A13 to A25 settle, Sign-in (21.3), the list of AI clients (21.2) and section 21.8. Builder checks only. No acceptance case has been run. |
 | Track | iPhone-first UX and functional design |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4`, verified 2026-12-30 |
 | Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `780d474` (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9) |
