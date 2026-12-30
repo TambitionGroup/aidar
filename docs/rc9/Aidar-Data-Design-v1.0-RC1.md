@@ -346,13 +346,17 @@ resolve_credential puts the zone of the tenant into the widget context. Every ta
 
 Home and the widget use one function for this rule. An expected source is every connection of the tenant that is not removed and that the caller, or the grantor of a widget, may know of.
 
-| Coverage of an expected source | Verified for a count when |
+A source has one coverage row per folder class. The rule tests every row, and one failing row is enough to make the source unverified.
+
+| Coverage row, or connection | Verified when |
 | --- | --- |
-| mode slot | verified_through reaches the last expected slot whose grace period has ended |
-| mode event | the connection is active and the last reported run for it did not fail. The count covers what Aidar processed and never claims the whole mailbox. |
-| mode on_request or not_connected | never expected. The folder class is listed on Sources and feeds no count. |
+| mode slot | last_outcome is completed, open_failures is 0, and verified_through reaches the last expected slot whose grace period has ended |
+| mode event | last_outcome is completed and open_failures is 0. The count covers what Aidar processed and never claims the whole mailbox. |
+| mode on_request or not_connected | The row is not tested. The folder class is listed on Sources and feeds no count. |
 | the connection is disconnected, expired or paused | never |
-| no coverage row for an active connection | never |
+| no row in mode slot or event for an active connection | never |
+
+A source is verified when its connection is active, it has at least one row in mode slot or event, and every such row is verified. Everything that the rule needs is in source.connection and source.coverage, which are both on the widget list. The rule never reads ops.run.
 
 | Count | Depends on |
 | --- | --- |
@@ -363,13 +367,15 @@ Home and the widget use one function for this rule. An expected source is every 
 | overdue, due_today, waiting_on_others, approval_needed, pending_writeback, active_reminders | the records of Aidar only |
 | needs_attention | the records of Aidar, and the sources of processing_failures. With one of them unverified the number is a lower bound. |
 
-1. The answer starts from the expected sources and looks for a verified row for each. It never starts from the coverage rows. A source without a visible row is therefore a gap and not an omission.
+1. The answer starts from the expected sources and applies the rule above to each. It never starts from the coverage rows. A source without a visible row is therefore a gap and not an omission.
 2. When no mail source exists, mail is null. The same holds for inbox and agenda. When no source is expected at all, coverage is partial, never complete.
 3. coverage is complete only when at least one source is expected and every expected source is verified.
 
 Author's self-check on 30 December 2026, local PostgreSQL 16, not acceptance evidence, with five open items of which one is a health item: Home returned 5, the widget returned 5 with the option off and with it on, health_due 1 appeared only with the option on, a grantor without health access received 4, and direct reads by the runtime role in the widget context returned no row.
 
 Second self-check on the same day after round 1 of the review of these additions, with a second tenant that holds a health item and a generated table set. Home and the widget of the first tenant both returned 5. A mail source without a coverage row gave partial and mail null, and a tenant without any source gave the same. The census returned 7 in an export context and for aidar_migrator, and 0 without a context. With census_read opened for a comparison the widget returned 8, which is the defect that the review reproduced. aidar_migrator created both functions after SET ROLE, and aidar_app was refused the same step. The counts of scene DAY-06 came out as published: needs_attention 3, pending_writeback 1, processing_failures 1.
+
+Third self-check on the same day, after round 2, of the rule per folder class. A failed Outlook inbox beside a current sent folder, a failed Gmail message followed by a later success, a drive that was never read or has no row, a missed sweep and a disconnected account each gave an unverified source. With every row current all three sources were verified, also at 07:30 when the last slot was on the day before.
 
 ### Health content outside the health tables
 
@@ -466,12 +472,29 @@ Jobs. The scheduled handler presents a service credential to ops.claim_jobs, a S
 | source.evidence | tenant_id, evidence_id, kind (item_revision, mail_reference, meeting_note_revision, user_statement, operator_readback), reference columns, observed_at, availability | availability is available, revoked, suppressed or unverified |
 | source.locator | evidence_id, page, region or position, label | Never a text excerpt |
 | source.intake | tenant_id, intake_id, folder_binding_id, item_revision_id, state, lease columns, page_coverage, held_reason | State machine of TA 11 |
-| source.coverage | tenant_id, connection_id, folder_class (inbox, sent, junk, drafts, archive, other), mode (slot, event, on_request, not_connected), verified_through, range_marker, gap intervals, last_event_at, last_check | One row per source and folder class. verified_through advances only on a verified range (TA TIME-05). range_marker is an opaque provider position reported by the operator, never a link and never content. A null verified_through means that contiguous coverage was never proven. |
+| source.coverage | tenant_id, connection_id, folder_class (inbox, sent, junk, drafts, archive, other, calendar, drive_inbox, drive_knowledge), mode (slot, event, on_request, not_connected), slot_times, grace_minutes, slots_from, verified_through, last_outcome, last_outcome_at, open_failures, range_marker, gap intervals, last_event_at, last_check | One row per source and folder class. The writers and the slots are described below the table. verified_through advances only on a verified range (TA TIME-05). range_marker is an opaque provider position reported by the operator, never a link and never content. A null verified_through means that contiguous coverage was never proven. |
 | source.source_event | tenant_id, source_event_id, connection_id, message_ref, attachment_ref, occurrence, event_id | Unique on tenant, account and message |
 | source.projection_source | derived object kind and ID, evidence_id | Dependency list used by every derived record |
 | source.scan_checkpoint | drive_binding_id, cursor, verified_at | Advanced only after verification |
 | source.meeting_binding | tenant_id, meeting_binding_id, provider, workspace_ref, folder_ref or note_ref, epoch, earliest_accessible_date, last_verified_revision_at, state | TA 08B steps 1 and 5 |
 | source.meeting_revision | meeting_binding_id, note_ref, revision_no, digest, meeting_start and zone, occurrence_event_id, occurrence_link_state, observed_at | Unique on binding, note and revision. No note text. |
+
+### Who writes a coverage row
+
+| Source and folder class | Mode | Slots | Writer |
+| --- | --- | --- | --- |
+| Outlook inbox, sent, junk | slot | The operator's slots, hours 08 to 22 | report_coverage |
+| Gmail inbox | event | none | report_coverage |
+| Gmail sent and junk, until CP-05 proves the trigger. Drafts and archive of any account. | on_request | none | report_coverage |
+| Calendar | slot | The slots of the operator role that reads this calendar | report_coverage |
+| Drive with an Inbox destination, drive_inbox | slot | The hourly sweep of Aidar inside its active window (TA JOB-05) | The reconciliation function of Aidar, in the transaction that records its result |
+| Drive with knowledge folders, drive_knowledge | slot | One slot a day, the first sweep of the active window. No further trigger and no extra database wake. | The same |
+
+1. The transaction that activates a connection, a drive binding or a folder binding creates its rows, with last_outcome empty. An empty outcome is not verified, so a new source is a gap until its first successful read.
+2. slot_times are local times in the zone of the tenant. A slot is expected from slots_from on. grace_minutes is the time that a slot may be late, proposed default 60. Changing them is a live-rule change and is written in the same transaction as the new rule version.
+3. last_outcome is completed, partial, held or failed. Every report writes it with its time, also when verified_through does not move.
+4. In mode event a message that fails, is held or is read in part opens one ops.exception for that message reference and raises open_failures by one. A later completed report for the same reference closes the exception and lowers the number. A completed report for another message changes neither, so a later success never hides an earlier failure. In mode slot open_failures stays 0, because the next completed range starts at the stored position and covers the failed one.
+5. drive_inbox covers all Inbox bindings of the connection. Its verified_through is the earliest successful reconciliation among them, and its last_outcome is completed only when the latest reconciliation of each one completed. The same holds for drive_knowledge and the knowledge bindings. source.scan_checkpoint keeps the position inside one binding and is not read for a count.
 
 Availability is the single switch for revocation. Revoking a connector, a binding, a folder or one note sets availability on the affected source.evidence rows in the same transaction that raises the grant epoch. Readers join availability, so denial is immediate and the asynchronous rebuild only removes projections (TA RET-08).
 
@@ -488,8 +511,8 @@ Availability is the single switch for revocation. Revoking a connector, a bindin
 | life.effect | external_target_id, writeback_kind (VOC-15), attempt_no, before_state, attempted_action, provider_readback, state (VOC-13), error_class, receipt_id, legacy columns |
 | life.membership_plan, life.offer, life.reward_statement | Plans, offers and points statements with expiry lots |
 | life.contract, life.invoice | Contracts and receivables with payment_state |
-| life.urgent_notice | tenant_id, notice_id, notice_key, kind (critical_result, urgent_instruction, reported_symptom, vehicle_safety), health_subject_id, source_words, marked_by_kind, marked_by_name, evidence_id, locator_id, record_kind, record_id, issued_at, recorded_at, state, receipt_id |
-| life.urgent_notice_event | tenant_id, notice_id, event_no, from_state, to_state, occurred_at, recorded_at, actor, note, evidence_id. Append-only. |
+| life.urgent_notice | tenant_id, notice_id, notice_key, kind (critical_result, urgent_instruction, reported_symptom, vehicle_safety), health_subject_id, source_words, marked_by_kind, marked_by_name, evidence_id, locator_id, record_kind, record_id, issued_at, recorded_at, state, row_version, receipt_id |
+| life.urgent_notice_event | tenant_id, notice_id, event_no, kind of event (raised, contact_recorded, confirmed, corrected, withdrawn, replaced, mark_absent), from_state, to_state, occurred_at, recorded_at, actor, note, evidence_id. Append-only. |
 | life.contact, life.household | Contacts and household administration. Two people with the same name stay two rows until a reviewed merge. |
 | life.vehicle, life.trip, life.expense, life.maintenance, life.vehicle_notice | Vehicle records. The notice key is in section 02. |
 | life.meeting_claim | tenant_id, claim_id, meeting_revision_id, kind decision or action, statement summary, owner, due date and precision, effective date, locator_id, state (proposed, confirmed, disputed, declined, superseded), row_version, outcome reference |
@@ -514,7 +537,7 @@ What feeds a bucket (BRD NUM-03, fixtures FX-HOME-0412 and FX-DAY-0212):
 | due_today | Open obligations by due instant or due date in the selected zone, and every open urgent notice |
 | waiting | Open obligations with a waiting party |
 | approval | Obligations that wait for a decision, and proposals in state proposed |
-| processing_failure | Approved changes whose latest attempt is failed, intake items that ended in an error, and open exceptions of a processing kind. A refused write of an operator (kind refused_write) is not one of them and stays in Activity. |
+| processing_failure | Approved changes whose latest attempt is failed, intake items that ended in an error, and open exceptions of a processing kind (a failed, held or partial read, and an item marked urgent that could not be filed). A refused write of an operator (kind refused_write) is not one of them and stays in Activity. |
 | pending_writeback, not in the total | Proposals in state proposed that would change an external provider, and changes whose latest attempt is prepared, uncertain or hold |
 
 1. A change is counted by its object: the proposal it came from, or the effect itself when there is none. The proposal, its approval and all its attempts are one object.
@@ -525,7 +548,7 @@ For the fixture FX-HOME-0412 the four membership buckets hold 7 memberships and 
 
 ### Urgent notices
 
-BRD MED-07, DOM-09 and AMI-06. A notice stands first on Home until a person or the source closes it.
+BRD MED-07, DOM-09 and AMI-06. A notice stands first on Home until a person closes it.
 
 | Kind | Raised only when | Closed by |
 | --- | --- | --- |
@@ -537,10 +560,12 @@ BRD MED-07, DOM-09 and AMI-06. A notice stands first on Home until a person or t
 1. health_subject_id is null for vehicle_safety and is required for the other three kinds. A CHECK constraint enforces both directions, so a health notice can never be stored without its marker.
 2. notice_key is the kind, the record identity and its revision. It is unique per tenant. A replay raises no second notice.
 3. The mark comes from the source. source_words holds the marked words only, at most 500 characters. A value outside its reference range, an ordinary laboratory flag and an AI reading never raise a notice.
-4. A notice is raised in the transaction that accepts the submission. It is raised even when the rest of the finding is HELD, provided that the person is established. When the person is in doubt, nothing is raised for anyone and the exception stands first in the review list of the user whose source delivered it.
-5. Writing a health notice needs health.write for the person. A client that the user authorized for mail or Inbox files only may carry the narrower purpose health.urgent instead. The user grants it with the client, for the subject of that connection or folder. It allows one insert into life.urgent_notice and its history, reads nothing and returns the receipt only. Without either purpose the submission is HELD and its exception stands first in the review list.
+4. A notice is raised in the transaction that accepts the submission. It is raised even when the rest of the finding is HELD, provided that the person is established. When the person is in doubt, nothing is raised for anyone and the line without content of rule 5 is written instead.
+5. Writing a health notice needs health.write for the person, under the same row policies as every marked row. There is no narrower permission. resolve_credential puts every subject of health.write into the list of health.read as well, because appending a version and recognizing a replay both read the stored row. The tool scopes still decide which tools a client may call, and a write tool returns only its receipt. The write function tests the permission before its first insert, so a missing permission gives HELD and never an aborted transaction.
+   A client without health.write, for example the mail operator, raises no health notice. Its submission is HELD, and one ops.exception of kind marked_urgent_unplaced is written for the owner of the source. It carries no marker, no person, no words and no topic, only the source reference and the time. It is a processing failure in the counts and stands directly after the urgent notices, with the text key for an item marked urgent that could not be filed. It opens the original. It closes when the item is filed or when a person closes it.
+   The kind is limited by the way in: reported_symptom comes only from the signed-in REST route, vehicle_safety needs life.write and a row of life.vehicle_notice, and the other two come only with a locator in the source.
 6. An open notice is one member of due_today and of the union. It is never overdue. No separate obligation is created for it. It ranks before every other item, newest first.
-7. An operator cannot close a notice. A later report revision without the mark closes it as corrected. A revision that repeats the mark closes the old notice and opens one for the new revision in the same transaction, so that exactly one is open. A person with health.write, or with life.write for a vehicle, may record contact, a confirmation or a wrong mark. The history keeps every step.
+7. An operator cannot close a notice. A missing mark never closes one: a later revision, a correction or a partial reading that says nothing about the mark leaves the notice open and unchanged. When an operator has read a newer revision completely and the mark is gone from it, it says so with urgent_mark_absent (API 05B). That adds the event mark_absent with the revision and its locator, and the notice stays open with the text that a newer report no longer carries the mark. A person then decides. A revision that repeats the mark replaces the open notice of the same record by one for the new revision in the same transaction, so that exactly one is open. A person with health.write, or with life.write for a vehicle, closes a notice as contact_recorded, confirmed, corrected or withdrawn. The history keeps every step.
 8. When the source loses its authorization the notice stays open and its words are withheld. It says that the source is not available. A forget request removes it like any other row.
 9. Home, the attention list and the widget show no words, value, test, clinic or condition. Only the detail does.
 
@@ -916,9 +941,9 @@ from (select distinct on (r.tenant_id, r.subject_id, r.legacy_instance, r.legacy
 
 1. A screen says no current value for state no_current_value, with the reason. It never says not recorded and never shows the earlier version.
 2. A replaced record is not listed when its replacement is current, because the replacement stands in its place.
-3. The name of the test may stand beside the state on a result series or an examination row. For allergies, medicines, conditions and implants only the number of such records and the reason are shown, because the name itself is the withdrawn content.
+3. The name of the test may stand beside the state on a result series or an examination row. The view does not return it. The read function takes it from the series key. For allergies, medicines, conditions and implants only the number of such records and the reason are shown, because the name itself is the withdrawn content.
 
-A statement that nothing is known needs a record. health.absence_statement is a versioned health table with the control columns above and the columns field_key (allergies, reactions, medicines, conditions, implants, procedures, family_history), statement, reporter and stated_on. A section or field reads recorded_as_none only when it has a current statement, no current row of its own, and no record without a current value that was recorded after stated_on. An old statement therefore never says none again because the source of a later record was withdrawn: the field then says no current value. A current row always wins, and the older statement stays in the history. No reader derives none from an empty table.
+A statement that nothing is known needs a record. health.absence_statement is a versioned health table with the control columns above and the columns field_key (allergies, reactions, medicines, conditions, implants, procedures, family_history), statement, reporter and stated_on. A section or field reads recorded_as_none only when it has a current statement, no current row of its own, no record in state no_current_value with the reason source_unavailable, whatever its date, and no other record without a current value that was recorded after stated_on. Losing the source of a record does not disprove it, so the field then says no current value and never none. A current row always wins, and the older statement stays in the history. No reader derives none from an empty table.
 
 Writers:
 
@@ -1241,12 +1266,12 @@ All rows are NOT_RUN. Simulation, real provider, unattended and physical-device 
 | Replay returns the stored receipt. Same key with different content returns conflict. Two concurrent first submissions create one event. | FX-RENEWAL | W-02 |
 | Attention union 5 from 7 memberships, and the drill-down returns the counted set | FX-HOME-0412 | W-02 |
 | Widget attention total equals the Home total of the grantor with the Health option on and off, also for a grantor without health access and with a second tenant that holds health and other items. The runtime role reads no row in a widget context. | FX-WIDGET, FX-HOME-0412, FX-TENANTS | UX-05 |
-| Widget coverage: a mail source that is unverified, disconnected or without a coverage row gives partial and mail null. No source at all gives partial. A health source changes nothing for a grantor without health access. | FX-HOME-0412 both payloads, generated | UX-05 |
+| Widget coverage: a mail source that is unverified, disconnected or without a coverage row gives partial and mail null. No source at all gives partial. One failed folder class makes its source unverified although another class is current. A failed event makes it unverified until that same message is read. A drive with a completed Inbox reconciliation reaches the complete payload. A health source changes nothing for a grantor without health access. | FX-HOME-0412 both payloads, generated | UX-05 |
 | Failed, uncertain, prepared and unapproved changes are counted as in the seven scenes, each object once | FX-DAY-0212 | PA-02 |
 | Source numbers: two concurrent intakes get two consecutive numbers, a rolled back intake uses none, a replay returns the first number, and the inherited sequence continues | FX-OPH-INTAKE, generated | XO-07, MG-03 |
 | Limit check: each of the eleven published cases, and each of the five cases of a product linked to two instruments, gives the expected distance, state and flag. Also a limit in another unit, a product without a limit, a monitor that the author left out, and a rule change after the edition. | FX-PAA-PARITY product_monitor_cases PM-V1 to PM-V11, linked_product_cases PM-W1 to PM-W5, generated for the others | PA-03 |
-| Urgent notice: raised once per mark, also when the finding is held, and never by an ordinary flag. First in the order, once in due today and once in the union, for Home and the widget alike. A caller without health access gets no notice, no count and no sign of one. An operator cannot close it. A corrected revision without the mark closes it. A health notice without its marker cannot be stored. | FX-AMI event AM-9, FX-TENANTS, generated | PA-02, OP-02 |
-| State views: entered in error, replaced and source unavailable each give no current value with its reason, a record never written gives nothing, and none is returned only for a current statement. A statement older than a record whose source was withdrawn does not bring none back. | FX-HEALTH-CALC, generated | OP-01 |
+| Urgent notice: raised once per mark, also when the finding is held, and never by an ordinary flag. First in the order, once in due today and once in the union, for Home and the widget alike. A caller without health access gets no notice, no count and no sign of one. An operator cannot close it, neither by a call nor by leaving the mark out: a correction, a partial reading and a complete new revision without the mark each leave it open. A replay and a second submission of the same mark give one notice. A client without health.write raises none, its submission is HELD, and one line without content appears for the owner of the source. A health notice without its marker cannot be stored. | FX-AMI event AM-9, FX-TENANTS, generated | PA-02, OP-02 |
+| State views: entered in error, replaced and source unavailable each give no current value with its reason, a record never written gives nothing, and none is returned only for a current statement. A record whose source was withdrawn blocks none in every case, whether it is older or newer than the statement. | FX-HEALTH-CALC, generated | OP-01 |
 | A refused write leaves one exception per request key and changes no fact. The standing obligation shows the count and the oldest date of the open effects. | generated | W-03, XO-05 |
 | Ten history queries, exclusion constraint rejects an overlapping confirmed version, both published revocation variants, and stored rows equal the replay | FX-NORTHWIND | W-06 |
 | Chain of two corrections with the first correction's only source revoked: one row per query, no Monday answer. Then each other source revoked in turn. | FX-NORTHWIND variant chained_correction_first_source_revoked | W-06 |

@@ -477,7 +477,7 @@ state is disconnected, expired, paused, not_permitted, delayed or never_checked.
 | recorded | At least one current row. With the number of rows shown and left out. |
 | not_recorded | Aidar holds no entry and every source of the field is available. It never means none. |
 | no_current_value | Entries exist and none of them is current, with the reason and the number |
-| recorded_as_none | A current statement by a person or a source, with reporter and date (health.absence_statement), that is later than every entry without a current value |
+| recorded_as_none | A current statement by a person or a source, with reporter and date (health.absence_statement), while no entry has lost its source and every other entry without a current value is older than the statement |
 | left_out | The person left it out of this brief |
 | not_available | A source of this field is not available, with the reason and since when |
 
@@ -583,7 +583,9 @@ shown_in_part is false when the only missing content is a health item that the c
 
 ### Urgent mark
 
-urgent_mark is optional on submit_event, submit_findings and submit_health_revision: kind, source_words (at most 500 characters), marked_by, issued_at when the source gives one, and the locator. The operator copies a mark that the source itself carries. It never derives one from a value, a range or its own reading. A mark without a locator is INVALID, and the operator corrects the input. When Aidar cannot establish the person, the submission is HELD and no notice is raised (Data Design 09).
+urgent_mark is optional on submit_event, submit_findings and submit_health_revision: kind, source_words (at most 500 characters), marked_by, issued_at when the source gives one, and the locator. The operator copies a mark that the source itself carries. It never derives one from a value, a range or its own reading. A mark without a locator is INVALID, and the operator corrects the input. When Aidar cannot establish the person, or the client has no health.write for a health mark, the submission is HELD and no notice is raised. The owner of the source gets a line without content on Home (Data Design 09).
+
+Leaving urgent_mark out never closes a notice. urgent_mark_absent is a separate optional field of submit_findings and submit_health_revision: the kind of mark, the new revision and its locator. Aidar finds the open notice of the same record itself and returns no detail of it. The field is accepted only with complete page coverage of that revision. It records that the mark is gone and leaves the notice open for a person to close.
 
 ## 06 / MCP authorization profile
 
@@ -631,12 +633,12 @@ Tool names use letters, digits and underscores only, because not every client ac
 | memory_recall | TA 07B memory.recall | Read | Case or subject, date range, purpose | Small cited evidence bundle with as-of date |
 | get_receipt | TA 07, 07B receipt.read | Read | request_key or receipt_id | The stored receipt within the same principal and scope |
 | get_event | TA 07 | Read | event_id | Current permitted fields and version |
-| report_coverage | TA 07 | Write | Account alias, slot or trigger identity, folder class, mode (range or message), covered interval, opaque start and end position for mode range, count per disposition, outcome, request_key | Coverage receipt with the resulting verified_through per folder class. Mode message never advances it (TA TIME-05). |
+| report_coverage | TA 07 | Write | Account alias, slot or trigger identity, folder class (mail folder or calendar), mode (range or message), covered interval, opaque start and end position for mode range, the opaque message reference for mode message, count per disposition, outcome (completed, partial, held, failed), request_key | Coverage receipt with the resulting verified_through, last outcome and open failures per folder class. Mode message never advances verified_through (TA TIME-05). A later completed report for the same reference closes its failure (Data Design 05). |
 | submit_event | TA 07, 07A | Write | aidar.event.v1 payload, optional urgent_mark | COMMITTED, REPLAY or HELD with receipt, and the notice ID when one was raised |
 | memory_propose | TA 07B memory.propose | Write | Typed proposed fact or correction, evidence reference, event key, expected version, request_key | HELD proposal for the decision gate |
 | claim_intake | TA 07 | Write | Destination or item hint | Bounded lease on one eligible item with its authorized source reference |
-| submit_findings | TA 07 | Write | Lease, expected revision, page coverage, typed findings, optional urgent_mark per finding, request_key | COMMITTED or HELD, and the notice ID when one was raised |
-| submit_health_revision | TA 07 | Write | Subject, source locator, prior version, reason, typed fields, optional urgent_mark, request_key | Appended version or an opened issue on conflict |
+| submit_findings | TA 07 | Write | Lease, expected revision, page coverage, typed findings, optional urgent_mark per finding, optional urgent_mark_absent, request_key | COMMITTED or HELD, and the notice ID when one was raised |
+| submit_health_revision | TA 07 | Write | Subject, source locator, prior version, reason, typed fields, optional urgent_mark or urgent_mark_absent, request_key | Appended version or an opened issue on conflict |
 | list_pending_actions | TA 07 | Read | Operator role | Exact approved operations with target, intended version and effect ID |
 | report_effect | TA 07 | Write | Effect ID, before state, attempted action, provider readback, request_key | Effect receipt. A missing readback leaves the effect unverified. |
 | publish_brief | TA 07 | Write | Local date, scope, edition, 12 ordered sections, actual coverage, optional monitor_results, request_key. A monitor result carries rule ID, per measured item its key, observed_at, published_at, value, unit, source address, verified mark and missing_reason, and the reference figure and valuation, the last two each with their own date and verified mark. A change, distance, state or flag in the input is rejected with INVALID. | Edition receipt with the computed monitor states. A second original for the date returns CONFLICT_KEY. |
@@ -703,7 +705,7 @@ All rows are NOT_RUN.
 | Every field group of section 05B is returned by its route | the fixture that the Screen Data Contract names for the block | The step that builds the surface |
 | Every field group of section 05A is returned by its route, and a group marked H is absent without a health scope | FX-PAA-PARITY and FX-OPH-INTAKE, FX-HOME-0412 | The PA, KD, OP and UX step that builds the surface |
 | Monitor states and flags are computed by Aidar, equal the published cases, and cannot be sent by an operator. Every active monitor appears in the edition. | FX-PAA-PARITY product_monitor_cases, linked_product_cases | PA-03 |
-| An urgent notice comes first on Home and in the list, carries no content there, and is left out with no trace for a caller without the scope. No operator scope can resolve one. | FX-AMI event AM-9, FX-HOME-0412 | PA-02, OP-02 |
+| An urgent notice comes first on Home and in the list, carries no content there, and is left out with no trace for a caller without the scope. No operator scope can resolve one, and a submission without urgent_mark changes no open notice. | FX-AMI event AM-9, FX-HOME-0412 | PA-02, OP-02 |
 | The Visit Brief returns twelve sections and the card every field, with not_recorded for a missing one and never none without a statement | FX-EXAM | OP-05 |
 | No route or tool submits, drafts, posts, approves, pays or files in a financial system | the published schemas | F-02, PA-02 |
 | Same event through REST and MCP yields one event and two receipts | FX-RENEWAL | W-03 |

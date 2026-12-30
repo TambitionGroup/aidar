@@ -44,7 +44,7 @@ Two clients can hold read scopes at once. For each write role exactly one client
 | 3. Provider work | Read only inside the returned scope, with the operator's own connector. Extract typed fields. | none |
 | 4. Submit | One call per business event with a deterministic request_key | COMMITTED, REPLAY or HELD with a receipt |
 | 5. Read back | Call the readback named in the result and compare ID, version, scope and key fields | Current permitted record |
-| 6. Coverage | Call report_coverage with the trigger or slot identity, actual read time, covered interval and outcome | Coverage receipt. A failed read does not advance contiguous coverage. |
+| 6. Coverage | Call report_coverage once per folder class with the trigger or slot identity, actual read time, covered interval and outcome. A mail trigger also gives the message reference. A failed read is reported too | Coverage receipt. A failed read does not advance contiguous coverage. |
 | 7. Close | A scheduled run ends with close_run | Run closure receipt |
 
 Request keys are deterministic so that a second delivery of the same thing replays instead of duplicating:
@@ -102,7 +102,7 @@ On a timeout the operator calls get_receipt with the same key before anything el
 
 ### Urgent marks in R1, R5 and R7
 
-When the source itself marks a result as critical or an instruction as urgent, the operator copies that mark with its words and its locator into urgent_mark (API 05B). It does so even when it cannot complete the rest of the finding. It never derives a mark from a value, a range, a flag or its own reading, and it can neither close nor change a notice.
+When the source itself marks a result as critical or an instruction as urgent, the operator copies that mark with its words and its locator into urgent_mark (API 05B). It does so even when it cannot complete the rest of the finding. It never derives a mark from a value, a range, a flag or its own reading, and it can neither close nor change a notice. When it has read a newer revision completely and the mark is gone, it reports urgent_mark_absent and a person decides. R1 and R2 have no health.write, so a health mark in a mail is HELD and Aidar shows a line without content that opens the original.
 
 ### R5 Inbox intake
 
