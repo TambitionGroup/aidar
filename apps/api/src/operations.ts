@@ -1,9 +1,23 @@
 // Every database function that this Worker calls. A test compares the list with the migrated database.
 import type { ClientsData, ConnectionOfferData, SessionData } from "@aidar/contracts";
 import { anonymousOperation, principalOperation } from "@aidar/data-access";
+import type { Current, Issues } from "./http.ts";
 
 /** A read answers with its data and the clock values that belong to them. */
 export type Read<Data> = { as_of: string; change_seq: number; data: Data };
+/** The whole frame of a read, as the database computed it at one instant. */
+export type Frame<Data> = Read<Data> & {
+  outcome?: undefined;
+  snapshot: string | null;
+  valid_until: string | null;
+  coverage: unknown;
+  next_cursor: string | null;
+};
+export type NotFound = { outcome: "not_found" };
+export type StaleCursor = { outcome: "stale_cursor" };
+/** A stored result, new or repeated. The data are the receipt of the contract. */
+export type Stored<Data> = { outcome: "committed" | "replay" | "held"; data: Data };
+export type Refused = { outcome: "not_found" | "conflict_key" | "denied" } | { outcome: "invalid"; issues: Issues };
 /** The repetition key of a write, and the SHA-256 of what was asked, in hexadecimal. */
 export type Repeatable = { request_key: string; fingerprint: string };
 
@@ -58,5 +72,29 @@ export const OPERATIONS = {
     "api.approve_connection",
     "write",
   ),
+  getHome: principalOperation<object, Frame<object>>("api.home", "read"),
+  listAttention: principalOperation<
+    { snapshot: string; bucket: string; cursor: string | null },
+    Frame<object> | StaleCursor
+  >("api.list_attention", "read"),
+  getEvent: principalOperation<{ id: string }, Frame<{ row_version: number }> | NotFound>("api.get_event", "read"),
+  openOriginal: principalOperation<
+    { id: string },
+    | { outcome: "open"; provider: string; ref: string }
+    | NotFound
+    | { outcome: "disconnected" | "moved" | "no_permission" }
+  >("api.open_original", "read"),
+  getExamination: principalOperation<
+    { subject: string; id: string; cursor: string | null },
+    Frame<object> | NotFound | StaleCursor
+  >("api.get_examination", "read"),
+  submitEvent: principalOperation<Repeatable & { input: object }, Stored<{ event_id: string | null }> | Refused>(
+    "api.submit_event",
+    "write",
+  ),
+  closeException: principalOperation<
+    Repeatable & { id: string; expected_version: number; reason: string; note?: string },
+    Stored<object> | Refused | { outcome: "stale_version"; current: Current }
+  >("api.close_exception", "write"),
   checkCredential: principalOperation<object, unknown>("api.check_credential", "read"),
 };

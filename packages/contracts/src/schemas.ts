@@ -41,7 +41,7 @@ export const Locale = z.string().regex(/^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?
 const Version = z.int().min(1);
 const Total = z.int().min(0);
 const Money = object({ amount: Decimal, currency: z.string().regex(/^[A-Z]{3}$/) });
-const Cursor = z.string().min(1).max(2000);
+export const Cursor = z.string().min(1).max(2000);
 export const Provider = z.enum(["google", "microsoft"]);
 
 // Counts and coverage (section 05B, A2)

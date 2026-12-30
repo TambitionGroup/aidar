@@ -1,87 +1,15 @@
 // From a request to one handler. The order is fixed: own address, known route, credential of the right kind, own
 // interface, valid input, and only then the database.
-import {
-  CONTRACT,
-  type ConnectionDecisionData,
-  Id,
-  type Operation,
-  type OUTCOMES,
-  REST,
-  RequestKey,
-  schemas,
-} from "@aidar/contracts";
+import { Cursor, Id, ListBucket, type OUTCOMES, REST, RequestKey, type Schema, schemas } from "@aidar/contracts";
 import { DataAccessError, type Principal } from "@aidar/data-access";
-import {
-  authorize,
-  challenge,
-  decideRequest,
-  describeRequest,
-  resourceMetadata,
-  revoke,
-  serverMetadata,
-  token,
-} from "./authorization.ts";
+import { authorize, challenge, resourceMetadata, revoke, serverMetadata, token } from "./authorization.ts";
 import type { App } from "./config.ts";
 import { type CredentialKind, sha256, toHex } from "./credential.ts";
-import { check, json, Refusal, readBearer, readBody, readCookie, refusal } from "./http.ts";
+import { type Call, USER } from "./handlers.ts";
+import { check, invalid, Refusal, readBearer, readBody, readCookie, refusal } from "./http.ts";
 import type { ProviderName } from "./identity.ts";
-import { OPERATIONS, type Read, type Repeatable } from "./operations.ts";
-import { completeSignIn, forgetSession, forgetSignIn, SESSION_COOKIE, startSignIn } from "./sign-in.ts";
-
-type Call = {
-  app: App;
-  request: Request;
-  url: URL;
-  operation: Operation;
-  params: Record<string, string>;
-};
-type UserCall = Call & { person: Principal; body: unknown; repeatable: Repeatable };
-
-const envelope = ({ as_of, change_seq, data }: Read<unknown>): Response =>
-  json({
-    contract: CONTRACT,
-    code: "OK",
-    as_of,
-    snapshot: null,
-    change_seq,
-    valid_until: null,
-    coverage: { complete: true, gaps: [] },
-    data,
-    next_cursor: null,
-  });
-
-/** The operations of the contract that exist so far. Every other one answers CAPABILITY_BLOCKED. */
-const USER: Record<string, (call: UserCall) => Promise<Response>> = {
-  async getSession({ app, person }) {
-    return envelope((await app.data.call(person, OPERATIONS.getSession, {})).result);
-  },
-  async logout({ app, person, repeatable }) {
-    const response = json((await app.data.call(person, OPERATIONS.signOut, repeatable)).result);
-    forgetSession(response);
-    return response;
-  },
-  async listClients({ app, person }) {
-    return envelope((await app.data.call(person, OPERATIONS.listClients, {})).result);
-  },
-  async revokeClient({ app, person, repeatable, params }) {
-    const { result } = await app.data.call(person, OPERATIONS.revokeClient, { ...repeatable, id: params.id as string });
-    if (result.outcome !== "revoked") throw refused(result.outcome);
-    return json({ receipt_id: result.receipt_id, revoked_at: result.revoked_at });
-  },
-  async describeConnection({ app, person, body }) {
-    const offer = await describeRequest(app, (body as { request: string }).request);
-    const { result } = await app.data.call(person, OPERATIONS.describeConnection, {});
-    return envelope({ ...result, data: { ...offer, ...result.data } });
-  },
-  async decideConnection({ app, person, body, repeatable }) {
-    const confirm = () => app.data.call({ ...person, route: "rest:checkOnly" }, OPERATIONS.checkCredential, {});
-    const decided = await decideRequest(app, person, body as ConnectionDecisionData, repeatable, confirm);
-    if ("refused" in decided) throw refused(decided.refused);
-    return json({ redirect_to: decided.redirectTo });
-  },
-};
-const OUTCOME = { denied: "DENIED", invalid: "INVALID", conflict_key: "CONFLICT_KEY", not_found: "NOT_FOUND" } as const;
-const refused = (outcome: keyof typeof OUTCOME) => new Refusal(OUTCOME[outcome]);
+import { OPERATIONS } from "./operations.ts";
+import { completeSignIn, forgetSignIn, SESSION_COOKIE, startSignIn } from "./sign-in.ts";
 
 async function publicRoute({ app, request, url, operation, params }: Call): Promise<Response> {
   const provider = params.provider as ProviderName;
@@ -111,7 +39,7 @@ async function userRoute(call: Call): Promise<Response> {
   const handler = USER[operation.id];
   if (!handler) return notBuilt(app, { kind: "user", verifier, route: "rest:checkOnly" });
 
-  for (const { name, schema } of operation.params ?? []) if (schema === "Id") check(Id, params[name], [name]);
+  const query = readParameters(call);
   const body = operation.body ? await readBody(request, schemas[operation.body]) : null;
   const repeatable = { request_key: "", fingerprint: "" };
   if (operation.write) {
@@ -120,7 +48,31 @@ async function userRoute(call: Call): Promise<Response> {
     ]);
     repeatable.fingerprint = toHex(await sha256(canonical([operation.id, params, body])));
   }
-  return handler({ ...call, person: { kind: "user", verifier, route: `rest:${operation.id}` }, body, repeatable });
+  return handler({
+    ...call,
+    query,
+    person: { kind: "user", verifier, route: `rest:${operation.id}` },
+    body,
+    repeatable,
+  });
+}
+
+const PARAMETER: Record<string, Schema<string>> = { Id, Cursor, Bucket: ListBucket };
+/** Checks the parameters of the path and returns those of the query. An unknown or repeated one is refused. */
+function readParameters({ url, operation, params }: Call): Record<string, string> {
+  const query: Record<string, string> = {};
+  const known = operation.params ?? [];
+  for (const name of url.searchParams.keys())
+    if (!known.some((param) => param.in === "query" && param.name === name))
+      throw invalid([name.slice(0, 100)], "issue.unknown_property");
+  for (const { name, in: place, required, schema } of known) {
+    const given = place === "path" ? [params[name]] : url.searchParams.getAll(name);
+    if (given.length > 1) throw invalid([name], "issue.not_allowed");
+    if (!required && given.length === 0) continue;
+    const value = check(PARAMETER[schema] as Schema<string>, given[0], [name]);
+    if (place === "query") query[name] = value;
+  }
+  return query;
 }
 
 /** The same content gives the same text, whatever the order of the properties was. */

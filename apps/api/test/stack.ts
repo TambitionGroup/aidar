@@ -25,6 +25,21 @@ export type Stack = {
   databaseRequests(work: () => Promise<unknown>): Promise<number>;
 };
 
+/** Pins the clock of the database for the Worker. Before the first request only, because a connection keeps its value. */
+export async function pinClock(stack: Stack, at: string): Promise<void> {
+  const database = new URL(stack.bindings.AIDAR_DATABASE_URL as string).pathname.slice(1);
+  await stack.admin.query(
+    `alter role aidar_app in database ${pg.escapeIdentifier(database)} set aidar_test.now = ${pg.escapeLiteral(at)}`,
+  );
+}
+
+/** The signed-in person in the form that the seeds of the database suites take. */
+export async function placeOf(browser: Browser) {
+  const { data } = await browser.session();
+  const self = data.subjects[0]?.id as string;
+  return { account: data.account_id, tenant: data.workspace.id, self, session: Buffer.alloc(0), sessionId: "" };
+}
+
 export function useStack(label: string): Stack {
   const stack = {} as Stack;
   const workers: TestWorker[] = [];
@@ -143,7 +158,9 @@ export class Browser {
 
   async session() {
     const response = await this.fetch("/api/v1/session");
-    return (await response.json()) as { data: { account_id: string; subjects: { id: string }[] } };
+    return (await response.json()) as {
+      data: { account_id: string; workspace: { id: string }; subjects: { id: string }[] };
+    };
   }
 }
 

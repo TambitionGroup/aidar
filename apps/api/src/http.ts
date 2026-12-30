@@ -8,16 +8,20 @@ import {
   type SchemaIssue,
 } from "@aidar/contracts";
 
+export type Current = Extract<ErrorBody, { code: "STALE_VERSION" }>["current"];
 export type Issues = Extract<ErrorBody, { issues?: unknown }>["issues"];
 
 /** A refusal with one code of the outcome catalogue. It carries no text for the caller. */
 export class Refusal extends Error {
   readonly code: ErrorCode;
   readonly issues: Issues;
-  constructor(code: ErrorCode, issues?: Issues) {
+  /** The present values, for STALE_VERSION. */
+  readonly current: Current | undefined;
+  constructor(code: ErrorCode, issues?: Issues, current?: Current) {
     super(code);
     this.code = code;
     this.issues = issues;
+    this.current = current;
   }
 }
 export const invalid = (path: (string | number)[], reason: NonNullable<Issues>[number]["reason"]) =>
@@ -32,10 +36,20 @@ type HeaderList = Record<string, string>;
 
 export const json = (body: unknown, status = 200, headers: HeaderList = {}): Response =>
   Response.json(body, { status, headers: { ...COMMON, ...headers } });
+/** A read with its version as ETag, or 304 when the caller already holds that version. */
+export function versioned(request: Request, version: string, body: unknown): Response {
+  const etag = `"${version}"`;
+  const known = (request.headers.get("if-none-match") ?? "").split(",").map((tag) => tag.trim().replace(/^W\//, ""));
+  if (known.includes(etag)) return new Response(null, { status: 304, headers: { ...COMMON, etag } });
+  return json(body, 200, { etag });
+}
 export const redirect = (location: string): Response =>
   new Response(null, { status: 302, headers: { ...COMMON, location } });
-export const refusal = ({ code, issues }: Refusal): Response =>
-  json({ contract: CONTRACT, code, message_key: `code.${code}`, ...(issues && { issues }) }, OUTCOMES[code].http);
+export const refusal = ({ code, issues, current }: Refusal): Response =>
+  json(
+    { contract: CONTRACT, code, message_key: `code.${code}`, ...(issues && { issues }), ...(current && { current }) },
+    OUTCOMES[code].http,
+  );
 
 // Cookies: the __Host- prefix makes the browser refuse one that another host or a plain connection has set.
 export const cookie = (name: string, value: string, maxAge: number): string =>
