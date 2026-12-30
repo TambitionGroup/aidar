@@ -12,7 +12,7 @@
     "verified_on": "2026-12-30",
     "requirements": "AIDAR-BRD-1.0-RC9 (revises RC8)",
     "architecture": "Technical Architecture V1.0 RC6 (sections cited as TA nn)",
-    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit bb7c4c3",
+    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit 82e2e16",
     "acceptance": "Acceptance Register V1.0 RC9 (83 active AT cases with unchanged IDs, and 58 baseline parity checks BPC-OPH-01 to 24 and BPC-PAA-01 to 34)"
   },
   "conventions": {
@@ -4697,7 +4697,7 @@
             "client": "assistant A",
             "said_at": "2027-03-10T23:40:00-05:00",
             "type": "medicine_stopped",
-            "words": "Stopped the evening tablet yesterday",
+            "words": "Decided myself to stop the evening tablet, and stopped yesterday",
             "decision": "approved",
             "decided_at": "2027-03-12T09:01:00-05:00"
           },
@@ -4732,6 +4732,25 @@
         "severe_or_worse": {
           "HS-5": "no"
         },
+        "recorded_before": [
+          {
+            "id": "MU-1",
+            "record": "health.medication_use",
+            "version": 1,
+            "medicine": "Medicine M-1, one tablet in the evening",
+            "times_a_day": 1,
+            "since": "2027-01-05",
+            "state": "in use"
+          }
+        ],
+        "stop": {
+          "statement": "HS-3",
+          "record_id": "MU-1",
+          "expected_version": 1,
+          "stopped_on": "2027-03-09",
+          "decided_by": "U-A1",
+          "reason": null
+        },
         "expected": {
           "sources": [
             {
@@ -4757,7 +4776,62 @@
           "waiting": [
             "HS-6"
           ],
-          "why": "HS-3 was said at 23:40 local time, which is the next day in UTC. It belongs to the local day. A rejected and a waiting statement write no record and take no source."
+          "records": [
+            {
+              "statement": "HS-1",
+              "record": "health.observations",
+              "context": "home",
+              "version": 1
+            },
+            {
+              "statement": "HS-2",
+              "record": "health.allergies_intolerances",
+              "version": 1
+            },
+            {
+              "statement": "HS-3",
+              "record": "health.medication_use",
+              "record_id": "MU-1",
+              "version": 2,
+              "state": "stopped",
+              "stopped_on": "2027-03-09"
+            },
+            {
+              "statement": "HS-5",
+              "record": "health.observations",
+              "version": 1
+            }
+          ],
+          "safety_text": {
+            "HS-5": "safety.ask"
+          },
+          "urgent_notices": 0,
+          "emergency_card": [
+            {
+              "at": "2027-03-11T12:00:00-05:00",
+              "allergies": [],
+              "allergies_waiting": [
+                "HS-2"
+              ],
+              "medicines_in_use": [
+                "MU-1"
+              ],
+              "medicines_waiting": [
+                "HS-3"
+              ]
+            },
+            {
+              "at": "2027-03-12T12:00:00-05:00",
+              "allergies": [
+                "HS-2"
+              ],
+              "allergies_waiting": [],
+              "medicines_in_use": [],
+              "medicines_waiting": []
+            }
+          ],
+          "card_note": "Until U-A1 confirms, the card shows the numbers of the waiting entries to U-A1 only. It does not show the allergy, still lists the medicine, and never says that no allergy is known (CON-009).",
+          "why": "Yesterday is counted from the local day on which HS-3 was said. HS-3 was said at 23:40 local time, which is the next day in UTC. It belongs to the local day. A rejected and a waiting statement write no record and take no source."
         }
       },
       "subject": "U-A1",

@@ -76,16 +76,16 @@ Read at header level only: the statistics workbook template (GAP-005). Not read,
 
 | Coverage | Meaning | OPH V5.0 | PAA R10-C01 | PAA R10-C02 |
 | --- | --- | --- | --- | --- |
-| COVERED | RC8 already requires it | 79 | 84 | 0 |
-| COVERED_RC9 | Required once the RC9 additions are counted | 14 | 75 | 0 |
-| CHANGED | Kept, with a deliberate change of form recorded as a discrepancy or a conflict | 7 | 8 | 0 |
+| COVERED | RC8 already requires it | 67 | 83 | 0 |
+| COVERED_RC9 | Required once the RC9 additions are counted | 10 | 70 | 0 |
+| CHANGED | Kept, with a deliberate change of form recorded as a discrepancy or a conflict | 23 | 14 | 0 |
 | CONFLICT | Sources conflict. The higher source is applied and the function is kept | 4 | 1 | 0 |
 | GAP | No requirement, transfer rule or interface existed. Recorded as a gap | 1 | 0 | 0 |
 | OUT_OF_SCOPE | Outside Aidar by an existing boundary | 0 | 1 | 0 |
 | CANDIDATE | Exists only in the R10-C02 candidate. Conditional, never parity | 0 | 0 | 5 |
 | Total | | 105 | 169 | 5 |
 
-Each row of the Baseline Traceability Matrix names the requirement, module, data structure, interface, surface, test and fixture. 170 rows name an interface of Technical Architecture RC6. 10 rows name a tool that only the draft of the architecture track has. 98 rows had none there. They take the route that API and MCP Contracts RC1 gives for their surface, and they keep GAP-007 until the architecture track confirms the fields that route returns. 1 row is a storage rule with no interface. Every test is NOT_RUN.
+Each row of the Baseline Traceability Matrix names the requirement, module, data structure, interface, surface, test and fixture. 159 rows name an interface of Technical Architecture RC6. 33 rows name a tool that only the draft of the architecture track has. 86 rows had none there. They take the route that API and MCP Contracts RC1 gives for their surface, and they keep GAP-007 until the architecture track confirms the fields that route returns. 1 row is a storage rule with no interface. Every test is NOT_RUN.
 
 ### Conflicts and how RC9 applies the higher source
 
@@ -117,7 +117,7 @@ Items closed by RC9 itself, and discrepancies kept by design, are in the Baselin
 
 ### Decisions taken from the architecture track
 
-RC9 was written beside the architecture track's draft (pull request 2 at commit bb7c4c3: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
+RC9 was written beside the architecture track's draft (pull request 2 at commit 82e2e16: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
 
 | Point | Decision | Recorded as |
 | --- | --- | --- |
@@ -129,7 +129,7 @@ RC9 was written beside the architecture track's draft (pull request 2 at commit 
 | Audit rows that reference revoked evidence | Kept as minimal metadata, hidden from Activity and exports. No fixed period yet | GAP-018 |
 | An expense entered without a receipt | In no actual total. Listed under Seen, but not counted, with its own sum per currency. It counts once when its receipt arrives | VOC-27, FX-FINVEH |
 | Similar entries, personal export, account closure | Three days, 24 hours and fourteen days, as reference values | PAR-39 to PAR-41 |
-| What the person says in an external AI client | Written once as a reported entry of the Daily Log, with the client named. It changes no fact, item, amount, count or approval, and the person can confirm, correct or withdraw it. Everything else that both live systems accept in a conversation starts there as a proposal and waits for the person: a changed fact, a finished item, a deadline, a case, an expense, a health statement, a rule, a calendar change | KNOW-06, MEM-01, PAR-42, GAP-020, CON-009 |
+| What the person says in an external AI client | Written once as a reported entry of the Daily Log, with the client named. It changes no fact, item, amount, count or approval, and the person can confirm, correct or withdraw it. Everything else that both live systems accept in a conversation starts there as a proposal and waits for the person: a changed fact, a finished item, a deadline, a case, an expense, a stated fact, a health statement, a family change, a rule, a calendar change. Appendix I lists every request | KNOW-06, MEM-01, PAR-42, GAP-020, CON-009 |
 | A source-marked urgent notice in the counts | One member of due today and of the attention total until a person closes it. Never overdue | NUM-03, FX-URGENT |
 | Nothing is known in a health field | Shown only from a dated statement by a person or a source, and never from an empty table | OPH-12, FX-FIELD-STATE |
 | Run summaries of real-provider proofs | Kept privately. Only status, evidence class, commit and time are published | DIS-022 |
@@ -1366,7 +1366,7 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | PAR-39 | Similar expense entry | Same currency and amount, at most three days apart. The person decides whether it is one purchase. RC9 default, not from a baseline | DOM-03, REL-01 |
 | PAR-40 | Personal export | Ready for 24 hours after the request. One open request per account. RC9 default, not from a baseline | PUB-02 |
 | PAR-41 | Account closure wait | Nothing is deleted for fourteen days, and the owner of the workspace can cancel. RC9 default, not from a baseline. The Owner confirms it before public registration opens | PUB-02 |
-| PAR-42 | Statements through one AI client | At most 50 a day for each client, statements and proposed entries together. Aidar refuses more on that day and says that nothing was saved. The day is the local calendar day of the workspace. The number is a default of the architecture draft, not from a baseline | KNOW-06, MEM-01 |
+| PAR-42 | Statements through one AI client | At most 50 a day for each client, statements, proposed entries and proposed corrections together. Aidar refuses more on that day and says that nothing was saved. The day is the local calendar day of the workspace. The number is a default of the architecture draft, not from a baseline | KNOW-06, MEM-01 |
 
 ## H / RC9 provenance and candidate capabilities
 
@@ -1422,3 +1422,46 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | BF-C02-05 | The Owner-invoked pending-action command | ACT-06 | Conditional under RULE-06. Paused until an Owner live-rule decision. Not parity evidence |
 
 RC8 words some of these as retained. The project instructions make R10-C02 a design input only, so RULE-06 governs. The RC8 text of ACT-06, IN-04, IN-07 and BRIEF-01 is unchanged.
+
+## I / What a person can start by saying it
+
+> Added in RC9. The complete list from both baselines, with one row for each kind of request. KEPT means that it works as today. CHANGED means that a step is different. Why the entries wait and what that costs is in CON-009.
+
+| ID | What a person can start by saying it | Baseline | Matrix rows | In Aidar | Way | Difference |
+| --- | --- | --- | --- | --- | --- | --- |
+| SAY-01 | Ask a question, look something up, or ask for statistics | OPH, PAA | BF-OPH-016; BF-OPH-045; BF-PAA-002; BF-PAA-003 | KEPT | search_records, knowledge_search, get_history |  |
+| SAY-02 | Ask what is due, or for status, trends, medicines, the emergency card or the family record | OPH | BF-OPH-034; BF-OPH-036; BF-OPH-037; BF-OPH-039; BF-OPH-040; BF-OPH-102 | KEPT | search_records with the health scope |  |
+| SAY-03 | Ask for a public medical fact in general terms | OPH | BF-OPH-094 | KEPT | The assistant itself. Aidar stores nothing |  |
+| SAY-04 | Ask for a report, a summary, a translation or a combined review, and keep it | OPH | BF-OPH-035; BF-OPH-041; BF-OPH-042; BF-OPH-096 | CHANGED | propose_entry | The conversation shows it at once. The edition to keep waits for the person in Aidar |
+| SAY-05 | Ask for a visit sheet or for questions to the clinician | OPH | BF-OPH-038; BF-OPH-095 | CHANGED | search_records and memory_recall show both. propose_entry keeps the questions. The visit brief to keep is made on its screen | The questions wait for the person in Aidar |
+| SAY-06 | Ask for an earlier report as it was | PAA | BF-PAA-167 | KEPT | search_records. The original stands at GET /briefs/{date} |  |
+| SAY-07 | Ask for a system check | OPH | BF-OPH-047 | KEPT | get_system_check |  |
+| SAY-08 | Ask for a full check | OPH | BF-OPH-048 | CHANGED | get_system_check | It repairs nothing, and there is no workbook to register |
+| SAY-09 | Ask for a rebuild of the linked notes | PAA | BF-PAA-168 | CHANGED | The assistant names the screen | A note is made from the present facts each time it is opened, so no rebuild is needed |
+| SAY-10 | Have the inbox processed | OPH, PAA | BF-OPH-013; BF-PAA-008 | KEPT | claim_intake, submit_findings, submit_health_revision |  |
+| SAY-11 | Have the mail of a sender, a folder or a period checked, or a sweep by stated conditions | OPH, PAA | BF-OPH-032; BF-PAA-165; BF-PAA-166 | KEPT | submit_event, report_coverage in mode message, submit_findings |  |
+| SAY-12 | State an event, a decision or a review, also for a case | PAA | BF-PAA-058; BF-PAA-093; BF-PAA-125; BF-PAA-126 | KEPT | record_statement | Written at once, as reported through the assistant |
+| SAY-13 | State that a fact, a date or an amount that Aidar holds is different, or that an open item is done | PAA | BF-PAA-125; BF-PAA-129 | CHANGED | memory_propose | Waits for the person in Aidar |
+| SAY-14 | State a deadline, an open item, a case, an expense or an odometer reading | PAA | BF-PAA-002; BF-PAA-125 | CHANGED | propose_entry | Waits for the person in Aidar |
+| SAY-15 | State a home reading, a symptom, a medicine in use or stopped, an allergy, a vaccine or an emergency contact, or correct one | OPH | BF-OPH-033; BF-OPH-043 | CHANGED | propose_entry | Waits for the person in Aidar. Until then the emergency card does not show it |
+| SAY-16 | State a condition of a relative | OPH | BF-OPH-100 | CHANGED | propose_entry | Waits for the person in Aidar |
+| SAY-17 | State a standing preference or a new rule or monitor | OPH, PAA | BF-OPH-046; BF-PAA-160 | CHANGED | propose_entry | Waits, and is then a proposed rule until a person with the right activates it |
+| SAY-18 | Ask for a calendar entry or a task about a record, or a change of one | OPH, PAA | BF-OPH-039; BF-OPH-044; BF-PAA-092 | CHANGED | propose_entry | The request is no approval. The person approves the exact change in Aidar |
+| SAY-19 | Approve or decline an appointment, an external change or a write-back list | PAA | BF-PAA-092 | CHANGED | The screen Proposals | The approval is given in Aidar only (ENTRY-02) |
+| SAY-20 | State a condition of one's own without a document | OPH | BF-OPH-078 | CHANGED | propose_entry | Waits for the person in Aidar. Kept as self-reported and never shown as a diagnosis. What the person feels now becomes a symptom |
+| SAY-21 | State another fact about one's own health: a past procedure, an implant, blood type or height, a doctor or a cover, one dose taken, diet, exercise or sleep | OPH | BF-OPH-033; BF-OPH-090; BF-OPH-092 | CHANGED | propose_entry | Waits for the person in Aidar. Shown as reported. A dose with something that the person feels now becomes a symptom |
+| SAY-22 | Add a test to the tracked ones | OPH | BF-OPH-084 | CHANGED | propose_entry | Waits for the person in Aidar |
+| SAY-23 | Start a topic to follow, or have its page brought up to date | OPH | BF-OPH-041 | CHANGED | propose_entry | Waits for the person in Aidar. The page of a topic has editions |
+| SAY-24 | State a reference fact: a points balance, a membership, a contact, a contract or an invoice, a new vehicle, the purpose of a trip | PAA | BF-PAA-125; BF-PAA-129; BF-PAA-148; BF-PAA-151 | CHANGED | propose_entry | Waits for the person in Aidar. Shown as stated, never as verified |
+| SAY-25 | Keep a topic out of the family record | OPH | BF-OPH-101 | CHANGED | propose_entry | Waits for the person in Aidar. Kept in the private record of the member |
+| SAY-26 | Add a relative or a relationship, or merge two rows of one person | OPH | BF-OPH-099; BF-OPH-104 | CHANGED | propose_entry | Waits for the person in Aidar. The person who confirms needs the editor role |
+| SAY-27 | Merge or stop a topic | OPH | BF-OPH-041 | CHANGED | propose_entry | Waits for the person in Aidar |
+| SAY-28 | Decide what is claimed for tax, or keep an experience | OPH, PAA | BF-OPH-093; BF-PAA-058 | CHANGED | propose_entry | Waits for the person in Aidar |
+| SAY-29 | Change, pause or retire a rule or a monitor | OPH, PAA | BF-OPH-046; BF-PAA-160 | CHANGED | propose_entry | Waits for the person in Aidar. Only a person who may activate the rule can ask for it. A limit counts as checked only with the date that the person gives |
+| SAY-30 | Answer a question that the intake asked | OPH | BF-OPH-075 | CHANGED | propose_entry | Waits for the person in Aidar |
+| SAY-31 | Ask for a calendar entry or a task about nothing that Aidar holds | OPH, PAA | BF-OPH-044; BF-PAA-092 | CHANGED | propose_entry | The approval uses the event that Aidar already holds for that entry, or shows similar ones, and writes a new event only when there is none |
+| SAY-32 | Have a task of the provider marked as completed | PAA | BF-PAA-083 | CHANGED | propose_entry | Waits for the person in Aidar. It names the date of its occurrence. The approval also ends the open item of Aidar |
+| SAY-33 | Change the priority or the waiting state of an open item, or cancel it | PAA | BF-PAA-067 | CHANGED | memory_propose | Waits for the person in Aidar |
+| SAY-34 | Have one named file read or filed | OPH, PAA | BF-OPH-022; BF-PAA-042 | CHANGED | claim_intake with the name or the reference | A file in an Inbox destination needs no confirmation, because the file is the evidence. One in another allowed place waits until a person says in Aidar whose it is and whether it concerns health. A move or a rename still needs its approval |
+
+Whatever is not in this list was not found as a request in a baseline. A new one is added here first.

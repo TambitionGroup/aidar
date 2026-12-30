@@ -11,7 +11,7 @@ This file fixes the identifiers and the synthetic test data that every Aidar tra
 | Item | Value |
 | --- | --- |
 | Design baseline | Repository TambitionGroup/aidar, branch docs/rc7-health-meetings-photos-wiki, head ede85bf8f26d721188772ea8c5f21d46859f93b4, verified 30 December 2026 |
-| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit bb7c4c3. |
+| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit 82e2e16. |
 | Functional baselines | OPH V5.0 and PAA V3.4-R10-C01 (effective). PAA R10-C02 is a candidate and a design input only. |
 | Machine-readable fixtures | Aidar-Synthetic-Fixtures-v1.0-RC9.json in this folder |
 | Traceability | Aidar-Baseline-Traceability-Matrix-v1.0-RC9.csv and Aidar-Baseline-Gap-and-Conflict-Register-v1.0-RC9.csv in this folder. Section 08A gives their conventions. |
@@ -235,7 +235,10 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | health.health_sample, health.health_period | Apple Health samples and period snapshots | TA 13E |
 | health.sync_slot, health.health_batch | Expected upload slots of a device binding. One accepted, duplicate, held or rejected upload batch. | ARCH, TA 13E |
 | health.absence_statement | A dated statement by a person or a source that nothing is known in one field | ARCH, OPH-12, VISIT-02 |
-| health.topic, health.question_sheet | A tracking topic with merge and stop. A question sheet with the person's own items | ARCH, CARE-04, CARE-05 |
+| health.topic, health.topic_page, health.question_sheet | A tracking topic with merge and stop, and the editions of its page. A question sheet with the person's own items | ARCH, CARE-04, CARE-05 |
+| health.tracked_test | A test that a person added to the tracked ones | ARCH, OPH-10 |
+| health.report_edition | A kept edition of a health report, a summary, a translation or a combined review, with the records it used | ARCH, CARE-01, CARE-04 |
+| health.family_exclusion | What a member keeps out of the shared family record. Private to that member | ARCH, FAM-02 |
 | health.interaction_check | A dated check of the medicines of one person that somebody else made against a named source. Aidar records it and never makes one | ARCH, MED-03, AMI-10 |
 | health.review, health.review_result | Medical review job and its returned sections, one row per MR section | CONFIRMED, TA 13A–13B |
 
@@ -289,8 +292,8 @@ Naming decisions. The architecture track settled these in Data Design RC1. They 
 - ops.run and ops.run_log both stay. Inherited PAA run history loads into ops.run. Inherited OPH run history loads one ops.run row and one ops.run_log row (DIS-004).
 - A filed-evidence index row becomes source.drive_item, source.item_revision and source.filing. It becomes life.event only for a verified occurrence. Cloud documents reads source.filing (GAP-009).
 - Six names added with the matrix are CONFIRMED in Data Design RC1 section 02: life.vehicle_notice, report.monitor_result, report.period_summary, report.notes_export, report.trip_summary and report.vehicle_dashboard (GAP-017).
-- Sixteen names of Data Design RC1 section 02 at commit bb7c4c3 are registered here with status ARCH. They hold urgent notices, statements that nothing is known, proposal revisions, entered records, account requests, interaction checks and the writer of a function. health.interaction_check serves the RC8 case AT-44 and has no matrix row, because no baseline function in the matrix names such a check. No earlier name changed its meaning.
-- The MCP tool record_statement and its scope aidar.statements.write are named here as in API and MCP Contracts RC1 sections 06 and 07. The tool writes report.daily_log and needs no name of its own in this section (KNOW-06, MEM-01, PAR-42). The tool propose_entry has the same scope. It writes life.proposal, and the record that follows an approval has its own name above (GAP-020).
+- Twenty names of Data Design RC1 section 02 at commit 82e2e16 are registered here with status ARCH. They hold urgent notices, statements that nothing is known, proposal revisions, entered records, account requests, interaction checks, tracked tests, the page of a topic, the editions of a report, what is kept out of the family record, and the writer of a function. health.interaction_check serves the RC8 case AT-44 and has no matrix row, because no baseline function in the matrix names such a check. No earlier name changed its meaning.
+- The MCP tool record_statement and its scope aidar.statements.write are named here as in API and MCP Contracts RC1 sections 06 and 07. The tool writes report.daily_log and needs no name of its own in this section (KNOW-06, MEM-01, PAR-42). The tool propose_entry has the same scope, and so has memory_propose for what a person says. It writes life.proposal, and the record that follows an approval has its own name above (GAP-020).
 
 ## 07 / Modules
 
@@ -387,7 +390,7 @@ The Acceptance Register RC9 keeps the twelve RC8 columns, with every value of th
 | RC9_Evidence_Addendum | Evidence RC9 adds to an RC8 case without changing its RC8 text. Used by AT-03 and AT-90 only. |
 | Baseline_Functions | Matrix rows whose Tests column names the case |
 | Fixtures, Fixtures_On_Matrix_Rows | Fixtures that list the case in section 09, then other fixtures named on the matrix rows of the case |
-| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit bb7c4c3 |
+| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit 82e2e16 |
 | Evidence_Class_Named_In_Case | An evidence class only where the case text itself names one. Blank means none is named, and the evidence classes of that plan apply when the case is run. |
 | RC8_Enhancement | The RC8 enhancement that the case proves: Graphiti temporal knowledge, Personal Wiki or Granola meetings. Filled for the fifteen cases the launch directive names: AT-36, AT-70 to AT-72, AT-76, AT-77 and AT-83 to AT-91. AT-91 covers all three. Its text names the meeting and the Wiki history, and the two-clock model is exercised through that history, which is this track's reading. |
 

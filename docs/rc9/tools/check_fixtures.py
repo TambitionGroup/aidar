@@ -511,6 +511,27 @@ def check_oph_intake(fx, allfx):
     check([d for d, x in days.items() if not x] == e["days_without_a_source"], "FX-OPH-INTAKE: days without a source")
     check(sum(len(x) for x in days.values()) == e["health_records_written"], "FX-OPH-INTAKE: health records written")
     check([s["id"] for s in st["statements"] if s["decision"] == "waiting"] == e["waiting"], "FX-OPH-INTAKE: waiting statements")
+    by = {s["id"]: s for s in st["statements"]}
+    kinds = {"home_measurement": "health.observations", "symptom": "health.observations", "allergy": "health.allergies_intolerances",
+             "vaccine": "health.immunizations", "medicine_stopped": "health.medication_use"}
+    ok = [s["id"] for s in st["statements"] if s["decision"] == "approved"]
+    check([r["statement"] for r in e["records"]] == ok, "FX-OPH-INTAKE: one record for each confirmed statement")
+    check(all(r["record"] == kinds[by[r["statement"]]["type"]] for r in e["records"]), "FX-OPH-INTAKE: kind of each record")
+    stop, med = st["stop"], st["recorded_before"][0]
+    said_on = day(by[stop["statement"]]["said_at"][:10])
+    check(stop["record_id"] == med["id"] and stop["expected_version"] == med["version"], "FX-OPH-INTAKE: the stop names the recorded medicine")
+    check(day(med["since"]) <= day(stop["stopped_on"]) and (said_on - day(stop["stopped_on"])).days == 1, "FX-OPH-INTAKE: yesterday is the local day before the statement")
+    rec = next(r for r in e["records"] if r["statement"] == stop["statement"])
+    check(rec["record_id"] == med["id"] and rec["version"] == med["version"] + 1 and rec["stopped_on"] == stop["stopped_on"], "FX-OPH-INTAKE: the stop is the next version of the medicine")
+    symptoms = {s["id"]: ("safety.urgent" if st["severe_or_worse"][s["id"]] == "yes" else "safety.ask") for s in st["statements"] if s["type"] == "symptom"}
+    check(symptoms == e["safety_text"], "FX-OPH-INTAKE: safety text of a symptom")
+    check(e["urgent_notices"] == sum(st["severe_or_worse"][i] == "yes" and i in ok for i in symptoms), "FX-OPH-INTAKE: urgent notices")
+    for c in e["emergency_card"]:
+        t = ts(c["at"])
+        wait = {k: [s["id"] for s in st["statements"] if s["type"] == k and ts(s["said_at"]) <= t and (s["decided_at"] is None or ts(s["decided_at"]) > t)] for k in kinds}
+        done = {k: [s["id"] for s in st["statements"] if s["type"] == k and s["id"] in ok and ts(s["decided_at"]) <= t] for k in kinds}
+        check(c["allergies"] == done["allergy"] and c["allergies_waiting"] == wait["allergy"], f"FX-OPH-INTAKE: allergies on the card at {c['at']}")
+        check(c["medicines_in_use"] == ([] if done["medicine_stopped"] else [med["id"]]) and c["medicines_waiting"] == wait["medicine_stopped"], f"FX-OPH-INTAKE: medicines on the card at {c['at']}")
 
 
 def check_two_clock(fx, allfx):
