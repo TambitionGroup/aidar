@@ -110,7 +110,9 @@ export function usePhone(stack: Stack) {
         return route.fulfill({ status: 302, headers: { location } });
       });
       // A route sees the start of a redirect and never its next address, which ends at a host that does not exist here.
-      const left = page.waitForEvent("requestfailed", (request) => request.url().startsWith("https://accounts.google.com/"));
+      const left = page.waitForEvent("requestfailed", (request) =>
+        request.url().startsWith("https://accounts.google.com/"),
+      );
       await page.getByRole("link", { name: "Continue with Google" }).tap();
       const asked = (await left).url();
       await page.waitForURL(/^chrome-error:/, { waitUntil: "commit" });
