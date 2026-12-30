@@ -12,7 +12,7 @@
     "verified_on": "2026-12-30",
     "requirements": "AIDAR-BRD-1.0-RC9 (revises RC8)",
     "architecture": "Technical Architecture V1.0 RC6 (sections cited as TA nn)",
-    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit 95a6b02",
+    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit a49f8e7",
     "acceptance": "Acceptance Register V1.0 RC9 (83 active AT cases with unchanged IDs, and 58 baseline parity checks BPC-OPH-01 to 24 and BPC-PAA-01 to 34)"
   },
   "conventions": {
@@ -1750,6 +1750,178 @@
             "The visible history reads Friday until 15 February and Tuesday from then on. Nothing says that another state existed between them.",
             "No calendar occurrence is moved by any step."
           ]
+        },
+        "multi_valued_value_replaced": {
+          "rule": "BRD TKG-01 to TKG-04 and TKG-06. Requested by the architecture track after its second review round and specified in Data Design RC1 section 10.",
+          "fact_key": {
+            "workspace": "WS-A",
+            "entity": "ENT-NORTHWIND",
+            "predicate": "contact_channel",
+            "cardinality": "multi-valued"
+          },
+          "action": "At T1 NW-S1 supports two values, Phone and Email, both from 1 February. At T2 decision MV-D1 corrects Phone to Video from 8 February on source MV-S2. Then, as a separate step, revoke MV-S2 at 2027-02-23T09:00:00-05:00 and rebuild.",
+          "sources_added": [
+            {
+              "id": "MV-S2",
+              "kind": "mail_reference",
+              "source": "SRC-A-OUTLOOK",
+              "observed_at": "2027-02-12T15:30:00-05:00",
+              "fact": "Organizer C-A-DL confirms video instead of phone from 8 February."
+            }
+          ],
+          "decisions_added": [
+            {
+              "id": "MV-D1",
+              "actor": "U-A1",
+              "at": "2027-02-12T16:20:00-05:00",
+              "action": "confirm correction",
+              "claim": "contact_channel: Video replaces Phone, effective 2027-02-08"
+            }
+          ],
+          "versions_before_revocation": [
+            {
+              "id": "MV-V1",
+              "kind": "assertion",
+              "value": "Phone",
+              "polarity": true,
+              "valid_from": "2027-02-01T00:00:00-05:00",
+              "valid_to": null,
+              "recorded_at": "2027-02-01T09:00:00-05:00",
+              "superseded_at": "2027-02-12T16:20:00-05:00",
+              "rests_on": "NW-S1"
+            },
+            {
+              "id": "MV-V2",
+              "kind": "assertion",
+              "value": "Email",
+              "polarity": true,
+              "valid_from": "2027-02-01T00:00:00-05:00",
+              "valid_to": null,
+              "recorded_at": "2027-02-01T09:00:00-05:00",
+              "superseded_at": null,
+              "rests_on": "NW-S1"
+            },
+            {
+              "id": "MV-V3",
+              "kind": "retained segment of MV-V1",
+              "value": "Phone",
+              "polarity": true,
+              "valid_from": "2027-02-01T00:00:00-05:00",
+              "valid_to": "2027-02-08T00:00:00-05:00",
+              "recorded_at": "2027-02-12T16:20:00-05:00",
+              "superseded_at": null,
+              "rests_on": "NW-S1"
+            },
+            {
+              "id": "MV-V4",
+              "kind": "assertion, the withdrawal",
+              "value": "Phone",
+              "polarity": false,
+              "valid_from": "2027-02-08T00:00:00-05:00",
+              "valid_to": null,
+              "recorded_at": "2027-02-12T16:20:00-05:00",
+              "superseded_at": null,
+              "rests_on": "MV-S2"
+            },
+            {
+              "id": "MV-V5",
+              "kind": "assertion, the replacement",
+              "value": "Video",
+              "polarity": true,
+              "valid_from": "2027-02-08T00:00:00-05:00",
+              "valid_to": null,
+              "recorded_at": "2027-02-12T16:20:00-05:00",
+              "superseded_at": null,
+              "rests_on": "MV-S2"
+            }
+          ],
+          "queries": [
+            {
+              "effective_at": "2027-02-09T12:00:00-05:00",
+              "known_at": "2027-02-11T12:00:00-05:00",
+              "expected_values": [
+                "Email",
+                "Phone"
+              ],
+              "expected_values_after_revocation": [
+                "Email",
+                "Phone"
+              ]
+            },
+            {
+              "effective_at": "2027-02-09T12:00:00-05:00",
+              "known_at": "2027-02-13T12:00:00-05:00",
+              "expected_values": [
+                "Email",
+                "Video"
+              ],
+              "expected_values_after_revocation": [
+                "Email",
+                "Phone"
+              ]
+            },
+            {
+              "effective_at": "2027-02-05T12:00:00-05:00",
+              "known_at": "2027-02-13T12:00:00-05:00",
+              "expected_values": [
+                "Email",
+                "Phone"
+              ],
+              "expected_values_after_revocation": [
+                "Email",
+                "Phone"
+              ]
+            }
+          ],
+          "second_correction": {
+            "action": "Before any revocation, decision MV-D2 at T3, 2027-02-19T10:00:00-05:00, corrects Video to Email from 15 February on source MV-S3. Email is there already.",
+            "assertions_added": [
+              {
+                "value": "Email",
+                "polarity": true,
+                "valid_from": "2027-02-15T00:00:00-05:00",
+                "recorded_at": "2027-02-19T10:00:00-05:00",
+                "rests_on": "MV-S3"
+              },
+              {
+                "value": "Video",
+                "polarity": false,
+                "valid_from": "2027-02-15T00:00:00-05:00",
+                "recorded_at": "2027-02-19T10:00:00-05:00",
+                "rests_on": "MV-S3"
+              }
+            ],
+            "queries": [
+              {
+                "effective_at": "2027-02-16T12:00:00-05:00",
+                "known_at": "2027-02-20T12:00:00-05:00",
+                "expected_values": [
+                  "Email"
+                ]
+              },
+              {
+                "effective_at": "2027-02-10T12:00:00-05:00",
+                "known_at": "2027-02-20T12:00:00-05:00",
+                "expected_values": [
+                  "Email",
+                  "Video"
+                ]
+              },
+              {
+                "effective_at": "2027-02-16T12:00:00-05:00",
+                "known_at": "2027-02-18T12:00:00-05:00",
+                "expected_values": [
+                  "Email",
+                  "Video"
+                ]
+              }
+            ]
+          },
+          "assertions": [
+            "Phone is never returned for an instant from 8 February on while the correction is known and supported.",
+            "Email is never touched by the first correction and is returned once, not twice, after the second.",
+            "After MV-S2 is revoked nothing names Video, MV-S2 or MV-D1."
+          ]
         }
       },
       "execution_status": "NOT_RUN. No implementation exists on the design branch. AT-83 stays NOT_RUN."
@@ -3154,7 +3326,7 @@
       "workspace": "WS-A",
       "zone": "America/Toronto",
       "as_of": "2027-03-15",
-      "rule": "A reminder date is the due date minus the lead days. The due check lists every watching row that is inside its lead window, due today or overdue, and every watching row due within 30 days whatever its lead. A settled row is not listed.",
+      "rule": "A reminder date is the due date minus the lead days. The due check lists every watching row that is inside its lead window, due today or overdue. It also lists every row due within 30 days whatever its lead and its status, unless the row is done or retired.",
       "rows": [
         {
           "id": "DT-01",
@@ -3418,6 +3590,26 @@
           "due_within_30_days": true,
           "overdue": false,
           "settled_by": "payment evidence dated 2027-03-12"
+        },
+        {
+          "id": "DT-22",
+          "type": "compliance",
+          "label": "Quarterly filing (invented), its first reminder sent on 2027-03-21",
+          "status": "reminder",
+          "date": "2027-04-20",
+          "lead_days": [
+            30,
+            7
+          ],
+          "reminders": [
+            "2027-03-21",
+            "2027-04-13"
+          ],
+          "days_left": 36,
+          "inside_lead_window": false,
+          "due_within_30_days": false,
+          "overdue": false,
+          "status_since": "2027-03-21"
         }
       ],
       "derived": [
@@ -3520,7 +3712,8 @@
           "DT-05",
           "DT-09",
           "DT-10",
-          "DT-12"
+          "DT-12",
+          "DT-22"
         ],
         "overdue_on_2027-04-14": {
           "row": "DT-05",
@@ -3529,6 +3722,7 @@
           "expected": "The row is listed as overdue and gets one open item. It stays listed until it is settled, lapsed or retired."
         },
         "settled_row": "DT-21 is listed on neither date.",
+        "row_in_reminder_status": "DT-22 is listed on 2027-04-14 because it is due within 30 days. Its open item is updated and no second one is created.",
         "bill_change": {
           "row": "DT-05",
           "percent": "13.7",
@@ -3544,6 +3738,7 @@
         "DT-09 exposes a health value",
         "a watching row past its date is missing from the due check",
         "a settled row is listed",
+        "DT-22 is left out because its status is no longer watching",
         "the membership renewal DT-20 is reminded seven days before instead of 30"
       ]
     },
@@ -6262,6 +6457,12 @@
           "kind": "financial product with a lower limit (invented)",
           "cadence": "every morning",
           "expected": "See product_monitor_cases."
+        },
+        {
+          "id": "PN-6",
+          "kind": "financial product linked to two instruments (invented)",
+          "cadence": "every morning",
+          "expected": "See linked_product_cases."
         }
       ],
       "product_monitor_cases": {
@@ -6452,8 +6653,169 @@
         },
         "rule": "Every statistic is rebuilt from facts. A total and its detail come from one query. Deleting a projection loses nothing."
       },
+      "linked_product_cases": {
+        "monitor": "PN-6",
+        "detail_level": "EXACT",
+        "unit": "per cent of the starting level",
+        "limits": [
+          {
+            "key": "PL-A",
+            "measured_on": "X1",
+            "side": "lower",
+            "limit": "70.00",
+            "close_band": "5.00"
+          },
+          {
+            "key": "PL-B",
+            "measured_on": "X2",
+            "side": "lower",
+            "limit": "60.00",
+            "close_band": "3.00"
+          },
+          {
+            "key": "PL-C",
+            "measured_on": "X1",
+            "side": "upper",
+            "limit": "110.00",
+            "close_band": "5.00"
+          }
+        ],
+        "rule": "Each limit names the instrument it is measured on and has its own distance, state and flag. For a lower limit the distance is the value minus the limit. For an upper limit it is the limit minus the value. A positive distance always means that the limit is not reached. The states follow product_monitor_cases. Aidar shows every limit and derives no state for the product as a whole.",
+        "rows": [
+          {
+            "id": "PM-W1",
+            "values": {
+              "X1": "88.00",
+              "X2": "92.00"
+            },
+            "values_verified": true,
+            "expected": {
+              "PL-A": {
+                "distance": "18.00",
+                "state": "clear",
+                "flag": null
+              },
+              "PL-B": {
+                "distance": "32.00",
+                "state": "clear",
+                "flag": null
+              },
+              "PL-C": {
+                "distance": "22.00",
+                "state": "clear",
+                "flag": null
+              }
+            }
+          },
+          {
+            "id": "PM-W2",
+            "values": {
+              "X1": "88.00",
+              "X2": "62.50"
+            },
+            "values_verified": true,
+            "expected": {
+              "PL-A": {
+                "distance": "18.00",
+                "state": "clear",
+                "flag": null
+              },
+              "PL-B": {
+                "distance": "2.50",
+                "state": "close",
+                "flag": "close to the limit"
+              },
+              "PL-C": {
+                "distance": "22.00",
+                "state": "clear",
+                "flag": null
+              }
+            }
+          },
+          {
+            "id": "PM-W3",
+            "values": {
+              "X1": "106.00",
+              "X2": "59.00"
+            },
+            "values_verified": true,
+            "expected": {
+              "PL-A": {
+                "distance": "36.00",
+                "state": "clear",
+                "flag": null
+              },
+              "PL-B": {
+                "distance": "-1.00",
+                "state": "reached",
+                "flag": "limit reached"
+              },
+              "PL-C": {
+                "distance": "4.00",
+                "state": "close",
+                "flag": "close to the limit"
+              }
+            }
+          },
+          {
+            "id": "PM-W4",
+            "values": {
+              "X1": "110.00",
+              "X2": "75.00"
+            },
+            "values_verified": true,
+            "expected": {
+              "PL-A": {
+                "distance": "40.00",
+                "state": "clear",
+                "flag": null
+              },
+              "PL-B": {
+                "distance": "15.00",
+                "state": "clear",
+                "flag": null
+              },
+              "PL-C": {
+                "distance": "0.00",
+                "state": "reached",
+                "flag": "limit reached"
+              }
+            }
+          },
+          {
+            "id": "PM-W5",
+            "values": {
+              "X1": "88.00",
+              "X2": null
+            },
+            "values_verified": true,
+            "expected": {
+              "PL-A": {
+                "distance": "18.00",
+                "state": "clear",
+                "flag": null
+              },
+              "PL-B": {
+                "distance": null,
+                "state": "unknown",
+                "flag": null
+              },
+              "PL-C": {
+                "distance": "22.00",
+                "state": "clear",
+                "flag": null
+              }
+            }
+          }
+        ],
+        "must_fail_if": [
+          "one instrument hides the state of the other",
+          "PM-W5 shows a distance or a flag for PL-B",
+          "an upper limit is judged as a lower one"
+        ]
+      },
       "check_index": "The fixtures of each baseline parity check are listed in the Acceptance Register RC9.",
-      "reserved_ids": "The owning track may add rows under PX, PM, PM-V, PR, PE, PL and PN."
+      "reserved_ids": "The owning track may add rows under PX, PM, PM-V, PM-W, PR, PE, PL and PN."
     }
   ],
   "index": [

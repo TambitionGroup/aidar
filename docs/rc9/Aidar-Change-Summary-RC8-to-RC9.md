@@ -108,23 +108,26 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | CON-003 | Visit preparation with questions against a Visit Brief without them | RC9 CARE-04 keeps the question sheet as a records-and-education output that does not depend on clinical decision support. VISIT-03 is unchanged. | RESOLVED_IN_RC9 |
 | CON-004 | Unchanged legacy rows against never storing a government ID number | The instruction is applied. RC9 PUB-07 withholds the value at transfer, counts the row as held and leaves the legacy workbook as history. Mapping RC2 adds the check. | RESOLVED_IN_RC9 |
 | CON-005 | OPH rule 1 against the one-time transfer | The launch directive is applied. The transfer loads structured rows only. OPH-07 keeps rule 1 for every later version change. | RESOLVED_IN_RC9 |
-| CON-006 | One 06:00 mail sweep against push and hourly slots | RC8 timing is applied. IN-02 and RC9 IN-08 keep the coverage rules. | FOR_ARCHITECTURE |
+| CON-006 | One 06:00 mail sweep against push and hourly slots | RC8 timing is applied. IN-02 and RC9 IN-08 keep the coverage rules. Technical Architecture RC7 TIME-05 and TIME-07 state how: a slot proves a contiguous range, one Gmail event proves only its own message, and ages are computed from stored dates. The proof for Gmail sent and junk stays in GAP-008. | RESOLVED_IN_RC9 |
 | CON-007 | Current health value when the latest version is withdrawn | The architecture reading is right and is adopted. RC9 OPH-13 states the order: latest version first, then the test, with no fallback to an earlier version. OPH-11 keeps its text and is read with OPH-13. BPC-OPH-06 and FX-HEALTH-CALC now expect no current value. Mapping RC2 checks the count of current rows by the same rule. | RESOLVED_IN_RC9 |
 
 ## 06 / What remains open
 
 | Who closes it | Items |
 | --- | --- |
-| Architecture track | GAP-007, GAP-008, GAP-017, CON-006, DIS-002, DIS-006, DIS-010, DIS-014, DIS-018, DIS-023, DIS-024 |
+| Architecture track | GAP-008 |
 | UX track | none |
 | Private material must be read at the migration step | GAP-001, GAP-002, GAP-003, GAP-004 |
 | Migration step | GAP-006, GAP-015 |
 | Owner, before public registration opens | GAP-018 |
+| Owner, before live use | The close band of each monitored product (PAR-38) |
 | Next version | GAP-019 |
 
-The register explains each item. 23 items are resolved in RC9 and 9 are deliberate changes kept in view.
+The register explains each item. 33 items are resolved in RC9 and 9 are deliberate changes kept in view.
 
-Findings of the independent review, round 1, that do not block and are kept for the next version:
+The independent review passed in round 2 at commit 8e3dc8d. Later commits are not covered by it. They close the three small points of that round (R2-1 to R2-3), record the answers of the architecture track, and add the multi-valued variant of FX-NORTHWIND.
+
+Points that do not block and are kept for the next version:
 
 | ID | What to change |
 | --- | --- |
@@ -135,6 +138,7 @@ Findings of the independent review, round 1, that do not block and are kept for 
 | N6 | State in FX-AHL that the weekly count and the revoked pairing are separate scenarios |
 | N7 | List AT-90 for the Personal Wiki as well, in section 07 and in the acceptance register |
 | N8 | Widen the text of BF-OPH-018 to symptoms that the member reports |
+| U8 | UX track: add a fixture that puts a source-marked urgent notice on Today, with its counts (MED-07, DOM-09) |
 
 ## 07 / Acceptance and the three RC8 enhancements
 
@@ -172,7 +176,7 @@ All 122 rows are UNVERIFIED until the installed headers are read. 17 data struct
 | --- | --- |
 | Architecture DD-O1, frozen brief and later revocation | BRIEF-05, DIS-020 |
 | DD-O2, retention of audit rows | Interim rule in GAP-018. The Owner sets the period later |
-| DD-O6, three fixture cases | FX-NORTHWIND chained variant, FX-HEALTH-CALC records, FX-HOME-0412 variant without health access |
+| DD-O6, four fixture cases | FX-NORTHWIND chained and multi-valued variants, FX-HEALTH-CALC records, FX-HOME-0412 variant without health access |
 | DD-O7, current health value | The architecture reading is adopted: OPH-13, CON-007 |
 | MRT-O1, knowledge time of inherited records | TKG-07, DIS-021 and a column of Mapping RC2 |
 | MRT-O4, private run summaries | DIS-022 |
@@ -194,7 +198,7 @@ These can be reversed. The Owner or a reviewer may object to any of them.
 
 | Check | Result |
 | --- | --- |
-| Fixture self-check | 734 checks, 0 failures |
+| Fixture self-check | 768 checks, 0 failures |
 | RC8 requirement lines in RC9 | 213 of 213 identical |
 | RC8 values in the acceptance register | All identical |
 | Private identifiers of the baselines in these files | None found |

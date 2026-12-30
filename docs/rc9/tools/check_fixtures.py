@@ -132,6 +132,36 @@ def check_home(fx):
             check(i["due_date"] == as_of.date().isoformat(), f"FX-HOME-0412: {i['id']} due date must be today")
 
 
+def check_multi_valued(mv):
+    """Values of a multi-valued fact, once from the stored rows and once by replaying the usable assertions."""
+    name = "FX-NORTHWIND multi-valued"
+    rows = mv["versions_before_revocation"]
+    facts = [r for r in rows if r["kind"].startswith("assertion")]
+    def stored(eff, known):
+        return sorted(r["value"] for r in resolve(rows, eff, known) if r["polarity"])
+    def replay(fs, eff, known):
+        last = {}
+        for f in sorted(fs, key=lambda f: ts(f["recorded_at"])):
+            if ts(f["valid_from"]) <= ts(eff) and ts(f["recorded_at"]) <= ts(known):
+                last[f["value"]] = f["polarity"]
+        return sorted(v for v, holds in last.items() if holds)
+    left = [f for f in facts if f["rests_on"] != "MV-S2"]
+    for q in mv["queries"]:
+        at = (q["effective_at"], q["known_at"])
+        check(stored(*at) == replay(facts, *at) == q["expected_values"], f"{name}: values at {at}")
+        check(replay(left, *at) == q["expected_values_after_revocation"], f"{name}: values after the revocation at {at}")
+    second = facts + mv["second_correction"]["assertions_added"]
+    for q in mv["second_correction"]["queries"]:
+        check(replay(second, q["effective_at"], q["known_at"]) == q["expected_values"], f"{name}: second correction at {q['effective_at']}")
+    bad = 0
+    for e in range(1, 29):
+        for k in range(1, 29):
+            at = (f"2027-02-{e:02d}T12:00:00-05:00", f"2027-02-{k:02d}T12:00:00-05:00")
+            bad += stored(*at) != replay(facts, *at)
+            bad += e >= 8 and k >= 13 and "Phone" in stored(*at)
+    check(bad == 0, f"{name}: {bad} day pairs differ or still return the replaced value")
+
+
 def check_northwind(fx):
     wd = fx["clock"]["weekdays"]
     for k, v in wd.items():
@@ -154,6 +184,7 @@ def check_northwind(fx):
         gone = next(a["value"] for a in ch["asserted_facts"] if a["rests_on"] == case["revoked_source"])
         check(all(v["value"] != gone for v in case["visible_versions_after_rebuild"]), f"{name}: the withdrawn value is still visible")
         check(all(case["revoked_source"] not in v["support"] for v in case["visible_versions_after_rebuild"]), f"{name}: a visible row names the revoked source")
+    check_multi_valued(fx["variants"]["multi_valued_value_replaced"])
     se = fx["side_effects_expected"]
     check(se["calendar_occurrences_moved"] == 0 and se["calendar_proposals_created"] == 1 and se["tasks_created_by_the_confirmation"] == 0, "FX-NORTHWIND: side effects")
     # knowledge intervals of one fact key must not overlap for the same effective instant
@@ -291,6 +322,8 @@ def check_finveh(fx, allfx):
 
 
 def check_dates(fx, allfx):
+    def listed(r, left):
+        return (r["status"] == "watching" and left <= max(r["lead_days"])) or (r["status"] not in ("done", "retired") and 0 <= left <= 30)
     as_of = day(fx["as_of"])
     due = []
     for r in fx["rows"]:
@@ -299,13 +332,13 @@ def check_dates(fx, allfx):
         left = (day(r["date"]) - as_of).days
         check(r["days_left"] == left, f"FX-DATES: days left of {r['id']}")
         check(r["overdue"] == (left < 0), f"FX-DATES: overdue mark of {r['id']}")
-        if r["status"] == "watching" and left <= max(max(r["lead_days"]), 30):
+        if listed(r, left):
             due.append(r["id"])
         if r["type"] == "contract":
             check(r["lead_days"] == [max(60, r["notice_days"] + 30)], f"FX-DATES: contract lead of {r['id']}")
     check(due == fx["expected"]["due_check_on_as_of"], "FX-DATES: due check on the as-of date")
     later = date(2027, 4, 14)
-    due2 = [r["id"] for r in fx["rows"] if r["status"] == "watching" and (day(r["date"]) - later).days <= max(max(r["lead_days"]), 30)]
+    due2 = [r["id"] for r in fx["rows"] if listed(r, (day(r["date"]) - later).days)]
     check(due2 == fx["expected"]["due_check_on_2027-04-14"], "FX-DATES: due check on 2027-04-14")
     late = [r for r in fx["rows"] if r["status"] == "watching" and day(r["date"]) < later]
     over = fx["expected"]["overdue_on_2027-04-14"]
@@ -313,6 +346,7 @@ def check_dates(fx, allfx):
     check(over["row"] in due2, "FX-DATES: the overdue row is in the due check")
     settled = [r["id"] for r in fx["rows"] if r["status"] == "done"]
     check(settled == ["DT-21"] and not set(settled) & set(due + due2), "FX-DATES: a settled row is not listed")
+    check([r["id"] for r in fx["rows"] if r["status"] == "reminder" and r["id"] in due2] == ["DT-22"], "FX-DATES: a row in reminder status is still listed")
     check([r["lead_days"] for r in fx["rows"] if r["type"] == "membership renewal"] == [[30]], "FX-DATES: membership renewal lead")
     bill = next(r for r in fx["rows"] if r["type"] == "bill")
     pct = ((dec(bill["amount"]) - dec(bill["last_amount"])) / dec(bill["last_amount"]) * 100).quantize(Decimal("0.1"))
@@ -557,6 +591,15 @@ def check_parity(fx, allfx):
         check((None if exp["change"] is None else dec(exp["change"])) == change, f"FX-PAA-PARITY: change of {r['id']}")
         check((None if exp["distance"] is None else dec(exp["distance"])) == distance, f"FX-PAA-PARITY: distance of {r['id']}")
         check(exp["state"] == state and exp["flag"] == flag, f"FX-PAA-PARITY: state and flag of {r['id']}")
+    lp = fx["linked_product_cases"]
+    for r in lp["rows"]:
+        check(set(r["expected"]) == {x["key"] for x in lp["limits"]}, f"FX-PAA-PARITY: every limit of {r['id']} has a state")
+        for lim in lp["limits"]:
+            exp, v = r["expected"][lim["key"]], r["values"][lim["measured_on"]]
+            distance = None if v is None else dec(v) - dec(lim["limit"]) if lim["side"] == "lower" else dec(lim["limit"]) - dec(v)
+            state = "unknown" if distance is None else "reached" if distance <= 0 else "close" if distance <= dec(lim["close_band"]) else "clear"
+            flag = {"close": "close to the limit", "reached": "limit reached"}.get(state)
+            check((None if exp["distance"] is None else dec(exp["distance"])) == distance and exp["state"] == state and exp["flag"] == flag, f"FX-PAA-PARITY: {r['id']} against {lim['key']}")
     check({r["expected"]["state"] for r in pm["rows"]} == {"clear", "close", "reached", "unknown", "close check not set"}, "FX-PAA-PARITY: every monitor state has a case")
     check({r["status"] for r in fx["live_rules"]} == {"active", "proposed", "paused"}, "FX-PAA-PARITY: three live rule states")
 

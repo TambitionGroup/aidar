@@ -11,7 +11,7 @@ This file fixes the identifiers and the synthetic test data that every Aidar tra
 | Item | Value |
 | --- | --- |
 | Design baseline | Repository TambitionGroup/aidar, branch docs/rc7-health-meetings-photos-wiki, head ede85bf8f26d721188772ea8c5f21d46859f93b4, verified 30 December 2026 |
-| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit 95a6b02. |
+| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit a49f8e7. |
 | Functional baselines | OPH V5.0 and PAA V3.4-R10-C01 (effective). PAA R10-C02 is a candidate and a design input only. |
 | Machine-readable fixtures | Aidar-Synthetic-Fixtures-v1.0-RC9.json in this folder |
 | Traceability | Aidar-Baseline-Traceability-Matrix-v1.0-RC9.csv and Aidar-Baseline-Gap-and-Conflict-Register-v1.0-RC9.csv in this folder. Section 08A gives their conventions. |
@@ -209,7 +209,7 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | life.contact, life.household | Contacts, school and household administration | TA 05, MAP |
 | life.vehicle, life.trip, life.expense, life.maintenance | Vehicle records | TA 05, MAP |
 | life.meeting_claim | Reviewed claim from a meeting note: decision or action. Holds the review state. | CONFIRMED, TA 08B |
-| life.vehicle_notice | Vehicle notice history by vehicle, component or event, with status, threshold and source revision | PROVISIONAL, DOM-09 |
+| life.vehicle_notice | Vehicle notice history by vehicle, component or event, with status, threshold and source revision | CONFIRMED, DOM-09 |
 
 ### health
 
@@ -261,10 +261,10 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | report.projection, report.projection_history | Rebuildable statistics and their refresh history | TA 05, MAP |
 | report.profile, report.timeline, report.health_trends, report.emergency_card, report.health_report, report.visit_prep, report.expense_summary, report.topics_and_translations, report.family_tree, report.family_history_summary | Health and family views rebuilt from facts | MAP |
 | report.dashboard, report.event_index, report.vehicle_totals, report.vehicle_view, report.h_membership_subscription, report.h_offers, report.l_dates, report.l_points, report.m_contracts, report.m_receivables, report.m_contacts, report.m_family | Statistics views rebuilt from facts. The view names follow the Migration Mapping. | MAP |
-| report.monitor_result | One dated observation of an active monitor or a web source | PROVISIONAL, DOM-06 |
-| report.period_summary | Weekly, monthly, yearly and March review summaries derived from daily originals | PROVISIONAL, STAT-03 |
-| report.notes_export | Rebuildable linked notes, each labelled a derived copy | PROVISIONAL, KNOW-05 |
-| report.trip_summary, report.vehicle_dashboard | Derived trip totals per vehicle and period, and the derived vehicle dashboard | PROVISIONAL, DOM-02 |
+| report.monitor_result | One dated observation of an active monitor or a web source | CONFIRMED, DOM-06, DOM-10 |
+| report.period_summary | Weekly, monthly, yearly and March review summaries derived from daily originals | CONFIRMED, STAT-03 |
+| report.notes_export | Rebuildable linked notes, each labelled a derived copy | CONFIRMED, KNOW-05 |
+| report.trip_summary, report.vehicle_dashboard | Derived trip totals per vehicle and period, and the derived vehicle dashboard | CONFIRMED, DOM-02 |
 | ops.rules, ops.local_rules, ops.config, ops.version_history, ops.permission_history | Live rules, member rules, settings and their history | TA 05, MAP |
 | ops.run | Identity of every run in every domain | TA 05, MAP |
 | ops.run_log | Health processing detail of a run. One row per health run under the same run. | MAP |
@@ -277,7 +277,7 @@ Naming decisions. The architecture track settled these in Data Design RC1. They 
 - Family records use the Migration Mapping names. The TA RC6 names participant, relationship, history_summary and change_log are retired (DIS-003).
 - ops.run and ops.run_log both stay. Inherited PAA run history loads into ops.run. Inherited OPH run history loads one ops.run row and one ops.run_log row (DIS-004).
 - A filed-evidence index row becomes source.drive_item, source.item_revision and source.filing. It becomes life.event only for a verified occurrence. Cloud documents reads source.filing (GAP-009).
-- Six names are still PROVISIONAL: life.vehicle_notice, report.monitor_result, report.period_summary, report.notes_export, report.trip_summary and report.vehicle_dashboard (GAP-017).
+- Six names added with the matrix are CONFIRMED in Data Design RC1 section 02: life.vehicle_notice, report.monitor_result, report.period_summary, report.notes_export, report.trip_summary and report.vehicle_dashboard (GAP-017).
 
 ## 07 / Modules
 
@@ -355,7 +355,7 @@ The Baseline Traceability Matrix has one row per baseline function. A function i
 | --- | --- |
 | TA_RC6 | The route or tool is named in Technical Architecture RC6 |
 | ARCH_RC1 | Named only in the architecture track's draft (Technical Architecture RC7, API and MCP Contracts RC1) |
-| ARCH_RC1_BY_SURFACE | TA RC6 named none. The row takes the route that API and MCP Contracts RC1 gives for its surface key. It keeps GAP-007 until the architecture track confirms the fields that route returns. |
+| ARCH_RC1_BY_SURFACE | TA RC6 named none. The row takes the route that API and MCP Contracts RC1 gives for its surface key. Section 05A of that file gives the fields the route returns (GAP-007). |
 | RULE_OR_STORAGE | A storage or governance rule. It has no interface and is tested through its records. |
 | TO_DEFINE | No interface can be named yet |
 
@@ -372,7 +372,7 @@ The Acceptance Register RC9 keeps the twelve RC8 columns, with every value of th
 | RC9_Evidence_Addendum | Evidence RC9 adds to an RC8 case without changing its RC8 text. Used by AT-03 and AT-90 only. |
 | Baseline_Functions | Matrix rows whose Tests column names the case |
 | Fixtures, Fixtures_On_Matrix_Rows | Fixtures that list the case in section 09, then other fixtures named on the matrix rows of the case |
-| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit 95a6b02 |
+| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit a49f8e7 |
 | Evidence_Class_Named_In_Case | An evidence class only where the case text itself names one. Blank means none is named, and the evidence classes of that plan apply when the case is run. |
 | RC8_Enhancement | The RC8 enhancement that the case proves: Graphiti temporal knowledge, Personal Wiki or Granola meetings. Filled for the fifteen cases the launch directive names: AT-36, AT-70 to AT-72, AT-76, AT-77 and AT-83 to AT-91. AT-91 covers all three. Its text names the meeting and the Wiki history, and the two-clock model is exercised through that history, which is this track's reading. |
 
@@ -401,11 +401,11 @@ All values are invented. The JSON file is the binding definition. EXACT fixtures
 | FX-MAIL | One synthetic mail day of thirteen messages across inbox, junk and sent with one disposition each, a prior backlog, Gmail notifications that repeat, reorder and go missing, and the fifteen Outlook slots across a clock change | OUTLINE | AT-12, AT-21 to AT-24, BPC-PAA-02, BPC-PAA-03, BPC-PAA-33 |
 | FX-DUPLICATE | Ten duplicate and conflict pairs across mail, uploads, drives, households, people and assistants, and one interrupted run, with the expected link, revision or question | OUTLINE | AT-06 to AT-08, AT-28, BPC-PAA-06 |
 | FX-FINVEH | One month of vehicle and money evidence with a hold, a transfer, a linked fee and rebate, a partial receipt, a quote and an unverified row. Expected totals | EXACT | AT-14, BPC-PAA-26 to BPC-PAA-29 |
-| FX-DATES | Fourteen dated rows, one of them settled, and seven derived checks, one per inherited date type, with the expected reminder dates, lead windows and flags, and four task and agenda cases | EXACT | AT-13, AT-14, BPC-OPH-15, BPC-PAA-14, BPC-PAA-15, BPC-PAA-18 to BPC-PAA-23 |
+| FX-DATES | Fifteen dated rows, one settled and one in reminder status, and seven derived checks, one per inherited date type, with the expected reminder dates, lead windows and flags, and four task and agenda cases | EXACT | AT-13, AT-14, BPC-OPH-15, BPC-PAA-14, BPC-PAA-15, BPC-PAA-18 to BPC-PAA-23 |
 | FX-SCOPE | Four drive accounts with selected folders, exclusions, an Inbox with indexing off and a new connection, and twelve items that test denial, moves, disconnection, restore, colliding item IDs and a denied Inbox | OUTLINE | AT-52 to AT-56, BPC-PAA-32 |
 | FX-SEARCH-SET | Sixteen invented records in two households and two languages with an answer key for nine queries, two of them time-qualified | OUTLINE | AT-35 to AT-37, AT-57 |
 | FX-AMI | One medical review request over FX-EXAM with the twelve sections, three modes with the dual review variants, population fit, the review states and ten events | OUTLINE | AT-39 to AT-44 |
-| FX-PAA-PARITY | Small sets for the parity checks no other fixture carries: records index, masking, run stages and end states, effects, the review calendar of 2027, live rules, monitors with an exact set of limit-alert cases, and expected statistics | OUTLINE | AT-20, AT-29, BPC-PAA-04, BPC-PAA-07 to BPC-PAA-10, BPC-PAA-13, BPC-PAA-16, BPC-PAA-24, BPC-PAA-25, BPC-PAA-30, BPC-PAA-31 |
+| FX-PAA-PARITY | Small sets for the parity checks no other fixture carries: records index, masking, run stages and end states, effects, the review calendar of 2027, live rules, monitors with two exact sets of limit-alert cases, and expected statistics | OUTLINE | AT-20, AT-29, BPC-PAA-04, BPC-PAA-07 to BPC-PAA-10, BPC-PAA-13, BPC-PAA-16, BPC-PAA-24, BPC-PAA-25, BPC-PAA-30, BPC-PAA-31 |
 
 ### The two-clock fixture in one table
 
