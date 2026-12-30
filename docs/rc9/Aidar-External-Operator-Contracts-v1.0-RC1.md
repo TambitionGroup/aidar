@@ -95,11 +95,11 @@ On a timeout the operator calls get_receipt with the same key before anything el
 ### R4 Effects
 
 1. A change to a calendar, a task list or a filed document starts as a proposal in Aidar and needs the user's approval there.
-2. list_pending_actions returns the exact approved operations with provider target, intended version and effect ID. It lists attempts in state prepared of the latest approved revision only, and the checks that a person asked for. Before it writes, the operator looks for the intended state at the provider.
+2. list_pending_actions returns the exact approved operations with provider target, intended version and effect ID. It lists attempts in state prepared of the latest approved revision only, never a change that was withdrawn or closed, and the checks that a person asked for. Directly before each write the operator asks again with the effect ID and writes nothing when the answer is empty. Then it looks for the intended state at the provider.
 3. The operator performs one operation, reads the provider object back and calls report_effect with the before state, the attempted action and the readback.
 4. A saved receipt and a verified effect are different states. A missing readback leaves the effect unverified and blocks an automatic repeat.
 5. A check that a person asked for is a read only. The operator looks for the intended state and reports absent, present, different or unavailable. It writes nothing, also when the change is absent. A new attempt comes only from a person (Data Design 09).
-6. An approved list arrives as one operation per item. Each item is written and reported alone, and a failure of one does not stop the others. An item whose intended state is already there is reported with no attempted action.
+6. An approved list arrives as one operation per item. Each item is written and reported alone, and a failure or a withdrawal of one does not stop the others. A receipt that says ended means that the person withdrew the change meanwhile: the operator writes nothing more for it and undoes nothing. An item whose intended state is already there is reported with no attempted action.
 7. An update reuses the bound provider object. One active target exists per event, purpose and provider target.
 
 ### Urgent marks in R1, R5 and R7

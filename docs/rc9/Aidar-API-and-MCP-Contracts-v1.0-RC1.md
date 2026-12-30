@@ -105,9 +105,9 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | GET /auth/{provider}/callback | NEW | Validate issuer, signature, audience, expiry and nonce. Then one database call creates or finds the account by issuer and subject, creates the private workspace on first sign-in and issues the session. | SUR-SIGNIN |
 | GET /session | NEW | Actor, workspace, permitted subjects and spaces, locale, zone, capability flags. No mail address. | all |
 | POST /session/logout | NEW | Revoke the session and its dependent widget grants where policy says so | SUR-SETTINGS |
-| POST /connections/describe | NEW | What an external AI client asks for: its name, the host of the redirect address, the scopes with the health ones marked, the people whose health rights the caller holds, and the end of the request. The signed request of /oauth/authorize travels in the body. A read. | SUR-SOURCES |
-| POST /connections | NEW | The decision of the signed-in person on that request: approve with the scopes and the people chosen, or refuse. Idempotency-Key. Returns the address to go back to. Never wider than the request. DENIED for a health right that the caller does not hold. | SUR-SOURCES |
-| GET /clients, DELETE /clients/{id} | NEW | List and revoke external AI client grants with their scopes and last use | SUR-SOURCES |
+| POST /connections/describe | NEW | What an external AI client asks for: who it is and how that was checked, the host that receives the answer, the scopes with the health ones marked, the people whose health rights the caller holds, the access that the client already has, and the state and the end of the request. Fields in section 06. The signed request of /oauth/authorize travels in the body. A read. | SUR-SOURCES |
+| POST /connections | NEW | The decision of the signed-in person on that request: approve with the scopes chosen and reading and adding per person, or refuse. Idempotency-Key. Returns the address to go back to. Never wider than the request together with the grant that it replaces. DENIED for a health right that the caller does not hold. Section 06. | SUR-SOURCES |
+| GET /clients, DELETE /clients/{id} | NEW | List the connected external AI clients with identification, scopes, reading and adding per person, connected since and last use. End the access of one. Access is ended as a whole. For less, the person ends it and allows the client again. | SUR-SOURCES |
 | GET /settings, PATCH /settings | NEW | Language, zone, theme, density, privacy and retention. If-Match. | SUR-SETTINGS |
 | POST /account/export, GET /account/export/{id}, GET /account/export/{id}/pages | NEW | Start a personal export, read its state, read its pages. No file is stored by Aidar. Section 05C. | SUR-SETTINGS |
 | POST /account/closure, DELETE /account/closure | NEW | Request the closure of the workspace, or cancel it before the last day. ACCEPTED with the state. | SUR-SETTINGS |
@@ -125,10 +125,10 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | GET /attention | TA 15 | snapshot and bucket. Returns the exact permitted IDs that were counted, total and cursor. A stale snapshot returns STALE_CURSOR. | SUR-ATTENTION |
 | GET /tasks, GET /agenda | NEW | Open obligations with waiting state. Agenda for a date range with source and proposal markers. | SUR-TASKS, SUR-AGENDA |
 | POST /exceptions/{id}/closure | NEW | A person closes an item that could not be filed or read, with a reason. Not available to a client. | SUR-HOME, SUR-ATTENTION |
-| GET /proposals, POST /proposals/{id}/decisions | NEW | List proposed appointments, external changes and write-back lists. A decision names one revision: approve, correct, reject, decline, check, retry, withdraw or close. Approval creates an effect for an operator and never calls a provider. Section 05C. | SUR-PROPOSALS |
+| GET /proposals, POST /proposals/{id}/decisions | NEW | List proposed appointments, external changes and write-back lists. A decision names one revision: approve, correct, reject, decline, check, retry, withdraw or close, and on a list the items for the last four. Approval creates an effect for an operator and never calls a provider. Section 05C. | SUR-PROPOSALS |
 | GET /services, GET /services/{svc} | NEW | The 13 services SVC-01 to SVC-13 with dashboard, timeline and detail handles. A service is a view of shared records. | SUR-SVC-01 to SUR-SVC-13 |
 | GET /events/{id} | TA 15 | Current fields, evidence panels, original actions, version history, related nodes, open proposal, receipt | SUR-DETAIL |
-| PATCH /events/{id} | TA 15 | If-Match, correction reason, Idempotency-Key. Returns the new version or STALE_VERSION. | SUR-DETAIL |
+| PATCH /events/{id} | TA 15 | If-Match, correction reason, Idempotency-Key. Returns the new version and the approved changes that were ended with it, or STALE_VERSION. | SUR-DETAIL |
 | GET /evidence/{id}/open | NEW | Rechecks access, then redirects to the provider's own page for the original. Aidar never returns a bearer link or the bytes. | SUR-DETAIL |
 | GET /briefs/{date}, GET /daily-log | TA 15 | Immutable original with its 12 sections and delivery states. Material changes paged by business date. | SUR-BRIEF, SUR-LOG |
 | GET /series | TA 15A | Snapshot, service, allowlisted metric, period, unit, grouping. Aggregate and detail come from one query. | SUR-STATS and charts |
@@ -656,7 +656,7 @@ Points A12 to A25 of the iPhone design track at 03007bc. The rules of section 05
 | kind deadline | what; type (VOC-17); due date; person it is about; reminder date; amount with currency |
 | kind expense | what; date; amount paid; tax; currency; paid by; service. An amount without a currency is INVALID. |
 | kind odometer | vehicle; km; date, not in the future |
-| POST /records/{kind}/{id}/versions | kind deadline, expense, odometer or event; expected version; action correct or withdraw; for correct the changed fields of the kind; reason, required for withdraw. event accepts withdraw only. Returns the new version and, for a deadline, the approved changes that were withdrawn with it. Another state of the record gives INVALID with the reason belongs_to_event, document_linked or withdrawn. |
+| POST /records/{kind}/{id}/versions | kind deadline, expense, odometer or event; expected version; action correct or withdraw; for correct the changed fields of the kind; reason, required for withdraw. event accepts withdraw only. Returns the new version and, for a deadline or an event, the approved changes that were ended with it. Another state of the record gives INVALID with the reason belongs_to_event, document_linked or withdrawn. |
 | POST /health/{subject}/records | kind home_measurement: what, value, unit, time, device or method. kind medicine_in_use: medicine, amount, times a day, since. A symptom uses POST /health/{subject}/urgent-notices when the person says that it is severe or getting worse, and kind symptom here otherwise: own words, since. |
 | POST /health/{subject}/records/{kind}/{id}/versions | expected version; action correct, mark_wrong or stop; changed fields; change_kind (correction or later_change); reason. For stop: stopped_on, decided_by, and the reason when given. |
 | POST /health/{subject}/issues/{id}/answer | expected version; answer (one of the offered keys or a text), or closed_unfixed with a reason |
@@ -666,8 +666,8 @@ Points A12 to A25 of the iPhone design track at 03007bc. The rules of section 05
 | POST /health/devices/{id}/stored-values | keep or delete. delete also carries the number of values that the screen showed. Accepted only after the pairing ended. |
 | POST /rules/{id}/versions | expected version; per limit: key or new, measured item, side, value, unit, source, checked_on, or removed; per band: value or none, unit, source, checked_on. Fields that are left out stay as they are. |
 | POST /rules/{id}/decisions | expected version; activate, reject or pause; reason |
-| POST /exceptions/{id}/closure | expected version; reason: handled_elsewhere, not_urgent, filed_by_hand or not_needed; note when given |
-| POST /proposals/{id}/decisions | revision; decision; for correct the changed fields or, for a list, the items left out; reason when given |
+| POST /exceptions/{id}/closure | expected version; reason: handled_elsewhere, not_urgent, filed_by_hand, not_needed, no_mark_in_source or not_health; note when given. For a line of an item marked urgent only the last two let no_urgent_mark become true again (Data Design 12, What was read). The owner can send another reason for a closed line. |
+| POST /proposals/{id}/decisions | revision; decision; for correct the changed fields or, for a list, the items left out; items (their numbers) for check, retry and close on a list, and for withdraw when it does not concern all unwritten items; reason when given. INVALID with item_required without them. STALE_VERSION names the items that are out of date (Data Design 09, Ending a change). |
 | POST /account/closure | the typed word. Needs a sign-in of the last ten minutes. |
 
 ### Fields returned
@@ -681,8 +681,8 @@ Points A12 to A25 of the iPhone design track at 03007bc. The rules of section 05
 | GET /meetings/claims, one occurrence or note revision | Every claim in any state, also deferred, accepted, rejected and superseded. Per claim: state, the latest disposition with decided_at, review_on, undo_available, and for an accepted claim became: kind (edge, event, deadline or proposal), ID and version. An accepted claim is corrected there: POST /edges/{id}/decisions for a fact, PATCH /events/{id} for an event, POST /records/deadline/{id}/versions for a deadline without an event, POST /proposals/{id}/decisions for a proposal. The list without an occurrence or a note revision holds only what waits, so no count changes. | SCR-MEETING-REVIEW Claims of one note revision |
 | POST /meetings/claims/review, result | State, review_on, undo_available, and the effects of section 05B | SCR-MEETING-REVIEW Review one claim |
 | GET /proposals, proposal | ID, kind, state, revision, before and after per field, both time windows with zone, scope (one occurrence or series), target, notice_to_others, source line reference, found_again, first_proposed_at, expires_at for an appointment that was never approved, event_id, correction_waiting with the approved revision beside it, decisions allowed now | SCR-PROPOSALS One proposal |
-| GET /proposals, stages | proposed, approved, sent and read_back, each with time and state. error class. last check: checked_at, outcome (absent, present, different, unavailable) and the present state at the provider when it differs. retry is allowed only for a failed or uncertain attempt and after absent. operator_available for an approved change that was not sent: true when a client that is not revoked holds aidar.effects, and aidar.health.read for the person when the proposal is marked. | Stages of an approved change |
-| GET /proposals, list | Revision, number of items, and per item: ID, writeback kind, title, waiting_since, result (waiting, written, already_done, needs_approval, blocked, outcome_unknown), reason | List approved as one revision |
+| GET /proposals, stages | proposed, approved, sent and read_back, each with time and state. error class. last check: checked_at, outcome (absent, present, different, unavailable) and the present state at the provider when it differs. retry is allowed only for a failed or uncertain attempt and after absent, never for an ended or out of date change. ended: at, as (withdrawn or closed), by whom, and written_late when the provider reported it afterwards. operator_available for an approved change that was not sent: true when a client that is not revoked holds aidar.effects, and aidar.health.read for the person when the proposal is marked. | Stages of an approved change |
+| GET /proposals, list | Revision, number of items, and per item: ID, writeback kind, title, waiting_since, number, result (waiting, written, already_done, needs_approval, blocked, outcome_unknown, withdrawn, closed, written_late), reason, ended_at with who, decisions allowed now | List approved as one revision |
 | results/history, representative | Per series and day: chosen row ID or null, reason (only_result, final_before_preliminary, latest_collection, latest_report, no_choice, in_conflict), IDs of the rows not chosen. Every row stays in the list. | SCR-RESULT-HISTORY |
 | profile, part and versions | Per record: ID, kind, version, fields of the part, reporter, source, date with precision, state, may_correct. versions: number, recorded_at, what happened (recorded, corrected, marked wrong, replaced), who. For a record without a current value the number and the reason only (Data Design 12, state views). | SCR-HEALTH-PROFILE |
 | views/medications, stops | medicine, stopped_on, decided_by, reason, source | SCR-HEALTH-MEDS |
@@ -690,7 +690,7 @@ Points A12 to A25 of the iPhone design track at 03007bc. The rules of section 05
 | views/intake, runs | Per run: files_not_fully_read, files_not_opened, folders_unreadable (alias, reason, since), finished. A number that the run did not report is null and never zero. | SCR-HEALTH-INTAKE |
 | views/summaries, topics and sheet | Topic: ID, version, title, state, merged_into, statements by voice (VOC-37), with the label tracking topic, not a diagnosis. Sheet: ID, version, language, items with text, origin and kept. | SCR-HEALTH-SUMMARIES Topics and question sheet |
 | GET /reviews/{id}, review | ID, revision, supersedes and superseded_by, mode, locale, cutoff, state (prepared, awaiting_assistant, partial, returned, sources_verified, superseded, blocked with reason, cancelled), sections_affected by a newer report | SCR-AMI |
-| GET /reviews/{id}, reading | Per report of the manifest: read_state (full, partial or not_known), rows read and rows declared. For the person at the cutoff: files_not_fully_read, files_not_opened, folders_unreadable. no_urgent_mark: true only under the condition of Data Design 12, otherwise null with the reasons: report_not_full, files_not_read, folder_not_read, notice_open or filing_not_complete. The last one carries no number and no source. | SCR-AMI |
+| GET /reviews/{id}, reading | Per report of the manifest: read_state (full, partial or not_known), rows read and rows declared. For the person at the cutoff: files_not_fully_read, files_not_opened, folders_unreadable. no_urgent_mark: true only under the condition of Data Design 12, otherwise null with the reasons: report_not_full, files_not_read, folder_not_read, notice_open, notice_handled or filing_not_complete. The last one carries no number and no source, and stays after a line was closed without filing its item. The page says that nothing was marked urgent only when the pinned and the present value are both true. | SCR-AMI |
 | GET /reviews/{id}, sections | MR-01 to MR-12, always all twelve in order, each with state content, not_available, not_recorded, withheld or pending, and the reason. Per claim: text or values, row ID, report and revision, locator, voice (VOC-37). A contributing grant that ended turns the section into not_available on the next read. | The twelve sections |
 | GET /reviews/{id}, agreement | Only when two assistants answered: per topic the reading of each, same or different. No merged reading and no vote. | Agreement table |
 | GET /health/sync-status, slots | Per day: slots expected and verified, each slot verified, missed or not_yet_due, late_data_arrived. A missed slot stays missed. next_slot, last_verified_upload. | SCR-HEALTH-SYNC Status, slots |
@@ -712,7 +712,7 @@ Points A12 to A25 of the iPhone design track at 03007bc. The rules of section 05
 | Authorization server | Same origin. Metadata at /.well-known/oauth-authorization-server. Endpoints /oauth/authorize, /oauth/token and /oauth/revoke. |
 | Client identification | Pre-registered clients first, then Client ID Metadata Documents, then dynamic registration at /oauth/register only if a required client supports nothing else. Exact redirect match. |
 | Grant | Authorization code with PKCE S256. The resource parameter must equal the /mcp URI (RFC 8707). |
-| User step | /oauth/authorize requires the normal Google or Microsoft sign-in, then shows the client, the requested tool scopes and the subjects involved. Health scopes are listed separately and are off unless ticked. The page of Aidar reads the request with POST /connections/describe and sends the decision with POST /connections. Both need the session of the person and never accept a client token. The request is a signed value of ten minutes and is no credential. |
+| User step | /oauth/authorize requires the normal Google or Microsoft sign-in, then shows the client, the requested tool scopes and the subjects involved. Health scopes are listed separately and are off unless ticked. The page of Aidar reads the request with POST /connections/describe and sends the decision with POST /connections. Both need the session of the person and never accept a client token. The request is a signed value of ten minutes and is no credential. Fields and rules stand under The page that allows a client. |
 | Tokens | Opaque. Access token lifetime one hour at most. Refresh tokens rotate on every use, and reuse of a rotated token revokes the grant. |
 | Validation on every call | Tag check at the edge, audience /mcp, client grant not revoked, current grant epoch, tool scope |
 | Storage of authorization state | Owner decision OD-A4: a maintained Workers OAuth provider library with one KV namespace, or in-repository endpoints with state in Neon. The contract above is the same in both. |
@@ -733,7 +733,57 @@ Scopes:
 | aidar.health.write | submit_health_revision, and a health mark on submit_event or submit_findings, for named subjects. It never includes reading: without aidar.health.read no tool returns a stored health value, and a write returns its receipt only (Data Design 05). |
 | aidar.review | claim_review, get_review_evidence, submit_review_sections |
 
-Only the member who holds a subject's health rights can grant a health scope for that subject (TA MCP-02).
+Only the member who holds a subject's health rights can grant a health scope for that subject (TA MCP-02). aidar.review requires aidar.health.read and works only for the people of that scope. aidar.context belongs to every grant.
+
+### The page that allows a client
+
+Point A26 of the iPhone design track at 8a6eda8. The grant and its rules are in Data Design 06, Access of an external AI client. The MCP authorization specification of 25 November 2025, read again on 30 December 2026, requires that the host of the redirect address is shown and asks for an extra warning when that address is only the device itself.
+
+| Field of POST /connections/describe | Content |
+| --- | --- |
+| state | open, answered or ended. For answered also answered_at and the answer, when the same account gave it. For another account the state is ended. Unless the state is open, no other field is returned. |
+| client | name; name_checked; address; address_checked; identified_by (registered, metadata_document or self_registered); mark (verified, device_only or not_checked) |
+| receives_answer | host with its port; only_this_device, true for localhost, 127.0.0.1 and [::1] |
+| account | The signed-in account that would give the access |
+| scopes | Per scope asked for: key, health or not, always_on for aidar.context. An unknown scope is left out. A request without scopes gets aidar.context alone. |
+| people | Only people for whom the caller holds health.read or health.write now: the person, may_give_read, may_give_add. Each is true only when the client asked for that right and the caller holds it. Empty when no health scope was asked for. Nothing says that another person exists. |
+| present | Per connected grant that the same account gave to the same client: grant ID, connected_at, last_used_at, scopes, reading and adding per person of the list above, may_carry_over |
+| ends_at | The end of the request |
+
+| identified_by | How | name_checked | address_checked |
+| --- | --- | --- | --- |
+| registered | Name, address and redirect addresses stand in the configuration of Aidar | true | true |
+| metadata_document | client_id is an https address with a path. Aidar reads the document there. Its client_id must equal that address, and the redirect address must be in its list. | false. The name is the word of the client. | true |
+| self_registered | Dynamic registration | false | false. address is null. |
+
+| mark, computed by the service | When | What the page may say |
+| --- | --- | --- |
+| verified | address_checked is true and only_this_device is false | Verified, at the address only. It means that this address published or registered the place that receives the answer. It says nothing about the good faith of the client. |
+| device_only | only_this_device is true, for every kind of client, also a registered one | The warning that any program on this device could use this name. No check mark. |
+| not_checked | Every other case, so every client that registered itself | Aidar cannot check who this is. No check mark. |
+
+No check mark, colour or word of trust ever stands at the name. The name of a registered client comes from the configuration of Aidar, and any other name is shown as the client's own word. A date of earlier access is a plain date without a check mark. A client enters the configuration only when the official documentation of its publisher states its addresses. The configuration holds that source and the date of the check, and steps CP-03 and CP-04 read both again.
+
+| Field of POST /connections | Content |
+| --- | --- |
+| request | The signed value |
+| decision | approve or refuse |
+| scopes | For approve: the chosen scopes without the two health scopes for reading and adding |
+| health | For approve: per person read and add, each true or false. The service derives the two health scopes from it. |
+| replaces | One grant ID of present with may_carry_over, or absent |
+| Answer | redirect_to, with the code after approve and with access_denied after refuse. The client is not told more. |
+
+1. The answer states the whole access that the client has afterwards, also the part that it already had. Nothing is added in silence. Each scope and each person must be in the request or in the grant named in replaces, and the caller must hold each health right now. Otherwise nothing is written: INVALID for a scope outside, DENIED for a right.
+2. The page may show the present access as kept only for the grant that it names in replaces. may_carry_over is true only when identified_by is registered or metadata_document and only_this_device is false. A program on the device can use the name of any client, so for it, and for a client that registered itself, every health switch starts off and the present access is shown for information only. replaces with a grant that may not be carried over is INVALID.
+3. Without replaces the new grant stands beside the present one. That is the case of a second installation of the same assistant.
+4. A refusal changes no grant. With replaces the present grant ends only when the client exchanges the code.
+5. One request has one answer. A repeat with the same Idempotency-Key returns the same outcome, with a new code as long as none was used and the request has not ended. Any other second answer is INVALID with the reason request_answered, and after ends_at with request_ended. Nothing is allowed then.
+6. The code and redirect_to are in the answer to the browser only. The receipt, the audit row and every log hold the grant ID and the outcome, never the code, the redirect address with its parameters, the signed request or the state value of the client. The code itself is kept as a verifier only.
+7. When the client is unknown, its document fails a test, or the redirect address does not match exactly, /oauth/authorize makes no request and does not send the person back. It opens the page with the text key request_not_trusted, without a link.
+8. A metadata document is read only after the person has signed in. The read uses https, follows no redirect, refuses an IP address, a port other than 443 and the host of Aidar itself, and ends after three seconds or 5 kB (architecture defaults). It is kept as long as its cache header says, for one day at most. Name and address are shown as plain text of at most 80 characters without control and direction characters. A logo is never loaded.
+9. Before the sign-in the page names a registered client only. For any other it says that an AI client asks for access.
+
+GET /clients returns per connected grant: ID, name with name_checked, address, identified_by, only_this_device, mark, scopes, reading and adding per person, connected_at and last_used_at. A grant whose code was never used is not in it.
 
 ## 07 / MCP tool catalogue
 
@@ -756,8 +806,8 @@ Tool names use letters, digits and underscores only, because not every client ac
 | claim_intake | TA 07 | Write | Destination or item hint | Bounded lease on one eligible item with its authorized source reference |
 | submit_findings | TA 07 | Write | Lease, expected revision, page coverage, typed findings, optional urgent_mark per finding, optional urgent_mark_absent, request_key | COMMITTED or HELD, and the notice ID when one was raised |
 | submit_health_revision | TA 07 | Write | Subject, source locator, prior version, reason, typed fields, optional urgent_mark or urgent_mark_absent, request_key | Appended version or an opened issue on conflict |
-| list_pending_actions | TA 07 | Read | Operator role | Exact approved operations with target, intended version, revision and effect ID, one per item of a list, and the checks that a person asked for, marked read only |
-| report_effect | TA 07 | Write | Effect ID, before state, attempted action (none when the intended state was already there), provider readback, request_key. For a check: check ID and outcome (absent, present, different, unavailable) with the readback. | Effect receipt. A missing readback leaves the effect unverified. A check never starts a new attempt. |
+| list_pending_actions | TA 07 | Read | Operator role | Exact approved operations with target, intended version, revision and effect ID, one per item of a list, and the checks that a person asked for, marked read only. An ended change is never in the answer. With an effect ID as input it returns that one, or nothing when it is not to be written any more. |
+| report_effect | TA 07 | Write | Effect ID, before state, attempted action (none when the intended state was already there), provider readback, request_key. For a check: check ID and outcome (absent, present, different, unavailable) with the readback. | Effect receipt. A missing readback leaves the effect unverified. A check never starts a new attempt. A report after the change was ended is stored, and the receipt says ended. |
 | publish_brief | TA 07 | Write | Local date, scope, edition, 12 ordered sections, actual coverage, optional monitor_results, request_key. A monitor result carries rule ID, per measured item its key, observed_at, published_at, value, unit, source address, verified mark and missing_reason, and the reference figure and valuation, the last two each with their own date and verified mark. A change, distance, state or flag in the input is rejected with INVALID. | Edition receipt with the computed monitor states. A second original for the date returns CONFLICT_KEY. |
 | close_run | TA 07 | Write | Run identity, closing evidence, request_key | Run closure receipt, separate from the frozen content |
 | submit_meeting_claims | TA 08B | Write | Binding, note reference, revision digest, meeting time and zone, typed claims with locators, request_key | HELD claims for review. Full text is rejected with INVALID. |
@@ -814,6 +864,8 @@ All rows are NOT_RUN.
 | Session, MCP, widget and device credentials are each rejected on the other routes | FX-TENANTS | F-04, W-03 |
 | Wrong audience, missing PKCE, redirect mismatch and reused refresh token are rejected | simulated client | F-04 |
 | A malformed credential causes no database call | none | F-04 |
+| The page that allows a client: the state of an open, an answered and an ended request, also for another account. Reading without adding and adding without reading. A scope or a person outside the request and outside the replaced grant is refused. A device address and a self-registered client carry nothing over. A mismatch gives no way back. The mark verified for no self-registered client and for no address on the device. The code is in no receipt, audit row or log. | FX-TENANTS with a second subject, simulated client | F-04 follow-up before CP-03 and CP-04 |
+| list_pending_actions leaves out an ended single change and an ended item of a list, and report_effect stores a late report | generated | PA-02, XO-05 |
 | Home counts and drill-down | FX-HOME-0412, AT-03 | W-02 |
 | Widget payload in both published forms, the Health option on and off, no other field | FX-WIDGET, FX-HOME-0412, AT-33, AT-34 | UX-05 |
 | A refused correction returns the current value under the caller's rights, and NOT_FOUND when the record left the caller's scope | FX-RENEWAL, FX-TENANTS | W-02 |
