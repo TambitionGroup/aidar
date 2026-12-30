@@ -537,8 +537,9 @@
           [num('06:00'), 'Morning Brief frozen<span class="cell-s">12 sections; Drive gap stated</span>', 'Aidar<span class="cell-s">recorded 06:00</span>']
         ] }) + U.asof('One entry per material change. Event time and recording time are kept apart. Attempts and faults are in the Run Log.')) +
         U.sec('Entries from an AI client', '<span>design reference</span>', U.tbl({ cls: 'tbl-last', caption: 'What a log entry shows when an AI client reported it', cols: [{ h: 'Case', w: 34 }, { h: 'Shown at the entry', w: 66 }], rows: [
-          ['Written by the client', U.st('proposed', 'As reported', { plain: true }) + '<span class="cell-s">Through Assistant A, recorded 08:35. Not confirmed by you.</span><div class="rowx wrap" style="margin-top: 6px">' + U.btn('Confirm', { small: true }) + U.btn('Correct', { small: true }) + U.btn('Withdraw', { small: true }) + '</div>'],
+          ['Written by the client', U.st('proposed', 'As reported', { plain: true }) + '<span class="cell-s">Through Assistant A. Not confirmed by you.</span><dl class="kv" style="margin-top: 6px"><dt>Happened</dt><dd>08:30, as you said it</dd><dt>Recorded</dt><dd>08:35</dd></dl><div class="rowx wrap" style="margin-top: 6px">' + U.btn('Confirm', { small: true }) + U.btn('Correct', { small: true }) + U.btn('Withdraw', { small: true }) + '</div>'],
           ['You confirmed it', U.st('ok', 'Stated by you', { plain: true }) + '<span class="cell-s">Confirmed on 12 Apr, first reported through Assistant A. It still changes no fact, date or amount.</span>'],
+          ['You named no time', '<dl class="kv"><dt>Happened</dt><dd>12 Apr, time not said</dd><dt>Recorded</dt><dd>08:35</dd></dl>'],
           ['You corrected it', 'The new words, with a link to the entry before.'],
           ['You withdrew it', U.st('unavailable', 'Withdrawn', { plain: true }) + '<span class="cell-s">With your reason. It stays here and is in no count, case timeline, search, answer or brief.</span>']
         ] })) +
@@ -643,8 +644,9 @@
         U.sec('Always first, never hidden', '', '<div class="stack">' +
           strip({}, 'overdue', '<b>Urgent notice in Health.</b> Open it now.', 'notice') +
           strip({}, 'overdue', '<b>A safety concern is listed for your vehicle.</b> Stop driving when it is safe, and get qualified help.', 'service') +
+          strip({}, 'approval', '<b>Something you said waits for you.</b> Open it now.', 'said') +
           strip({}, 'failed', '<b>An item marked urgent could not be filed.</b> Open the original now.', 'attention') +
-          '</div><p class="small muted" style="margin-top: 6px">Shown only when a source marked a result or instruction as urgent, when a possibly life-threatening symptom was reported, or when a safety concern is listed for the vehicle. It stands above the counts, offline too. It names no value, test, clinic or condition. The third line stands after the urgent notices, counts as a processing failure, and names no person and no topic.</p>') +
+          '</div><p class="small muted" style="margin-top: 6px">Shown only when a source marked a result or instruction as urgent, when a possibly life-threatening symptom was reported, or when a safety concern is listed for the vehicle. It stands above the counts, offline too. It names no value, test, clinic or condition. The third line stands directly after the urgent notices, when a symptom that you told an AI client is severe or its severity was not said. It names no topic and counts under Approvals. The fourth line counts as a processing failure, and names no person and no topic.</p>') +
         U.sec('One service card in five states', '', '<div class="stack">' +
           card('Empty, verified', '<div class="svc-h"><b style="color: var(--ink2)">0</b> expiries in 180 days</div><div class="tiny muted">Checked 06:00 across 2 sources. Next filing reminder 30 Apr.</div>') +
           card('Unavailable', '<div class="svc-h">' + st('unavailable', 'No answer') + ' TaxFinanceAI did not answer at 06:00</div><div class="rowx" style="margin-top: 6px"><span class="tiny muted grow">Last answer 10 Feb. Nothing is assumed.</span>' + U.btn('Retry', { small: true, icon: 'refresh' }) + '</div>') +

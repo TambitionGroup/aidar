@@ -199,7 +199,7 @@
           ['Triglycerides', num('1.90') + ' ' + flagH, val('1.60'), num('&lt;1.70')],
           ['Glucose, fasting', num('5.6') + ' ' + flagH, val('5.4'), num('3.9-5.5')]
         ] }) + U.asof('H is the laboratory’s own flag, copied from the report. Aidar does not judge results.')) +
-        '<div class="rowx wrap">' + U.btn('Visit Brief', { kind: 'primary', href: '#/visit' }) + U.btn('Medical review', { icon: 'lock', href: '#/ami', aria: 'Medical review. Separate, and asks for your confirmation each time.' }) + U.btn('Emergency card', { href: '#/card' }) + '</div>' +
+        '<div class="rowx wrap">' + U.btn('Visit Brief', { kind: 'primary', href: '#/visit' }) + U.btn('Medical review', { icon: 'lock', href: '#/ami', aria: 'Medical review. Separate, and asks for your confirmation each time.' }) + U.btn('Emergency card', { href: '#/card' }) + U.btn('Record something urgent', { href: '#/urgent-entry' }) + '</div>' +
         U.sec('Health records', '', U.tbl({ cls: 'tbl-last', caption: 'Health record areas', cols: [{ h: 'Area', w: 40 }, { h: 'Records', w: 18, a: 'r' }, { h: 'Latest', w: 42 }], rows: [
           ['<a href="#/profile">Profile</a>', num('1'), '11 parts, 5 not recorded'],
           ['<a href="#/card">Emergency card</a>', num('1'), 'English and Chinese'],
@@ -437,6 +437,8 @@
     widget: { title: 'Home Screen widget', back: 'services', h: 'The widget shows dashes until a source answers', p: 'A widget never shows zero for a source that is not connected. Set it up after your first source is verified.', a: [['Choose sources', 'sources']] },
     tasks: { title: 'Tasks and dates', tab: 'agenda', back: 'agenda', h: 'No dates and no tasks yet', p: 'Add a date by hand or connect a task list. A date you add gets a reminder before it is due.', a: [['Add a date', 'inbox'], ['Connect a task list', 'sources']] },
     proposals: { title: 'Proposals', tab: 'agenda', back: 'agenda', h: 'Nothing waits for your approval', p: 'When a source suggests a change to a calendar, a task or a drive, it appears here first. Nothing is written without you.' },
+    said: { title: 'Said in an AI client', tab: 'agenda', back: 'proposals', h: 'Nothing waits for you', p: 'When you ask an assistant to keep a deadline, an expense, a case or a rule, it waits here until you confirm it.' },
+    'said-health': { title: 'Said, not confirmed', tab: 'health', back: 'health', h: 'Nothing waits for you', p: 'What you tell an assistant about your health waits here until you confirm it. Aidar alerts nobody. If you feel seriously ill, call 911 or go to an emergency department now.', a: [['Record something urgent', 'urgent-entry']] },
     monitors: { title: 'Product and market monitors', back: 'services', h: 'No monitor is set', p: 'Choose exchange rates, indices or a product to watch. A product limit is checked only after you verified it against the issuer’s terms.', a: [['Add a monitor', 'rules']] },
     activity: { title: 'Activity and Run Log', back: 'services', h: 'No run yet', p: 'The first scheduled run is listed here with its state, coverage and counts.' },
     stats: { title: 'Statistics', back: 'services', h: 'Nothing to count yet', p: 'Totals appear with your first verified record. A missing period is named and never shown as zero.', a: [['Add a record', 'inbox']] },
@@ -460,7 +462,7 @@
   /* The screen to draw for this context. Every viewport goes through here. */
   A.screenFor = function (ctx) {
     var sc = A.scen(ctx), f = S[ctx.screen] || S.home, d;
-    if (!sc.first || ['signin', 'allow', 'allow-more', 'client'].indexOf(ctx.screen) >= 0 || ctx.screen === 'home' || ctx.screen === 'states' || ctx.screen === 'settings') return f(ctx);
+    if (!sc.first || ['signin', 'allow', 'allow-more', 'client', 'urgent-entry'].indexOf(ctx.screen) >= 0 || ctx.screen === 'home' || ctx.screen === 'states' || ctx.screen === 'settings') return f(ctx);
     if (ctx.screen === 'services') {
       return { hdr: { title: 'All of Aidar', sub: '13 services · nothing set up yet' }, tab: 'home',
         body: '<section class="panel" style="padding-top: 2px; padding-bottom: 2px">' + D.services.map(function (s, i) {

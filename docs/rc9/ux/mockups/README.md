@@ -37,12 +37,13 @@ The Screen Catalogue, sections 02, 06 and 07, maps each route and screenshot to 
 | `js/screens-care.js` | The health screens from the profile to the family space |
 | `js/screens-access.js` | Sign-in, the page that allows an AI client, and the list of clients in Sources |
 | `js/screens-links.js` | The cross-drive graph, the health timeline, the health expenses, and a picture of an AI client |
+| `js/screens-said.js` | What was said in an AI client and waits, the waiting health statements, and the page that records something urgent |
 | `js/app.js` | Router, phone, tablet and desktop shells |
 | `tools/smoke.js` | Renders every screen in every scenario and viewport and checks the markup. Needs Node only. |
 | `tools/shots.js` | Layout checks in Chromium and the screenshots. Needs Playwright. |
 | `tools/compress.py` | Reduces the screenshots to 256-colour PNG files. Needs Pillow. |
-| `tools/canvas.js` | Exports 65 views as static artboards for the Owner's private design canvas. Run it again after a change to the mock. Needs Playwright. |
-| `screenshots/` | 65 PNG files, 780 px wide for the phone |
+| `tools/canvas.js` | Exports 68 views as static artboards for the Owner's private design canvas. Run it again after a change to the mock. Needs Playwright. |
+| `screenshots/` | 68 PNG files, 780 px wide for the phone |
 
 The screenshots are reduced to a 256-colour palette to keep the repository small. Read them for layout and wording. Take colour and contrast values from `js/tokens.js`.
 
@@ -58,9 +59,9 @@ Results on 2026-12-30. These are checks by the builder. They are not an independ
 
 | Check | What it covers | Result |
 | --- | --- | --- |
-| `smoke.js` | 49 screens x 8 scenarios x 4 viewports x 3 combinations of theme, density and language = 4704 renders. No exception, no `undefined`, no class without a style rule, tables and chart labels well formed, token variables complete. Privacy: no health value, meeting text or name of the other household on Today, the widget or the attention list. Offline copy keeps its gap. Urgent notice first. Visit Brief complete. The 16 monitor cases of FX-PAA-PARITY give the change, distance and state of the fixture. The line for an unfiled urgent item gives no hint of its content. A missing mark never closes a notice. On the page that allows an AI client, health starts off, the answer repeats the switches, the notice that data leaves Aidar is shown, and the mark of a client stands at its address only. The map and the list of the graph hold the same links. The outstanding amount of the invoice is that of the fixture. | All checks pass |
+| `smoke.js` | 52 screens x 8 scenarios x 4 viewports x 3 combinations of theme, density and language = 4992 renders. No exception, no `undefined`, no class without a style rule, tables and chart labels well formed, token variables complete. Privacy: no health value, meeting text or name of the other household on Today, the widget or the attention list. Offline copy keeps its gap. Urgent notice first. Visit Brief complete. The 16 monitor cases of FX-PAA-PARITY give the change, distance and state of the fixture. The line for an unfiled urgent item gives no hint of its content. A missing mark never closes a notice. On the page that allows an AI client, health starts off, the answer repeats the switches, the notice that data leaves Aidar is shown, and the mark of a client stands at its address only. The map and the list of the graph hold the same links. The outstanding amount of the invoice is that of the fixture. | All checks pass |
 | `shots.js`, first viewport | Today at 390 x 844 in 8 scenarios x 3 themes x 3 densities x 2 languages: the next-appointment row ends above the tab bar. With an urgent notice this is required in compact density only. | All checks pass |
-| `shots.js`, layout | 49 screens x 2 densities: tap targets of 44 px or more, no horizontal overflow at 390 px, no text under 12 px, no word cut inside a table cell | 242 checks pass, 0 script errors |
+| `shots.js`, layout | 52 screens x 2 densities: tap targets of 44 px or more, no horizontal overflow at 390 px, no text under 12 px, no word cut inside a table cell | 248 checks pass, 0 script errors |
 
 Not checked: a real iPhone or iPad, Safari, VoiceOver, text at 200 percent, landscape, the Scriptable widget on a device.
 

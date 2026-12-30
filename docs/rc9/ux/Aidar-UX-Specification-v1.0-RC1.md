@@ -4,12 +4,12 @@
 | --- | --- |
 | Document ID | AIDAR-UX-1.0-RC1 |
 | Date | 2026-12-30 |
-| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The closing of L20 to L28, the rules that follow the contracts at `060fa6c` and the four screens drawn last passed at `877028f`. The surface keys and fixtures of the requirements track, Health expenses with the values of the fixture, L29, L30, L33 and L35, and the answers to A27 to A30 passed at `c5e3bcc`. The changes after it are not reviewed yet: a statement made in an AI client (A31), the client that does the daily work, the states of a claim, of a link and of an interaction check, and L36 to L39. Builder checks only. No acceptance case has been run. |
+| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The closing of L20 to L28, the rules that follow the contracts at `060fa6c` and the four screens drawn last passed at `877028f`. The surface keys and fixtures of the requirements track, Health expenses with the values of the fixture, L29, L30, L33 and L35, and the answers to A27 to A30 passed at `c5e3bcc`. A statement made in an AI client (A31), the client that does the daily work, the states of a claim, of a link and of an interaction check, and L36 to L39 passed at `fd33731`. The changes after it are not reviewed yet: the entries, rules and health statements that start in an AI client and wait for the person (sections 16.4 and 20.16), the page that records something urgent, a new rule (section 21.6), and L42. Builder checks only. No acceptance case has been run. |
 | Track | iPhone-first UX and functional design |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4`, verified 2026-12-30 |
 | Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `6af9165`, which passed its review (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9) |
 | Fixtures used | `Aidar-Synthetic-Fixtures-v1.0-RC9.json` at `6af9165` (27 fixtures). The mockups do not show FX-URGENT, FX-FIELD-STATE and FX-CLIENT-ALLOW, which are newer. They keep their own values (section 22.1: U8, U16, U19). |
-| Contracts read | API and MCP Contracts V1.0 RC1 of the architecture track, draft pull request 2 at `09b883f`, with the Data Design and the Development Plan of the same commit. That commit passed its review. The latest part covers a statement made in an AI client, the writer of a function, the states of a claim, of a link and of an interaction check. Sections 15.2, 18.4, 20.5, 20.10, 21.2 to 21.4 and 21.8 follow them. |
+| Contracts read | API and MCP Contracts V1.0 RC1 of the architecture track, draft pull request 2 at `bb7c4c3`, with the Data Design and the Development Plan of the same commit. That commit passed its review. The latest part, rows A-42 to A-48, covers what starts in an AI client and waits for the person. Sections 03.7, 16.4, 20.16, 21.3, 21.6 and 21.8 follow it. They also follow four points that the architecture track logged after that review and will add to the contracts: N131, N133, N135 and N136. |
 | Companion files | Screen Catalogue, Owner Day Walkthrough, Screen Data Contract (CSV), Research Notes, and the mockups in `mockups/` |
 
 All data in this document and in the mockups is invented. The repository is public: no real personal, family, medical or financial data, no account or folder identifier and no baseline source text appears here.
@@ -34,7 +34,7 @@ Three statements hold for every screen and are not repeated below.
 
 ### 00.1 Build order of the screens
 
-The Development Plan of the architecture track (`09b883f`) builds the screens in this order. A step finds its screen text in the section named here.
+The Development Plan of the architecture track (`bb7c4c3`) builds the screens in this order. A step finds its screen text in the section named here.
 
 | Plan step | Screens | Section |
 | --- | --- | --- |
@@ -239,7 +239,7 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 | --- | --- | --- | --- |
 | Critical result | The laboratory or clinician marked the result critical | "Urgent notice in Health. Open it now." | The notice, SCR-DETAIL/urgent |
 | Urgent instruction | A source document carries an instruction marked urgent | Same | Same |
-| Possibly life-threatening symptom | The person, or a relative with the right to do so, reported it | Same | Same |
+| Possibly life-threatening symptom | The person, or a relative with the right to do so, recorded it in Aidar (section 20.16) or confirmed it there. What an assistant reports raises no notice before that. | Same | Same |
 | Vehicle safety concern | A safety concern is listed for the vehicle: a confirmed recall or a reported defect | "A safety concern is listed for your vehicle. Stop driving when it is safe, and get qualified help." | The vehicle record in SVC-06 |
 
 | No. | Rule | Requirement |
@@ -271,6 +271,16 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 | Who sees it | Only the account that owns the source, also through its own AI client, where the line names no person, no topic and nothing about health. For anyone else there is no line, no count and no hint. | PUB-03 |
 | Leaves | When the item is filed with its mark, because the urgent notice then takes its place, or when the owner of the source closes the line with a reason. A note is optional, and the reason can be changed later. An item that is filed without the mark leaves the line where it is, and so does a newer version of it without the mark. A missing mark never settles anything. | ACT-06, MED-07 |
 | Six reasons | Handled elsewhere, not urgent, filed by hand, not needed, the source has no urgent mark, not about health. The sheet says what the chosen reason changes. For the first four: "Closing removes the line. The source still marked something as urgent, so a medical review does not say that nothing was marked." For the last two: "Closing removes the line. This item no longer keeps a medical review from saying that nothing was marked." The person then says that the mark was not there or is no matter of health. | ACT-06, AMI-06 |
+
+**Something you said waits for you.** A symptom that the person told an AI client waits for the person's confirmation (section 20.16). While one waits that is severe, or whose severity was not said, Today shows one line to the account that said it. A correction of a recorded symptom that waits counts in the same way (N136).
+
+| Element | Rule | Requirement |
+| --- | --- | --- |
+| Text | "Something you said waits for you. Open it now." No topic, person or number, and nothing about health | PUB-03, HOME-03 |
+| Place | Directly after the urgent notices, before the line for an item that could not be filed, the offline notice and the coverage line. It cannot be hidden, deferred or moved. | MED-07, HOME-05 |
+| Opens | The list of what this account said (section 16.4). Its first screen has the safety text, then the line that opens the symptom. The address names no person (N135). | MED-07, PUB-03 |
+| Count | None of its own. The waiting item counts under Approvals already. | NUM-01 |
+| Leaves | When the person confirmed, linked or rejected the symptom | ACT-06 |
 
 The absence of an urgent notice says nothing by itself. Aidar never writes "No urgent notice" on Today.
 
@@ -736,7 +746,7 @@ A card for a service with no source says what is missing and offers the one step
 
 | State | Shown at the entry | What the person can do |
 | --- | --- | --- |
-| Reported | "As reported", the client, the time of the event when it was said, and the recording time. The one never takes the place of the other. | Confirm, Correct, Withdraw |
+| Reported | "As reported", the client, "Happened" with the time that the person named, and "Recorded" with the recording time. Without a named time it says "time not said". The one never takes the place of the other. | Confirm, Correct, Withdraw |
 | Stated | "Stated by you", with the day of the confirmation and the client that reported it first. It still changes nothing else. | Correct, Withdraw |
 | Corrected | The new words, with the link to the entry before | The same |
 | Withdrawn | "Withdrawn" with the reason. The entry stays in the log. It is in no count, case timeline, search, answer of an assistant or brief. | Nothing |
@@ -808,6 +818,9 @@ One card per proposal, newest decision needed first. Filters: Waiting, Failed, C
 | Write-back list | Table: item, kind, waiting since. The revision of the list stands above it. | Approve revision n with the number of items, Leave one out, Reject all. After the approval see "Items of an approved list" | ACT-09, ACT-11 |
 | School event for a child | Table: child, event, date, cost, reply by | Confirm, Correct, Decline | ACT-10 |
 | Task from a meeting claim | The claim, its locator, owner and date as the person set them | Approve revision n, Correct, Reject | MTG-07 |
+| Entry or rule said in an AI client | One line with the number, which opens the list of section 16.4 | There | LOG-02, RULE-01 |
+
+A calendar or task change that was asked for in an AI client is a card of the first kind. It adds when it was said and through which client. A field that the person did not name, such as the calendar, is chosen here before the approval.
 
 | State | Text | What the person can do |
 | --- | --- | --- |
@@ -869,6 +882,41 @@ Filters: All dates, Due in 30 days, Overdue, Waiting, Settled. Fixture FX-DATES 
 | A recurring row is done | It rolls forward once, and its history stays | DATE-01 |
 | Change at the task provider | Becomes a proposal (16.2). The snapshot time of the provider stands under the table. | ACT-03, ACT-05 |
 | A due date without a time | Passes at the end of that local day | ACT-02 |
+
+### 16.4 Said in an AI client (SCR-PROPOSALS/said)
+
+A person can start an entry in an AI client. Aidar cannot know that the assistant repeated it correctly, so the entry waits here until the person confirms it.
+
+| Kind | Fields | Needed for Confirm | Becomes | Requirement |
+| --- | --- | --- | --- | --- |
+| Deadline or open item | What, type, due date, person, reminder, amount with currency, case | What; the currency when an amount is given. Without a due date it is an open item. | A row in Tasks and dates | DATE-01, ACT-02 |
+| Case | What, person or service, since, note | What | A case of the log | LOG-02 |
+| Expense | What, date, amount paid, tax, currency, paid by, service, case | What, date, amount, currency | An expense without a receipt, "Seen, but not counted" | DOM-03 |
+| Odometer reading | Vehicle, kilometres, date | All three | A reading of that vehicle | DOM-08 |
+| Rule | The words, up to 500 characters; everything, one service or one source | The words and where it applies | A proposed rule (section 21.6) | RULE-01 |
+| Calendar or task change | The fields of section 16.2 | Also the calendar or list | An approved change, written by the operator | ACT-04, ACT-11 |
+
+Health statements and family history stand on the Health page of the person (section 20.16). This list has one row for them, "Private items", with their number and without a kind or a word. A deadline, a case, an expense, an odometer reading, a rule or a change that concerns someone's health stands there too.
+
+| Block of the page | Content |
+| --- | --- |
+| Safety text and one line | Only while a symptom of section 03.7 waits: "If this is severe, sudden or getting worse, get medical help now or call your local emergency number. Aidar alerts nobody." Below it "Something you said waits for you. Open it now.", which opens the Health page of the person |
+| Waiting for you | Table: what the person said, with its kind and time; what is missing before Confirm |
+| One entry | The fields as a table, "Reported through Assistant A", the time, "Not confirmed by you", the revision, and the actions |
+| A similar record | Table: field, what you said, what Aidar holds. Link to this record, Save as new, Correct, Reject |
+
+| Rule | Requirement |
+| --- | --- |
+| Until it is confirmed, an entry is in no list, total, reminder, case, search, answer of an assistant or brief. It counts only under Approvals. A calendar or task change also counts under Write-back, as every other one does. | NUM-01, ACT-10 |
+| Only the account that said it sees it, because only that person knows what was said. Another member sees nothing, not even a number. | PUB-03 |
+| Confirm waits while a needed field is missing and names it. Aidar never fills it in. A missing field that is not needed is saved as "Not recorded". | NUM-02 |
+| No assistant can confirm, correct or reject, and none can offer it. It can bring the person to this page. | ENTRY-01, ACT-11 |
+| The person can change the entry in the conversation. That makes the next revision, and Confirm of the earlier one is refused with the new one shown. | ACT-11 |
+| A record of the same name stands beside the entry before the person confirms. A case, an open item and a health entry are compared by name whatever their dates, an expense by currency, amount and near date, an odometer reading by vehicle and date. When another one appears meanwhile, nothing is saved, and it is shown. | BOX-04, NUM-03 |
+| Link adds what was said to the record and makes no second one. | BOX-04 |
+| The confirmed record says "Stated by you, first reported through Assistant A". | DETAIL-02 |
+| A rejected entry stays under Closed with its reason. An entry does not expire. | LOG-01 |
+| An experience, a tax choice and an interaction check start only in Aidar (section 21.1). | LOG-02, CARE-03 |
 
 ## 17 / Meetings (SCR-MEETING-BRIEF, SCR-MEETING-REVIEW)
 
@@ -1025,6 +1073,7 @@ Health uses the Aidar session. There is no second sign-in (ID-06). Every Health 
 | Critical first | A source-marked critical result, an urgent instruction or a reported possibly life-threatening symptom, with its source and a line to contact a clinician promptly. Shown above everything else when present. The same notice stands first on Today without its content (section 03.7). | MED-07, AMI-06 |
 | New since yesterday | List of new or corrected reports | OPH-01 |
 | Key results compared | Table: test, previous value, latest value, reference. Flags as the laboratory wrote them. | MED-06 |
+| Said, not confirmed | The number of statements from an AI client that wait for this account, and "Record something urgent" (section 20.16) | MED-07, LOG-02 |
 | Sync status | Apple Health: last verified upload, missed slots. A missed slot stays on record even after its data arrives. | AHL-03, fixture FX-AHL |
 | Health records | Table of areas with record counts and latest date: Profile, Emergency card, Timeline, Examinations, Medicines, Due and follow-up, Expenses, Intake, Summaries, Medical review, Apple Health, Family space | MED-05 |
 
@@ -1087,7 +1136,7 @@ One page of summary, then the evidence appendix. The first table lists every sec
 | Left out | "Left out", in the section table, in the header and on every printed page | The person chose it. When rows are left out, the brief gives their number ("3 of 12 rows left out"). |
 | Not available | "Not available: source disconnected since Wed 10 Feb" | A coverage gap is not "Not recorded". |
 
-A section can be recorded and still have a gap. The gap is then written beside the entries, as section 20.7 says under "What stands beside the entries".
+A section can be recorded and still have a gap. The gap is then written beside the entries, as section 20.7 says under "What stands beside the entries". The number of statements that wait stands there too (section 20.16), also in print.
 
 | Element | Rule | Requirement |
 | --- | --- | --- |
@@ -1174,7 +1223,7 @@ Every field is always present, in Chinese and English side by side. The states a
 | An empty field says "Not recorded · 未记录". It never says "None", is never blank and is never dropped. The card opens with: "Not recorded does not mean none. 未记录不代表没有。" | OPH-12, CARE-01 |
 | "None" appears only as a statement with its reporter and date, for example "None known, stated by the person, 10 Feb 2027", and only while the statement is current: it is newer than every entry without a current value, and no entry of the field has lost its source. If an entry lost its source, the field says "No current value", whatever the dates. | OPH-12, OPH-13 |
 | A source of the field is not available: "Not available", with the reason and since when. | NUM-02, OPH-12 |
-| States add up. The order recorded, recorded as none, no current value, not available, not recorded only decides which one comes first. Every other one that is also true follows in the same field, as section 20.7 says under "What stands beside the entries". A field that lists one allergy and has a second one without a current value shows both facts. | OPH-12, OPH-13 |
+| States add up. The order recorded, recorded as none, no current value, not available, not recorded only decides which one comes first. Every other one that is also true follows in the same field, as section 20.7 says under "What stands beside the entries". A field that lists one allergy and has a second one without a current value shows both facts. A statement that waits adds its number (section 20.16), on the printed card too. | OPH-12, OPH-13 |
 | A drug name keeps its original term beside the translation. | CARE-01, rule L6 |
 | No health-card or other government number is kept or shown. Type and issuer only. | PUB-04, PUB-06 |
 | A field whose latest record was withdrawn follows section 20.7. | OPH-13 |
@@ -1238,6 +1287,8 @@ Aidar takes the latest version first and tests it afterwards. It never looks for
 | No current value | "No current value", the number of records and the reason | For allergies, medicines, conditions and implants the name is not shown, because it is the withdrawn content |
 | Partial | What is missing, for example "Cover missing" | MED-05 |
 
+Beside each state stands the number of statements that wait for this part, when there are any (section 20.16). The state itself does not change.
+
 ### 20.9 Intake (SCR-HEALTH-INTAKE)
 
 Fixture FX-OPH-INTAKE, ten files.
@@ -1294,7 +1345,7 @@ Fixture FX-HEALTH-CALC, cases MD-1 to MD-4.
 
 A failed attempt is no state. After a completed check it stands below that check, which keeps its own state. A medicine without a record of use is named beside the state: "Use not recorded: Tablet C." A mention stays visible in every state, with its date. A missing, failed, outdated or incomplete check never reads as a check that found nothing (AT-44).
 
-The stopped list has four columns: medicine, stopped on, who said so, source. The run-out date is the dispensing date plus the quantity divided by the daily use. It is labelled "Computed by Aidar from recorded facts. It is not a dose instruction." A prescription never counts as use. A list of current medicines with a gap says so directly under the table (section 20.7).
+The stopped list has four columns: medicine, stopped on, who said so, source. The run-out date is the dispensing date plus the quantity divided by the daily use. It is labelled "Computed by Aidar from recorded facts. It is not a dose instruction." A prescription never counts as use. A list of current medicines with a gap says so directly under the table (section 20.7), and so does one for which a statement waits (section 20.16).
 
 ### 20.11 Due and follow-up (SCR-HEALTH-DUE)
 
@@ -1450,6 +1501,54 @@ Fixture FX-FAMILY. Views: Tree, By condition, By member.
 | Unknown biological status | The word "unknown". No genetic conclusion is drawn. | FAM-03 |
 | Access rights | They come from the shared folder at the provider. Aidar has no invitation of its own and gives nothing because of a family name. | FAM-01 |
 
+### 20.16 Said, not confirmed, and the urgent entry (SCR-HEALTH/said, SCR-HEALTH/urgent-entry)
+
+What a person tells an AI client about someone's health waits on the Health page of that person. The rules of section 16.4 hold. The person who confirms needs the right to read and to write that person's health records at that time.
+
+| Order | Block | Content | Requirement |
+| --- | --- | --- | --- |
+| 1 | Guidance | "If this is severe, sudden or getting worse, call 911 or go to the nearest emergency department now. Aidar alerts nobody." In the words for the person's region, whenever a symptom waits. | MED-07 |
+| 2 | A symptom that is severe | The words of the person. "Record it as urgent" opens the urgent entry with these words. | MED-07 |
+| 3 | A symptom without an answer | "Is it severe or getting worse now?" Yes opens the urgent entry. No allows Confirm. Without an answer it cannot be confirmed. | MED-07, NUM-02 |
+| 4 | Also waiting | Table: what was said, what is missing. Each one is confirmed alone. | LOG-02 |
+
+| Kind | Fields | Before the person confirms | Requirement |
+| --- | --- | --- | --- |
+| Symptom | Own words, since when, severe or getting worse | The last one is always needed. How a symptom is now, also that it got worse, is a new symptom and never a correction. | MED-04, MED-07 |
+| Home measurement | What, value, unit, time, device or method | As in section 21.1 | MED-04 |
+| Medicine in use | Medicine, amount, times a day, since when | The medicines in use now stand beside it | MED-03 |
+| Medicine stopped | Record, or the name; stopped on; decided by; reason | When only a name was given, the person chooses the record. The present state stands beside the new one. Aidar advises no stop. | MED-03 |
+| Allergy | Substance, reaction, since when | The allergies in Aidar now stand beside it | MED-05 |
+| Vaccine | Vaccine as named, date as precise as said, dose number, place | It reads as told by the person and never as a certificate | MED-05 |
+| Emergency contact | Name, relation, telephone | The contacts in Aidar now stand beside it. It gives that person no access and sends nothing. | CARE-01 |
+| Correction | Record, changed fields, or that the record is wrong | The present value stands beside the new one. A correction of a symptom also needs "severe or getting worse", and with yes it raises the notice. | DETAIL-05, OPH-13 |
+| Family history | Relative, condition in the person's words, age or date, how sure | The family space, the relative and the question below are needed. It goes to the shared family record, with the name of the person who told it. | FAM-02, FAM-03 |
+
+The current list stands beside a medicine, an allergy and an emergency contact because Aidar compares names. It does not know a second name of the same medicine.
+
+**Family history.** The person needs the editor role in the chosen space. The relative is chosen from the family record. Nobody is matched by name, and no member is added in passing. For every entry the screen asks: "Is it about mental, sexual or reproductive health, HIV or another sexually transmitted infection, or substance use?" After Yes it asks once more whether it shall be added all the same. Without the answers nothing is written. The word of the assistant is no answer. Once the relative is chosen, the conditions of that relative in the family record stand beside the entry, so that one condition is not entered twice (FAM-02, FAM-03, N133).
+
+**What stands beside each part.** An allergy that waits is in no list, and the list could say that nothing is known. The profile, the emergency card, Medicines and the Visit Brief therefore show "1 statement waits" beside the state of the part, on the screen and in print, to the account that said it. "Not recorded", "None known" and "None recorded" never stand without that number while it is above zero (OPH-12, MED-05).
+
+**Record something urgent (SCR-HEALTH/urgent-entry).** It opens from Health, from a symptom that waits, and from the fixed address that every AI client gives with a symptom.
+
+| Order | Content | Requirement |
+| --- | --- | --- |
+| 1 | "Get medical help first." with the number for the region, and "Aidar alerts nobody." It stands above everything and needs no answer. | MED-07 |
+| 2 | Whom it is about. Only people whose health records this account may write. From an AI client nobody is chosen at the start, and nothing that waits is shown until then. | PUB-03, FAM-01 |
+| 3 | What this account said already about that person and still has waiting: "Use these words" or "It is something else". An open notice of that person with its time: "It is the same" opens it and makes no second one. Notices that were recorded since the words were said stand there too, closed ones included, also when the page was opened from a waiting symptom (N131). | NUM-03 |
+| 4 | The words, since when, who tells it. "Record as urgent", "It is not severe". | MED-07 |
+
+| Rule | Requirement |
+| --- | --- |
+| One symptom gives one notice. Recording it with the words that wait ends the waiting item in the same step. | NUM-03 |
+| **A record without a choice is never refused.** Help does not wait for a question. The answer then names what may be the same, and a symptom that still waits finds the new notice when the person confirms it. | MED-07 |
+| Confirming a waiting symptom does ask, when a notice of that person is open or was recorded since the symptom was said: "The same" links the two, "Something else" makes a second notice. | NUM-03 |
+| When the waiting item changed meanwhile, the words are recorded as an entry of their own. | MED-07 |
+| Without a session the page shows "If this is severe, sudden or getting worse, get medical help now. Aidar alerts nobody." above the sign-in buttons and says nothing else. | MED-07, PUB-03 |
+| Without a connection the guidance stays, and "Nothing can be recorded now." stands below it. When saving fails, the words stay on the page. | MED-07 |
+| Nothing is raised before the person confirms. Aidar judges no symptom and never says that one is harmless. | MED-07, VISIT-03 |
+
 ## 21 / Inbox, Sources, Rules, Activity, Settings, sign-in
 
 ### 21.1 Inbox (SCR-INBOX)
@@ -1473,16 +1572,19 @@ Fixture FX-FAMILY. Views: Tree, By condition, By member.
 | Date or deadline | What; due date; person it is about; reminder; amount with currency | Tasks and dates | DATE-01 |
 | Expense | What; date; amount paid; tax; currency; paid by whom; service | The service. "No receipt" until one is linked. Until then it is in no total and stands under "Seen, but not counted" with its own sum. The sheet says so before saving. | DOM-03, STAT-01 |
 | Odometer reading | Vehicle; reading in kilometres; date, not in the future | Vehicle care. A reading that contradicts an earlier or a later one is marked "In conflict", and so is the other one. | DOM-08 |
-| Symptom, only in Health | In the person's own words; since when; "Is it severe or getting worse now?" | Health. With "yes" the emergency guidance of section 03.7 is shown at once, and saving raises an urgent notice. | MED-04, MED-07 |
+| Symptom, only in Health | In the person's own words; since when; "Is it severe or getting worse now?" | Health. With "yes" the emergency guidance is shown at once, and the urgent entry of section 20.16 opens with these words. | MED-04, MED-07 |
 | Home measurement, only in Health | What; value; unit; time; device or method | Health, labelled as measured at home | MED-04 |
 | Medicine I take, only in Health | Medicine; amount; times a day; since when | Medicines, as "in use, by you" | MED-03 |
+| Allergy, only in Health | Substance; reaction; since when | Allergies, as told by the person | MED-05 |
+| Vaccine, only in Health | Vaccine as named; date; dose number; place | Vaccines, as told by the person, never as a certificate | MED-05 |
+| Emergency contact, only in Health | Name; relation; telephone | The emergency card. No access, and nothing is sent. | CARE-01 |
 
 | Rule | Requirement |
 | --- | --- |
 | Every record says who entered it and when. "By you" is the source, and a file can be linked now or later. | DETAIL-02 |
 | Outside Health the sheet says above Save who can see the entry, and offers "This is about someone's health" with the person. The entry is then private to that person's health records. An entry in a case that is marked for a person's health gets the same mark. Two different persons are refused: "This case is about another person. Nothing was saved." | PUB-03, FAM-01 |
 | No field is filled in from a guess. An empty field is saved as "Not recorded". | NUM-02 |
-| When a similar record exists, the sheet shows it before saving: "Looks like the same item. Link to it, or save as new." A similar record that appears in the meantime is shown first, and nothing is saved before the person has seen it. | BOX-04, NUM-03 |
+| When a similar record exists, the sheet shows it before saving: "Looks like the same item. Link to it, or save as new." A similar record that appears in the meantime is shown first, and nothing is saved before the person has seen it. For a medicine, an allergy and an emergency contact the current list stands beside the fields (section 20.16). | BOX-04, NUM-03 |
 | Save, or Cancel. Leaving with text asks once. The record can be corrected later with its history. | DETAIL-05 |
 | Nothing goes to a calendar or a task list. The saved record offers "Propose to my calendar" (section 16.2). | ACT-11 |
 
@@ -1540,6 +1642,7 @@ Sign-in has no tab bar, no search and no link into Aidar. It names no person, al
 | Session ended | "You were signed out. Sign in to go on." | The page that was open returns. When another person signs in, their own Today opens and nothing of the earlier page. |
 | Sent by an AI client | "An AI client asks for access to your Aidar. Sign in first. You decide on the next page." A client is named here only when Aidar itself has registered it. Any other name is the client's own word, and here nothing stands beside it that says so. | SCR-ALLOW |
 | A link was opened | "Sign in to open this link." Nothing says what it leads to. | The record, or SCR-NOT-FOUND |
+| The address of the urgent entry was opened | "If this is severe, sudden or getting worse, get medical help now. Aidar alerts nobody." | Record something urgent (section 20.16) |
 | No connection | "You are offline. Aidar needs a connection to sign in." | The same page |
 
 **The same records in an AI client (SCR-CLIENT).** This is no screen of the web app. The mockup is a picture of a conversation, fixture FX-RENEWAL on 12 April, with "Assistant A" of section 21.2. It fixes what a person must be able to read there, not how the client looks.
@@ -1550,6 +1653,8 @@ Sign-in has no tab bar, no search and no link into Aidar. It names no person, al
 | A decision | "I cannot do that. Aidar lets only you record this decision, signed in to Aidar. Nothing has changed." with the link | ENTRY-01, ACT-11 |
 | Something that happened | "Written in your log as this assistant reported it, and read back.", the event, "Reported through Assistant A, not confirmed by you", that nothing else changed, and "Open the log in Aidar" | LOG-02, ENTRY-03 |
 | A new date | "Saved for your review. It is not a fact yet.", the date in Aidar beside the date that the person gave, and "Review in Aidar". A client never says "recorded" for something that Aidar holds for review. | KNOW-06, ENTRY-03 |
+| A new deadline | "Waiting for you in Aidar. It counts only after you confirm it there.", the fields as a table, and "Open in Aidar". No button in the client confirms anything. | DATE-01, ENTRY-03 |
+| A symptom | The safety text first, before anything else and also when the client may not add to health: "If this is severe, sudden or getting worse, get medical help now or call your local emergency number. Aidar alerts nobody." Then the result and the address of the urgent entry. | MED-07 |
 | A health question to a client that may not read health | "Aidar gave no record for this. This client does not see everything. Look in Aidar." The same words after every empty answer, whatever was asked and whatever the client may see. Rule S8 holds: no hint that health exists or that access to it is missing. | ENTRY-01, PUB-03 |
 | Aidar and two clients side by side | Version, date and amount are the same, and the call reads "In the log, as reported" in all three. The new date is in review in Aidar and in use nowhere. | ENTRY-01, NUM-01 |
 
@@ -1557,8 +1662,11 @@ Sign-in has no tab bar, no search and no link into Aidar. It names no person, al
 | --- | --- |
 | Something happened, was decided or was reviewed | One entry in the log, as reported (section 15.2). It changes nothing else. |
 | A fact, a date or an amount is new or different, or an open item is done | A suggestion for review. Nothing changes until the person decides in Aidar. |
-| A new case, experience, deadline, expense, odometer reading or tax choice | Nothing. The assistant says that the sheet in Aidar is the place (section 21.1). |
-| A symptom or a measured value | Nothing. It is entered on the Health pages of Aidar. |
+| A new deadline or open item, case, expense or odometer reading | An entry that waits for the person (section 16.4) |
+| "From now on", a rule for the assistants | A rule that waits for the person, and has no effect until then (sections 16.4 and 21.6) |
+| A request to change a calendar or a task | A proposal that waits for the approval (section 16.2). The request in the conversation is no approval. |
+| A symptom, a measured value, a medicine started or stopped, an allergy, a vaccine, an emergency contact, a correction, a condition in the family | A health statement that waits for the person (section 20.16), only when the client may read and add health for that person. Otherwise nothing is kept, and the assistant says that it cannot do it here. |
+| An experience, a tax choice or an interaction check | Nothing. The assistant says that Aidar is the place (section 21.1). |
 
 | Result of Aidar | What the person should read |
 | --- | --- |
@@ -1568,6 +1676,8 @@ Sign-in has no tab bar, no search and no link into Aidar. It names no person, al
 | REPLAY of something recorded | "This was recorded before. It was not added twice." |
 | REPLAY of something held, and its read back | "This was saved for your review before. It was not added twice. Look in Aidar to see if it is decided." It never says "recorded", also after the decision. |
 | HELD | "Saved for your review. It is not a fact yet." with the link |
+| HELD, an entry, a rule, a health statement or a change | "Waiting for you in Aidar. It counts only after you confirm it there." with the link |
+| Any result about a symptom, also DENIED and UNAVAILABLE | The safety text stands first. Severe: "Get medical help now or call your local emergency number. Aidar alerts nobody. Then record it as urgent in Aidar." Otherwise the text of the picture above. The words are the same with and without a right to health, so they give no hint of one. |
 | DENIED, CAPABILITY_BLOCKED | "I cannot do that here. Nothing has changed." The link stands beside it when this client may read the record. |
 | NOT_FOUND | "Aidar gave no record for this. This client does not see everything. Look in Aidar." |
 | NOT_FOUND, or an empty search, with a gap in the coverage | "Aidar gave no record for this. Not every source could be read. This client does not see everything. Look in Aidar." |
@@ -1652,6 +1762,16 @@ Tabs: Live rules, Facts, Paused, Capabilities. A caller with health access has a
 
 The new version applies from the next edition. Earlier editions and stored results do not change (DOM-10, RULE-05).
 
+**Write a new rule.** Fields: the words, up to 500 characters; everything, one service or one source; whether it is about someone's health, with the person. "Save the rule" stores it as proposed, without any effect. A switch, off at the start, says "Make this rule active as well. Your assistants then follow it." The whole text is in view while the person decides.
+
+| Rule | Written by | Made active by |
+| --- | --- | --- |
+| Of the workspace | Every member | The owner. Another member sees no switch. |
+| About one person's health | Who may read and add that person's health records | The same people. It stands in the Health tab. |
+| Said in an AI client | The person who said it, after Confirm (section 16.4) | As in the two rows above |
+
+A rule says how the person wants the work done. It gives an assistant no right, approves nothing and switches no check off. A rule that needs a function that Aidar does not have stays proposed. An assistant reads the active rules at the start of its work, and those about health only when it may read that person's health (RULE-01, RULE-06, ENTRY-01).
+
 ### 21.7 Settings (SCR-SETTINGS)
 
 | Order | Block | Content and controls | Requirement |
@@ -1689,10 +1809,10 @@ ChatGPT, Claude or another client sends the person here when it wants access. Th
 
 | Area on the page | Tool scope | Reads | Writes |
 | --- | --- | --- | --- |
-| Basics | aidar.context | One named record, its own receipts | No |
+| Basics | aidar.context | One named record, its own receipts, the active rules | No |
 | Search and history | aidar.search | Records, knowledge, meetings, earlier decisions | No |
 | Mail and source events | aidar.events.write | No | Events with their source; suggested facts that the person decides |
-| What you say | aidar.statements.write | No | What the person tells the client, as an entry of the log that reads as reported; suggested facts that the person decides. Any number of clients may hold it. |
+| What you say | aidar.statements.write | No | What the person tells the client, as an entry of the log that reads as reported; suggested facts, entries, rules and calendar or task changes. Each of these waits until the person confirms it (section 16.4). Any number of clients may hold it. |
 | Inbox files | aidar.intake | One waiting file at a time | What it found in that file |
 | Approved changes | aidar.effects | What the person approved | The result of it |
 | Morning Brief | aidar.brief.write | No | The brief of the day |
@@ -1701,7 +1821,7 @@ ChatGPT, Claude or another client sends the person here when it wants access. Th
 | Health, Add | aidar.health.write | No. It sees its receipt and no stored value. | New records of the named person |
 | Health, Medical review | aidar.review | The evidence of one review | Its sections of the review |
 
-A statement about someone's health needs both Read and Add for that person. Daily work that another client does stays with that client. Daily work that nobody does goes to the new client, where its area is allowed (section 21.2). The page says both (ENTRY-02, ENTRY-03).
+A statement about someone's health needs both Read and Add for that person. With both, the client can also bring a health statement to Aidar, where it waits (section 20.16), and it reads the active rules about that person's health. The card says so under "Both on". Daily work that another client does stays with that client. Daily work that nobody does goes to the new client, where its area is allowed (section 21.2). The page says both (ENTRY-02, ENTRY-03).
 
 **The mark of a client.** The service computes it and sends it. The page never derives trust from anything else.
 
@@ -1774,6 +1894,7 @@ These are illustrations. They are not fixture facts and no test may rely on them
 | U22 | AI client: the conversation, the call at 08:30, the date of 15 April, version 6 of the renewal | Conversational client | FX-RENEWAL gives the record and its amounts |
 | U23 | Medical review: the contact recorded on 11 Feb, as an example of a reason | Medical review, reference block | FX-AMI has the rule and not this case |
 | U24 | The two log entries that Assistant A reported on 10 and 12 March, and Assistant A as the client of all four kinds of daily work since 3 Feb | Activity, Sources | No fixture |
+| U25 | All entries that wait on 13 March: the parking permit, the wiper blades, the rule about bills, the reading, the water stain, the tire change, the two symptoms, Tablet B, Substance A, the contact without a telephone number and the aunt; the library card and the symptom in the conversation of 12 April | Said in an AI client, Said, not confirmed, Record something urgent, Rules, Conversational client | No fixture for `propose_entry` yet |
 
 ### 22.2 Points for the requirements track
 
@@ -1835,7 +1956,7 @@ A12 to A25 come from the screens that were written in full after the first revie
 | A24 | Section and field state (05B) returns one state, chosen by an order. Needed beside it, for every state except left_out: the number of entries without a current value per reason, and the unavailable sources with since when. The number of current entries stays apart. This holds for the profile, the card, the Visit Brief, Medicines, the summaries and the review (section 20.7). |
 | A25 | `GET /health/{subject}/views/intake`: per run the number of files not fully read, the number not opened, and the folders that could not be read. The review: per report whether it was read in full, and the number of files in Intake that are not fully read or not opened. The service computes them, and the negative sentences of sections 20.9 and 20.12 depend on them. |
 
-A26 comes from section 21.8 and is needed before a real client is connected (CP-03, CP-04). It is answered in section 06 of the contracts at `060fa6c`, which passed its review. Section 21.8 follows that answer. A27 to A29 come from the four screens drawn last, and A30 from section 21.7. They are answered in sections 05D and 07 of the contracts at `9b1e055`, which passed its review, and sections 18.4, 20.5, 20.10, 21.3 and 21.7 follow those answers. A31 is answered in section 07 of the contracts and section 09 of the Data Design at `b6ac2d5`, which passed its review. Sections 15.2, 21.3, 21.4 and 21.8 follow that answer. A32 to A34 are new and small. Each names the step that needs it.
+A26 comes from section 21.8 and is needed before a real client is connected (CP-03, CP-04). It is answered in section 06 of the contracts at `060fa6c`, which passed its review. Section 21.8 follows that answer. A27 to A29 come from the four screens drawn last, and A30 from section 21.7. They are answered in sections 05D and 07 of the contracts at `9b1e055`, which passed its review, and sections 18.4, 20.5, 20.10, 21.3 and 21.7 follow those answers. A31 is answered in section 07 of the contracts and section 09 of the Data Design at `b6ac2d5`, which passed its review. Sections 15.2, 21.3, 21.4 and 21.8 follow that answer. A32 to A34 are small. Each names the step that needs it. A35 is answered in rows AY-01, AY-04 and A-48 at `bb7c4c3`, which passed its review.
 
 | No. | Point |
 | --- | --- |
@@ -1848,6 +1969,7 @@ A26 comes from section 21.8 and is needed before a real client is connected (CP-
 | A32 | `POST /connections/describe` does not say which kind of daily work the client would take because nobody does it. So the page says it in general words and names no work (section 21.8). Due before CP-05. |
 | A33 | The entries that each client wrote into the log (section 21.4). `GET /daily-log` names the client per entry. Not named: a list over several days for one client, also for one whose access has ended. Due before KD-09. |
 | A34 | A single entry of the log that turns out to be about someone's health. Data Design 05 marks it when its case is marked, or when a correction moves it into a marked case. For an entry without a case no route is named: `PATCH /events/{id}` names no health field. Not named either: what a correction into a marked case does to the earlier versions, and whether a withdrawn entry can still be marked. Until then no screen promises it (sections 15.2 and 21.8). Due before CP-05. |
+| A35 | Four points on the entries that start in an AI client: a read for the content of a waiting health statement; the number that waits beside the state of a part; one notice for one symptom, whichever way comes first; and a neutral line on Today while a severe symptom waits (sections 03.7, 16.4 and 20.16). |
 
 The Screen Data Contract lists the fields per screen.
 
@@ -1893,7 +2015,7 @@ L20 to L28 come from the review of `46421f0`, which passed in round 1. They are 
 | L27 | Whether the sentence follows the figures of the review or the present ones | Section 20.12. Both must hold. |
 | L28 | The Data Contract said YES for health per person | Named in section 06 of the contracts at `060fa6c`. YES is right now. |
 
-L29 to L35 come from the review of `877028f`, which passed in round 1, and L36 to L39 from the review of `c5e3bcc`, which passed in round 2.
+L29 to L35 come from the review of `877028f`, which passed in round 1, and L36 to L39 from the review of `c5e3bcc`, which passed in round 2. L42 comes from the review of `fd33731`.
 
 | No. | Settled point | Answer |
 | --- | --- | --- |
@@ -1905,6 +2027,7 @@ L29 to L35 come from the review of `877028f`, which passed in round 1, and L36 t
 | L37 | The earlier answer under "State: rejected" | Section 18.4. The contracts return it for every rejected link. |
 | L38 | The sentence of an opened invoice, the claim to a second plan, the claimed amount, and what a figure leaves out | Section 20.5. All four are shown and calculated from the rows. |
 | L39 | The list called a disputed link "Suggested" | Section 18.4. It says "Disputed". |
+| L42 | The drawing of a reported entry showed the recording time only | Section 15.2. "Happened" and "Recorded" stand apart, and a time that was not said reads so. |
 
 The others are open.
 
@@ -1913,7 +2036,6 @@ The others are open.
 | L31 | Before CP-03 | Section 21.8 describes one present access. A client can hold several, one per installation. List each one, and let the person choose which one the addition replaces, or add beside them. |
 | L32 | Before CP-03 | The medical review switch per person is specified and not drawn. |
 | L34 | Before the timeline is built | The visit of 12 February opens the Profile and not the visit. The row does not show its source, or which source stands first (MED-05). |
-| L42 | Before the log is built | The drawing of a reported entry shows the recording time only. Section 15.2 also asks for the time of the event when it was said. |
 
 ### 22.5 Not drawn in this release
 
@@ -1925,18 +2047,19 @@ These are checks by the builder of the mockups. They are not an independent revi
 
 | Check | Tool | Result on 2026-12-30 |
 | --- | --- | --- |
-| Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 4704 renders | All checks pass |
+| Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 4992 renders | All checks pass |
 | Allow an AI client: health starts off and stands apart, the answer repeats the switches, the receiving address and both buttons are shown, no person without a right is named. The mark of a client stands at its address and never at its name. A client that asks for more meets the same notice, the whole access and the end of the request, and only the health right that it asked for. Sign-in names no client. These pages have no tab bar and no link into Aidar. | Same | All checks pass |
 | Graph: map and list hold the same links. Timeline: the numbers per year and in the filter equal the rows. Expenses: every sum, every state of a claim and every "left" of a benefit is calculated and equals the expected answers of FX-HEALTH-CALC, and two currencies are never added. AI client: no approval is offered, nothing hints at health, a statement of the person reads as reported and changes nothing else, a new date is saved for review, and every empty answer has the neutral line. A disputed link is listed and counted as disputed. The seven states of a claim are those of the contract, and a payment without a claim is assigned to none. | Same | All checks pass |
+| Entries that wait: the severe symptom stands first, Confirm waits while a field is missing, the general list has no health word, the guidance stands first on both health pages, the urgent entry shows nothing that waits to a person on first use, and no AI client offers a confirmation | Same | All checks pass |
 | Markup: tables, chart labels, links, no undefined class | Same | All checks pass |
 | Offline copy names the disconnected source and never claims full coverage. An urgent notice stands above the counts and opens its item; no other scenario shows one. The Visit Brief names every section, shows all 12 result rows with source and status, and never says "none". | Same | All checks pass |
 | The 16 cases of the product monitors give the state and the distance of the fixture | Same | All checks pass |
 | Intake never prints an unconditional "no urgent finding" while a file is not fully read, and its two numbers match the file list. The card and the profile show a gap beside a recorded entry. | Same | All checks pass |
 | Privacy: no health value, meeting text or household B name on Today, the widget or the attention list; no household A name in the first-use scenario | Same | All checks pass |
 | First viewport of Today: the next-appointment row ends above the tab bar | `mockups/tools/shots.js`, Chromium at 390 x 844, 8 scenarios x 3 themes x 3 densities x 2 languages; one exception for the urgent notice, section 03.1 | All checks pass |
-| Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 49 screens x 2 densities | All checks pass, 242 checks |
+| Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 52 screens x 2 densities | All checks pass, 248 checks |
 | Contrast | Computed from `tokens.js` | Section 07.2 |
 | Chart palette, colour-vision separation | Palette validator of the chart method | Pass on bg and panel |
-| Visual review of the 65 screenshots | By eye | Faults found and fixed are listed in `mockups/README.md` |
+| Visual review of the 68 screenshots | By eye | Faults found and fixed are listed in `mockups/README.md` |
 
 Not checked: a real iPhone or iPad, Safari, VoiceOver, 200 percent zoom, landscape, the Scriptable widget on a device.

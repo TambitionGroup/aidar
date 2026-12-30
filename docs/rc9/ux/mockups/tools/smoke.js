@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
-['tokens', 'ui', 'data', 'i18n', 'screens-home', 'screens-more', 'screens-ops', 'screens-care', 'screens-access', 'screens-links', 'app'].forEach((f) => require(path.join(root, 'js', f + '.js')));
+['tokens', 'ui', 'data', 'i18n', 'screens-home', 'screens-more', 'screens-ops', 'screens-care', 'screens-access', 'screens-links', 'screens-said', 'app'].forEach((f) => require(path.join(root, 'js', f + '.js')));
 const A = globalThis.AidarMock;
 const css = fs.readFileSync(path.join(root, 'css', 'aidar.css'), 'utf8');
 const known = new Set((css.match(/\.[a-zA-Z][\w-]*/g) || []).map((c) => c.slice(1)));
@@ -48,7 +48,7 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
     /* every chart needs an accessible name */
     (html.match(/<svg class="chart"[^>]*>/g) || []).forEach((s) => { if (!/aria-label="[^"]{20,}"/.test(s)) note(where, 'chart without a description'); });
     /* privacy: Home, the widget and the attention list never show a health value, a clinic or a laboratory name */
-    if (['home', 'widget', 'attention'].includes(screen) && /Maple Diagnostics|Lakeside Clinic|mmol|mg\/dL|cholesterol|atorvastatin/i.test(html)) note(where, 'health detail outside Health');
+    if (['home', 'widget', 'attention', 'proposals', 'said'].includes(screen) && /Maple Diagnostics|Lakeside Clinic|mmol|mg\/dL|cholesterol|atorvastatin/i.test(html)) note(where, 'health detail outside Health');
     /* offline: the copy keeps its own coverage gap and never claims full coverage */
     if (screen === 'home' && scenario === 'offline') {
       const missing = lang === 'zh' ? ['您处于离线状态', '自周三 21:00 起断开', '9 个来源中的 8 个'] : ['You are offline', 'off since Wed 21:00', '8 of 9 sources'];
@@ -194,6 +194,39 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
         if (!/Saved for your review\. It is not a fact yet\./.test(talk) || /Recorded and read back|Recorded in Aidar/i.test(talk)) note(where, 'a new date from an AI client is not held for review');
       }
       if (/gave no record for this\.(?!( Not every source could be read\.)? This client does not see everything)/.test(html)) note(where, 'an empty answer without the neutral line');
+    }
+    /* what a person said in an AI client and has not confirmed (Specification 16.4 and 20.16) */
+    if (screen === 'said' && scenario !== 'first') {
+      const n = A.said.length, h = A.said.filter((x) => x.health);
+      if (!html.includes('<span>' + n + ' in all</span>') || !html.includes('<b class="num">' + h.length + '</b>')) note(where, 'the numbers of waiting items do not follow from the rows');
+      h.forEach((x) => { if (html.includes(x.t) || html.includes(x.k + ' ·')) note(where, 'a health statement shows its content outside Health: ' + x.k); });
+      if (/[Ss]ymptom|[Hh]eadache|chest|Tablet|[Aa]llerg/.test(html)) note(where, 'a word about a health statement stands outside Health');
+      const line = html.indexOf('Something you said waits for you.');
+      if (line < 0 || line > html.indexOf('<h2>Waiting for you')) note(where, 'the neutral line does not stand first');
+      const help = html.indexOf('get medical help now or call your local emergency number');
+      if (help < 0 || help > line) note(where, 'the safety text does not stand before the line');
+      A.said.filter((x) => !x.health).forEach((x) => { if (!html.includes(x.t) || (x.missing.length && !html.includes('Needs: ' + x.missing.join(', ')))) note(where, 'an entry or its missing field is not shown: ' + x.t); });
+      if (!/disabled aria-label="Confirm\. Available after you choose the currency"/.test(html)) note(where, 'an entry with a missing field can be confirmed');
+      if (!/aria-checked="false" aria-label="Make this rule active as well"/.test(html)) note(where, 'a rule is made active without a choice of its own');
+      if (!/It counts only after you confirm it here/.test(html)) note(where, 'does not say that nothing counts before the confirmation');
+    }
+    if (screen === 'said-health' && scenario !== 'first') {
+      const guide = html.indexOf('call 911'), yes = html.indexOf('severe or getting worse</span>'), ask = html.indexOf('Needs your answer'), rest = html.indexOf('<h2>Also waiting');
+      if (!(guide >= 0 && guide < yes && yes < ask && ask < rest)) note(where, 'the guidance, the severe symptom and the open question do not stand first in this order');
+      const severe = html.slice(yes, ask);
+      if (/<span>Confirm<\/span>/.test(severe) || !/href="#\/urgent-entry"/.test(severe)) note(where, 'a severe symptom can be confirmed like any other');
+      if (!/disabled aria-label="Confirm\. Available after you answer the question"/.test(html)) note(where, 'a symptom without an answer can be confirmed');
+      A.said.filter((x) => x.health).forEach((x) => { if (!html.includes(x.t)) note(where, 'a waiting health statement is not shown: ' + x.k); });
+    }
+    if (screen === 'urgent-entry') {
+      if (!(html.indexOf('Get medical help first') >= 0 && html.indexOf('Get medical help first') < html.indexOf('Whom is it about'))) note(where, 'the guidance does not stand before the entry');
+      if (!/Aidar alerts nobody/.test(html)) note(where, 'does not say that Aidar alerts nobody');
+      if (scenario === 'first' && (/Tight chest/.test(html) || /aria-checked="true"/.test(html))) note(where, 'chooses a person or shows words before the person did');
+    }
+    if (screen === 'client' && scenario !== 'first') {
+      const safe = html.indexOf('get medical help now or call your local emergency number'), refuse = html.indexOf('I cannot do that here. Nothing has changed.');
+      if (safe < 0 || safe > refuse) note(where, 'the safety words do not come first after a symptom');
+      if (!/Waiting for you in Aidar\. It counts only after you confirm it there\./.test(html)) note(where, 'an entry that waits has no sentence of its own');
     }
     /* tenant isolation: household B never appears beside household A */
     if (scenario !== 'first' && /Avery Chan|Sam Chan/.test(html)) note(where, 'household B name in a household A screen');
