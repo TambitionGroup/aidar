@@ -6,7 +6,7 @@
 | Status | The versions at `72a5137` and `03007bc` passed their independent review, each in round 2, and the changes up to `46421f0` and then `877028f` in round 1. The changes after it are not reviewed yet: the surface keys and fixtures of the requirements track, Health expenses with the values of the fixture, L29, L30, L33 and L35, and the answers to A27 to A30 in the graph, the timeline, the medicines, the results of a tool and the notice of a closure. Nothing here is acceptance evidence. All acceptance cases stay NOT_RUN. |
 | Date | 2026-12-30 |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4` |
-| Requirements read | Draft PR 1, branch `claude/project-thread-ja0v5k` at `a2c44b8d74eb3688e699723820daf4ff15b61715`, which passed its review: BRD RC9 (247 requirements), Acceptance Register RC9 (141 rows), Shared IDs and Fixtures RC9 (27 fixtures), Service Catalogue RC9 (13 services) |
+| Requirements read | Draft PR 1, branch `claude/project-thread-ja0v5k` at `6af9165039227f19f5cf4c341f48bf4ae0268441`, which passed its review: BRD RC9 (247 requirements), Acceptance Register RC9 (141 rows), Shared IDs and Fixtures RC9 (27 fixtures), Service Catalogue RC9 (13 services) |
 | Architecture read | Draft PR 2, branch `claude/project-thread-oyeucc` at `9b1e0558ca88caf9f8685b0ca15f5f38d9f1e389`: API and MCP Contracts, Data Design and Development Plan RC1. This commit passed its review, and the data contract is measured against it. |
 | Data | Synthetic only. Every name, amount, date and result comes from the shared fixtures or is marked as UX-derived. |
 

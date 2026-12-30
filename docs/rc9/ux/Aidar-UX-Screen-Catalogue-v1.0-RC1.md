@@ -7,7 +7,7 @@
 | Status | The versions at `72a5137`, `03007bc`, `46421f0` and `877028f` passed their independent review. This revision takes over two surface keys of the requirements track and is not reviewed yet. |
 | Purpose | Publishes the screen IDs of the UX track and maps each one to the surface keys of Shared IDs section 08. Closes GAP-016. |
 | Read with | UX Specification V1.0 RC1, Screen Data Contract V1.0 RC1 (CSV), the mockups in `mockups/` |
-| Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `a2c44b8`, draft pull request 1, which passed its review |
+| Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `6af9165`, draft pull request 1, which passed its review |
 
 All data shown in the mockups is invented.
 
