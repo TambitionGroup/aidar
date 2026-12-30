@@ -95,17 +95,14 @@ function describeOperation(o: Operation, bodies: Record<string, z.ZodType>) {
   }
   const byStatus = Map.groupBy(errors, (code) => OUTCOMES[code].http);
   for (const [status, codes] of [...byStatus].sort(([a], [b]) => a - b)) {
-    const own = o.id === "openOriginal" && (status === 403 || status === 503);
+    const own = o.refusal?.status.includes(status) ? o.refusal.schema : null;
     responses[status] = {
       description: codes.join(" or "),
       content: own
         ? {
             "application/json": {
               schema: {
-                anyOf: [
-                  { $ref: "#/components/schemas/OpenOriginalFailure" },
-                  { $ref: "#/components/schemas/ErrorResult" },
-                ],
+                anyOf: [{ $ref: `#/components/schemas/${own}` }, { $ref: "#/components/schemas/ErrorResult" }],
               },
             },
           }

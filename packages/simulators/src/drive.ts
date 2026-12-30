@@ -15,6 +15,8 @@ export type SimulatedFile = {
   modified: string;
   mimeType?: string;
   trashed?: boolean;
+  /** The shared drive in which the file resides. Such a file is found only by a caller that says it knows shared drives. */
+  driveId?: string;
 };
 export type SimulatedAccount = {
   /** Without a parent the folder lies directly in the drive, whose own reference is main. */
@@ -72,8 +74,10 @@ export function createSimulatedDrive(): SimulatedDrive {
     modified,
     mimeType = "application/pdf",
     trashed = false,
+    driveId,
   }: SimulatedFile) => ({
     ...{ id, name, mimeType, trashed, ...(parent && { parents: [parent] }), modifiedTime: modified },
+    ...(driveId && { driveId }),
     ...(!mimeType.startsWith("application/vnd.google-apps.") && {
       ...{
         headRevisionId: revision,
@@ -120,7 +124,8 @@ export function createSimulatedDrive(): SimulatedDrive {
       if (method !== "GET") return problem(405, "methodNotAllowed");
       if (pathname === "/drive/v3/files") return list(files, searchParams);
       const file = files.get(decodeURIComponent(pathname.replace("/drive/v3/files/", "")));
-      return file ? json(resource(file)) : problem(404, "notFound");
+      const hidden = file?.driveId && searchParams.get("supportsAllDrives") !== "true";
+      return file && !hidden ? json(resource(file)) : problem(404, "notFound");
     },
     ...accountOf(first),
     account: (token) => {

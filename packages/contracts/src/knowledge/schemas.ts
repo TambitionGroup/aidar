@@ -4,6 +4,7 @@ import {
   ClaimState,
   Cursor,
   contract,
+  FolderClass,
   Id,
   Instant,
   Label,
@@ -265,8 +266,150 @@ export const ClaimReceipt = object({
 });
 
 /** The shapes of this folder that have a name in the contract. */
+// Sources and folders (section 05C). The references are the IDs of the provider. They stand in these answers only, so that
+// the owner of the source can send the complete choice again, and no name of the provider goes with them.
+const ProviderRef = z
+  .string()
+  .regex(/^[\x21-\x7e]{1,200}$/)
+  .describe("ID of the provider");
+const Destination = z.enum(["personal", "vehicle", "health", "exchange_b"]);
+const ExclusionReason = z.enum([
+  "personal_vault",
+  "private",
+  "photo_collection",
+  "mobile_sync",
+  "former_folder",
+  "other",
+]);
+const Outcome = z.enum(["completed", "partial", "held", "failed"]).nullable();
+const Place = { drive_ref: ProviderRef };
+const Folder = {
+  root_ref: ProviderRef,
+  ...Place,
+  label: Label.describe("Typed by the person"),
+  knowledge: z.boolean(),
+  destination: Destination.nullable().describe("Null: the folder is no Inbox"),
+  subject_id: Id.nullable().describe("The person of a health folder, otherwise null"),
+};
+const Exclusion = { target_ref: ProviderRef, ...Place, reason: ExclusionReason, note: Label.nullable() };
+const Location = { target_ref: ProviderRef, ...Place };
+export const Sources = object({
+  sources: z.array(
+    object({
+      source_id: Id,
+      row_version: Version,
+      alias: Label,
+      kind: z.enum(["mail", "calendar", "drive", "tasks", "meeting_notes", "wellness"]),
+      provider: z.string().regex(/^[a-z_]{1,64}$/),
+      state: z.enum(["active", "disconnected", "expired", "paused", "suspended", "unverified"]),
+      state_since: Instant,
+      concerns: Id.nullable().describe("The person whose health this source is about"),
+      uses: z.array(z.enum(["knowledge", "inbox", "mail", "calendar", "health"])),
+      folders: z.array(
+        object({
+          folder_id: Id,
+          ...Folder,
+          state: z.enum(["active", "paused", "suspended", "unverified"]),
+          last_outcome: Outcome,
+          last_outcome_at: Instant.nullable(),
+          verified_at: Instant.nullable(),
+        }),
+      ),
+      exclusions: z.array(
+        z.union([
+          object({ exclusion_id: Id, ...Exclusion, mandatory: z.boolean(), since: Instant }),
+          object({
+            ...{ exclusion_id: z.null(), target_ref: z.null(), drive_ref: z.null(), note: z.null(), since: z.null() },
+            ...{ reason: z.literal("personal_vault"), mandatory: z.literal(true) },
+          }).describe(
+            "Every OneDrive account: only chosen folders are read, and the Personal Vault is not to be chosen",
+          ),
+        ]),
+      ),
+      allowed_locations: z.array(object({ ...Location, since: Instant })),
+      folder_classes: z.array(
+        object({
+          folder_class: FolderClass,
+          mode: z.enum(["slot", "event", "on_request", "not_connected"]),
+          verified_through: Instant.nullable(),
+          last_outcome: Outcome,
+          last_outcome_at: Instant.nullable(),
+          open_failures: Total,
+          next_slot: Instant.nullable(),
+        }),
+      ),
+      limited: z.boolean().describe("An Inbox works and knowledge is off"),
+      backlog: Total.nullable().describe("Folders that wait in the running sweep. Null when none runs"),
+      errors: z.array(z.string().regex(/^[A-Za-z_:]{1,64}$/)),
+      question: Id.nullable().describe("The exception of an unknown location"),
+      cleanup: object({ evidence_withdrawn: Total, derived_to_remove: Total }).nullable(),
+    }),
+  ),
+});
+const choice = {
+  alias: Label.optional(),
+  state: z.enum(["active", "paused", "disconnected"]),
+  folders: z.array(object(Folder)).max(20).optional(),
+  exclusions: z.array(object(Exclusion)).max(100).optional(),
+  allowed_locations: z.array(object(Location)).max(100).optional(),
+};
+export const SourceChoice = object(choice).describe(
+  "The complete choice, never a difference. A drive needs the three lists, and no other source has them",
+);
+const FolderPlace = { root_ref: ProviderRef, ...Place };
+const Confirmation = z.enum(["removed", "photo_collections", "mobile_sync", "private_folders"]);
+export const SourcePreview = object({
+  row_version: Version,
+  folders: z.array(
+    object({
+      ...FolderPlace,
+      result: z.enum(["accepted", "refused"]),
+      reason: z
+        .enum([
+          ...(["inside_exclusion", "protected", "unknown_location", "incomplete_ancestry", "whole_drive"] as const),
+          ...(["shortcut", "shared_drive", "not_found", "health_not_allowed", "not_checked"] as const),
+        ])
+        .nullable(),
+    }),
+  ),
+  overlaps: z
+    .array(object({ ...Place, outer: ProviderRef, inner: ProviderRef }))
+    .describe("The inner folder holds its files alone"),
+  removed: object({
+    folders: z.array(object({ ...FolderPlace, label: Label })),
+    exclusions: z.array(object(Exclusion)),
+    allowed_locations: z.array(object(Location)),
+    former_folders: z.array(object(Location)).describe("Exclusions that are added for folders that end"),
+  }),
+  withdraws: Total.describe("Evidence that would no longer be available"),
+  to_confirm: z.array(object({ code: Confirmation, folder: object(FolderPlace).nullable() })),
+  mandatory: z.array(object(Exclusion)),
+  digest: z.string().regex(/^[0-9a-f]{64}$/),
+});
+export const ChangeSourceInput = object({
+  ...choice,
+  confirmed: z.array(Confirmation).max(4),
+  digest: z.string().regex(/^[0-9a-f]{64}$/),
+});
+export const SourceReceipt = object({
+  receipt_id: Id,
+  committed_at: Instant,
+  source_id: Id,
+  row_version: Version,
+  evidence_withdrawn: Total,
+});
+/** Another version, or another result than the person saw. The answer has what would happen now. */
+export const StaleSource = object({
+  contract,
+  code: z.literal("STALE_VERSION"),
+  message_key: z.literal("code.STALE_VERSION"),
+  current: object({ row_version: Version, fields: object({}) }),
+  preview: SourcePreview,
+});
+
 export const knowledgeSchemas = {
   BriefRequest,
+  ChangeSourceInput,
   ClaimReceipt,
   Claims,
   HistoryAnswer,
@@ -275,5 +418,13 @@ export const knowledgeSchemas = {
   OpenOriginalFailure,
   PageRequest,
   ReviewClaimInput,
+  SourceChoice,
+  SourcePreview,
+  SourceReceipt,
+  Sources,
+  StaleSource,
   WikiPage,
 };
+
+export type SourceChoiceData = z.infer<typeof SourceChoice>;
+export type SourcePreviewData = z.infer<typeof SourcePreview>;

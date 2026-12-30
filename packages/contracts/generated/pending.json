@@ -135,10 +135,6 @@
       "reason": "Added by the step that builds it, with the other routes of its section"
     },
     {
-      "name": "get /api/v1/sources",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
       "name": "get /api/v1/settings",
       "reason": "Added by the step that builds it, with the other routes of its section"
     },

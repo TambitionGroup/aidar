@@ -27,6 +27,8 @@ export type Operation = {
   /** redirect: a 302. read: the envelope around the shape. write: a receipt. bare: exactly the shape. */
   answer: { kind: "redirect" } | { kind: "read" | "write" | "bare"; schema: SchemaName };
   errors: Exclude<Code, "OK" | "COMMITTED" | "REPLAY" | "HELD" | "ACCEPTED">[];
+  /** With these statuses the body can also be this shape, which says more than the general one. */
+  refusal?: { status: number[]; schema: SchemaName };
 };
 
 export const REST: readonly Operation[] = [...coreRoutes, ...knowledgeRoutes, ...phoneRoutes];

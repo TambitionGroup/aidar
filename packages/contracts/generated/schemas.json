@@ -456,10 +456,14 @@
                 "gap.not_permitted",
                 "gap.paused",
                 "issue.bad_format",
+                "issue.folder_refused",
+                "issue.mandatory",
                 "issue.missing",
                 "issue.not_allowed",
+                "issue.not_confirmed",
                 "issue.not_json",
                 "issue.out_of_range",
+                "issue.reconnect_needed",
                 "issue.request_answered",
                 "issue.request_ended",
                 "issue.request_not_trusted",
@@ -534,10 +538,14 @@
                     "type": "string",
                     "enum": [
                       "issue.bad_format",
+                      "issue.folder_refused",
+                      "issue.mandatory",
                       "issue.missing",
                       "issue.not_allowed",
+                      "issue.not_confirmed",
                       "issue.not_json",
                       "issue.out_of_range",
+                      "issue.reconnect_needed",
                       "issue.request_answered",
                       "issue.request_ended",
                       "issue.request_not_trusted",
@@ -4075,6 +4083,187 @@
       ],
       "additionalProperties": false
     },
+    "ChangeSourceInput": {
+      "type": "object",
+      "properties": {
+        "alias": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "active",
+            "paused",
+            "disconnected"
+          ]
+        },
+        "folders": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "root_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "drive_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Typed by the person"
+              },
+              "knowledge": {
+                "type": "boolean"
+              },
+              "destination": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "personal",
+                      "vehicle",
+                      "health",
+                      "exchange_b"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null: the folder is no Inbox"
+              },
+              "subject_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "Opaque reference"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The person of a health folder, otherwise null"
+              }
+            },
+            "required": [
+              "root_ref",
+              "drive_ref",
+              "label",
+              "knowledge",
+              "destination",
+              "subject_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "exclusions": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "target_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "drive_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "personal_vault",
+                  "private",
+                  "photo_collection",
+                  "mobile_sync",
+                  "former_folder",
+                  "other"
+                ]
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "target_ref",
+              "drive_ref",
+              "reason",
+              "note"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "allowed_locations": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "target_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "drive_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              }
+            },
+            "required": [
+              "target_ref",
+              "drive_ref"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "confirmed": {
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "removed",
+              "photo_collections",
+              "mobile_sync",
+              "private_folders"
+            ]
+          }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "state",
+        "confirmed",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
     "ClaimReceipt": {
       "type": "object",
       "properties": {
@@ -6291,6 +6480,1127 @@
         "claim_id",
         "expected_version",
         "disposition"
+      ],
+      "additionalProperties": false
+    },
+    "SourceChoice": {
+      "type": "object",
+      "properties": {
+        "alias": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "active",
+            "paused",
+            "disconnected"
+          ]
+        },
+        "folders": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "root_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "drive_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200,
+                "description": "Typed by the person"
+              },
+              "knowledge": {
+                "type": "boolean"
+              },
+              "destination": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "personal",
+                      "vehicle",
+                      "health",
+                      "exchange_b"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null: the folder is no Inbox"
+              },
+              "subject_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "Opaque reference"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The person of a health folder, otherwise null"
+              }
+            },
+            "required": [
+              "root_ref",
+              "drive_ref",
+              "label",
+              "knowledge",
+              "destination",
+              "subject_id"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "exclusions": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "target_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "drive_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "personal_vault",
+                  "private",
+                  "photo_collection",
+                  "mobile_sync",
+                  "former_folder",
+                  "other"
+                ]
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "target_ref",
+              "drive_ref",
+              "reason",
+              "note"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "allowed_locations": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "target_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "drive_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              }
+            },
+            "required": [
+              "target_ref",
+              "drive_ref"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "state"
+      ],
+      "additionalProperties": false,
+      "description": "The complete choice, never a difference. A drive needs the three lists, and no other source has them"
+    },
+    "SourcePreview": {
+      "type": "object",
+      "properties": {
+        "row_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "folders": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "root_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "drive_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "result": {
+                "type": "string",
+                "enum": [
+                  "accepted",
+                  "refused"
+                ]
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "inside_exclusion",
+                      "protected",
+                      "unknown_location",
+                      "incomplete_ancestry",
+                      "whole_drive",
+                      "shortcut",
+                      "shared_drive",
+                      "not_found",
+                      "health_not_allowed",
+                      "not_checked"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "root_ref",
+              "drive_ref",
+              "result",
+              "reason"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "overlaps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "drive_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "outer": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "inner": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              }
+            },
+            "required": [
+              "drive_ref",
+              "outer",
+              "inner"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The inner folder holds its files alone"
+        },
+        "removed": {
+          "type": "object",
+          "properties": {
+            "folders": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "root_ref": {
+                    "type": "string",
+                    "pattern": "^[\\x21-\\x7e]{1,200}$",
+                    "description": "ID of the provider"
+                  },
+                  "drive_ref": {
+                    "type": "string",
+                    "pattern": "^[\\x21-\\x7e]{1,200}$",
+                    "description": "ID of the provider"
+                  },
+                  "label": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "root_ref",
+                  "drive_ref",
+                  "label"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "exclusions": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "target_ref": {
+                    "type": "string",
+                    "pattern": "^[\\x21-\\x7e]{1,200}$",
+                    "description": "ID of the provider"
+                  },
+                  "drive_ref": {
+                    "type": "string",
+                    "pattern": "^[\\x21-\\x7e]{1,200}$",
+                    "description": "ID of the provider"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "personal_vault",
+                      "private",
+                      "photo_collection",
+                      "mobile_sync",
+                      "former_folder",
+                      "other"
+                    ]
+                  },
+                  "note": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "target_ref",
+                  "drive_ref",
+                  "reason",
+                  "note"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "allowed_locations": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "target_ref": {
+                    "type": "string",
+                    "pattern": "^[\\x21-\\x7e]{1,200}$",
+                    "description": "ID of the provider"
+                  },
+                  "drive_ref": {
+                    "type": "string",
+                    "pattern": "^[\\x21-\\x7e]{1,200}$",
+                    "description": "ID of the provider"
+                  }
+                },
+                "required": [
+                  "target_ref",
+                  "drive_ref"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "former_folders": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "target_ref": {
+                    "type": "string",
+                    "pattern": "^[\\x21-\\x7e]{1,200}$",
+                    "description": "ID of the provider"
+                  },
+                  "drive_ref": {
+                    "type": "string",
+                    "pattern": "^[\\x21-\\x7e]{1,200}$",
+                    "description": "ID of the provider"
+                  }
+                },
+                "required": [
+                  "target_ref",
+                  "drive_ref"
+                ],
+                "additionalProperties": false
+              },
+              "description": "Exclusions that are added for folders that end"
+            }
+          },
+          "required": [
+            "folders",
+            "exclusions",
+            "allowed_locations",
+            "former_folders"
+          ],
+          "additionalProperties": false
+        },
+        "withdraws": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991,
+          "description": "Evidence that would no longer be available"
+        },
+        "to_confirm": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "removed",
+                  "photo_collections",
+                  "mobile_sync",
+                  "private_folders"
+                ]
+              },
+              "folder": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "root_ref": {
+                        "type": "string",
+                        "pattern": "^[\\x21-\\x7e]{1,200}$",
+                        "description": "ID of the provider"
+                      },
+                      "drive_ref": {
+                        "type": "string",
+                        "pattern": "^[\\x21-\\x7e]{1,200}$",
+                        "description": "ID of the provider"
+                      }
+                    },
+                    "required": [
+                      "root_ref",
+                      "drive_ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "code",
+              "folder"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "mandatory": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "target_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "drive_ref": {
+                "type": "string",
+                "pattern": "^[\\x21-\\x7e]{1,200}$",
+                "description": "ID of the provider"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "personal_vault",
+                  "private",
+                  "photo_collection",
+                  "mobile_sync",
+                  "former_folder",
+                  "other"
+                ]
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "target_ref",
+              "drive_ref",
+              "reason",
+              "note"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": [
+        "row_version",
+        "folders",
+        "overlaps",
+        "removed",
+        "withdraws",
+        "to_confirm",
+        "mandatory",
+        "digest"
+      ],
+      "additionalProperties": false
+    },
+    "SourceReceipt": {
+      "type": "object",
+      "properties": {
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "committed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "row_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "evidence_withdrawn": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "receipt_id",
+        "committed_at",
+        "source_id",
+        "row_version",
+        "evidence_withdrawn"
+      ],
+      "additionalProperties": false
+    },
+    "Sources": {
+      "type": "object",
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "source_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              "row_version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "alias": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "mail",
+                  "calendar",
+                  "drive",
+                  "tasks",
+                  "meeting_notes",
+                  "wellness"
+                ]
+              },
+              "provider": {
+                "type": "string",
+                "pattern": "^[a-z_]{1,64}$"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "active",
+                  "disconnected",
+                  "expired",
+                  "paused",
+                  "suspended",
+                  "unverified"
+                ]
+              },
+              "state_since": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "concerns": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "Opaque reference"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The person whose health this source is about"
+              },
+              "uses": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "enum": [
+                    "knowledge",
+                    "inbox",
+                    "mail",
+                    "calendar",
+                    "health"
+                  ]
+                }
+              },
+              "folders": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "folder_id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                      "description": "Opaque reference"
+                    },
+                    "root_ref": {
+                      "type": "string",
+                      "pattern": "^[\\x21-\\x7e]{1,200}$",
+                      "description": "ID of the provider"
+                    },
+                    "drive_ref": {
+                      "type": "string",
+                      "pattern": "^[\\x21-\\x7e]{1,200}$",
+                      "description": "ID of the provider"
+                    },
+                    "label": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200,
+                      "description": "Typed by the person"
+                    },
+                    "knowledge": {
+                      "type": "boolean"
+                    },
+                    "destination": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "personal",
+                            "vehicle",
+                            "health",
+                            "exchange_b"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null: the folder is no Inbox"
+                    },
+                    "subject_id": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                          "description": "Opaque reference"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The person of a health folder, otherwise null"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "active",
+                        "paused",
+                        "suspended",
+                        "unverified"
+                      ]
+                    },
+                    "last_outcome": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "completed",
+                            "partial",
+                            "held",
+                            "failed"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "last_outcome_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "verified_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "folder_id",
+                    "root_ref",
+                    "drive_ref",
+                    "label",
+                    "knowledge",
+                    "destination",
+                    "subject_id",
+                    "state",
+                    "last_outcome",
+                    "last_outcome_at",
+                    "verified_at"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "exclusions": {
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "exclusion_id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                          "description": "Opaque reference"
+                        },
+                        "target_ref": {
+                          "type": "string",
+                          "pattern": "^[\\x21-\\x7e]{1,200}$",
+                          "description": "ID of the provider"
+                        },
+                        "drive_ref": {
+                          "type": "string",
+                          "pattern": "^[\\x21-\\x7e]{1,200}$",
+                          "description": "ID of the provider"
+                        },
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "personal_vault",
+                            "private",
+                            "photo_collection",
+                            "mobile_sync",
+                            "former_folder",
+                            "other"
+                          ]
+                        },
+                        "note": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "mandatory": {
+                          "type": "boolean"
+                        },
+                        "since": {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      },
+                      "required": [
+                        "exclusion_id",
+                        "target_ref",
+                        "drive_ref",
+                        "reason",
+                        "note",
+                        "mandatory",
+                        "since"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "exclusion_id": {
+                          "type": "null"
+                        },
+                        "target_ref": {
+                          "type": "null"
+                        },
+                        "drive_ref": {
+                          "type": "null"
+                        },
+                        "note": {
+                          "type": "null"
+                        },
+                        "since": {
+                          "type": "null"
+                        },
+                        "reason": {
+                          "type": "string",
+                          "const": "personal_vault"
+                        },
+                        "mandatory": {
+                          "type": "boolean",
+                          "const": true
+                        }
+                      },
+                      "required": [
+                        "exclusion_id",
+                        "target_ref",
+                        "drive_ref",
+                        "note",
+                        "since",
+                        "reason",
+                        "mandatory"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Every OneDrive account: only chosen folders are read, and the Personal Vault is not to be chosen"
+                    }
+                  ]
+                }
+              },
+              "allowed_locations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "target_ref": {
+                      "type": "string",
+                      "pattern": "^[\\x21-\\x7e]{1,200}$",
+                      "description": "ID of the provider"
+                    },
+                    "drive_ref": {
+                      "type": "string",
+                      "pattern": "^[\\x21-\\x7e]{1,200}$",
+                      "description": "ID of the provider"
+                    },
+                    "since": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "target_ref",
+                    "drive_ref",
+                    "since"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "folder_classes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "folder_class": {
+                      "type": "string",
+                      "enum": [
+                        "inbox",
+                        "sent",
+                        "junk",
+                        "drafts",
+                        "archive",
+                        "other",
+                        "calendar",
+                        "drive_inbox",
+                        "drive_knowledge"
+                      ]
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "slot",
+                        "event",
+                        "on_request",
+                        "not_connected"
+                      ]
+                    },
+                    "verified_through": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "last_outcome": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "completed",
+                            "partial",
+                            "held",
+                            "failed"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "last_outcome_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "open_failures": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "next_slot": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "folder_class",
+                    "mode",
+                    "verified_through",
+                    "last_outcome",
+                    "last_outcome_at",
+                    "open_failures",
+                    "next_slot"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "limited": {
+                "type": "boolean",
+                "description": "An Inbox works and knowledge is off"
+              },
+              "backlog": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Folders that wait in the running sweep. Null when none runs"
+              },
+              "errors": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z_:]{1,64}$"
+                }
+              },
+              "question": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "Opaque reference"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The exception of an unknown location"
+              },
+              "cleanup": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "evidence_withdrawn": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "derived_to_remove": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "evidence_withdrawn",
+                      "derived_to_remove"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "source_id",
+              "row_version",
+              "alias",
+              "kind",
+              "provider",
+              "state",
+              "state_since",
+              "concerns",
+              "uses",
+              "folders",
+              "exclusions",
+              "allowed_locations",
+              "folder_classes",
+              "limited",
+              "backlog",
+              "errors",
+              "question",
+              "cleanup"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "sources"
+      ],
+      "additionalProperties": false
+    },
+    "StaleSource": {
+      "type": "object",
+      "properties": {
+        "contract": {
+          "type": "string",
+          "const": "aidar.v1"
+        },
+        "code": {
+          "type": "string",
+          "const": "STALE_VERSION"
+        },
+        "message_key": {
+          "type": "string",
+          "const": "code.STALE_VERSION"
+        },
+        "current": {
+          "type": "object",
+          "properties": {
+            "row_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "fields": {
+              "type": "object",
+              "properties": {},
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "row_version",
+            "fields"
+          ],
+          "additionalProperties": false
+        },
+        "preview": {
+          "$ref": "#/$defs/SourcePreview"
+        }
+      },
+      "required": [
+        "contract",
+        "code",
+        "message_key",
+        "current",
+        "preview"
       ],
       "additionalProperties": false
     },

@@ -14,6 +14,10 @@ export const knowledgeEn = {
   "suggest.since": "An answer is awaited since {since}.",
   "suggest.no_date": "It is open and has no date.",
   "action.review_claim": "Review the claim",
+  "issue.not_confirmed": "This has to be confirmed first.",
+  "issue.folder_refused": "This folder cannot be read. The preview names the reason.",
+  "issue.mandatory": "This exclusion cannot be ended.",
+  "issue.reconnect_needed": "This source has to be connected at the provider again.",
 } as const;
 
 export const knowledgeZhCN: Record<keyof typeof knowledgeEn, string> = {
@@ -32,4 +36,8 @@ export const knowledgeZhCN: Record<keyof typeof knowledgeEn, string> = {
   "suggest.since": "自{since}起一直在等待答复。",
   "suggest.no_date": "该事项仍未完成，且没有日期。",
   "action.review_claim": "确认这一条",
+  "issue.not_confirmed": "需要先确认这一项。",
+  "issue.folder_refused": "无法读取此文件夹，预览中有原因。",
+  "issue.mandatory": "这条排除规则不能取消。",
+  "issue.reconnect_needed": "需要在提供方处重新连接此来源。",
 };
