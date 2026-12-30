@@ -24,7 +24,7 @@ describe("the export role", () => {
   it("reads every workspace with the export credential, and its census agrees with the rows", async () => {
     const client = await db.connect("aidar_export");
     await asPrincipal(client, ["export", db.seed.exportVerifier, "service:export"], async (context) => {
-      expect(context).toEqual({ kind: "export", purposes: [], subjects: {}, spaces: [] });
+      expect(context).toEqual({ kind: "export", route: "service:export", purposes: [], subjects: {}, spaces: [] });
       const { rows } = await client.query("select tenant_id from access.tenant");
       expect(rows).toHaveLength(3);
       const counts = await census(client);

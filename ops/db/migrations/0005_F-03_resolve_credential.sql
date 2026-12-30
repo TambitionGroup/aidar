@@ -1,5 +1,15 @@
 -- Migration set 2, part 4: from a verifier to a signed request context, and fenced job leases (sections 05 and 07).
 
+-- The routes on which a caller with health.write alone may find the earlier version of a record (section 05, Write without
+-- read). Only a migration fills it. No read route and no route that changes or decides on an existing record belongs here.
+create table access.write_route (route text primary key check (route ~ '^(rest|mcp):[A-Za-z_]+$'));
+insert into access.write_route (route) values
+  ('mcp:submit_event'), ('rest:submitEvent'), ('mcp:submit_findings'), ('mcp:submit_health_revision'),
+  ('rest:recordUrgentNotice');
+select ops.register_table('access.write_route', 'excluded', p_reason => 'Rebuilt by the migrations');
+create policy ctx_read on access.write_route for select to aidar_ctx using (true);
+grant select on access.write_route to aidar_ctx;
+
 -- What each principal kind may call. The Worker refuses a wrong kind first (EDGE-09). This is the second layer.
 create function access.route_allowed(p_kind text, p_route text) returns boolean
 language sql immutable set search_path = pg_catalog, access, pg_temp as $$
@@ -72,6 +82,8 @@ declare
   v_subjects  jsonb := '{}';
   v_read      uuid[];
   v_write     uuid[];
+  v_only      jsonb;
+  v_session   uuid;
   s record;
 begin
   if p_verifier is null or octet_length(p_verifier) <> 32
@@ -106,6 +118,7 @@ begin
       and x.idle_expires_at > v_now and x.absolute_expires_at > v_now;
     if not found then return null; end if;
     v_tenant := s.tenant_id; v_actor := s.account_id; v_principal := s.account_id;
+    v_session := s.session_id;
     v_expires := least(s.idle_expires_at, s.absolute_expires_at);
   elsif p_kind = 'client' then
     select g.tenant_id, g.account_id, g.client_grant_id, g.scopes, g.health_subject_ids, g.last_used_at, k.expires_at into s
@@ -172,6 +185,14 @@ begin
     v_subjects := jsonb_build_object('health.batch', jsonb_build_array(s.subject_id));
   end if;
 
+  -- An append must find the earlier version and recognize a replay. So on a write route, for this one transaction, the
+  -- subjects held for health.write alone join the read list, and write_only names them. The answer shows none of it.
+  if p_kind in ('user', 'client') and exists (select 1 from access.write_route w where w.route = p_route) then
+    v_only := (select coalesce(jsonb_agg(x), '[]') from jsonb_array_elements(v_subjects -> 'health.write') x
+               where not (v_subjects -> 'health.read') @> x);
+    v_subjects := jsonb_set(v_subjects, '{health.read}', (v_subjects -> 'health.read') || v_only);
+  end if;
+
   -- Last use and the idle limit move at most every five minutes, so that a read does not become a write each time.
   -- A concurrent request may have moved them already: that is a success, not an error.
   if s.last_used_at is null or s.last_used_at < v_now - interval '5 minutes' then
@@ -195,8 +216,8 @@ begin
 
   return jsonb_strip_nulls(jsonb_build_object('kind', p_kind, 'tenant', v_tenant, 'actor', v_actor,
     'principal', v_principal, 'client', v_client, 'role', v_role, 'purposes', to_jsonb(v_purposes),
-    'subjects', v_subjects, 'spaces', '[]'::jsonb, 'scopes', to_jsonb(v_scopes), 'epoch', v_epoch,
-    'expires', v_expires, 'credential', case when p_kind = 'user' then s.session_id end));
+    'subjects', v_subjects, 'write_only', v_only, 'spaces', '[]'::jsonb, 'scopes', to_jsonb(v_scopes), 'epoch', v_epoch,
+    'expires', v_expires, 'credential', v_session));
 end $$;
 
 create function access.begin_request(p_kind text, p_verifier bytea, p_route text) returns jsonb
@@ -215,6 +236,7 @@ begin
   select * into strict k from access.signing_key where retired_at is null order by key_id desc limit 1;
   c := c || jsonb_build_object(
          'kid', k.key_id,
+         'route', p_route,
          'pid', pg_backend_pid(),
          'xts', (extract(epoch from transaction_timestamp()) * 1000000)::bigint);
   payload := c::text;

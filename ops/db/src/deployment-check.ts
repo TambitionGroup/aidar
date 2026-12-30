@@ -16,6 +16,7 @@ export const UNMARKED = ["ops.tenant_clock"]; // one integer per tenant, no cont
 export const CONTROL_POLICIES = new Set([
   "access.signing_key ddl_all aidar_ddl *",
   "access.signing_key ctx_read aidar_ctx r",
+  "access.write_route ctx_read aidar_ctx r",
   ...["account", "identity", "tenant", "membership", "subject", "session", "client_grant", "client_token"].flatMap(
     (t) => [`access.${t} ctx_read aidar_ctx r`, `access.${t} ctx_insert aidar_ctx a`],
   ),
@@ -166,6 +167,16 @@ const CHECKS: Check[] = [
       from pg_proc p join (${NAMESPACES}) n on n.oid = p.pronamespace,
         aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
       where a.grantee = 0`,
+  },
+  {
+    id: "api-route",
+    stages: AFTER_BOOTSTRAP,
+    sql: `select p.oid::regprocedure::text as object, 'does not start with access.require_route' as detail
+      from pg_proc p join pg_language l on l.oid = p.prolang
+      where p.pronamespace = 'api'::regnamespace and 'api.' || p.proname <> all ($1)
+        and not (l.lanname = 'plpgsql'
+          and p.prosrc ~* '^\\s*(declare\\y((?!\\ybegin\\y).)*)?begin\\s+perform\\s+access\\.require_route\\(')`,
+    values: () => [CENSUS_FUNCTIONS],
   },
   {
     id: "extension-schema",

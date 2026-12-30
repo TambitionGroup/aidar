@@ -294,6 +294,8 @@ describe("what a credential resolves to", () => {
 });
 
 describe("client, widget and device credentials", () => {
+  // Over HTTP every request gets a new connection, so no plan of an earlier credential kind may be needed.
+  const fresh = () => db.connect("aidar_app");
   const client = async (scopes: string[], subjects: string[] = []) => {
     const verifier = verifierOf(randomBytes(32));
     const actor = who("U-A1");
@@ -312,7 +314,7 @@ describe("client, widget and device credentials", () => {
 
   it("a client holds the purposes of its scopes, and no health subject without a health scope", async () => {
     const { verifier } = await client(["aidar.context"], [who("U-A1").self]);
-    await asPrincipal(db.app, ["client", verifier, "mcp:get_context"], async (context) =>
+    await asPrincipal(await fresh(), ["client", verifier, "mcp:get_context"], async (context) =>
       expect(context).toMatchObject({
         kind: "client",
         purposes: ["life.read", "ops.read"],
@@ -350,7 +352,7 @@ describe("client, widget and device credentials", () => {
        values ($1, $2, $3, $4, $5, now() + interval '1 day')`,
       [actor.tenant, actor.account, actor.sessionId, verifier, db.seed.subjects["S-A3"]],
     );
-    await asPrincipal(db.app, ["widget", verifier, "widget:summary"], async (context) => {
+    await asPrincipal(await fresh(), ["widget", verifier, "widget:summary"], async (context) => {
       expect(context).toMatchObject({
         purposes: ["life.count", "health.due_count"],
         subjects: { "health.due_count": [db.seed.subjects["S-A3"]] },
@@ -373,7 +375,7 @@ describe("client, widget and device credentials", () => {
        values ($1, $2, $3, $4, 'America/Toronto', $5, now() + interval '1 day')`,
       [actor.tenant, actor.account, subject, verifier, actor.sessionId],
     );
-    await asPrincipal(db.app, ["device", verifier, "device:batches"], async (context) =>
+    await asPrincipal(await fresh(), ["device", verifier, "device:batches"], async (context) =>
       expect(context).toMatchObject({ purposes: ["health.batch"], subjects: { "health.batch": [subject] } }),
     );
     await db.admin.query("update access.grant set state = 'revoked' where subject_id = $1", [subject]);

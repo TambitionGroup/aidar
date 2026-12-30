@@ -64,6 +64,14 @@ describe("the deployment check", () => {
     ["function-search-path", "alter function access.ctx() reset search_path"],
     ["definer-functions", "alter function ops.advance_clock() security definer"],
     ["public-execute", "grant execute on function ops.advance_clock() to public"],
+    [
+      "api-route",
+      "create function api.f(p jsonb) returns jsonb language plpgsql set search_path = pg_catalog, api, pg_temp as 'begin return p; end'",
+    ],
+    [
+      "api-route",
+      "create function api.f(p jsonb) returns jsonb language sql set search_path = pg_catalog, api, pg_temp as 'select p'",
+    ],
     ["extension-schema", "create table ext.t (a int)"],
     ["forced-row-security", "alter table ops.receipt no force row level security"],
     ["forced-row-security", "alter table access.subject disable row level security"],

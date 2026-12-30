@@ -116,7 +116,8 @@ create function access.ctx_spaces() returns uuid[] language sql stable
   as $$ select coalesce(array(select jsonb_array_elements_text(access.ctx() -> 'spaces'))::uuid[], '{}') $$;
 
 -- True when a stored scope {"purposes": [...], "subjects": {purpose: [...]}} asks for no more than the current context
--- holds. Work that is handed to a job can therefore never widen the authority of the request that creates it.
+-- holds. Work that is handed to a job can therefore never widen the authority of the request that creates it. A subject
+-- that a write route added to the read list for one transaction (write_only) does not count as readable here.
 create function access.ctx_covers(p_scope jsonb) returns boolean language sql stable
   set search_path = pg_catalog, access, pg_temp
   as $$
@@ -126,10 +127,23 @@ create function access.ctx_covers(p_scope jsonb) returns boolean language sql st
       and coalesce(p_scope -> 'purposes', '[]') <@ (c -> 'purposes')
       and not exists (
         select 1 from jsonb_each(coalesce(p_scope -> 'subjects', '{}')) s
-        where not (s.value <@ coalesce(c -> 'subjects' -> s.key, '[]'))), false)
+        where not (s.value <@ coalesce(c -> 'subjects' -> s.key, '[]'))
+          or s.key = 'health.read' and exists (
+            select 1 from jsonb_array_elements_text(coalesce(c -> 'write_only', '[]')) w where s.value ? w)), false)
     from (select access.ctx() as c) x
   $$;
 
+-- First call of every function in schema api, with the routes that it serves. The signed route decides, so a read function
+-- never runs with the wider list of a write route, also when the Worker pairs the two statements wrongly.
+create function access.require_route(variadic p_routes text[]) returns void language plpgsql stable
+  set search_path = pg_catalog, access, pg_temp as $$
+declare v_route text := access.ctx() ->> 'route';
+begin
+  if v_route is null then raise exception 'no request context' using errcode = 'AD001'; end if;
+  if v_route <> all (p_routes) then raise exception 'route not served' using errcode = '42501'; end if;
+end $$;
+
+grant execute on function access.require_route(text[]) to aidar_app;
 grant execute on function
   access.ctx_tenant(), access.ctx_kind(), access.ctx_actor(), access.ctx_principal(), access.ctx_epoch(),
   access.ctx_allows(text), access.ctx_subjects(text), access.ctx_spaces(), access.ctx_covers(jsonb)
