@@ -298,14 +298,22 @@ def check_dates(fx, allfx):
         check(r["reminders"] == want, f"FX-DATES: reminders of {r['id']}")
         left = (day(r["date"]) - as_of).days
         check(r["days_left"] == left, f"FX-DATES: days left of {r['id']}")
-        if 0 <= left <= max(r["lead_days"]) or 0 <= left <= 30:
+        check(r["overdue"] == (left < 0), f"FX-DATES: overdue mark of {r['id']}")
+        if r["status"] == "watching" and left <= max(max(r["lead_days"]), 30):
             due.append(r["id"])
         if r["type"] == "contract":
             check(r["lead_days"] == [max(60, r["notice_days"] + 30)], f"FX-DATES: contract lead of {r['id']}")
     check(due == fx["expected"]["due_check_on_as_of"], "FX-DATES: due check on the as-of date")
     later = date(2027, 4, 14)
-    due2 = [r["id"] for r in fx["rows"] if 0 <= (day(r["date"]) - later).days <= max(max(r["lead_days"]), 30)]
+    due2 = [r["id"] for r in fx["rows"] if r["status"] == "watching" and (day(r["date"]) - later).days <= max(max(r["lead_days"]), 30)]
     check(due2 == fx["expected"]["due_check_on_2027-04-14"], "FX-DATES: due check on 2027-04-14")
+    late = [r for r in fx["rows"] if r["status"] == "watching" and day(r["date"]) < later]
+    over = fx["expected"]["overdue_on_2027-04-14"]
+    check([r["id"] for r in late] == [over["row"]] and over["days_left"] == (day(late[0]["date"]) - later).days, "FX-DATES: the one overdue row on 2027-04-14")
+    check(over["row"] in due2, "FX-DATES: the overdue row is in the due check")
+    settled = [r["id"] for r in fx["rows"] if r["status"] == "done"]
+    check(settled == ["DT-21"] and not set(settled) & set(due + due2), "FX-DATES: a settled row is not listed")
+    check([r["lead_days"] for r in fx["rows"] if r["type"] == "membership renewal"] == [[30]], "FX-DATES: membership renewal lead")
     bill = next(r for r in fx["rows"] if r["type"] == "bill")
     pct = ((dec(bill["amount"]) - dec(bill["last_amount"])) / dec(bill["last_amount"]) * 100).quantize(Decimal("0.1"))
     check(str(pct) == bill["change_percent"] and bill["change_flag"] == (pct > 10), "FX-DATES: bill change")
@@ -529,6 +537,27 @@ def check_parity(fx, allfx):
     check(st["mail_items_2027-03-13"] == len(allfx["FX-MAIL"]["messages"]), "FX-PAA-PARITY: mail count equals FX-MAIL")
     check(sum(1 for r in fx["records_index"] if r["event"]) == 1, "FX-PAA-PARITY: one filing with a business event")
     check({c["end_state"] for c in fx["run"]["cases"]} == {"complete", "partial", "blocked", "failed"}, "FX-PAA-PARITY: four run end states")
+    pm = fx["product_monitor_cases"]
+    check(pm["limit_side"] == "lower", "FX-PAA-PARITY: side of the product limit")
+    for r in pm["rows"]:
+        exp = r["expected"]
+        limit, band = r.get("limit", pm["limit"]), r.get("close_band", pm["close_band"])
+        known = r["value"] is not None and r["value_verified"]
+        change = dec(r["value"]) - dec(r["previous"]) if known and r["previous"] is not None else None
+        distance = dec(r["value"]) - dec(limit) if known and limit is not None else None
+        if distance is None:
+            state = "unknown"
+        elif distance <= 0:
+            state = "reached"
+        elif band is None:
+            state = "close check not set"
+        else:
+            state = "close" if distance <= dec(band) else "clear"
+        flag = {"close": "close to the limit", "reached": "limit reached"}.get(state)
+        check((None if exp["change"] is None else dec(exp["change"])) == change, f"FX-PAA-PARITY: change of {r['id']}")
+        check((None if exp["distance"] is None else dec(exp["distance"])) == distance, f"FX-PAA-PARITY: distance of {r['id']}")
+        check(exp["state"] == state and exp["flag"] == flag, f"FX-PAA-PARITY: state and flag of {r['id']}")
+    check({r["expected"]["state"] for r in pm["rows"]} == {"clear", "close", "reached", "unknown", "close check not set"}, "FX-PAA-PARITY: every monitor state has a case")
     check({r["status"] for r in fx["live_rules"]} == {"active", "proposed", "paused"}, "FX-PAA-PARITY: three live rule states")
 
 

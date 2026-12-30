@@ -58,9 +58,9 @@ Rules of use:
 
 ## 03 / Business requirement families
 
-RC8 holds 213 numbered requirements in 44 families. RC9 keeps every one with the same ID, text and meaning. RC9 adds 33 requirements, for 246 in all. Each addition takes the next free number of its family and sits in a block titled Added in RC9 at the end of its BRD section.
+RC8 holds 213 numbered requirements in 44 families. RC9 keeps every one with the same ID, text and meaning. RC9 adds 34 requirements, for 247 in all. Each addition takes the next free number of its family and sits in a block titled Added in RC9 at the end of its BRD section.
 
-RC9 additions: GOV-05; NUM-03; BRIEF-03 to BRIEF-05; LOG-02; IN-08 to IN-10; ACT-08 to ACT-11; DATE-04, DATE-05; DOM-07 to DOM-09; KNOW-06, KNOW-07; STAT-03; TKG-06, TKG-07; CARE-04 to CARE-06; PUB-06, PUB-07; REL-05; OPH-13; RULE-04 to RULE-06. Their subjects and sources are in BRD 01B and appendix H.
+RC9 additions: GOV-05; NUM-03; BRIEF-03 to BRIEF-05; LOG-02; IN-08 to IN-10; ACT-08 to ACT-11; DATE-04, DATE-05; DOM-07 to DOM-10; KNOW-06, KNOW-07; STAT-03; TKG-06, TKG-07; CARE-04 to CARE-06; PUB-06, PUB-07; REL-05; OPH-13; RULE-04 to RULE-06. Their subjects and sources are in BRD 01B and appendix H.
 
 | Family | BRD section | RC8 range | Subject |
 | --- | --- | --- | --- |
@@ -401,11 +401,11 @@ All values are invented. The JSON file is the binding definition. EXACT fixtures
 | FX-MAIL | One synthetic mail day of thirteen messages across inbox, junk and sent with one disposition each, a prior backlog, Gmail notifications that repeat, reorder and go missing, and the fifteen Outlook slots across a clock change | OUTLINE | AT-12, AT-21 to AT-24, BPC-PAA-02, BPC-PAA-03, BPC-PAA-33 |
 | FX-DUPLICATE | Ten duplicate and conflict pairs across mail, uploads, drives, households, people and assistants, and one interrupted run, with the expected link, revision or question | OUTLINE | AT-06 to AT-08, AT-28, BPC-PAA-06 |
 | FX-FINVEH | One month of vehicle and money evidence with a hold, a transfer, a linked fee and rebate, a partial receipt, a quote and an unverified row. Expected totals | EXACT | AT-14, BPC-PAA-26 to BPC-PAA-29 |
-| FX-DATES | Twelve dated rows and seven derived checks, one per inherited date type, with the expected reminder dates, lead windows and flags, and four task and agenda cases | EXACT | AT-13, AT-14, BPC-OPH-15, BPC-PAA-14, BPC-PAA-15, BPC-PAA-18 to BPC-PAA-23 |
+| FX-DATES | Fourteen dated rows, one of them settled, and seven derived checks, one per inherited date type, with the expected reminder dates, lead windows and flags, and four task and agenda cases | EXACT | AT-13, AT-14, BPC-OPH-15, BPC-PAA-14, BPC-PAA-15, BPC-PAA-18 to BPC-PAA-23 |
 | FX-SCOPE | Four drive accounts with selected folders, exclusions, an Inbox with indexing off and a new connection, and twelve items that test denial, moves, disconnection, restore, colliding item IDs and a denied Inbox | OUTLINE | AT-52 to AT-56, BPC-PAA-32 |
 | FX-SEARCH-SET | Sixteen invented records in two households and two languages with an answer key for nine queries, two of them time-qualified | OUTLINE | AT-35 to AT-37, AT-57 |
 | FX-AMI | One medical review request over FX-EXAM with the twelve sections, three modes with the dual review variants, population fit, the review states and ten events | OUTLINE | AT-39 to AT-44 |
-| FX-PAA-PARITY | Small sets for the parity checks no other fixture carries: records index, masking, run stages and end states, effects, the review calendar of 2027, live rules, monitors and expected statistics | OUTLINE | AT-20, AT-29, BPC-PAA-04, BPC-PAA-07 to BPC-PAA-10, BPC-PAA-13, BPC-PAA-16, BPC-PAA-24, BPC-PAA-25, BPC-PAA-30, BPC-PAA-31 |
+| FX-PAA-PARITY | Small sets for the parity checks no other fixture carries: records index, masking, run stages and end states, effects, the review calendar of 2027, live rules, monitors with an exact set of limit-alert cases, and expected statistics | OUTLINE | AT-20, AT-29, BPC-PAA-04, BPC-PAA-07 to BPC-PAA-10, BPC-PAA-13, BPC-PAA-16, BPC-PAA-24, BPC-PAA-25, BPC-PAA-30, BPC-PAA-31 |
 
 ### The two-clock fixture in one table
 

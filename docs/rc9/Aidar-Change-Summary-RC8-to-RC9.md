@@ -50,7 +50,7 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | CHG-RC9-01 | Shared IDs | One ID scheme for requirements, cases, journeys, scenes, services, entities, modules, surfaces and fixtures | New file |
 | CHG-RC9-02 | Baseline reconciliation | 279 functions of the two live systems traced to requirement, module, data structure, interface, surface and test | New matrix; BRD 01B |
 | CHG-RC9-03 | Gaps and conflicts | 51 items: 19 gaps, 7 conflicts, 25 discrepancies | New register; BRD 01B |
-| CHG-RC9-04 | Requirements | 33 requirements added. All 213 RC8 requirement lines are unchanged, word for word | BRD, blocks named Added in RC9 |
+| CHG-RC9-04 | Requirements | 34 requirements added. All 213 RC8 requirement lines are unchanged, word for word | BRD, blocks named Added in RC9 |
 | CHG-RC9-05 | Product charter | Baseline rule, conflict rule and the list of Owner authorizations added | BRD 01 |
 | CHG-RC9-06 | Service catalogue | Each of the 13 services names the inherited functions it keeps | BRD 07 and the catalogue file |
 | CHG-RC9-07 | Acceptance | 58 baseline parity checks added beside the 83 cases. No case text changed. No retired number reused | BRD 21H; register |
@@ -82,6 +82,7 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | DOM-07 | Inherited classification kept as record attributes | 12 | PAA 04 s5.7, s6, s6.7 |
 | DOM-08 | Vehicle maintenance rules and odometer | 12 | PAA 04 s13 |
 | DOM-09 | Vehicle safety, recalls and alerts | 12 | PAA 04 s13 |
+| DOM-10 | Daily product monitors and limit alerts | 12 | PAA 04 s16, s20 |
 | KNOW-06 | Important-memory criteria and conversation capture | 13 | PAA 04 s9, s20 |
 | KNOW-07 | Living cases and experience | 13 | PAA 04 s9 |
 | STAT-03 | Weekly and monthly summaries | 13 | PAA 04 s8 |
@@ -122,6 +123,18 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | Next version | GAP-019 |
 
 The register explains each item. 23 items are resolved in RC9 and 9 are deliberate changes kept in view.
+
+Findings of the independent review, round 1, that do not block and are kept for the next version:
+
+| ID | What to change |
+| --- | --- |
+| N2 | FX-DATES compares the bill with the last amount only. Name the comparator, and add a row where the comparison with the same month last year gives another flag |
+| N3 | Trace the inherited rule that a permanent deletion needs an explicit instruction |
+| N4 | Add a failed file to FX-OPH-INTAKE |
+| N5 | Say whether the school message in FX-MAIL is a request or an event, and make its expected result agree with FX-DATES TA-1 |
+| N6 | State in FX-AHL that the weekly count and the revoked pairing are separate scenarios |
+| N7 | List AT-90 for the Personal Wiki as well, in section 07 and in the acceptance register |
+| N8 | Widen the text of BF-OPH-018 to symptoms that the member reports |
 
 ## 07 / Acceptance and the three RC8 enhancements
 
@@ -181,7 +194,7 @@ These can be reversed. The Owner or a reviewer may object to any of them.
 
 | Check | Result |
 | --- | --- |
-| Fixture self-check | 677 checks, 0 failures |
+| Fixture self-check | 734 checks, 0 failures |
 | RC8 requirement lines in RC9 | 213 of 213 identical |
 | RC8 values in the acceptance register | All identical |
 | Private identifiers of the baselines in these files | None found |

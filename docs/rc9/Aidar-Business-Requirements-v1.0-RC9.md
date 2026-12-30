@@ -35,7 +35,7 @@ RC8 retains the PAA and OPH baselines, the iPhone-first journeys and the origina
 
 02–06 cover users, sign-in, assistants and the two screens. 07–13 define the daily service and PAA work. 14–17 cover OPH, rights and international operation. 18–22 set reliability, transition and acceptance. The appendices trace inherited controls without including private source locations.
 
-RC9 changes no RC8 requirement. Each of the 213 RC8 IDs keeps its text and meaning. RC9 adds 33 requirements, each in a block titled Added in RC9 at the end of its section. It also adds the reconciliation summary in 01B, a fourth column and two crosswalks in the service catalogue (07), the baseline parity checks in 21H, and appendices F to H. The Baseline Traceability Matrix RC9 traces every baseline function to a requirement, module, data structure, interface, surface and test. The Baseline Gap and Conflict Register RC9 lists what is missing, what conflicts and what changes form.
+RC9 changes no RC8 requirement. Each of the 213 RC8 IDs keeps its text and meaning. RC9 adds 34 requirements, each in a block titled Added in RC9 at the end of its section. It also adds the reconciliation summary in 01B, a fourth column and two crosswalks in the service catalogue (07), the baseline parity checks in 21H, and appendices F to H. The Baseline Traceability Matrix RC9 traces every baseline function to a requirement, module, data structure, interface, surface and test. The Baseline Gap and Conflict Register RC9 lists what is missing, what conflicts and what changes form.
 
 ### Added in RC9
 
@@ -148,6 +148,7 @@ RC9 was written beside the architecture track's draft (pull request 2 at commit 
 | DOM-07 | 12 | Inherited classification kept as record attributes | PAA 04 s5.7, s6, s6.7 |
 | DOM-08 | 12 | Vehicle maintenance rules and odometer | PAA 04 s13 |
 | DOM-09 | 12 | Vehicle safety, recalls and alerts | PAA 04 s13 |
+| DOM-10 | 12 | Daily product monitors and limit alerts | PAA 04 s16, s20 |
 | KNOW-06 | 13 | Important-memory criteria and conversation capture | PAA 04 s9, s20 |
 | KNOW-07 | 13 | Living cases and experience | PAA 04 s9 |
 | STAT-03 | 13 | Weekly and monthly summaries | PAA 04 s8 |
@@ -405,7 +406,7 @@ Added in RC9. Many inherited functions belong to no single service. They are rea
 | Date register and lead times | Agenda, Home | DATE-01 to DATE-05 |
 | Important memory, cases and experience | Knowledge, Daily Log | KNOW-01 to KNOW-07, MEM-01 to MEM-05 |
 | Statistics and the review calendar | Knowledge, Home | STAT-01 to STAT-03, DOM-05 |
-| Monitors, news, exchange rates and repository activity | Morning Brief | DOM-06, RULE-01 |
+| Monitors, news, exchange rates and repository activity | Morning Brief | DOM-06, DOM-10, RULE-01 |
 | Live rules, paused functions and reference parameters | Rules | RULE-01 to RULE-06, ACT-07 |
 
 ### 7.5 Inherited domain to service
@@ -589,6 +590,7 @@ From the baseline reconciliation. Sources and matrix rows are in appendix H.
 - DOM-07 | Keep the inherited domain, record type, banking and tax sub-class and sensitivity class as attributes of every record, with the vocabulary crosswalk in appendix F and the domain-to-service table in section 7.5. A record that fits no single service stays visible in agenda, actions, cases and search.
 - DOM-08 | Keep one maintenance rule per vehicle component with its official source, interval, last completed date and distance, latest reliable odometer reading with its date, and next due date and distance. Use a severe-use interval only with documented qualifying use. Only evidenced completed work resets a rule. Show overdue, due, due soon, upcoming and conditional. State a stale odometer and let a passed date still decide. Keep one open item per actionable rule. A handwritten reading on a fuel receipt is a verified odometer reading unless another vehicle is named or it contradicts. Ask for a reading when none is recent.
 - DOM-09 | Put a listed vehicle safety concern first, with guidance to stop driving when safe and seek qualified help, and no remote diagnosis. Check recall sources at model level weekly and on any recall notice. A model-level check never clears a particular vehicle: its status stays unverified until a dated confirmation from the retailer or manufacturer. Keep safety recalls, service campaigns, technical bulletins and dealer promotions apart. Raise a vehicle alert only on a first change of status, newly verified evidence, an odometer match that arrives late, a confirmed recall, a material conflict, an error that needs the user, or an estimate that changed. Say so when earlier notices cannot be read.
+- DOM-10 | Check each active financial-product monitor every morning. Show the latest published value, the published reference figure and the valuation where the product has them, with the change since the previous report, the distance to each limit in the product's recorded terms, the source and the observation time. Flag in the Morning Brief a verified value that is close to such a limit, and flag it again as reached when it is at or past that limit. The limit and the band that counts as close are verified owner configuration. When a value, a limit or a band is missing or unverified, show it as unknown and calculate nothing from it. Never fill in a level. A flag is information for the user and never advice or authority to trade.
 
 ## 13 / Knowledge, memory and statistics
 
@@ -1102,7 +1104,7 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | BPC-PAA-16 PAA effects and targets | Each effect is bound to an event, a purpose and a target, with a prepared intent and then an outcome. Fact, write, acknowledgment, read-back, archive, capture, delivery and closing stay separate. A replay creates no second effect. |
 | BPC-PAA-17 PAA Owner decisions | Proposed appointments, proposed external changes and write-back lists carry stable identifiers. An approved list is immutable and a new discovery makes a new revision. Approval binds the exact identifier. |
 | BPC-PAA-18 PAA proposed appointments | A found appointment stays a proposal until decided. Confirmation creates one record, one reminder and one open item. A decline or seven days without a decision drops it with one entry. A passed date closes the slot only. |
-| BPC-PAA-19 PAA date register | A date row keeps its inherited fields, status and lead times by type. Every run checks rows inside their lead window and every row due within 30 days. A recurring row rolls forward. A lapsed row stays visible. |
+| BPC-PAA-19 PAA date register | A date row keeps its inherited fields, status and lead times by type. Every run checks each watching row that is inside its lead window, due today or overdue, and every watching row due within 30 days. A row found only after its date still gets one open item. A settled row is not listed. A recurring row rolls forward. A lapsed row stays visible. |
 | BPC-PAA-20 PAA accounts and compliance | Compliance rows roll forward once on confirmation. Tax slips follow the issuer's deadline with the January start and the March list of missing slips. Bills flag a change above the inherited threshold and compare with the same month last year. |
 | BPC-PAA-21 PAA memberships and offers | Membership details and categories are kept. Offer reminders fire once per milestone and revision. The four annual-fee evidence kinds stay separate and a fee reminder exists only for a supported next charge date. |
 | BPC-PAA-22 PAA points and documents | Each points expiry date has one reminder row. Nothing is redeemed, transferred or bought. A travel document is identified without its number, reminded at the inherited lead days, and its expiry says nothing about entry permission. |
@@ -1114,7 +1116,7 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | BPC-PAA-28 PAA trips | All trip exports are imported and overlapping trips merge with every source kept. The app's class stays beside the verified class. A weekday trip in working hours is only a business candidate and commuting is never business. |
 | BPC-PAA-29 PAA financial handoff | Evidence is classified and listed for the personal or the company ledger. Ambiguous evidence waits for the Owner. Provider calls and automatic drafts stay off. Historical statuses are kept. |
 | BPC-PAA-30 PAA statistics | Each refresh makes an immutable snapshot. The dashboard shows one verified complete snapshot and a partial refresh discloses its gap. Row counts are not event counts. No message body, credential or file content enters statistics. |
-| BPC-PAA-31 PAA monitors and live rules | Each rule, monitor and answered question keeps its identifier, status and approval date. A monitor reports the latest published value, the change, the source and the time, with no invented level. Capacity is called available only on a fresh positive value. A reference-profile parameter is owner configuration with a dated source, and changing one is a live-rule change. |
+| BPC-PAA-31 PAA monitors and live rules | Each rule, monitor and answered question keeps its identifier, status and approval date. A monitor reports the latest published value, the change, the source and the time, with no invented level. The two product monitors run every morning. A verified value close to its limit, and one at or past it, are flagged in the brief. An unknown value or limit is shown as unknown, nothing is calculated from it and no condition is claimed (DOM-10). Capacity is called available only on a fresh positive value. A reference-profile parameter is owner configuration with a dated source, and changing one is a live-rule change. |
 | BPC-PAA-32 PAA source channels | Each channel item carries its channel and provider identifier. A channel that is not connected is listed as pending integration. Sources on the never-read list are not opened, listed or counted. |
 | BPC-PAA-33 PAA chat jobs | Full mail processing by month, on-demand write-back, brief retrieval and the rebuild of linked notes work from a conversational client with the same rules and one effect per event. |
 | BPC-PAA-34 PAA candidate functions stay inactive | Each capability whose only source is the R10-C02 candidate is present behind a paused switch that shows its reason, performs nothing until the Owner activates it, and is not counted as parity. |
@@ -1320,8 +1322,8 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | PAR-03 | Calendar read window | Today through the next 30 days | ACT-03 |
 | PAR-04 | Itinerary window | The next 12 months | DOM-01 |
 | PAR-05 | Brief windows | Agenda for today and the next seven days. Deadlines for the next 30 days | BRIEF-01 |
-| PAR-06 | Lead days by date type | Compliance 30 and 7. Identity document 180, 90 and 30. Warranty 30. Return 7 and 2. Bill 7. Contract 60, or the notice period plus 30 when longer. Health 14. Appointment 7 and 1 after confirmation. Birthday 7. Points 90 | DATE-01 |
-| PAR-07 | Due check | Every row inside its lead window, and every row due within 30 days whatever its lead | DATE-01 |
+| PAR-06 | Lead days by date type | Compliance 30 and 7. Identity document 180, 90 and 30. Warranty 30. Return 7 and 2. Bill 7, but 30 for a confirmed membership renewal, and PAR-14 for an annual fee. Contract 60, or the notice period plus 30 when longer. Health 14. Appointment 7 and 1 after confirmation. Birthday 7. Points 90 | DATE-01 |
+| PAR-07 | Due check | Every watching row that is inside its lead window, due today or overdue, and every watching row due within 30 days whatever its lead. A row that was missed before its date still gets its open item | DATE-01 |
 | PAR-08 | Passport validity check | Valid at least six months past the return date. A planning check, not an entry ruling | DATE-01, DOM-01 |
 | PAR-09 | Bill change flag | A change above ten per cent or a new recurring charge. Compare with the same month last year | DATE-02 |
 | PAR-10 | Invoice check | 30 days after issue when unverified | DATE-01, DOM-04 |
@@ -1352,6 +1354,7 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | PAR-35 | Retry after an unclear write | Look at the target, retry once, then mark failed | OPH-04 |
 | PAR-36 | Statement source | One source per conversation day for what the member states | OPH-02 |
 | PAR-37 | Public-knowledge region order | The member's region first, then other regions as relevant. The order is owner configuration | MED-07 |
+| PAR-38 | Financial-product monitors | Every morning. The limit and the close band of each product are owner configuration. The baseline rulebook gives no number for the band. Until one is set, show the distance to the limit and say that the close check is not set | DOM-10, RULE-01 |
 
 ## H / RC9 provenance and candidate capabilities
 
@@ -1379,6 +1382,7 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | DOM-07 | PAA 04 s5.7, s6, s6.7 | BF-PAA-036, BF-PAA-038, BF-PAA-039, BF-PAA-056 |
 | DOM-08 | PAA 04 s13 | BF-PAA-132, BF-PAA-138, BF-PAA-139, BF-PAA-140, BF-PAA-145 |
 | DOM-09 | PAA 04 s13 | BF-PAA-027, BF-PAA-141, BF-PAA-142, BF-PAA-146 |
+| DOM-10 | PAA 04 s16, s20 | BF-PAA-162 |
 | KNOW-06 | PAA 04 s9, s20 | BF-PAA-124, BF-PAA-125, BF-PAA-166 |
 | KNOW-07 | PAA 04 s9 | BF-PAA-126, BF-PAA-127, BF-PAA-132 |
 | STAT-03 | PAA 04 s8 | BF-PAA-079 |
