@@ -73,9 +73,10 @@ try { await c.connect(); await c.query("begin; set local role aidar_ddl; drop sc
   const { rows } = await c.query("select count(*)::int as n from ops.schema_migration"); console.log("removed, " + rows[0].n + " migrations in the ledger"); }
 catch (e) { console.log("database error " + e.code); process.exitCode = 1; } finally { await c.end().catch(() => {}); }`;
 
+// The free plan allows ten branches at a time, so a temporary one lives for two hours only.
 async function temporaryBranch(project, label) {
   const made = await nn(`/projects/${project}/branches`, "POST", {
-    branch: { name: `cp02-${label}-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`, expires_at: new Date(Date.now() + 24 * 3600e3).toISOString() },
+    branch: { name: `cp02-${label}-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`, expires_at: new Date(Date.now() + 2 * 3600e3).toISOString() },
     endpoints: [{ type: "read_write", autoscaling_limit_min_cu: 0.25, autoscaling_limit_max_cu: 0.25 }],
   });
   const branch = hide(made.branch.id);
@@ -95,7 +96,7 @@ async function temporaryBranch(project, label) {
     url.password = hide(reset.password);
     return hide(url.href);
   };
-  record(`${label}: temporary branch of the test project`, "PASSED", "expires after 24 hours, 0.25 CU");
+  record(`${label}: temporary branch of the test project`, "PASSED", "expires after 2 hours, 0.25 CU");
   return { owner, as, ready: () => settled(project) };
 }
 

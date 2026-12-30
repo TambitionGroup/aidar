@@ -174,6 +174,19 @@ Run on GitHub at commit 76797aa, 30 December 2026, workflow run 52741257616. Cod
 
 The upgrade kept the synthetic rows that the first suite had written: two users with their workspaces, sessions and a few exceptions. The test schema of the suite was removed before the new migrations, because the release check refuses it. The rows are few and touch only the tables of the old version, so this says nothing about migration time or locks on a large database. The functions of the slice itself were created and passed the release check, but were not called on Neon.
 
+### Repeat after the fixes of the slice review
+
+Run on GitHub at commit b5711b4, 30 December 2026, workflow run 52746695425. Code under test: commit d0685fc of PR 7, with the new migration 0017.
+
+| Part | Upgrade from 80086d9 | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0016 with the old version, then 0017 with the new one | PASSED, 0002 to 0017 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 25 of 25 before and after | PASSED, 25 of 25 |
+
+The tables that 0017 changes held no rows on Neon. The upgrade with rows in them, and the behaviour of the new guard and functions, are covered by the local database tests of PR 7 only.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
