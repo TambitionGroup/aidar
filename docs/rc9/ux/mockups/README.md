@@ -10,13 +10,13 @@ Open `index.html` in any current browser, from the file system.
 
 | Control or URL parameter | Values |
 | --- | --- |
-| `scenario` | `seeded` Fri 12 Feb 2027 07:10 · `day02` Fri 12 Feb 09:20 · `next` Sat 13 Feb 07:30 · `s05` Mon 12 Apr 08:35 · `quiet` Sun 14 Feb 08:00 · `first` first use · `offline` stale copy |
+| `scenario` | `seeded` Fri 12 Feb 2027 07:10 · `day02` Fri 12 Feb 09:20 · `next` Sat 13 Feb 07:30 · `s05` Mon 12 Apr 08:35 · `quiet` Sun 14 Feb 08:00 · `first` first use · `offline` stale copy with its coverage gap · `urgent` Fri 12 Feb 09:20 with an urgent notice |
 | `theme` | `classical`, `grace`, `winter` |
 | `density` | `compact`, `standard`, `comfortable` |
 | `lang` | `en`, `zh` |
 | `view` | `phone` 390 x 844 · `tablet` 820 x 1180 · `desktop` 1440 x 900 · `full` whole page at 390 wide |
 | `chrome=0` | Hides the prototype controls |
-| Route after `#/` | `home`, `attention`, `item`, `evidence`, `renewal`, `agenda`, `meeting`, `review`, `knowledge`, `wiki`, `history`, `health`, `exam`, `trend`, `visit`, `inbox`, `services`, `service`, `brief`, `log`, `search`, `sources`, `states`, `widget` |
+| Route after `#/` | `home`, `attention`, `item`, `evidence`, `renewal`, `agenda`, `meeting`, `review`, `knowledge`, `wiki`, `history`, `health`, `exam`, `trend`, `visit`, `inbox`, `services`, `service`, `brief`, `log`, `search`, `sources`, `states`, `widget`, `trip`, `notice` |
 
 Example: `index.html?scenario=day02&theme=winter&density=compact#/home`
 
@@ -31,14 +31,14 @@ The Screen Catalogue, sections 02, 06 and 07, maps each route and screenshot to 
 | `js/tokens.js` | The three themes, three densities, status colours and the chart palette |
 | `js/ui.js` | Shared parts: status mark, table, charts, cards |
 | `js/i18n.js` | English and Simplified Chinese interface text |
-| `js/data.js` | The seven scenarios, built on the shared fixtures |
+| `js/data.js` | The eight scenarios, built on the shared fixtures |
 | `js/screens-home.js`, `js/screens-more.js` | The screens |
 | `js/app.js` | Router, phone, tablet and desktop shells |
 | `tools/smoke.js` | Renders every screen in every scenario and viewport and checks the markup. Needs Node only. |
 | `tools/shots.js` | Layout checks in Chromium and the screenshots. Needs Playwright. |
 | `tools/compress.py` | Reduces the screenshots to 256-colour PNG files. Needs Pillow. |
-| `tools/canvas.js` | Exports 38 views as static artboards for the Owner's private design canvas. Run it again after a change to the mock. Needs Playwright. |
-| `screenshots/` | 38 PNG files, 780 px wide for the phone |
+| `tools/canvas.js` | Exports 41 views as static artboards for the Owner's private design canvas. Run it again after a change to the mock. Needs Playwright. |
+| `screenshots/` | 41 PNG files, 780 px wide for the phone |
 
 The screenshots are reduced to a 256-colour palette to keep the repository small. Read them for layout and wording. Take colour and contrast values from `js/tokens.js`.
 
@@ -54,9 +54,9 @@ Results on 2026-12-30. These are checks by the builder. They are not an independ
 
 | Check | What it covers | Result |
 | --- | --- | --- |
-| `smoke.js` | 24 screens x 7 scenarios x 4 viewports x 3 combinations of theme, density and language = 2016 renders. No exception, no `undefined`, no class without a style rule, tables and chart labels well formed, token variables complete. Privacy: no health value, meeting text or name of the other household on Today, the widget or the attention list. | All checks pass |
-| `shots.js`, first viewport | Today at 390 x 844 in 7 scenarios x 3 themes x 3 densities x 2 languages: the next-appointment row ends above the tab bar | All checks pass |
-| `shots.js`, layout | 24 screens x 2 densities: tap targets of 44 px or more, no horizontal overflow at 390 px, no text under 12 px, no word cut inside a table cell | 174 checks pass, 0 script errors |
+| `smoke.js` | 26 screens x 8 scenarios x 4 viewports x 3 combinations of theme, density and language = 2496 renders. No exception, no `undefined`, no class without a style rule, tables and chart labels well formed, token variables complete. Privacy: no health value, meeting text or name of the other household on Today, the widget or the attention list. Offline copy keeps its gap. Urgent notice first. Visit Brief complete. | All checks pass |
+| `shots.js`, first viewport | Today at 390 x 844 in 8 scenarios x 3 themes x 3 densities x 2 languages: the next-appointment row ends above the tab bar. With an urgent notice this is required in compact density only. | All checks pass |
+| `shots.js`, layout | 26 screens x 2 densities: tap targets of 44 px or more, no horizontal overflow at 390 px, no text under 12 px, no word cut inside a table cell | 196 checks pass, 0 script errors |
 
 Not checked: a real iPhone or iPad, Safari, VoiceOver, text at 200 percent, landscape, the Scriptable widget on a device.
 
@@ -84,6 +84,14 @@ The automated checks passed before each of these was found. Each has been fixed,
 | Tap targets under 44 px on segment buttons, the Prepare button and chips | Minimum heights, 44 px hit area on chips | Yes, in `shots.js` |
 | Control border of the winter theme under 3:1 on the tinted surface | Border colour darkened | Contrast table, Specification 07.2 |
 | Wording that contradicted a fixture: reminder date, who moved a meeting, meeting claims, sync note | Replaced with fixture wording | No. Compared by reading. |
+
+## Faults found by the independent review, round 1, and fixed
+
+| Fault | Fix | Check added |
+| --- | --- | --- |
+| The offline scenario said "9 of 9" and "full coverage" although the copy had a disconnected source | The copy keeps its gap. The offline notice stands on top. | Yes, in `smoke.js` |
+| A critical result or a vehicle safety concern had no first place on Today | Scenario `urgent`, screen `notice` | Yes, in `smoke.js` |
+| The Visit Brief left out sections and rows without saying so | All twelve sections with their state, all 12 result rows | Yes, in `smoke.js` |
 
 ## Privacy
 

@@ -30,11 +30,11 @@
           ['Jordan Patel', 'Colleague', 'Northwind. Not the roofing contractor with the same name.']
         ] })) +
         U.sec('Coverage of this brief', U.st('partial', 'Partial', { plain: true }), U.tbl({ cls: 'tbl-last', caption: 'Coverage of this brief', cols: [{ h: 'Source', w: 40 }, { h: 'Read', w: 34 }, { h: 'State', w: 26 }], rows: [
-          ['Granola • Personal workspace', 'Folder Northwind, last 30 days', U.st('partial', 'Window only', { plain: true })],
+          ['Granola • Personal workspace', 'Folder Northwind, notes from 13 Jan', U.st('partial', 'Window only', { plain: true })],
           ['Outlook calendar • Personal primary', 'Snapshot 09:05', U.st('ok', 'Verified', { plain: true })],
           ['Gmail • Personal', 'Push, through 09:48', U.st('ok', 'Verified', { plain: true })],
           ['Outlook • Personal', 'Slot 09:00', U.st('ok', 'Verified', { plain: true })]
-        ] }) + U.asof('Cutoff 09:50. Notes older than 30 days were not read, so earlier decisions may be missing. That is unknown, not none.')) +
+        ] }) + U.asof('Cutoff 09:50. Notes from 13 January 2027. Earlier notes cannot be read. An earlier decision may be missing: that is unknown, not none.')) +
         U.sec('Suggestions, not facts', '', U.li({ first: true, href: 'meeting', icon: 'diamond', t: 'Ask Dana Lopez for the agenda before 10:00', s: 'Because the agenda has been outstanding since 10 Feb.' }) +
           U.li({ href: 'meeting', icon: 'diamond', t: 'Give the scope summary a date', s: 'Because the obligation has no due date and cannot become overdue.' })) +
         '<p class="tiny muted">The brief is a snapshot. It never writes to the calendar, to tasks or to the notes. After the meeting, new notes are reviewed claim by claim before anything is recorded.</p>' +
@@ -100,7 +100,7 @@
           ['Meeting claims pending', num('1'), '<a href="#/review">Review claim</a>'],
           ['Claims without support', num('0'), '1 rejected today'],
           ['Conflicts between sources', num('0'), '1 resolved today'],
-          ['References that cannot be opened', num('1'), 'A note outside the 30-day window'],
+          ['References that cannot be opened', num('1'), 'A note from before 13 January'],
           ['Expected evidence missing', num('1'), '<a href="#/renewal">Payment record</a>']
         ] }) + U.asof('As of Fri 12 Feb 16:25. Pages are built from records. Editing a page never changes a record.'))
     };
@@ -178,11 +178,13 @@
   };
 
   /* ---------- Health: Fri 12 Feb 15:00, person in view Avery (DAY-05) ---------- */
-  S.health = function () {
+  S.health = function (ctx) {
+    var sc = A.scen(ctx);
     return {
       hdr: { title: 'Health', sub: 'Avery Chen · private to this person', back: 'home' }, tab: 'health',
       body:
         U.chips([U.ico('lock', 14) + ' Avery', 'Riley <span class="tiny">· delegate</span>'], 0) +
+        (sc.urgent ? U.note('overdue', '<b>Urgent notice from a source.</b> Lakeside Clinic Laboratory marked one report urgent at 09:12. Contact the clinic or your doctor now. <a href="#/notice">Open the notice</a>') : '') +
         U.note('partial', '<b>Apple Health • iPhone Shortcut.</b> Last verified upload today 06:31. One slot was missed, Thu 21:00. Its readings arrived with the 06:31 upload and the missed slot stays on record. <a href="#/sources">Sync status</a>') +
         U.sec('New since yesterday', '<span>4 records</span>',
           U.li({ first: true, href: 'exam', icon: 'doc', t: 'Blood tests, Wed 10 Feb', tag: 'Corrected', s: 'Maple Diagnostics · revision 3 registered today 13:30 · 1 result outside reference', r: U.st('due', 'Changed', { plain: true }) }) +
@@ -265,25 +267,90 @@
 
   /* ---------- Visit Brief ---------- */
   S.visit = function () {
+    var nr = '<span class="muted">Not recorded</span>', sm = function (t) { return '<span class="cell-s">' + t + '</span>'; };
+    var row = function (test, status, value, unit, ref, before) { return [test + sm(status), value + (unit ? sm(unit) : ''), ref, before]; };
+    var MD = 'Maple Diagnostics, corrected', LC = 'Lakeside Clinic Lab, final';
+    var resCols = [{ h: 'Test, source, status', w: 33 }, { h: 'Result', w: 22, a: 'r' }, { h: 'Reference', w: 23, a: 'r' }, { h: 'Before', w: 22, a: 'r' }];
     return {
       hdr: { title: 'Visit Brief', sub: 'Avery Chen · recorded facts only', back: 'health' }, tab: 'health',
       body:
-        U.note('unavailable', '<b>The AI summary is unavailable.</b> This brief lists recorded facts only. Nothing in it was generated or interpreted.') +
+        U.note('info', '<b>Not recorded does not mean none.</b> It means Aidar holds no entry. Ask the person before relying on it, above all for allergies and medicines.') +
         U.seg(['English', '中文', 'Both'], 0) +
-        U.sec('Results since the last visit', '<span>Wed 10 Feb</span>', U.tbl({ cls: 'tbl-last', caption: 'Results since the last visit', cols: [{ h: 'Test', w: 32 }, { h: 'Result', w: 23, a: 'r' }, { h: 'Reference', w: 23, a: 'r' }, { h: 'Before', w: 22, a: 'r' }], rows: [
-          ['LDL cholesterol', val('3.60', true) + '<span class="cell-s">mmol/L · corrected</span>', num('&lt;3.50'), num('3.90') + ' ' + flagH],
-          ['Total cholesterol', val('5.20') + '<span class="cell-s">mmol/L</span>', num('&lt;5.20'), num('5.60') + ' ' + flagH],
-          ['Glucose, fasting', val('5.4') + '<span class="cell-s">mmol/L</span>', num('3.9-5.5'), num('5.6') + ' ' + flagH],
-          ['GGT<span class="cell-s">Not performed, insufficient sample</span>', U.st('unknown', 'Missing', { plain: true }), num('10-60'), '<span class="muted">Not tested</span>']
+        '<section class="panel"><dl class="kv"><dt>Person</dt><dd>Avery Chen</dd><dt>Period</dt><dd>Since the last complete visit, Wed 10 Feb 2027, with earlier results beside</dd><dt>Prepared</dt><dd>Fri 12 Feb 2027, 15:05 EST, from recorded facts</dd><dt>Left out</dt><dd>1 section, by your choice: Measurements</dd></dl></section>' +
+        U.sec('Every section of this brief', '<span>12</span>', U.tbl({ cls: 'tbl-last', caption: 'Sections of the Visit Brief and their state', cols: [{ h: 'Section', w: 42 }, { h: 'State', w: 58 }], rows: [
+          ['Reason for visit', 'Recorded for 1 of 2 visits'],
+          ['Symptoms you reported', nr],
+          ['Diagnoses by a clinician', nr],
+          ['Procedures', nr],
+          ['Allergies', nr],
+          ['Reactions', nr],
+          ['Medicines, prescribed and used', '1 prescribed. Use not recorded.'],
+          ['Measurements', U.st('partial', 'Left out', { plain: true }) + sm('Apple Health readings exist')],
+          ['Results, now and before', '12 rows, all shown. 1 missing.'],
+          ['Imaging findings', nr],
+          ['Orders', '1 ordered, not performed'],
+          ['Family history', nr]
+        ] }) + '<div class="rowx" style="margin-top: 8px">' + U.btn('Choose sections', { small: true, icon: 'list' }) + '</div>') +
+        U.sec('Visits and reasons', '', U.tbl({ cls: 'tbl-last', caption: 'Visits and recorded reasons', cols: [{ h: 'Visit', w: 34 }, { h: 'Reason', w: 28 }, { h: 'Not recorded', w: 38 }], rows: [
+          ['Wed 10 Feb' + sm('Lakeside Clinic'), 'Annual check', '<span class="muted">Nothing missing</span>'],
+          ['Fri 12 Feb', nr, 'Reason, assessment, plan']
         ] })) +
-        U.sec('Recorded but not complete', '', U.tbl({ cls: 'tbl-last', caption: 'Recorded but not complete', cols: [{ h: 'Record', w: 36 }, { h: 'What is recorded', w: 32 }, { h: 'What is not', w: 32 }], rows: [
-          ['Visit, Fri 12 Feb', 'Date and reason', 'Assessment, plan'],
-          ['Atorvastatin 10 mg tablet', 'Prescribed 12 Feb', 'Dispensed, taken'],
-          ['Repeat lipid panel', 'Ordered, in three months', 'Booked, performed']
+        U.sec('Medicines', '', U.tbl({ cls: 'tbl-last', caption: 'Medicines, prescribed against used', cols: [{ h: 'Medicine', w: 31 }, { h: 'Prescribed', w: 23 }, { h: 'Dispensed', w: 23 }, { h: 'Used', w: 23 }], rows: [['Atorvastatin 10 mg tablet', 'Fri 12 Feb', nr, nr]] })) +
+        U.sec('Results from Maple Diagnostics', '<span>9 rows</span>', U.tbl({ cls: 'tbl-last', caption: 'Results from Maple Diagnostics with the values of 12 August 2026', cols: resCols, rows: [
+          row('Total cholesterol', MD, val('5.20'), 'mmol/L', num('&lt;5.20'), num('5.60') + ' ' + flagH),
+          row('LDL cholesterol', MD, val('3.60', true), 'mmol/L', num('&lt;3.50'), num('3.90') + ' ' + flagH),
+          row('HDL cholesterol', MD, val('1.30'), 'mmol/L', num('&gt;1.00'), num('1.20')),
+          row('Triglycerides', MD, val('1.60'), 'mmol/L', num('&lt;1.70'), num('1.90') + ' ' + flagH),
+          row('ALT', MD, val('28'), 'U/L', num('7-40'), nr),
+          row('AST', MD, val('24'), 'U/L', num('8-35'), nr),
+          row('GGT', MD, U.st('unknown', 'Missing', { plain: true }), 'insufficient sample', num('10-60'), nr),
+          row('hs-CRP', MD, val('&lt;0.3'), 'mg/L', num('&lt;1.0'), nr),
+          row('Glucose, fasting', MD, val('5.4'), 'mmol/L', num('3.9-5.5'), num('5.6') + ' ' + flagH)
+        ] }) + U.asof('Collected Wed 10 Feb 08:10. Corrected report, revision 3, issued Fri 12 Feb. Revision 2 gave LDL 3.10 with no flag. Before is Maple Diagnostics, 12 Aug 2026, final.')) +
+        U.sec('Results from Lakeside Clinic Laboratory', '<span>3 rows</span>', U.tbl({ cls: 'tbl-last', caption: 'Results from Lakeside Clinic Laboratory', cols: resCols, rows: [
+          row('Glucose', LC, val('97'), 'mg/dL', num('70-99'), nr),
+          row('Urine glucose', LC, 'Negative', '', 'Negative', nr),
+          row('Microscopy', LC, 'No casts seen', '', '<span class="muted">Not given</span>', nr)
+        ] }) + U.asof('Collected and reported Wed 10 Feb. Another laboratory and unit, so it is not joined to the table above. H is the laboratory’s own flag.')) +
+        U.sec('Orders', '', U.tbl({ cls: 'tbl-last', caption: 'Orders and their state', cols: [{ h: 'Order', w: 36 }, { h: 'Ordered', w: 32 }, { h: 'Performed', w: 32 }], rows: [['Repeat lipid panel in three months', 'Fri 12 Feb', 'Not performed']] })) +
+        U.sec('My questions', '', '<p class="small muted">You have not written a question. Questions you add are printed as you wrote them.</p><div class="rowx" style="margin-top: 8px">' + U.btn('Add a question', { small: true, icon: 'plus' }) + '</div>') +
+        U.sec('Evidence appendix', '<span>7 sources</span>', U.tbl({ cls: 'tbl-last', caption: 'Evidence appendix', cols: [{ h: 'Source', w: 40 }, { h: 'Date and state', w: 38 }, { h: 'Original', w: 22 }], rows: [
+          ['Maple Diagnostics report', '10 Feb 2027, corrected, revision 3', '<a href="#/exam">Open</a>'],
+          ['Lakeside Clinic Laboratory report', '10 Feb 2027, final', '<a href="#/exam">Open</a>'],
+          ['Maple Diagnostics report', '12 Aug 2026, final', '<a href="#/exam">Open</a>'],
+          ['Visit note, Lakeside Clinic', '10 Feb 2027, complete', '<a href="#/health">Open</a>'],
+          ['Visit note', '12 Feb 2027, incomplete', '<a href="#/health">Open</a>'],
+          ['Prescription, atorvastatin', '12 Feb 2027', '<a href="#/health">Open</a>'],
+          ['Order, lipid panel', '12 Feb 2027', '<a href="#/health">Open</a>']
+        ] }) + '<p class="tiny muted" style="margin-top: 6px">Links work only while you are signed in. A printed copy keeps the source and date, not the link.</p>') +
+        '<div class="rowx wrap">' + U.btn('Print', { kind: 'primary', icon: 'print' }) + U.btn('Save PDF', {}) + '</div>' +
+        '<p class="tiny muted">Every page ends with: Avery Chen, printed Fri 12 Feb 2027 15:06 EST, page number, and “Left out: Measurements”. No AI was used. Aidar does not diagnose or advise, and never sends a brief by itself.</p>'
+    };
+  };
+
+  /* ---------- Urgent notice: the item behind the marker on Today. UX illustration, no fixture has one ---------- */
+  S.notice = function (ctx) {
+    var on = !!A.scen(ctx).urgent;
+    return {
+      hdr: { title: 'Urgent notice', sub: 'Avery Chen · private to this person', back: 'home' }, tab: 'health',
+      body:
+        (on ? '' : U.note('info', '<b>State design.</b> No urgent notice exists in this scenario. Choose the scenario “urgent notice” to see it on Today.')) +
+        U.note('overdue', '<b>Contact the clinic or your doctor now.</b> If symptoms are severe or getting worse, call 911 or go to the nearest emergency department. Do not wait for Aidar or for an AI answer.') +
+        U.sec('What the source says', '', '<p class="b" style="margin: 0 0 8px">“Urgent. Contact the ordering clinician today.”</p>' +
+          U.tbl({ cls: 'tbl-last', caption: 'Source of the urgent notice', cols: [{ h: 'Fact', w: 36 }, { h: 'Recorded', w: 64 }], rows: [
+            ['Marked urgent by', 'Lakeside Clinic Laboratory'],
+            ['On', 'Its report of Fri 12 Feb 2027, final'],
+            ['Issued', 'Fri 12 Feb 09:12'],
+            ['Recorded in Aidar', 'Fri 12 Feb 09:14'],
+            ['Assessment by Aidar', 'None. The mark and the words are the source’s.']
+          ] })) +
+        '<div class="rowx wrap">' + U.btn('Open original report', { kind: 'primary', ext: true }) + U.btn('I have contacted them', { icon: 'check' }) + '</div>' +
+        U.sec('When this leaves first place', '', U.tbl({ cls: 'tbl-last', caption: 'What ends the first place of an urgent notice', cols: [{ h: 'Event', w: 50 }, { h: 'Effect', w: 50 }], rows: [
+          ['You record that you made contact', 'Leaves Today. Stays in Health with your time and note.'],
+          ['The source corrects or withdraws the mark', 'Leaves Today. Both versions stay in the history.'],
+          ['You open it, wait, or sort the list', 'No effect. It stays first.']
         ] })) +
-        U.sec('My questions', '', '<p class="small muted">No question is written yet. Questions you add are yours and are printed as you wrote them.</p><div class="rowx" style="margin-top: 8px">' + U.btn('Add a question', { small: true, icon: 'plus' }) + '</div>') +
-        '<div class="rowx wrap">' + U.btn('Print', { kind: 'primary', icon: 'print' }) + U.btn('Save PDF', {}) + U.btn('Open original reports', { kind: 'quiet', ext: true }) + '</div>' +
-        '<p class="tiny muted">Aidar does not diagnose or advise. Sharing a brief is always your own action, and each share is listed in Activity.</p>'
+        '<p class="tiny muted">There is no Defer and no Hide. Today, notifications and the widget never show the value, the test or the clinic.</p>'
     };
   };
 

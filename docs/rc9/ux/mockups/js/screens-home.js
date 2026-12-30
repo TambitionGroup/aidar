@@ -95,7 +95,7 @@
       else if (c.st) { color = 'var(--st-' + c.st + '-fg)'; glyph = U.ico(A.tokens.status[c.st].icon, 14); }
       else if (c.icon) glyph = U.ico(c.icon, 14);
       if (sc.stale) { glyph = U.ico('stale', 14); color = 'var(--ink2)'; }
-      said = n + (sc.stale ? ', stale copy' : n === 0 ? ', verified' : '');
+      said = n + (sc.stale ? ', stale copy' : n === 0 ? (sc.cov ? ' known, one source is disconnected' : ', verified') : '');
     }
     return '<a class="' + cls + '" href="#/attention" aria-label="' + e(c.l) + ': ' + said + '. Opens the matching list.">' +
       '<span class="cnt-n" style="color: ' + color + '">' + glyph + '<span>' + n + '</span></span><span class="cnt-l">' + e(T(ctx, c.l)) + '</span></a>';
@@ -125,7 +125,7 @@
         '<div class="dec-a">' + U.btn('Open the 06:00 brief', { href: '#/brief' }) + U.more('Next 7 days', '#/agenda') + '</div></section>';
     }
     return '<section class="panel dec" aria-label="First decision">' +
-      '<div class="dec-top"><span class="li-n">1</span>' + U.st(l.st, T(ctx, l.chip)) +
+      '<div class="dec-top"><span class="li-n">' + (l.n || 1) + '</span>' + U.st(l.st, T(ctx, l.chip)) +
       '<a class="dec-ev" href="#/evidence" aria-label="Evidence, ' + l.ev + ' sources"><span>' + e(T(ctx, 'Evidence')) + ' ' + l.ev + '</span>' + U.ico('chev', 14) + '</a></div>' +
       '<h2 class="dec-t">' + e(T(ctx, l.title)) + ' <span class="tag">' + e(T(ctx, l.tag)) + '</span></h2>' +
       '<p class="dec-l"><b>' + e(T(ctx, 'Why now')) + '</b> ' + e(T(ctx, l.why)) + '</p>' +
@@ -223,7 +223,7 @@
     return U.sec('Knowledge', U.more('Open Knowledge', '#/knowledge'),
       U.figs([{ n: 2, l: 'new connections', href: 'knowledge' }, { n: 1, l: 'suggestion to review', c: 'var(--st-approval-fg)', href: 'knowledge' }, { n: 0, l: 'conflicts', c: 'var(--ink2)', href: 'knowledge' }, { n: 1, l: 'unavailable reference', c: 'var(--st-unavailable-fg)', href: 'knowledge' }], 2) +
       '<h3>Wiki pages changed</h3>' +
-      U.li({ first: true, href: 'renewal', icon: 'book', t: 'Home insurance renewal 2027', s: 'Evidence updated · source-confirmed' }) +
+      U.li({ first: true, href: 'renewal', icon: 'book', t: 'Home insurance renewal 2027', s: 'Quote evidence updated 06:41' }) +
       U.li({ href: 'wiki', icon: 'book', t: 'Northwind project', s: 'Decision history available · 1 open obligation' }));
   }
 
@@ -231,11 +231,14 @@
     var o = { n: s.n, l: s.l, d: s.d, f: s.f, st: s.st, stl: s.stl }, vt = (sc.verified.match(/\d\d:\d\d/) || ['06:00'])[0];
     if (sc.day === 'apr12') {
       if (s.k === 'travel') { o.n = '24,600'; o.f = 'Statement 31 Mar'; o.stl = 'As of 31 Mar'; }
-      if (s.k === 'insurance') { o.n = '0'; o.d = 'Prior policy linked 08:05'; }
+      if (s.k === 'insurance') { o.n = '0'; o.d = 'Prior policy linked 08:05'; o.f = 'Verified ' + vt; o.st = 'ok'; o.stl = 'OK'; }
       if (s.k === 'health') { o.l = 'follow-up due'; }
       if (s.k === 'docs') { o.n = '2'; o.l = 'related policies, one on each drive'; o.d = 'Linked 08:05'; o.st = 'ok'; o.stl = 'OK'; }
       if (s.k === 'brief') o.f = 'Edition Mon 12 Apr';
-    } else if (s.k === 'docs' && !sc.cov) { o.d = 'All selected drives verified'; o.st = 'ok'; o.stl = 'OK'; }
+    } else if (!sc.cov) {
+      if (s.k === 'docs') { o.d = 'All selected drives verified'; o.st = 'ok'; o.stl = 'OK'; }
+      if (s.k === 'insurance') { o.n = sc.day === 'feb13' ? '58' : sc.day === 'feb14' ? '57' : '59'; o.d = 'Quote revision 2 verified on the drive'; o.f = 'Verified ' + vt; o.st = 'ok'; o.stl = 'OK'; }
+    }
     if (s.k === 'banking') o.d = 'Card payment due ' + dplus(sc, 14);
     if (s.k === 'vehicle') o.d = 'Plate renewal ' + dplus(sc, 47);
     if (s.k === 'shopping') o.d = 'Warehouse club ' + dplus(sc, 20);
@@ -273,10 +276,16 @@
     return '<section class="panel" aria-label="Customise Home"><div class="rowx wrap"><span class="small muted grow">Reorder or hide optional cards. Warnings, coverage gaps and the first decision always stay.</span>' + U.btn('Customise', { small: true }) + U.btn('Reset', { small: true, kind: 'quiet' }) + '</div></section>';
   }
 
+  function strip(ctx, k, html, href, label) {
+    var inner = U.ico(A.tokens.status[k].icon, 16) + '<span class="grow">' + [].concat(html).map(function (h) { return ctx.lang === 'zh' && A.zh[h] ? A.zh[h] : h; }).join('<br>') + '</span>';
+    var look = ' style="min-height: 44px; align-items: center; color: var(--st-' + k + '-fg); background: var(--st-' + k + '-bg); border-color: var(--st-' + k + '-bd)"' + (label ? ' aria-label="' + label + '"' : '');
+    return href ? '<a class="cov" href="#/' + href + '"' + look + '>' + inner + U.ico('chev', 14) + '</a>' : '<div class="cov"' + look + '>' + inner + '</div>';
+  }
+  /* Above the counts, in this order: an urgent notice, the offline notice, the coverage gap. One never replaces another.
+     Offline and the gap share one box, so the next appointment stays above the tab bar. */
   function coverage(ctx, sc) {
-    if (!sc.cov) return '';
-    var k = sc.cov.kind, html = ctx.lang === 'zh' && A.zh[sc.cov.html] ? A.zh[sc.cov.html] : sc.cov.html;
-    return '<a class="cov" href="#/sources" style="color: var(--st-' + k + '-fg); background: var(--st-' + k + '-bg); border-color: var(--st-' + k + '-bd)">' + U.ico(A.tokens.status[k].icon, 16) + '<span class="grow">' + html + '</span>' + U.ico('chev', 14) + '</a>';
+    return (sc.urgent ? strip(ctx, 'overdue', sc.urgent.html, sc.urgent.href, 'Urgent notice in Health. Opens the notice.') : '') +
+      (sc.offline ? strip(ctx, 'stale', [sc.offline].concat(sc.cov ? sc.cov.brief : []), 'sources') : sc.cov ? strip(ctx, sc.cov.kind, sc.urgent ? sc.cov.brief : sc.cov.html, 'sources') : '');
   }
 
   function firstSteps() {
@@ -305,8 +314,10 @@
 
   /* ---------- attention list: a count opens the exact filtered set ---------- */
   S.attention = function (ctx) {
-    var sc = scen(ctx), apr = sc.day === 'apr12', items = apr ? D.items0412 : D.items0212;
+    var sc = scen(ctx), apr = sc.day === 'apr12', urg = !!sc.urgent, items = apr ? D.items0412 : D.items0212;
+    if (urg) items = [{ t: 'Urgent notice in Health', svc: 'Health', st: 'overdue', when: 'Now', who: 'Always first. It cannot be deferred or hidden.', buckets: ['Due today'], href: 'notice' }].concat(D.items0212.slice(0, 0), [{ t: D.scenarios.day02.lead.title, svc: 'Tasks', st: 'approval', when: 'Decide before 10:15', who: 'Your decision', buckets: ['Approval'], href: 'agenda' }, D.items0212[1]]);
     var chips = apr ? ['All <b>5</b>', 'Overdue <b>1</b>', 'Due today <b>2</b>', 'Waiting <b>2</b>', 'Approval <b>2</b>', 'Reminders <b>3</b>', 'Pending write <b>1</b>', 'Failures <b>0</b>']
+      : urg ? ['All <b>3</b>', 'Overdue <b>0</b>', 'Due today <b>1</b>', 'Waiting <b>1</b>', 'Approval <b>1</b>', 'Reminders <b>1</b>', 'Pending write <b>1</b>', 'Failures <b>0</b>']
       : ['All <b>2</b>', 'Overdue <b>0</b>', 'Due today <b>1</b>', 'Waiting <b>1</b>', 'Approval <b>1</b>', 'Reminders <b>1</b>', 'Pending write <b>0</b>', 'Failures <b>0</b>'];
     var rows = items.map(function (it, i) {
       return U.li({ first: i === 0, href: it.href, n: i + 1, t: e(it.t), s: e(it.when) + ' · ' + e(it.svc) + '<br>' + e(it.who),
@@ -314,17 +325,18 @@
         r: U.st(it.st, null, { plain: true }) });
     }).join('');
     var table = apr ? [['Overdue', '1', 'No. 1'], ['Due today', '2', 'No. 2, 3'], ['Waiting on others', '2', 'No. 1, 5'], ['Approval needed', '2', 'No. 2, 4'], ['Active reminders', '3', 'No. 1, 2, 3'], ['Pending writeback', '1', 'No. 4'], ['Processing failures', '0', 'None, coverage verified']]
+      : urg ? [['Overdue', '0', 'None known'], ['Due today', '1', 'No. 1'], ['Waiting on others', '1', 'No. 3'], ['Approval needed', '1', 'No. 2'], ['Active reminders', '1', 'The renewal, listed below'], ['Pending writeback', '1', 'Listed in the Daily Log'], ['Processing failures', '0', 'None in the verified sources']]
       : [['Overdue', '0', 'None'], ['Due today', '1', 'No. 1'], ['Waiting on others', '1', 'No. 2'], ['Approval needed', '1', 'No. 1'], ['Active reminders', '1', 'The renewal, listed below'], ['Pending writeback', '0', 'None'], ['Processing failures', '0', 'None in the verified sources']];
     return {
-      hdr: { title: 'Needs attention', sub: 'Personal · snapshot ' + sc.time + ' ' + sc.zone + ' · ' + (apr ? 5 : 2) + ' distinct items' }, tab: 'home',
+      hdr: { title: 'Needs attention', sub: 'Personal · snapshot ' + sc.time + ' ' + sc.zone + ' · ' + (apr ? 5 : urg ? 3 : 2) + ' distinct items' }, tab: 'home',
       body: U.chips(chips, 0) +
-        '<div class="rowx pager"><span class="small muted grow"><b>' + (apr ? 5 : 2) + '</b> shown, counted at ' + sc.time + '</span>' + U.btn('Sort: risk', { small: true, icon: 'swap', aria: 'Sort by risk, then deadline. Change sort order' }) + '</div>' +
+        '<div class="rowx pager"><span class="small muted grow"><b>' + (apr ? 5 : urg ? 3 : 2) + '</b> shown, counted at ' + sc.time + '</span>' + U.btn('Sort: risk', { small: true, icon: 'swap', aria: 'Sort by risk, then deadline. Change sort order' }) + '</div>' +
         (apr ? U.note('info', '<b>Why 5 and not 7.</b> Items 1 and 2 each sit in more than one bucket. Overdue, due today, waiting and approval hold 7 memberships; the list counts each item once.')
-          : U.note('partial', '<b>2 known items.</b> Google Drive • Household is unverified since Wed 21:00, so documents there are not counted as zero.')) +
+          : U.note('partial', '<b>' + (urg ? 3 : 2) + ' known items.</b> Google Drive • Household is unverified since Wed 21:00, so documents there are not counted as zero.')) +
         '<section class="panel" style="padding-top: 2px; padding-bottom: 2px">' + rows + '</section>' +
-        (apr ? '' : U.sec('Also open, not in the count', '', U.li({ first: true, href: 'renewal', icon: 'bell', t: 'Home insurance renewal, revised quote', s: 'Reminder only. Decision due 12 Apr.' }) + U.li({ href: 'meeting', icon: 'unknown', t: 'Send the revised scope summary', s: 'No due date recorded. Set a date or complete it.', r: U.st('unknown', 'No date', { plain: true }) }))) +
-        U.sec('Buckets at ' + sc.time, '', U.tbl({ cls: 'tbl-last', caption: 'Bucket counts and members', cols: [{ h: 'Bucket', w: 40 }, { h: 'Count', w: 16, a: 'r' }, { h: 'Items', w: 44 }], rows: table, foot: ['Distinct items', apr ? '5' : '2', apr ? 'No. 1 to 5' : 'No. 1, 2'] }) +
-          U.asof('Ordered by risk, then deadline. Each count opens exactly this set for the same snapshot. Back returns to Today at the same scroll position.'))
+        (apr ? '' : U.sec('Also open, not in the count', '', U.li({ first: true, href: 'renewal', icon: 'bell', t: 'Home insurance renewal, revised quote', s: 'Reminder only. Revision 2 is reported by mail, not yet verified on the drive. Decision due 12 Apr.' }) + U.li({ href: 'meeting', icon: 'unknown', t: 'Send the revised scope summary', s: 'No due date recorded. Set a date or complete it.', r: U.st('unknown', 'No date', { plain: true }) }))) +
+        U.sec('Buckets at ' + sc.time, '', U.tbl({ cls: 'tbl-last', caption: 'Bucket counts and members', cols: [{ h: 'Bucket', w: 40 }, { h: 'Count', w: 16, a: 'r' }, { h: 'Items', w: 44 }], rows: table, foot: ['Distinct items', apr ? '5' : urg ? '3' : '2', apr ? 'No. 1 to 5' : urg ? 'No. 1 to 3' : 'No. 1, 2'] }) +
+          U.asof('An urgent notice is always first. The rest is ordered by risk, then deadline. Each count opens exactly this set for the same snapshot. Back returns to Today at the same scroll position.'))
     };
   };
 
@@ -387,7 +399,7 @@
       hdr: { title: 'Home insurance renewal', sub: 'Harbourline Insurance · policy ending 417', back: 'search' }, tab: 'home',
       body:
         '<section class="panel dec"><div class="dec-top">' + U.st('ok', 'No action today') + '<span class="dec-id">59 days left</span></div>' +
-        '<h2 class="dec-t">Decision due Mon 12 April 2027</h2><p class="dec-l">A revised quote arrived today at 06:40. The premium went from 1,495.00 to 1,460.00 CAD. Nothing is accepted or paid.</p>' +
+        '<h2 class="dec-t">Decision due Mon 12 April 2027</h2><p class="dec-l">The insurer mailed a revised quote today at 06:40. The premium went from 1,495.00 to 1,460.00 CAD. Nothing is accepted or paid.</p>' +
         '<div class="dec-a wrap rowx">' + U.btn('Defer reminder', { kind: 'primary' }) + U.btn('Decide now', {}) + U.btn('Open insurer site', { kind: 'quiet', ext: true }) + '</div></section>' +
         U.sec('Quote revisions compared', U.st('ok', 'Source confirmed', { plain: true }),
           U.bars({ label: 'Annual premium in Canadian dollars. Quote revision 1 of 11 February: 1,495.00, replaced. Quote revision 2 of 12 February: 1,460.00, current, not accepted.', max: 1800, items: [{ l: 'Revision 1 · replaced', v: 1495, t: '1,495.00', q: true }, { l: 'Revision 2 · current', v: 1460, t: '1,460.00' }] }) +
@@ -398,10 +410,43 @@
             ['Prior term premium', '<span class="muted">Not linked yet</span>', U.st('unknown', 'No evidence', { plain: true })],
             ['Payment evidence', '<span class="muted">None</span>', U.st('unknown', 'Missing', { plain: true })]
           ] }) + U.asof('As of Fri 12 Feb 12:30. Both revisions are kept; revision 2 is shown as the latest.')) +
+        U.sec('How each revision was confirmed', U.st('ok', 'Verified on the drive', { plain: true }), U.tbl({ cls: 'tbl-last', caption: 'Where each quote revision was first reported and when it was verified on the drive', cols: [{ h: 'Revision', w: 24 }, { h: 'First reported by mail', w: 38 }, { h: 'Verified on the drive', w: 38 }], rows: [
+          ['Revision 1', 'Thu 11 Feb 17:05<span class="cell-s">Gmail • Personal</span>', 'Today 12:10<span class="cell-s">Google Drive • Household</span>'],
+          ['Revision 2', 'Today 06:40<span class="cell-s">Gmail • Personal</span>', 'Today 12:10<span class="cell-s">Google Drive • Household</span>']
+        ] }) + U.asof('The drive was disconnected until 12:10. Until then the document was labelled “reported by mail, not yet verified on the drive”. Finding the file added evidence, not a second revision.')) +
         U.sec('Reminder', '', '<dl class="kv"><dt>Due date</dt><dd><b>Mon 12 Apr 2027</b>, unchanged by a deferral</dd><dt>Reminder now</dt><dd>Active since the quote changed today</dd><dt>Defer to</dt><dd><span class="field" style="display: inline-flex; min-width: 150px">Sat 13 Mar 2027</span></dd></dl>' +
           '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Save new reminder date', { small: true }) + '</div>' + U.asof('Deferring changes when you are reminded. It never moves the due date.')) +
         U.sec('Evidence · 2 sources', U.more('Evidence map', '#/evidence'), evRows(false)) +
         '<p class="tiny muted">Opening the insurer site sends nothing from Aidar. Back returns to this case with the same scroll position.</p>'
+    };
+  };
+
+  /* ---------- one trip, Fri 12 Feb 13:10 (scene DAY-T1, trip TRIP-A2) ---------- */
+  S.trip = function () {
+    return {
+      hdr: { title: 'Spring trip 2027', sub: 'Fri 19 Mar to Wed 24 Mar · as of Fri 12 Feb 13:10', back: 'home' }, tab: 'home',
+      body:
+        '<section class="panel dec"><div class="dec-top">' + U.st('ok', 'No action needed') + '<span class="dec-id">35 days to departure</span></div>' +
+        '<h2 class="dec-t">Your outbound flight now leaves at 10:40</h2><p class="dec-l">The airline moved it from 09:15 to 10:40 on the same day, Fri 19 March. The hotel and the return flight have not changed.</p>' +
+        '<div class="dec-a wrap rowx">' + U.btn('Propose a calendar change', {}) + U.btn('Open airline site', { ext: true }) + '</div></section>' +
+        U.sec('Itinerary', U.st('ok', 'Source confirmed', { plain: true }), U.tbl({ cls: 'tbl-last', caption: 'Itinerary with the earlier and the current time of each part', cols: [{ h: 'Part', w: 28 }, { h: 'Before', w: 19 }, { h: 'Now', w: 19 }, { h: 'State', w: 34 }], rows: [
+          ['Outbound flight<span class="cell-s">Fri 19 Mar</span>', '<span class="muted num">09:15</span>', '<b class="num">10:40</b>', U.st('due', 'Changed', { plain: true }) + '<span class="cell-s">+1 h 25 min</span>'],
+          ['Hotel<span class="cell-s">19 to 24 Mar</span>', '<span class="muted">5 nights</span>', '5 nights', U.st('ok', 'Unchanged', { plain: true })],
+          ['Return flight<span class="cell-s">Wed 24 Mar</span>', '<span class="muted num">16:30</span>', num('16:30'), U.st('ok', 'Unchanged', { plain: true })]
+        ] }) + U.asof('Local times. One trip: the change updated it and did not create a second one.')) +
+        U.sec('Travel document', U.st('ok', 'Long enough', { plain: true }), U.tbl({ cls: 'tbl-last', caption: 'Validity of the travel document against the return date', cols: [{ h: 'Date', w: 58 }, { h: 'Day', w: 42 }], rows: [
+          ['Return', 'Wed 24 Mar 2027'], ['Six months after the return', 'Fri 24 Sep 2027'], ['Document expires', '<b>Thu 20 Jan 2028</b><span class="cell-s">118 days later</span>']
+        ] }) + U.asof('A planning check, not an entry ruling. Check the rules of the destination at the official source.')) +
+        U.sec('History of the outbound flight', '', U.tbl({ cls: 'tbl-last', caption: 'Earlier and current departure times with their sources', cols: [{ h: 'Departure', w: 26 }, { h: 'State', w: 30 }, { h: 'Source', w: 44 }], rows: [
+          ['<b class="num">10:40</b>', U.st('ok', 'Current', { plain: true }), 'Message from the airline<span class="cell-s">Gmail • Personal · today 13:05</span>'],
+          ['<span class="muted num">09:15</span>', U.st('stale', 'Earlier', { plain: true }), 'Replaced by that message<span class="cell-s">Kept in history</span>']
+        ] })) +
+        U.sec('What this change touched', '', U.tbl({ cls: 'tbl-last', caption: 'Effects of the flight change', cols: [{ h: 'Area', w: 46 }, { h: 'Count', w: 14, a: 'r' }, { h: 'State', w: 40 }], rows: [
+          ['Counts on Today', num('0'), U.st('ok', 'Unchanged', { plain: true })],
+          ['Calendar events moved', num('0'), U.st('ok', 'None', { plain: true })],
+          ['Calendar proposals', num('0'), U.st('info', 'Offered, not taken', { plain: true })],
+          ['Daily Log entries', num('1'), U.st('ok', 'Recorded', { plain: true })]
+        ] }) + U.asof('Aidar never books, cancels or pays. A calendar change becomes a proposal that needs your approval.'))
     };
   };
 
@@ -460,9 +505,9 @@
   /* ---------- Daily Log, Fri 12 Feb at 21:00 (DAY-06) ---------- */
   S.log = function () {
     return {
-      hdr: { title: 'Daily Log', sub: 'Fri 12 Feb 2027 · 21:00 · 11 entries' }, tab: 'home',
+      hdr: { title: 'Daily Log', sub: 'Fri 12 Feb 2027 · 21:00 · 12 entries' }, tab: 'home',
       body: U.sec('What remains unfinished', U.st('info', 'As of 21:00', { plain: true }),
-        U.stack([{ l: 'Completed', n: 1, c: 'var(--st-ok-fg)', icon: 'check' }, { l: 'Waiting', n: 1, c: 'var(--st-waiting-fg)', icon: 'hourglass' }, { l: 'Failed', n: 1, c: 'var(--st-failed-fg)', icon: 'xoct' }, { l: 'Deferred', n: 1, c: 'var(--brand)' }, { l: 'Pending', n: 3, c: 'var(--st-due-fg)', icon: 'clock' }], 'Items touched today by outcome: 1 completed, 1 waiting, 1 failed, 1 deferred, 3 pending') +
+        U.stack([{ l: 'Completed', n: 1, c: 'var(--st-ok-fg)', icon: 'check' }, { l: 'Waiting', n: 1, c: 'var(--st-waiting-fg)', icon: 'hourglass' }, { l: 'Failed', n: 1, c: 'var(--st-failed-fg)', icon: 'xoct' }, { l: 'Deferred', n: 1, c: 'var(--brand)' }, { l: 'Approval', n: 1, c: 'var(--st-approval-fg)', icon: 'shield' }, { l: 'Pending', n: 2, c: 'var(--st-due-fg)', icon: 'clock' }], 'Items touched today by outcome: 1 completed, 1 waiting, 1 failed, 1 deferred, 1 waiting for approval, 2 pending') +
         U.tbl({ cls: 'tbl-last', caption: 'Day reconciliation', cols: [{ h: 'Outcome', w: 30 }, { h: 'Item', w: 46 }, { h: 'Tomorrow', w: 24 }], rows: [
           [U.st('ok', 'Completed', { plain: true }), 'Overlap resolved by the organizer’s change', 'Not shown'],
           [U.st('waiting', 'Waiting', { plain: true }), 'Organizer’s agenda', 'Review 17 Feb'],
@@ -472,20 +517,24 @@
           [U.st('pending', 'Pending', { plain: true }), 'Send the revised scope summary, no date', 'Open obligation'],
           [U.st('approval', 'Approval', { plain: true }), 'Series move to Mondays from 15 Feb, proposed', 'Awaits you']
         ] }) + U.asof('A failed effect is never shown as completed. Nothing is retried without you.')) +
+        U.sec('Counts through the day', '', U.tbl({ cls: 'tbl-last', caption: 'Counts at 07:10, 09:20 and 21:00', cols: [{ h: 'Count', w: 28 }, { h: '07:10', w: 23, a: 'r' }, { h: '09:20', w: 23, a: 'r' }, { h: '21:00', w: 26, a: 'r' }], rows: [
+          ['Needs attention', 2, 2, 3], ['Overdue', 0, 0, 0], ['Due today', 1, 0, 0], ['Waiting', 1, 1, 1], ['Approvals', 1, 1, 1], ['Reminders', 1, 1, 0], ['Agenda', 3, 3, 3], ['Write-back', 0, 1, 1], ['Failures', 0, 0, 1]
+        ].map(function (r) { return [r[0], num(String(r[1])), num(String(r[2])), (r[3] !== r[2] ? '<b>' + num(String(r[3])) + '</b>' : num(String(r[3])))]; }).concat([['Coverage', U.st('partial', 'Partial', { plain: true }), U.st('partial', 'Partial', { plain: true }), U.st('ok', 'Verified', { plain: true })]]) }) + U.asof('Counts at 07:10 and 09:20 were partial because one drive was unverified. Bold: changed since 09:20.')) +
         U.sec('Entries today', '', U.tbl({ cls: 'tbl-last', caption: 'Daily Log entries for Fri 12 Feb', cols: [{ h: 'Event', w: 15 }, { h: 'What changed', w: 49 }, { h: 'Actor · evidence', w: 36 }], rows: [
           [num('16:20'), 'Weekly review day corrected to Monday, effective 8 Feb<span class="cell-s">1 claim accepted, 1 rejected, 1 left pending; series move proposed</span>', 'You · note revision 2<span class="cell-s">recorded 16:20</span>'],
           [num('14:10'), 'Meeting note revision 2 observed<span class="cell-s">Claims proposed for review. No note text stored.</span>', 'Granola • Personal workspace<span class="cell-s">recorded 14:10</span>'],
           [num('13:30'), 'Examination report corrected, revision 3<span class="cell-s">No values shown here. Open in Health.</span>', 'Health intake<span class="cell-s">recorded 13:30</span>'],
+          [num('13:05'), 'Outbound flight of the spring trip moved from 09:15 to 10:40, Fri 19 Mar<span class="cell-s">Hotel and return flight unchanged</span>', 'Airline · Gmail • Personal<span class="cell-s">recorded 13:05</span>'],
           [num('12:35'), 'Renewal reminder deferred to 13 Mar<span class="cell-s">Due date unchanged</span>', 'You<span class="cell-s">recorded 12:35</span>'],
-          [num('12:10'), 'Google Drive • Household reconnected<span class="cell-s">Coverage verified again from Wed 10 Feb 21:00</span>', 'You<span class="cell-s">recorded 12:10</span>'],
+          [num('12:10'), 'Google Drive • Household reconnected<span class="cell-s">Coverage verified again from Wed 10 Feb 21:00. Quote revisions 1 and 2 found on the drive; no second change.</span>', 'You<span class="cell-s">recorded 12:10</span>'],
           [num('09:26'), 'Preparation task move failed<span class="cell-s">No readback. Outcome unknown.</span>', 'Task operator<span class="cell-s">recorded 09:26</span>'],
           [num('09:25'), 'Preparation task move approved', 'You<span class="cell-s">recorded 09:25</span>'],
           [num('09:06'), 'Preparation task move proposed', 'Aidar · calendar change<span class="cell-s">recorded 09:06</span>'],
           [num('09:05'), 'Client call moved to 11:30 to 12:00; overlap resolved', 'Organizer · calendar snapshot<span class="cell-s">recorded 09:05</span>'],
-          [num('06:40'), 'Insurance quote revised: 1,460.00 CAD replaces 1,495.00 CAD', 'Insurer · quote revision 2<span class="cell-s">recorded 06:41</span>'],
+          [num('06:40'), 'Insurance quote revised: 1,460.00 CAD replaces 1,495.00 CAD', 'Insurer · Gmail • Personal<span class="cell-s">recorded 06:41 · on the drive 12:10</span>'],
           [num('06:00'), 'Morning Brief frozen<span class="cell-s">12 sections; Drive gap stated</span>', 'Aidar<span class="cell-s">recorded 06:00</span>']
         ] }) + U.asof('One entry per material change. Event time and recording time are kept apart. Attempts and faults are in the Run Log.')) +
-        U.sec('Activity over five weeks', '', U.heat(D.heat, 'Daily Log entries per day over the last five weeks') + U.asof('Select a day to open its entries and its actual coverage. A hatched day has no record; it is not a zero.'))
+        U.sec('Activity over five weeks', '', U.heat(D.heat.map(function (w) { return w.today === 4 ? { l: w.l, d: w.d.map(function (v, i) { return i === 4 ? 12 : v; }), today: 4 } : w; }), 'Daily Log entries per day over the last five weeks. Today, 12 February: 12 entries.') + U.asof('Select a day to open its entries and its actual coverage. A hatched day has no record; it is not a zero.'))
     };
   };
 
@@ -576,6 +625,10 @@
         [st('pending', 'Pending'), f('1', 'var(--st-pending-fg)'), 'Approved or submitted, outcome not yet verified.'],
         [st('proposed', 'Proposed'), '<span class="muted">n/a</span>', 'A suggestion. Not a fact until reviewed.']
       ] })) +
+        U.sec('Always first, never hidden', '', '<div class="stack">' +
+          strip({}, 'overdue', '<b>Urgent notice in Health.</b> Open it now.', 'notice') +
+          strip({}, 'overdue', '<b>A safety concern is listed for your vehicle.</b> Stop driving when it is safe, and get qualified help.', 'service') +
+          '</div><p class="small muted" style="margin-top: 6px">Shown only when a source marked a result or instruction as urgent, when a possibly life-threatening symptom was reported, or when a safety concern is listed for the vehicle. It stands above the counts, offline too. It names no value, test, clinic or condition.</p>') +
         U.sec('One service card in five states', '', '<div class="stack">' +
           card('Empty, verified', '<div class="svc-h"><b style="color: var(--ink2)">0</b> expiries in 180 days</div><div class="tiny muted">Checked 06:00 across 2 sources. Next filing reminder 30 Apr.</div>') +
           card('Unavailable', '<div class="svc-h">' + st('unavailable', 'No answer') + ' TaxFinanceAI did not answer at 06:00</div><div class="rowx" style="margin-top: 6px"><span class="tiny muted grow">Last answer 10 Feb. Nothing is assumed.</span>' + U.btn('Retry', { small: true, icon: 'refresh' }) + '</div>') +

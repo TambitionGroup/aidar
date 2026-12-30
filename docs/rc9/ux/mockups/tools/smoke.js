@@ -41,6 +41,24 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
     (html.match(/<svg class="chart"[^>]*>/g) || []).forEach((s) => { if (!/aria-label="[^"]{20,}"/.test(s)) note(where, 'chart without a description'); });
     /* privacy: Home, the widget and the attention list never show a health value, a clinic or a laboratory name */
     if (['home', 'widget', 'attention'].includes(screen) && /Maple Diagnostics|Lakeside Clinic|mmol|mg\/dL|cholesterol|atorvastatin/i.test(html)) note(where, 'health detail outside Health');
+    /* offline: the copy keeps its own coverage gap and never claims full coverage */
+    if (screen === 'home' && scenario === 'offline') {
+      const missing = lang === 'zh' ? ['您处于离线状态', '自周三 21:00 起断开', '9 个来源中的 8 个'] : ['You are offline', 'off since Wed 21:00', '8 of 9 sources'];
+      missing.forEach((t) => { if (!html.includes(t)) note(where, 'offline copy does not say "' + t + '"'); });
+      if (/9<small> of 9|9 of 9|full coverage|Full coverage through 07:05\./.test(html)) note(where, 'offline copy claims full coverage');
+    }
+    /* an urgent notice stands above every count and opens its item; without one there is no trace */
+    if (screen === 'home') {
+      const at = html.search(/Urgent notice in Health|健康中有一条紧急通知/), counts = html.indexOf('Attention counts');
+      if (scenario === 'urgent' ? at < 0 || at > counts || !html.includes('href="#/notice"') : at >= 0) note(where, 'urgent notice is missing, too low, or shown without cause');
+    }
+    /* Visit Brief: every section is named, and an empty one says "Not recorded", never "none" */
+    if (screen === 'visit' && scenario !== 'first') {
+      ['Reason for visit', 'Symptoms', 'Diagnoses', 'Procedures', 'Allergies', 'Reactions', 'Medicines', 'Measurements', 'Results', 'Imaging', 'Orders', 'Family history', 'Left out', 'printed'].forEach((t) => { if (!html.includes(t)) note(where, 'Visit Brief lacks "' + t + '"'); });
+      if (/>\s*(None|No known allergies)\s*</i.test(html)) note(where, 'Visit Brief says none');
+      const rows = (html.match(/Maple Diagnostics, corrected|Lakeside Clinic Lab, final/g) || []).length;
+      if (rows !== 12) note(where, 'Visit Brief shows ' + rows + ' of 12 result rows with source and status');
+    }
     /* tenant isolation: household B never appears beside household A */
     if (scenario !== 'first' && /Avery Chan|Sam Chan/.test(html)) note(where, 'household B name in a household A screen');
     if (scenario === 'first' && /Avery Chen|Morgan|Riley|Northwind|Harbourline|Dana Lopez|Jordan Patel|Maple Diagnostics|Lakeside/.test(html)) note(where, 'household A detail shown to the household B user');

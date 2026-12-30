@@ -7,7 +7,7 @@
 | Status | Draft for independent review |
 | Purpose | Publishes the screen IDs of the UX track and maps each one to the surface keys of Shared IDs section 08. Closes GAP-016. |
 | Read with | UX Specification V1.0 RC1, Screen Data Contract V1.0 RC1 (CSV), the mockups in `mockups/` |
-| Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `a9633d9`, draft pull request 1 |
+| Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `3f32257`, draft pull request 1 |
 
 All data shown in the mockups is invented.
 
@@ -29,10 +29,12 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 
 | Screen ID | Name | Mock route | Surface keys | Specification | Screenshots |
 | --- | --- | --- | --- | --- | --- |
-| SCR-HOME | Today | `#/home` | SUR-HOME | 03 | 01 to 11, 35, 36 |
+| SCR-HOME | Today | `#/home` | SUR-HOME | 03 | 01 to 11, 35, 36, 40 |
 | SCR-ATTENTION | Needs attention list | `#/attention` | SUR-ATTENTION | 04 | 12 |
 | SCR-DETAIL | Record detail | `#/item` | SUR-DETAIL | 05.1, 05.2 | 13 |
 | SCR-DETAIL/renewal | Record detail, renewal in February | `#/renewal` | SUR-DETAIL | 05.1, 05.2 | 15 |
+| SCR-DETAIL/trip | Record detail, a trip | `#/trip` | SUR-DETAIL, SUR-SVC-02 (one record) | 05.5 | 39 |
+| SCR-DETAIL/urgent | Record detail, an urgent notice | `#/notice` | SUR-DETAIL, SUR-HEALTH-HOME (critical first) | 03.7 | 41 |
 | SCR-EVIDENCE | Evidence sheet with local map | `#/evidence` | SUR-DETAIL, SUR-GRAPH (local map only) | 05.3 | 14, 37 |
 | SCR-AGENDA | Agenda, waiting and undated items | `#/agenda` | SUR-AGENDA, SUR-TASKS (summary) | 16 | 16 |
 | SCR-MEETING-BRIEF | Meeting Brief | `#/meeting` | SUR-MEETING-BRIEF | 17.1 | 17 |
@@ -68,7 +70,7 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 | SCR-HEALTH-TIMELINE | Health timeline | SUR-HEALTH-TIMELINE | 20.5 | Health home |
 | SCR-HEALTH-MEDS | Medications | SUR-HEALTH-MEDS | 20.5 | Health home |
 | SCR-HEALTH-DUE | Due and follow-up | SUR-HEALTH-DUE | 20.5 | Health home |
-| SCR-HEALTH-CARD | Emergency health card | SUR-HEALTH-CARD | 20.5 | Health home |
+| SCR-HEALTH-CARD | Emergency health card | SUR-HEALTH-CARD | 20.6 | Health home |
 | SCR-HEALTH-EXPENSES | Health expenses | SUR-HEALTH-EXPENSES | 20.5 | Health home |
 | SCR-HEALTH-INTAKE | Health intake | SUR-HEALTH-INTAKE | 20.5 | Health home, Inbox |
 | SCR-HEALTH-SUMMARIES | Summaries, topics and question sheet | SUR-HEALTH-SUMMARIES | 20.5 | Health home |
@@ -150,24 +152,24 @@ Count: 54 surface keys (41 single keys and the 13 service keys). 24 are drawn in
 
 | Screen ID | States drawn | States specified and not drawn |
 | --- | --- | --- |
-| SCR-HOME | Partial coverage (seeded, day02), full coverage (next, s05), verified quiet, first use, offline and stale | Failed refresh, sign-in expired |
-| SCR-ATTENTION | Full, partial with a note, first use | Stale |
-| SCR-DETAIL | Verified with missing evidence, deferral | Stale-version refusal, conflict between sources |
+| SCR-HOME | Partial coverage (seeded, day02), full coverage (next, s05), verified quiet, first use, offline with the coverage gap kept, urgent notice first | Failed refresh, sign-in expired, no health access, two urgent notices |
+| SCR-ATTENTION | Full, partial with a note, urgent notice at position 1, first use | Stale |
+| SCR-DETAIL | Verified with missing evidence, deferral, reported by mail and then verified, a changed trip, an urgent notice | Stale-version refusal, conflict between sources |
 | SCR-EVIDENCE | Three sources, one suggested link | Original cannot be opened |
 | SCR-AGENDA | Overlap, waiting, undated | Proposed appointment, calendar snapshot stale |
-| SCR-MEETING-BRIEF | Partial note history | The five failure modes of fixture FX-MEETING |
+| SCR-MEETING-BRIEF | Partial note history with the start date of the window | The five failure modes of fixture FX-MEETING |
 | SCR-MEETING-REVIEW | Accepted, rejected, pending | Changed claim after a later note revision |
 | SCR-KNOWLEDGE | Open items in Knowledge Health | Disputed fact |
 | SCR-WIKI | Corrected fact, pinned line, authored section | Withheld fact (nothing is shown, by rule) |
 | SCR-HISTORY | Current, with three answered questions | Not recorded only; stale-version refusal |
-| SCR-HEALTH | New result, one missed sync slot | Critical result first; sync unavailable |
+| SCR-HEALTH | New result, one missed sync slot, critical first (scenario `urgent`) | Sync unavailable; no current value |
 | SCR-EXAM | Corrected report, missing value, limit value, second laboratory | Preliminary only |
 | SCR-RESULT-HISTORY | Two points with reference band; second unit kept apart | One point (table only) |
-| SCR-VISIT-BRIEF | AI summary unavailable | No prior visit known |
+| SCR-VISIT-BRIEF | Sections recorded, not recorded and left out; missing row; corrected and final reports | No prior visit known; source not available; recorded as none; no current value |
 | SCR-INBOX | Received, pending review, partially read, failed, complete | Upload interrupted and resumed |
 | SCR-SERVICE | Verified with a missing payment record | No source connected |
 | SCR-BRIEF | Delivered, with one unverified source | Withheld item notice; partial later edition |
-| SCR-LOG | Completed, waiting, failed, deferred, pending, approval | Correction linked to its predecessor |
+| SCR-LOG | Completed, waiting, failed, deferred, pending, approval; counts at three times of the day | Correction linked to its predecessor |
 | SCR-SEARCH | Strongest match with one gap; one source excluded by settings | No results; delayed indexing; health redirect |
 | SCR-SOURCES | One disconnected source; connected and never read | Paused; cleanup in progress |
 | SCR-WIDGET | Fresh, stale | Private start tile; partial with a dash |
@@ -183,7 +185,8 @@ Count: 54 surface keys (41 single keys and the 13 service keys). 24 are drawn in
 | | `s05` | Mon 12 Apr 2027 08:35, fixture FX-HOME-0412 |
 | | `quiet` | Sun 14 Feb 2027 08:00, fixture FX-MORNING-SEED, state QUIET |
 | | `first` | A first-time user of another household, fixture FX-MORNING-SEED, state FIRST_TIME |
-| | `offline` | The seeded morning shown from the last verified copy |
+| | `offline` | The seeded morning shown from the last verified copy, with its coverage gap |
+| | `urgent` | Scene DAY-02 with a source-marked urgent notice. UX illustration. |
 | `theme` | `classical`, `grace`, `winter` | The three art directions |
 | `density` | `compact`, `standard`, `comfortable` | Spacing only |
 | `lang` | `en`, `zh` | Interface language |
@@ -222,7 +225,7 @@ Files are in `mockups/screenshots/`. They are produced by `mockups/tools/shots.j
 | 22-health | SCR-HEALTH | scene DAY-05 |
 | 23-exam | SCR-EXAM | fixture FX-EXAM, examination EX-A1 |
 | 24-result-history | SCR-RESULT-HISTORY | LDL and glucose |
-| 25-visit-brief | SCR-VISIT-BRIEF | AI summary unavailable |
+| 25-visit-brief | SCR-VISIT-BRIEF | scene DAY-05, all twelve sections |
 | 26-inbox | SCR-INBOX | seeded |
 | 27-services | SCR-MENU | seeded |
 | 28-service-workspace | SCR-SERVICE | SVC-04, s05 |
@@ -236,3 +239,6 @@ Files are in `mockups/screenshots/`. They are produced by `mockups/tools/shots.j
 | 36-desktop-home | SCR-HOME | 1440 x 900 |
 | 37-desktop-evidence | SCR-DETAIL with SCR-EVIDENCE | 1440 x 900, three panes |
 | 38-no-access | SCR-NOT-FOUND | first |
+| 39-trip | SCR-DETAIL/trip | scene DAY-T1 |
+| 40-home-urgent | SCR-HOME | urgent |
+| 41-urgent-notice | SCR-DETAIL/urgent | urgent |

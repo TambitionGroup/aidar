@@ -16,6 +16,9 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
   const problems = [];
   const errors = [];
   let checks = 0;
+  /* four pages at a time; the order of the results does not matter */
+  async function pool(jobs) { let i = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (i < jobs.length) await jobs[i++](); })); }
+  let jobs = [];
 
   async function open(o, scale) {
     const [w, h] = SIZE[o.view || 'phone'];
@@ -29,21 +32,23 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
   }
 
   /* 1. Home first viewport: everything the Owner needs before scrolling ends above the tab bar. */
-  for (const scenario of ['seeded', 'day02', 'next', 's05', 'quiet', 'first', 'offline']) for (const theme of ['classical', 'grace', 'winter']) for (const density of ['compact', 'standard', 'comfortable']) for (const lang of ['en', 'zh']) {
+  for (const scenario of ['seeded', 'day02', 'next', 's05', 'quiet', 'first', 'offline', 'urgent']) for (const theme of ['classical', 'grace', 'winter']) for (const density of ['compact', 'standard', 'comfortable']) for (const lang of ['en', 'zh']) jobs.push(async () => {
     const o = { scenario, theme, density, lang };
     const { ctx, page } = await open(o);
-    const r = await page.evaluate(() => {
+    /* with an urgent notice the appointment row may run below the fold, except in Compact; the counts and the decision may not */
+    const below = scenario === 'urgent' && density !== 'compact';
+    const r = await page.evaluate((below) => {
       const q = (s) => document.querySelector(s);
       const tab = q('.tabbar').getBoundingClientRect().top;
       /* required above the fold: coverage, counts, the first decision and the next appointment */
-      const last = q('section[aria-label="Next appointment"]') || q('.dec');
+      const last = (!below && q('section[aria-label="Next appointment"]')) || q('.dec');
       /* a text link or chip may be drawn smaller and carry its 44px hit area on ::after */
       const grow = (el, a, b) => { const cs = getComputedStyle(el, '::after'); return cs.position === 'absolute' && cs.content !== 'none' ? -(parseFloat(cs[a]) || 0) - (parseFloat(cs[b]) || 0) : 0; };
       const small = [...document.querySelectorAll('.app a, .app button')].filter((el) => { const b = el.getBoundingClientRect(); return b.top < tab && b.bottom > 0 && b.width > 0 && (b.height + grow(el, 'top', 'bottom') < 43.5 || b.width + grow(el, 'left', 'right') < 43.5); }).map((el) => (el.className || el.tagName) + ' ' + Math.round(el.getBoundingClientRect().width) + 'x' + Math.round(el.getBoundingClientRect().height));
       const wide = [...document.querySelectorAll('.app *')].filter((el) => el.getBoundingClientRect().right > 390.5 && !el.closest('svg')).length;
       const tiny = [...document.querySelectorAll('.app *')].filter((el) => el.children.length === 0 && el.textContent.trim() && !el.closest('svg') && parseFloat(getComputedStyle(el).fontSize) < 12).length;
       return { tab, bottom: last.getBoundingClientRect().bottom, small, wide, tiny, hdr: q('.hdr').getBoundingClientRect().height };
-    });
+    }, below);
     checks++;
     const where = [scenario, theme, density, lang].join('/');
     if (r.bottom > r.tab + 0.5) problems.push(where + ': first viewport overflows by ' + Math.round(r.bottom - r.tab) + 'px');
@@ -51,11 +56,13 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
     if (r.wide) problems.push(where + ': ' + r.wide + ' elements overflow the 390px width');
     if (r.tiny) problems.push(where + ': ' + r.tiny + ' text elements under 12px');
     await ctx.close();
-  }
+  });
+  await pool(jobs);
+  jobs = [];
 
   /* 2. Every screen: no horizontal overflow, no text under 12px, no undersized targets, at 390px. */
-  const screens = ['home', 'attention', 'item', 'evidence', 'renewal', 'agenda', 'meeting', 'review', 'knowledge', 'wiki', 'history', 'health', 'exam', 'trend', 'visit', 'inbox', 'services', 'service', 'brief', 'log', 'search', 'sources', 'states', 'widget'];
-  for (const screen of screens) for (const density of ['compact', 'comfortable']) {
+  const screens = ['home', 'attention', 'item', 'evidence', 'renewal', 'trip', 'agenda', 'meeting', 'review', 'knowledge', 'wiki', 'history', 'health', 'exam', 'trend', 'visit', 'notice', 'inbox', 'services', 'service', 'brief', 'log', 'search', 'sources', 'states', 'widget'];
+  for (const screen of screens) for (const density of ['compact', 'comfortable']) jobs.push(async () => {
     const o = { screen, density, view: 'full', theme: density === 'compact' ? 'grace' : 'winter' };
     const { ctx, page } = await open(o);
     const r = await page.evaluate(() => {
@@ -74,7 +81,8 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
     if (r.small.length) problems.push(screen + '/' + density + ': small targets ' + r.small.slice(0, 5).join(', '));
     if (r.cut.length) problems.push(screen + '/' + density + ': word cut in a table cell ' + r.cut.slice(0, 6).join(', '));
     await ctx.close();
-  }
+  });
+  await pool(jobs);
 
   console.log('layout checks: ' + checks + ', script errors: ' + errors.length);
   errors.slice(0, 10).forEach((e) => console.log(' ! ' + e));
@@ -92,13 +100,14 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
       ['23-exam', { screen: 'exam', view: 'full' }], ['24-result-history', { screen: 'trend', view: 'full' }], ['25-visit-brief', { screen: 'visit', view: 'full' }], ['26-inbox', { screen: 'inbox', view: 'full' }],
       ['27-services', { screen: 'services', view: 'full' }], ['28-service-workspace', { screen: 'service', scenario: 's05', view: 'full' }], ['29-morning-brief', { screen: 'brief', view: 'full' }], ['30-daily-log', { screen: 'log', view: 'full' }],
       ['31-search', { screen: 'search', view: 'full' }], ['32-sources', { screen: 'sources', view: 'full' }], ['33-states', { screen: 'states', view: 'full' }], ['34-widget', { screen: 'widget', scenario: 's05', view: 'full' }],
-      ['35-tablet-home', { view: 'tablet' }], ['36-desktop-home', { view: 'desktop' }], ['37-desktop-evidence', { view: 'desktop', screen: 'evidence', scenario: 's05' }], ['38-no-access', { screen: 'item', scenario: 'first' }]
+      ['35-tablet-home', { view: 'tablet' }], ['36-desktop-home', { view: 'desktop' }], ['37-desktop-evidence', { view: 'desktop', screen: 'evidence', scenario: 's05' }], ['38-no-access', { screen: 'item', scenario: 'first' }], ['39-trip', { screen: 'trip', view: 'full' }],
+      ['40-home-urgent', { scenario: 'urgent' }], ['41-urgent-notice', { screen: 'notice', scenario: 'urgent', view: 'full' }]
     ];
-    for (const [name, o] of list) {
+    await pool(list.map(([name, o]) => async () => {
       const { ctx, page } = await open(o, 2);
       await page.screenshot({ path: path.join(out, name + '.png'), fullPage: o.view === 'full' });
       await ctx.close();
-    }
+    }));
     console.log('screenshots: ' + list.length + ' in ' + out);
   }
   await browser.close();

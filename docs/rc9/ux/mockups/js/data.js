@@ -16,7 +16,7 @@
     { k: 'failures', l: 'Failures', st: 'failed' }
   ];
 
-  var GAP = { kind: 'unavailable', html: '<b>Google Drive • Household is disconnected.</b> Unknown since Wed 21:00, not zero.' };
+  var GAP = { kind: 'unavailable', html: '<b>Google Drive • Household is disconnected.</b> Unknown since Wed 21:00, not zero.', brief: '<b>Google Drive • Household</b> off since Wed 21:00.' };
 
   D.scenarios = {
     /* FX-MORNING-SEED scene SEEDED = FX-DAY-0212 DAY-01 */
@@ -31,12 +31,12 @@
         next: 'Decide which to attend, or ask to move one.', primary: 'Review the overlap', href: 'agenda', secondary: 'Defer', ev: 2 },
       appt: { time: '10:00', title: 'Northwind weekly review', tag: 'Work', st: 'due', icon: 'clock', note: 'Overlaps the client call from 10:30.', prepare: true },
       actions: [
-        { n: 2, title: 'Home insurance renewal: revised quote', sub: 'Revision 2 arrived 06:40. Decision due 12 Apr. Compare it with revision 1.', icon: 'bell', color: 'var(--ink2)', href: 'renewal' },
+        { n: 2, title: 'Home insurance renewal: revised quote', sub: 'Reported by mail 06:40, not yet verified on the drive. Decision due 12 Apr.', icon: 'bell', color: 'var(--ink2)', href: 'renewal' },
         { n: 3, title: 'Reconnect Google Drive • Household', sub: 'Connection expired. Until then its documents are unknown.', icon: 'slash', color: 'var(--st-unavailable-fg)', href: 'services' }
       ],
       changesTitle: 'What changed', changesSeg: ['Since your last visit · 3', 'Since the 06:00 brief · 1'],
       changes: [
-        ['Fri 06:40', 'Insurance quote revised to revision 2: 1,460.00 CAD replaces 1,495.00 CAD', 'Compare revisions', 'After the brief'],
+        ['Fri 06:40', 'Insurance quote revised to revision 2: 1,460.00 CAD replaces 1,495.00 CAD', 'Compare revisions', 'Reported by mail, not yet verified on the drive'],
         ['Thu 19:20', 'One new health result registered', 'Open in Health', 'In the brief'],
         ['Thu 16:42', 'Renewal notice received', 'Open the case', 'In the brief']
       ],
@@ -47,7 +47,7 @@
       agendaLabel: 'Today from 06:00 to 20:00: Northwind weekly review 10:00 to 10:45, client call 10:30 to 11:00, family pick-up 17:15. Two events overlap from 10:30 to 10:45.',
       week: [['Fri', 3, 1], ['Sat', 1], ['Sun', 1], ['Mon', 2], ['Tue', 2], ['Wed', 3], ['Thu', 1]]
     },
-    /* FX-DAY-0212 DAY-02. Counts are derived by the UX track from the scene events. */
+    /* FX-DAY-0212 DAY-02. Counts are those of the fixture. */
     day02: {
       fx: 'FX-DAY-0212 · DAY-02', day: 'feb12',
       date: 'Friday, 12 February 2027', time: '09:20', zone: 'EST', person: 'Avery Chen', scope: 'Personal',
@@ -59,7 +59,7 @@
         next: 'Approve, choose another time, or decline.', primary: 'Approve', secondary: 'Decline', ev: 1 },
       appt: { time: '10:00', title: 'Northwind weekly review', tag: 'Work', st: 'ok', icon: 'check', note: 'No overlap now. The client call moved to 11:30.', prepare: true },
       actions: [
-        { n: 2, title: 'Home insurance renewal: revised quote', sub: 'Revision 2 arrived 06:40. Decision due 12 Apr. Compare it with revision 1.', icon: 'bell', color: 'var(--ink2)', href: 'renewal' },
+        { n: 2, title: 'Home insurance renewal: revised quote', sub: 'Reported by mail 06:40, not yet verified on the drive. Decision due 12 Apr.', icon: 'bell', color: 'var(--ink2)', href: 'renewal' },
         { n: 3, title: 'Reconnect Google Drive • Household', sub: 'Connection expired. Until then its documents are unknown.', icon: 'slash', color: 'var(--st-unavailable-fg)', href: 'services' }
       ],
       changesTitle: 'What changed while you were away', changesSeg: ['Since your last visit · 3', 'Since the 06:00 brief · 4'],
@@ -75,7 +75,7 @@
       agendaLabel: 'Today from 06:00 to 20:00: Northwind weekly review 10:00 to 10:45, client call 11:30 to 12:00, family pick-up 17:15. No overlap.',
       week: [['Fri', 3, 1], ['Sat', 1], ['Sun', 1], ['Mon', 2], ['Tue', 2], ['Wed', 3], ['Thu', 1]]
     },
-    /* FX-DAY-0212 DAY-07. Counts are derived by the UX track from the scene events. */
+    /* FX-DAY-0212 DAY-07. Counts are those of the fixture. */
     next: {
       fx: 'FX-DAY-0212 · DAY-07', day: 'feb13',
       date: 'Saturday, 13 February 2027', time: '07:30', zone: 'EST', person: 'Avery Chen', scope: 'Personal',
@@ -149,15 +149,24 @@
       date: 'Friday, 12 February 2027', time: '07:10', zone: 'CET', person: 'Avery Chan', scope: 'Personal',
       verified: 'No source connected yet', cov: { kind: 'unknown', html: '<b>Nothing is connected yet.</b> Aidar shows no zero for a source it cannot read.' }
     },
-    /* UX state: the device is offline and shows the last verified copy of the seeded morning */
+    /* UX state: the device is offline and shows the last verified copy of the seeded morning.
+       The copy keeps its own coverage: a source that was disconnected at 07:05 stays disconnected. */
     offline: {
       fx: 'UX state · offline copy of DAY-01', day: 'feb12', stale: true,
       date: 'Friday, 12 February 2027', time: '07:42', zone: 'EST', person: 'Avery Chen', scope: 'Personal',
-      verified: 'Offline · copy verified 07:05, not current', cov: { kind: 'stale', html: '<b>You are offline.</b> This is the copy verified at 07:05. Counts may have changed. Actions wait until you reconnect.' },
-      total: 2, totalSt: 'stale', sub: 'As of 07:05. Not current.',
+      verified: 'Offline, copy of 07:05 · 8 of 9 sources · 1 disconnected', cov: GAP,
+      offline: '<b>You are offline.</b> Copy of 07:05, not current.',
+      total: 2, totalSt: 'stale', sub: 'Partial copy as of 07:05. Not current.',
       counts: { overdue: 0, due: 1, waiting: 1, approval: 1, reminders: 1, agenda: 3, writes: 0, failures: 0 }
     }
   };
+  /* UX state: a source-marked urgent notice arrives during DAY-02. No fixture has one on Today; FX-AMI event AM-9 has the rule.
+     The notice takes position 1, so the others move down by one. It is one item: once in the total and once in Due today. */
+  D.scenarios.urgent = Object.assign({}, D.scenarios.day02, {
+    fx: 'UX state · urgent notice on DAY-02', urgent: { html: '<b>Urgent notice in Health.</b> Open it now.', href: 'notice' },
+    total: 3, counts: Object.assign({}, D.scenarios.day02.counts, { due: 1 }), lead: Object.assign({}, D.scenarios.day02.lead, { n: 2 }),
+    actions: D.scenarios.day02.actions.map(function (a) { return Object.assign({}, a, { n: a.n + 1 }); })
+  });
   ['lead', 'appt', 'actions', 'changesTitle', 'changesSeg', 'changes', 'changesAsof', 'brief', 'briefAsof', 'now', 'events', 'clash', 'agendaLabel', 'week'].forEach(function (k) {
     D.scenarios.offline[k] = D.scenarios.seeded[k];
   });
@@ -181,7 +190,7 @@
     { no: '01', k: 'brief', icon: 'sunrise', name: 'Morning Brief', n: '12', l: 'sections, frozen 06:00', d: 'Delivered 06:02', f: 'Edition Fri 12 Feb', st: 'ok', stl: 'Frozen' },
     { no: '02', k: 'travel', icon: 'plane', name: 'Travel and airline rewards', n: '22,900', l: 'Aurora Air points', d: '2,000 expire 30 Jun', f: 'Statement 31 Jan', st: 'stale', stl: 'As of 31 Jan' },
     { no: '03', k: 'banking', icon: 'card', name: 'Banking and cards', n: '1', l: 'statement expected', d: 'Card payment due 26 Feb', f: 'Verified 07:05', st: 'ok', stl: 'OK' },
-    { no: '04', k: 'insurance', icon: 'home', name: 'Home insurance renewal', n: '59', l: 'days to the decision', d: 'Quote revised 06:40 today', f: 'Verified 07:05', st: 'ok', stl: 'OK' },
+    { no: '04', k: 'insurance', icon: 'home', name: 'Home insurance renewal', n: '59', l: 'days to the decision', d: 'Quote revised 06:40, reported by mail', f: 'Drive unverified', st: 'partial', stl: 'Partial' },
     { no: '05', k: 'health', icon: 'heart', name: 'Health and family', n: '1', l: 'new result', d: 'Details inside Health', f: 'Verified 07:05', st: 'ok', stl: 'OK' },
     { no: '06', k: 'vehicle', icon: 'car', name: 'Vehicle and transport', n: '1', l: 'service due in 30 days', d: 'Plate renewal 31 Mar', f: 'Verified 07:05', st: 'ok', stl: 'OK' },
     { no: '07', k: 'shopping', icon: 'bag', name: 'Shopping and memberships', n: '1', l: 'renewal in 30 days', d: 'Warehouse club 4 Mar', f: 'Verified 07:05', st: 'ok', stl: 'OK' },

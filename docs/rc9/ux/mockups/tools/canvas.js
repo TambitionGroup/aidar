@@ -20,10 +20,12 @@ const B = [
   ['05-today-quiet', 'Today · verified quiet day', { scenario: 'quiet' }, 0],
   ['06-today-first-use', 'Today · first use, nothing connected', { scenario: 'first' }, 0],
   ['07-today-offline', 'Today · offline, stale copy', { scenario: 'offline' }, 0],
+  ['40-today-urgent', 'Today · an urgent notice comes first', { scenario: 'urgent' }, 0],
   ['12-attention-list', 'Attention list · the five counted items', { screen: 'attention', scenario: 's05', view: 'full' }, 1],
   ['13-item-detail', 'Item detail', { screen: 'item', scenario: 's05', view: 'full' }, 1],
   ['14-evidence', 'Evidence sheet', { screen: 'evidence', scenario: 's05', view: 'full' }, 1],
   ['15-renewal-comparison', 'Home insurance renewal · comparison', { screen: 'renewal', view: 'full' }, 1],
+  ['39-trip', 'Trip · a flight that moved', { screen: 'trip', view: 'full' }, 1],
   ['31-search', 'Search · strongest verified match', { screen: 'search', view: 'full' }, 1],
   ['16-agenda', 'Agenda', { screen: 'agenda', view: 'full' }, 2],
   ['17-meeting-brief', 'Meeting Brief', { screen: 'meeting', view: 'full' }, 2],
@@ -47,13 +49,14 @@ const B = [
   ['09-theme-winter-comfortable', 'Today · Toronto Winter, comfortable', { theme: 'winter', density: 'comfortable' }, 5],
   ['10-today-chinese', 'Today · 中文界面', { lang: 'zh' }, 5],
   ['38-no-access', 'Outside the scope · not found', { screen: 'item', scenario: 'first' }, 5],
+  ['41-urgent-notice', 'Urgent notice · the item behind it', { screen: 'notice', scenario: 'urgent', view: 'full' }, 3],
   ['35-ipad-today', 'iPad · Today, two columns', { view: 'tablet' }, 6],
   ['36-desktop-today', 'Desktop · Today, three columns', { view: 'desktop' }, 6],
   ['37-desktop-evidence', 'Desktop · list, detail, evidence', { view: 'desktop', screen: 'evidence', scenario: 's05' }, 6],
   ['11-today-whole-page', 'Today · the whole page', { view: 'full' }, 7]
 ];
 const PAGES = [['today', 'Today'], ['evidence', 'Count to evidence'], ['knowledge', 'Agenda and knowledge'], ['health', 'Health'], ['services', 'Inbox and services'], ['states', 'States and themes'], ['large', 'iPad and desktop'], ['whole', 'Today, whole page']];
-const ROUTE = { home: 'Main', attention: '12-attention-list', item: '13-item-detail', evidence: '14-evidence', renewal: '15-renewal-comparison', agenda: '16-agenda', meeting: '17-meeting-brief', review: '18-claim-review', knowledge: '19-knowledge', wiki: '20-wiki-page', history: '21-two-clock-history', health: '22-health', exam: '23-examination', trend: '24-result-history', visit: '25-visit-brief', inbox: '26-inbox', services: '27-all-of-aidar', service: '28-service-workspace', brief: '29-morning-brief', log: '30-daily-log', search: '31-search', sources: '32-sources', states: '33-state-designs', widget: '34-widget' };
+const ROUTE = { home: 'Main', attention: '12-attention-list', item: '13-item-detail', evidence: '14-evidence', renewal: '15-renewal-comparison', trip: '39-trip', agenda: '16-agenda', meeting: '17-meeting-brief', review: '18-claim-review', knowledge: '19-knowledge', wiki: '20-wiki-page', history: '21-two-clock-history', health: '22-health', exam: '23-examination', trend: '24-result-history', visit: '25-visit-brief', notice: '41-urgent-notice', inbox: '26-inbox', services: '27-all-of-aidar', service: '28-service-workspace', brief: '29-morning-brief', log: '30-daily-log', search: '31-search', sources: '32-sources', states: '33-state-designs', widget: '34-widget' };
 const url = (o) => 'file://' + path.join(root, 'index.html') + '?chrome=0&scenario=' + (o.scenario || 'seeded') + '&theme=' + (o.theme || 'classical') + '&density=' + (o.density || 'standard') + '&lang=' + (o.lang || 'en') + '&view=' + (o.view || 'phone') + '#/' + (o.screen || 'home');
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 

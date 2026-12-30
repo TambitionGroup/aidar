@@ -7,9 +7,9 @@
 | Status | Draft for independent review. Builder checks only. No acceptance case has been run. |
 | Track | iPhone-first UX and functional design |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4`, verified 2026-12-30 |
-| Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `a9633d9` (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9) |
-| Fixtures used | `Aidar-Synthetic-Fixtures-v1.0-RC9.json` at `a9633d9` (24 fixtures) |
-| Contracts read | API and MCP Contracts V1.0 RC1 of the architecture track, draft pull request 2 at `95a6b02`. The contracts file is unchanged since `cc8aaa3`. |
+| Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `3f32257` (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9) |
+| Fixtures used | `Aidar-Synthetic-Fixtures-v1.0-RC9.json` at `3f32257` (24 fixtures) |
+| Contracts read | API and MCP Contracts V1.0 RC1 of the architecture track, draft pull request 2 at `95a6b02`. Section 05B of `10a3f1a` answers the points of section 22.3 and has not been reviewed yet. |
 | Companion files | Screen Catalogue, Owner Day Walkthrough, Screen Data Contract (CSV), Research Notes, and the mockups in `mockups/` |
 
 All data in this document and in the mockups is invented. The repository is public: no real personal, family, medical or financial data, no account or folder identifier and no baseline source text appears here.
@@ -115,14 +115,14 @@ The order below is fixed. It follows HOME-01 and HOME-02 and the first-viewport 
 | Order | Block | Content | Measured height, px |
 | --- | --- | --- | --- |
 | 1 | Header band | A mark, date, time and zone, last verified refresh, source coverage, scope chip, search, Dot, Duet | 164 |
-| 2 | Coverage line | Only when coverage is degraded. Names the source and says "unknown, not zero". Opens Sources. | 50 |
+| 2 | Notices | Only when one applies, in this order: an urgent notice (03.7), the offline notice (03.5), the coverage line. The coverage line names the source and says "unknown, not zero". It opens Sources. | 50 |
 | 3 | Attention block | Union count as the large figure, then eight counters in a 4 x 2 grid: Overdue, Due today, Waiting, Approvals, Reminders, Agenda, Write-back, Failures | 167 |
 | 4 | Lead card | Item 1 of the ordered list: status, Evidence link with its count, title and tag, Why now, Next, one primary and one secondary action | 219 |
 | 5 | Next appointment | Time, title, conflict note if any, Prepare | 88 |
 | 6 | Next actions | Items 2 and 3 of the ordered list. May start below the fold. | Below |
 | | Tab bar | Five tabs, 56 px, plus the 34 px bottom safe area | 90 |
 
-Heights are for the seeded morning in comfortable density, English, measured in Chromium at 390 x 844. The bottom of block 5 is at 736 px and the tab bar starts at 753 px. The automated check in `mockups/tools/shots.js` confirms that block 5 ends above the tab bar in 7 scenarios x 3 themes x 3 densities x 2 languages.
+Heights are for the seeded morning in comfortable density, English, measured in Chromium at 390 x 844. The bottom of block 5 is at 736 px and the tab bar starts at 753 px. The automated check in `mockups/tools/shots.js` confirms that block 5 ends above the tab bar in 7 scenarios x 3 themes x 3 densities x 2 languages. In the eighth, with an urgent notice, block 5 may run below the tab bar in standard and comfortable density. The notice, the counts and the first decision never do.
 
 VIS-02 says "aim for one viewport for the priority overview" and "never shrink text to force a fit". The design meets it by dropping optional second lines in compact density, never by reducing a font size.
 
@@ -144,22 +144,24 @@ The large figure is the distinct union of the five "Yes" rows (NUM-03). A record
 | Scenario | Union | Overdue | Due | Waiting | Approval | Reminders | Agenda | Write-back | Failures | Source |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Seeded morning, Fri 12 Feb 07:10 | 2 | 0 | 1 | 1 | 1 | 1 | 3 | 0 | 0 | FX-MORNING-SEED |
-| During work, Fri 12 Feb 09:20 | 2 | 0 | 0 | 1 | 1 | 1 | 3 | 1 | 0 | UX-derived |
-| Next morning, Sat 13 Feb 07:30 | 3 | 0 | 0 | 1 | 1 | 0 | 1 | 1 | 1 | UX-derived |
+| During work, Fri 12 Feb 09:20, partial | 2 | 0 | 0 | 1 | 1 | 1 | 3 | 1 | 0 | FX-DAY-0212, DAY-02 |
+| Evening, Fri 12 Feb 21:00 | 3 | 0 | 0 | 1 | 1 | 0 | 3 | 1 | 1 | FX-DAY-0212, DAY-06 |
+| Next morning, Sat 13 Feb 07:30 | 3 | 0 | 0 | 1 | 1 | 0 | 1 | 1 | 1 | FX-DAY-0212, DAY-07 |
 | Five items, Mon 12 Apr 08:35 | 5 | 1 | 2 | 2 | 2 | 3 | 4 | 1 | 0 | FX-HOME-0412 |
 | Verified quiet, Sun 14 Feb 08:00 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 0 | 0 | FX-MORNING-SEED |
 | First use | none shown | | | | | | | | | FX-MORNING-SEED |
-| Offline copy | as last verified, marked stale | | | | | | | | | UX-derived |
+| Offline copy of 07:05 | as last verified, marked stale and still partial | | | | | | | | | UX illustration |
+| Urgent notice during work | 3 | 0 | 1 | 1 | 1 | 1 | 3 | 1 | 0 | UX illustration |
 
 ### 03.3 Order of the items
 
-Items are ordered by risk, then by deadline, then by how long they have waited. The order is computed by the service, not by the screen. For fixture FX-HOME-0412 the order is A, B, C, E, D, as the fixture states. Item 1 is the lead card. Items 2 and 3 are the next actions. HOME-02 asks for at least the top three when they exist.
+An open urgent notice (03.7) always comes first. All other items are ordered by risk, then by deadline, then by how long they have waited. The order is computed by the service, not by the screen. For fixture FX-HOME-0412 the order is A, B, C, E, D, as the fixture states. Item 1 is the lead card. Items 2 and 3 are the next actions. HOME-02 asks for at least the top three when they exist.
 
-Each item shows four things: urgency (status chip), deadline, reason ("Why now") and next action. A health item appears on Today as a count and a neutral title only ("One health follow-up due"). Its detail opens inside Health.
+Each item shows four things: urgency (status chip), deadline, reason ("Why now") and next action. A health item appears on Today as a count and a neutral title only ("One health follow-up due"). Its detail opens inside Health. A caller without health access sees no health item, count or line at all (rule S8).
 
 ### 03.4 Below the first viewport
 
-The sections below follow HOME-03 and HOME-04. They appear in this order on a phone. A person can reorder or hide the optional ones (HOME-05, VIS-01). The coverage line, an overdue warning and the lead card can never be hidden.
+The sections below follow HOME-03 and HOME-04. They appear in this order on a phone. A person can reorder or hide the optional ones (HOME-05, VIS-01). An urgent notice, the offline notice, the coverage line, an overdue warning and the lead card can never be hidden, moved down or collapsed.
 
 | Order | Section | Form | Requirement |
 | --- | --- | --- | --- |
@@ -168,13 +170,13 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 | 9 | Agenda | Today's events as a day strip, then a bar chart of confirmed events for the next seven days with its table | HOME-03 |
 | 10 | Tasks and deadlines | Progress as a stacked bar, then deadlines in the next 30 days on a banded timeline with its table | HOME-03, DATE-01 |
 | 11 | Mail and intake | Table: source, read policy, state. Names the next Outlook slot and any Gmail gap. | HOME-03, IN-08, MAIL-01 |
-| 12 | Health | Three counts only: follow-up due, new result, person in view | HOME-03, WID-03 |
+| 12 | Health | Three counts only: follow-up due, new result, person in view. Absent, with no placeholder, for a caller without health access. | HOME-03, WID-03 |
 | 13 | Inbox | Three counts, Upload and Open Drive Inbox | BOX-01 |
 | 14 | Knowledge | Counts of new connections, open suggestions, conflicts, unavailable references; wiki pages changed | GRAPH-09, WIKI-05 |
 | 15 | Services | All 13 service summaries: a figure, the next date or latest change, freshness, a direct route | HOME-03, HOME-04, HUB-02 |
 | 16 | Daily Log and Watch | Entries today, unfinished items, state of the closing Watch | LOG-01 |
 | 17 | News, FX and monitors | Table: monitor, value, as of. Each row links to its dated source. | HOME-04 |
-| 18 | Customise | Reorder, hide, Reset | VIS-01 |
+| 18 | Customise | Reorder, hide, Reset. Offered for sections 7 to 17 only. | VIS-01 |
 
 ### 03.5 Refresh
 
@@ -183,7 +185,9 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 | A verified change arrives while Today is open | A quiet line "2 new since you opened this" appears above the list. Nothing moves under the finger. Tapping the line applies the change. | HOME-06 |
 | The app returns to the foreground | It rechecks. If the snapshot is older than its `valid_until`, the counts show as stale until the new snapshot arrives. | HOME-06 |
 | Pull to refresh, or the Refresh button in the header menu | Manual refresh. Filters and scroll position are kept. | HOME-06 |
-| The device is offline | The last verified copy is shown with "Offline · copy verified 07:05, not current" in the header. Counts are drawn in the stale style. Actions that write are disabled with a reason. | HOME-06, NUM-02 |
+| The device is offline | The last verified copy is shown. The header says "Offline, copy of 07:05". The notice "You are offline. Copy of 07:05, not current." stands on top. Counts are drawn in the stale style. Actions that write are disabled with a reason. | HOME-06, NUM-02 |
+| The offline copy had a coverage gap | The copy keeps the coverage it had. The disconnected source is named under the offline notice, the header still says "8 of 9 sources · 1 disconnected", the union says "Partial copy", and the source rows in Mail and intake keep their own state. Being offline never turns a gap into "OK" or "full coverage". | NUM-02, HOME-01 |
+| The offline copy had an urgent notice | The notice stays first, above the offline notice. | MED-07, DOM-09 |
 
 ### 03.6 Privacy on Today
 
@@ -194,6 +198,33 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 | Message text or a sender's address | The subject class and the service, for example "Renewal notice" |
 | A person outside the selected scope | Nothing. No count, label or warning (NUM-02) |
 | A full account, policy or card number | At most three trailing characters (PUB-04) |
+| What an urgent notice is about: value, test, clinic, condition | "Urgent notice in Health. Open it now." (section 03.7) |
+| Any health line, for a caller without health access | Nothing. Not a neutral line, not a zero, not "partial" (rule S8) |
+
+### 03.7 Urgent notices always come first
+
+| Kind | Raised only when | Text on Today | Opens |
+| --- | --- | --- | --- |
+| Critical result | The laboratory or clinician marked the result critical | "Urgent notice in Health. Open it now." | The notice, SCR-DETAIL/urgent |
+| Urgent instruction | A source document carries an instruction marked urgent | Same | Same |
+| Possibly life-threatening symptom | The person, or a relative with the right to do so, reported it | Same | Same |
+| Vehicle safety concern | A safety concern is listed for the vehicle: a confirmed recall or a reported defect | "A safety concern is listed for your vehicle. Stop driving when it is safe, and get qualified help." | The vehicle record in SVC-06 |
+
+| No. | Rule | Requirement |
+| --- | --- | --- |
+| G1 | The notice is the first block under the header, above the offline notice, the coverage line and the counts. With two or more, vehicle and health notices stand one under the other, newest first. None is replaced by a number. | MED-07, DOM-09 |
+| G2 | It cannot be hidden, deferred, reordered, collapsed or swiped away. Opening it does not remove it. | HOME-05 |
+| G3 | On Today it carries no value, test, clinic, medicine or condition. A caller without health access gets no notice and no sign that one exists. | HOME-03, PUB-03, NUM-02 |
+| G4 | One tap opens the item itself, not a list. | DETAIL-01 |
+| G5 | It is one attention item: position 1 in the list, once in the union and once in Due today. The lead card becomes item 2. | NUM-01, NUM-03 |
+| G6 | Aidar never raises a result to urgent by its own judgement. The mark and its words come from the source and are attributed to it. A result outside its reference range is not an urgent notice. | MED-07, VISIT-03 |
+| G7 | It needs no AI and does not wait for one. It is shown before and without any model answer. | AMI-06, fixture FX-AMI, event AM-9 |
+| G8 | It leaves first place only when the person records that contact was made (or, for a vehicle, a dated confirmation from the retailer or manufacturer), or when the source corrects or withdraws the mark. Both are kept in the history. | DETAIL-02, DOM-09 |
+| G9 | The widget and notifications keep their neutral texts and counts. Aidar does not claim real-time delivery and is not an emergency service. | WID-03, section 13 |
+
+The notice itself (SCR-DETAIL/urgent) shows, in this order: prompt medical contact guidance for the person's region, the words of the source in quotation marks, a table with who marked it, on which record, when issued and when recorded, then Open original report and "I have contacted them". For Canada the guidance names 911 and the nearest emergency department for severe symptoms. For a vehicle it says to stop driving when it is safe and to get qualified help. It gives no diagnosis, medical or mechanical.
+
+No shared fixture has an urgent notice on Today. The mockup scenario `urgent` is an illustration (section 22.1, U8).
 
 ## 04 / Attention list (SCR-ATTENTION)
 
@@ -205,6 +236,7 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 | Row | Position number, title, deadline, service, waiting party, bucket tags, status |
 | Bucket table | Bucket, count, members by position. The footer row gives the distinct total. |
 | Partial coverage | A note says how many items are known and which source is unverified. The list never implies completeness. |
+| Urgent notice | Always position 1, whatever the sort or filter. No Defer. |
 | Also open, not in the count | Reminders and open items without a date are listed below the counted set, so they are not lost and not counted twice. |
 | Empty | "Nothing needs you. Verified at 07:55 across 9 sources." Shown only with verified coverage. |
 
@@ -245,6 +277,31 @@ A figure in a comparison is labelled with what it is. A premium is a term or a q
 | Open original | One action per source. It opens the provider's own page. Aidar never shows a copy as the original. | DETAIL-03, DETAIL-04 |
 | When the original cannot be opened | The reason when known (disconnected, moved, no permission). The business fact and its provenance stay. | DETAIL-04 |
 | Suggested link | Accept, Reject. A rejected suggestion stays rejected. | GRAPH-07 |
+
+### 05.4 A document that is reported before it can be read
+
+A mail can report a document while the drive that holds it is disconnected. FX-RENEWAL and FX-DAY-0212: quote revision 2 is reported by mail at 06:40 and recorded at 06:41. The drive is reconnected at 12:10.
+
+| Time | What the screens say | Rule |
+| --- | --- | --- |
+| Before the drive is reconnected | "Reported by mail 06:40, not yet verified on the drive" wherever the revision appears: Today, the attention list, the case, the service card, the Daily Log | The label is part of the fact. It is never dropped to save room. |
+| After | "Verified on the drive 12:10". The case shows both times in a table, "How each revision was confirmed". | The drive file joins the same revision. There is no second revision and no second event. |
+
+The amounts may be shown before verification, always with the label. DETAIL-03, DETAIL-04, NUM-02.
+
+### 05.5 A trip (SCR-DETAIL/trip)
+
+Fixture FX-DAY-0212, scene DAY-T1, trip TRIP-A2. For acceptance case AT-64.
+
+| Order | Block | Content | Requirement |
+| --- | --- | --- | --- |
+| 1 | Lead card | What changed in one sentence, days to departure, "No action needed" or the action. Propose a calendar change, Open airline site. | DETAIL-02 |
+| 2 | Itinerary | Table: part, before, now, state. An unchanged part says so. | DETAIL-05, P5 |
+| 3 | Travel document | Table: return date, six months after the return, expiry, days between. "A planning check, not an entry ruling." | DOM-01 |
+| 4 | History of the changed part | Table: earlier and current time, each with its source | DETAIL-02, DETAIL-03 |
+| 5 | What this change touched | Table of counts: counts on Today, calendar events moved, proposals, log entries | ACT-01 |
+
+A changed flight updates the one trip. It never creates a second trip and never moves a calendar event by itself. The offer to change the calendar becomes a proposal only when the person takes it.
 
 ## 06 / States
 
@@ -289,7 +346,9 @@ One vocabulary is used on every screen and in all three themes. Each status has 
 | S4 | A failed write-back stays visible until it is reconciled. It is never shown as completed and never retried by itself. | ACT-01, ACT-06, ACT-09, REL-03 |
 | S5 | A chart is suppressed when its values are incompatible, its period is incomplete, or the comparison would reveal another person's data. The rows are offered instead. | VIS-07 |
 | S6 | A first-time user sees no zero for a source that is not connected. The screen offers what can be done without any connection. | ID-04, NUM-02 |
-| S7 | A withheld item leaves no trace. A frozen brief with a withheld item shows one neutral notice at edition level, with no title, count or reason. | BRIEF-05, TKG-06 |
+| S7 | A withheld item leaves no trace. A frozen brief whose evidence was revoked after it was made shows one neutral notice at edition level, with no title, count or reason. | BRIEF-05, TKG-06 |
+| S8 | A caller without health access sees no health line at all: no count, label, zero, dash, "partial" mark, gap, suggestion, urgent notice or edition notice. The counts are computed without the health records. A search for a health word returns nothing and offers nothing. A direct link answers "Not found". | NUM-02, PUB-03, fixture FX-HOME-0412, variant `life_scope_without_health_scope` |
+| S9 | States add up. A second state never hides the first: an offline copy of a partial snapshot is both offline and partial. | NUM-02 |
 
 ## 07 / Visual system
 
@@ -553,7 +612,7 @@ A card for a service with no source says what is missing and offers the one step
 | Delivery table | Stages as rows: generated, archived and read back, accepted for sending, delivered, device notification, closing Watch. Each with time and state. | BRIEF-02 |
 | Later changes | The original never changes. Changes after the cutoff are listed under "Since the brief" on Today and in the Daily Log. | BRIEF-02 |
 | Several editions | The canonical one is the latest verified delivered edition. A partial later one is labelled partial. | BRIEF-03 |
-| Withheld item | One neutral line at edition level: "This edition is shown in part." | BRIEF-05 |
+| Withheld item | One neutral line at edition level: "This edition is shown in part." Only for an item whose evidence was revoked. A caller without health access gets no such line (rule S8). | BRIEF-05 |
 
 ### 15.2 Daily Log
 
@@ -562,6 +621,7 @@ A card for a service with no source says what is missing and offers the one step
 | What remains unfinished | Table at the top: outcome, item, what happens tomorrow. Outcomes: completed, waiting, failed, deferred, pending, approval. | LOG-01 |
 | Entries | Table, newest first: event time, what changed, actor and evidence, recording time. One entry per material change. | LOG-01 |
 | Kinds | Event, decision, review, case, experience. Filter chips by kind. | LOG-02 |
+| Counts through the day | Table: the eight counters and the union at 07:10, 09:20 and 21:00, with a row that says whether coverage was complete. Fixture FX-DAY-0212. | NUM-01, P5 |
 | Corrections | A correction links to the entry it corrects. The earlier entry stays. | LOG-01 |
 | Activity | Heatmap of entries over five weeks, with its table. A day opens its log. | STAT-01 |
 | Search | Across dates, within the person's scope | LOG-01 |
@@ -592,21 +652,21 @@ Built on demand from recorded facts, with no AI call (MTG-06). Fixture FX-MEETIN
 | 2 | Six figures | Confirmed decisions, open obligations, waiting on others, unresolved questions, changed documents, people |
 | 3 | Since the last meeting | Table: kind, recorded fact, state and source. Kinds: decision, obligation, waiting, question, document. |
 | 4 | People in this meeting | Table: person, role here, told apart by. Two people with one name are two rows. |
-| 5 | Coverage of this brief | Table: source, what was read, state. Names the note window and the cutoff. |
+| 5 | Coverage of this brief | Table: source, what was read, state. Names the note window and the cutoff: "Notes from 13 January 2027. Earlier notes cannot be read." The source's own history limit and the window of the binding both apply; the later start wins. |
 | 6 | Suggestions, not facts | A separate list. Each suggestion gives its reason. |
 | 7 | After the meeting | "Review claims after the meeting", "Open project page" |
 
 | Rule | Requirement |
 | --- | --- |
 | The brief never writes to a calendar, a task list or the notes. | MTG-06 |
-| A note outside the authorized folder is never read, counted or hinted. A note outside the window is "outside the window", with no title. | MTG-01, fixture FX-MEETING |
+| A note outside the authorized folder is never read, counted or hinted. A note outside the window is covered by the window sentence only, with no title. | MTG-01, fixture FX-MEETING |
 | An ambiguous occurrence asks for a choice without listing people the person may not see. | MTG-05 |
 
 | Failure mode (fixture FX-MEETING) | What the brief shows |
 | --- | --- |
 | MF-1, the folder is restricted | "Meeting notes are not available for this meeting." No count and no title. |
 | MF-2, the workspace or the binding changed | The brief stops reading notes. Coverage of notes is "Unverified since" the last good read. |
-| MF-3, the note is outside the window | "Earlier notes are outside the window you allowed." No title and no count. |
+| MF-3, the note is outside the window | "Notes from 13 January 2027. Earlier notes cannot be read." No title and no count. A note that ages out of the window is not treated as deleted. |
 | MF-4, the provider limits requests | Coverage is "Partial", with the cutoff reached so far and a Refresh action. |
 | MF-5, the provider cannot filter by the authorized folder | Nothing is read. Note history is "Partial". The workspace is never read as a fallback. |
 
@@ -651,7 +711,7 @@ In every failure mode the calendar facts, recorded decisions and open obligation
 | --- | --- |
 | The page is built from records without a language model. Deleting and rebuilding it gives the same page. | WIKI-03 |
 | Two people with the same name are two pages. A merge needs a reviewed decision and can be reversed. | WIKI-03, FIND-02 |
-| When the only source of a fact is withdrawn, the fact, its history line, its pin and its backlinks disappear. Nothing shows that a correction existed. | TKG-06, WIKI-03 |
+| This rule is for facts outside Health. When the only source of a fact is withdrawn, the fact, its history line, its pin and its backlinks disappear. Nothing shows that a correction existed. | TKG-06, WIKI-03 |
 | A pin keeps a line at the top. It cannot keep a line whose source is gone. | MEM-05 |
 | A health record never appears on a Wiki page or in the general graph. | AHL-04, FIND-06 |
 
@@ -691,7 +751,7 @@ The full cross-drive graph (SUR-GRAPH) uses the same local map as the evidence s
 | A source excluded by settings | Named at coverage level as "Excluded by your settings". No result count from it. | LAUNCH-04 |
 | No result | Five different messages: no results; excluded by settings; provider disconnected; indexing delayed; evidence missing | LAUNCH-04 |
 | Same name | Two people are two results, each with its relation. | FIND-02 |
-| Health | General search returns no health record. It offers "Search inside Health" instead. | FIND-06, fixture FX-SEARCH-SET |
+| Health | General search returns no health record. For a caller with health access it offers "Search inside Health" instead. The offer depends on the words of the query only, so it never tells whether a health record exists. A caller without health access gets no offer (rule S8). | FIND-06, fixture FX-SEARCH-SET |
 | Meaning-based method unavailable | The method is listed as unavailable. Keyword and alias matches are still returned. | FIND-01 |
 
 ## 20 / Health (SCR-HEALTH and the Health screens)
@@ -702,7 +762,7 @@ Health uses the Aidar session. There is no second sign-in (ID-06). Every Health 
 
 | Block | Content | Requirement |
 | --- | --- | --- |
-| Critical first | A source-marked critical result or urgent instruction, with its source and a line to contact a clinician promptly. Shown above everything else when present. | MED-07 |
+| Critical first | A source-marked critical result, an urgent instruction or a reported possibly life-threatening symptom, with its source and a line to contact a clinician promptly. Shown above everything else when present. The same notice stands first on Today without its content (section 03.7). | MED-07, AMI-06 |
 | New since yesterday | List of new or corrected reports | OPH-01 |
 | Key results compared | Table: test, previous value, latest value, reference. Flags as the laboratory wrote them. | MED-06 |
 | Sync status | Apple Health: last verified upload, missed slots. A missed slot stays on record even after its data arrives. | AHL-03, fixture FX-AHL |
@@ -733,14 +793,44 @@ A line chart of one test over time with the reference range as a band, the same 
 
 ### 20.4 Visit Brief (SCR-VISIT-BRIEF)
 
+One page of summary, then the evidence appendix. The first table lists every section with its state, so a reader sees at once what is recorded, what is not, and what was left out.
+
+| No. | Section | What it shows | Requirement |
+| --- | --- | --- | --- |
+| 1 | Reason for visit | The recorded reason per visit, with date and place | VISIT-02 |
+| 2 | Symptoms you reported | Each symptom in the person's words, its dates, who reported it | VISIT-02, VISIT-03 |
+| 3 | Diagnoses by a clinician | Diagnosis as recorded, clinician, date. Never a diagnosis from Aidar or an AI. | VISIT-02, VISIT-03 |
+| 4 | Procedures | Procedure, date, place, performed or only planned | VISIT-02 |
+| 5 | Allergies | Substance, source, date | VISIT-02, MED-03 |
+| 6 | Reactions | Reaction as recorded, to what, source, date | VISIT-02, MED-03 |
+| 7 | Medicines, prescribed and used | Table: medicine, prescribed, dispensed, used. A missing stage says "Not recorded". | VISIT-02, MED-03 |
+| 8 | Measurements | Value, unit, date, method, who measured. Apple Health readings only when the person includes them, labelled as wellness data. | VISIT-02, MED-04 |
+| 9 | Results, now and before | One table per laboratory with every row of each examination in the period, normal and missing rows included. Columns: test with source and report status; result with the laboratory's flag and unit; reference; value before. | VISIT-02, VISIT-03 |
+| 10 | Imaging findings | The report's findings and impression, report status, date | VISIT-02 |
+| 11 | Orders | Table: order, ordered on, performed | VISIT-02 |
+| 12 | Family history | Only the summary facts the person may see | VISIT-02 |
+
+| State of a section | Text | Rule |
+| --- | --- | --- |
+| Recorded | The content, or a count ("12 rows, all shown. 1 missing.") | |
+| Not recorded | "Not recorded" | Never "None", never blank, never dropped. The brief opens with: "Not recorded does not mean none. It means Aidar holds no entry." |
+| Recorded as none | "None, stated by Avery Chen, 10 Feb 2027" | Only when a source or the person says so. The statement carries its reporter and date. |
+| Left out | "Left out", in the section table, in the header and on every printed page | The person chose it. When rows are left out, the brief gives their number ("3 of 12 rows left out"). |
+| Not available | "Not available: source disconnected since Wed 10 Feb" | A coverage gap is not "Not recorded". |
+
 | Element | Rule | Requirement |
 | --- | --- | --- |
 | Start | One tap from Today, Health, an appointment or a report | VISIT-01 |
-| Content | Results since the last visit as a table with previous values; recorded but not complete (visit, prescription, order) as a table of what is recorded and what is not; the person's own questions | VISIT-02 |
-| Without AI | The brief is built from recorded facts. When the AI summary is unavailable a notice says so and nothing is generated. | VISIT-03 |
+| Period | Default: since the last documented visit, with earlier results beside. The header names the period. An incomplete visit does not close the period. With no prior visit known, the latest dated records are shown and the header says so. Date, topic and language can be changed. | VISIT-01 |
+| Every row | Source, reporter, date, unit, laboratory range, original flag and report status (preliminary, final, corrected). A corrected report names the earlier value. Two sources that disagree are both shown. | VISIT-03 |
+| Units | Results of another laboratory or unit are a table of their own and are not joined. | MED-06 |
+| Own questions | Printed as the person wrote them. None is generated. | VISIT-03, CARE-04 |
+| Wording | No diagnosis, severity, interpretation, advice or suggested question. A medicine that was prescribed is not shown as dispensed or taken. Advice in an earlier AI report is left out. | VISIT-03, MED-03 |
+| Urgent notice | Stays in the record view and on Today (section 03.7), outside the brief. | VISIT-03 |
+| Without AI | The brief is built from recorded facts. No model takes part. | VISIT-03 |
+| Evidence appendix | Expandable table: source, date and state, Open original. Original links only in the signed-in view; a printed copy keeps the source and the date. | VISIT-04 |
 | Language | English, Chinese or both. Original terms stay beside translations. | VISIT-04 |
-| Output | Print and Save PDF. No automatic sharing. Original links only in the signed-in view. | VISIT-04 |
-| Wording | No diagnosis, severity, interpretation or advice. A medicine that was prescribed is not shown as dispensed or taken. | VISIT-03, MED-03 |
+| Output | Print and Save PDF. Each page ends with the person, the print time with zone, the page number and what was left out. No automatic sharing and no stored duplicate. | VISIT-04 |
 
 ### 20.5 Other Health screens
 
@@ -748,17 +838,53 @@ These screens are specified here and are not yet drawn. They use the same tables
 
 | Screen | Content | Requirement |
 | --- | --- | --- |
-| SCR-HEALTH-PROFILE | The eleven parts as a list of sections, each with its count, latest date and sources | MED-05 |
+| SCR-HEALTH-PROFILE | The eleven parts as a list of sections, each with its count, latest date and sources. Current values follow section 20.7. | MED-05, OPH-13 |
 | SCR-HEALTH-TIMELINE | Dated events newest first, filter by kind and institution | MED-05 |
-| SCR-HEALTH-MEDS | Table by medicine with four columns of stage: prescribed, dispensed, in use, stopped. A run-out date is labelled "computed" with its inputs. | MED-03 |
+| SCR-HEALTH-MEDS | Table by medicine with four columns of stage: prescribed, dispensed, in use, stopped. A run-out date is labelled "computed" with its inputs. Current values follow section 20.7. | MED-03, OPH-13 |
 | SCR-HEALTH-DUE | Due list with source for each due date; appointments and their changes; orders | CARE-02 |
-| SCR-HEALTH-CARD | Emergency card: allergies, medicines in use, conditions, contacts. Print. A hospital or clinic record reference shows type, issuer and last four digits only, and only inside this person's Health. No health-card or other government number is kept or shown. | CARE-01, PUB-04, PUB-06 |
+| SCR-HEALTH-CARD | Emergency card, bilingual. Section 20.6. | CARE-01, OPH-12, PUB-04, PUB-06 |
 | SCR-HEALTH-EXPENSES | Table per invoice: invoice, provider receipts, write-offs, outstanding. Patient and insurer amounts in separate columns. Each invoice counted once. | CARE-03 |
-| SCR-HEALTH-INTAKE | Files with the inherited outcomes: done, duplicate, another person's document, on hold, partial, skipped, in progress. Open issues as questions to the person. | OPH-02 to OPH-06, fixture FX-OPH-INTAKE |
+| SCR-HEALTH-INTAKE | Files with the inherited outcomes: done, duplicate, another person's document, on hold, partial, error, skipped, in progress. An error names what failed and does not stop the other files. Open issues as questions to the person. | OPH-02 to OPH-06, fixture FX-OPH-INTAKE |
 | SCR-HEALTH-SUMMARIES | Topics, specialty and portable summaries, translations, source index, dated reports, question sheet. A topic states that it is a tracking topic, not a diagnosis. | CARE-01, CARE-04, CARE-05 |
 | SCR-AMI | Before launch: subject, coverage, date range, mode, latest data time. Twelve sections. Each claim names its row and revision. A mode that is not permitted is shown as unavailable with the reason. AI interpretation is labelled as AI. | AMI-01 to AMI-11, fixture FX-AMI |
 | SCR-HEALTH-SYNC | Mode, types, units, period, newest measurement, last verified upload; slot table of expected against verified per day; Run now; Pair and Revoke | AHL-01 to AHL-04 |
 | SCR-FAMILY | Family tree and history summary by condition, member and relationship. Shared summaries only. | FAM-01 to FAM-03 |
+
+### 20.6 Emergency card (SCR-HEALTH-CARD)
+
+Every field is always present, in Chinese and English side by side. The card is not drawn.
+
+| Field, English | Field, Chinese | Content |
+| --- | --- | --- |
+| Name and year of birth | 姓名和出生年份 | As recorded in the profile |
+| Allergies and reactions | 过敏及反应 | Substance and reaction, with date and source |
+| Medicines in use | 正在使用的药物 | Only medicines with recorded use. A medicine that is only prescribed is listed apart as "Prescribed, use not recorded". |
+| Conditions | 疾病状况 | As recorded by a clinician |
+| Implants and devices | 植入物和装置 | As recorded |
+| Emergency contact | 紧急联系人 | Name, relation, telephone |
+| Doctor | 医生 | Name, clinic, telephone |
+| Record reference | 病历编号 | Type, issuer and last four digits only |
+| Last refreshed | 更新时间 | Date, time and zone |
+
+| Rule | Requirement |
+| --- | --- |
+| An empty field says "Not recorded · 未记录". It never says "None", is never blank and is never dropped. The card opens with: "Not recorded does not mean none. 未记录不代表没有。" | OPH-12, CARE-01 |
+| "None" appears only as a statement with its reporter and date, for example "None known, stated by the person, 10 Feb 2027". | OPH-12 |
+| A drug name keeps its original term beside the translation. | CARE-01, rule L6 |
+| No health-card or other government number is kept or shown. Type and issuer only. | PUB-04, PUB-06 |
+| A field whose latest record was withdrawn follows section 20.7. | OPH-13 |
+| Print and Save PDF carry the print time. Nothing is shared by itself. | VISIT-04, PUB-03 |
+
+### 20.7 The current value of a health record
+
+| Case | What every Health screen, the Visit Brief and the emergency card show | Requirement |
+| --- | --- | --- |
+| The latest version is valid | That version | OPH-13 |
+| The latest version was withdrawn, was entered in error, was replaced by a different record, or comes from a source that is no longer authorized | "No current value". The earlier version is not shown again as current, not in a table, a trend, a count or a brief. | OPH-13 |
+| The latest version has an uncertain reading or is in conflict | It stays current and carries that state | OPH-13, MED-01 |
+| History | Every version, with what happened to it, for a person with the right to see it | OPH-13 |
+
+Aidar takes the latest version first and tests it afterwards. It never looks for the latest version that passes the test, because that would bring a withdrawn value back. This differs from facts outside Health, where a withdrawn correction lets the earlier fact stand again (section 18.2, TKG-06).
 
 ## 21 / Inbox, Sources, Rules, Activity, Settings, sign-in
 
@@ -799,7 +925,7 @@ These screens are specified here and are not yet drawn. They use the same tables
 | SCR-SIGNIN | The A mark, one sentence, Continue with Google, Continue with Microsoft. Nothing else is asked. | ID-01, ID-02 |
 | SCR-EMPTY | First use: an empty private workspace with what can be done without any connection. No questionnaire. | ID-01, ID-04 |
 | SCR-NOT-FOUND | "This link does not open anything in your account." No hint about what it was. | PUB-03, GRAPH-08 |
-| SCR-CLIENT | In ChatGPT or Claude: the same records through the shared contracts. An operation the client cannot do is said plainly, with the route in the PWA. | ENTRY-01 to ENTRY-03 |
+| SCR-CLIENT | In ChatGPT or Claude: the same records through the shared contracts. An operation the client cannot do is said plainly, with the route in the PWA. Rule S8 holds here too: a client without the health scope gets no health line and no notice that one is missing. | ENTRY-01 to ENTRY-03 |
 
 ## 22 / UX-derived values and open points
 
@@ -809,24 +935,28 @@ These are illustrations. They are not fixture facts and no test may rely on them
 
 | No. | Value | Where | Why |
 | --- | --- | --- | --- |
-| U1 | Counts at 09:20 on 12 Feb: union 2, due 0, waiting 1, approval 1, reminders 1, agenda 3, write-back 1, failures 0 | Today, scenario day02 | FX-DAY-0212 gives the events, not the counts |
-| U2 | Counts on 13 Feb 07:30: union 3, waiting 1, approval 1, reminders 0, agenda 1, write-back 1, failures 1 | Today, scenario next | Same |
-| U3 | The drive is reconnected at 12:10 on 12 Feb | Daily Log, Search | The fixture does not say when; the 12:30 search needs it |
+| U1, U2, U3 | Closed. The counts of DAY-02 and DAY-07 and the reconnection at 12:10 are fixture facts since `3f32257`. | | |
 | U4 | Changed document in the Meeting Brief: "Scope summary draft, revision 2", a mail attachment of 10 Feb | Meeting Brief | FX-MEETING says only "one changed document" |
 | U5 | Learned-on dates of the organizer and of the open obligation; the text of "My notes" | Wiki page | FX-WIKI requires both dates on each line but does not give these |
 | U6 | Travel figure of February, FX monitor values, heatmap counts, Inbox file names, knowledge counts, figures on service cards other than SVC-04 | Today, services, Knowledge, Inbox | No fixture for 12 Feb |
 | U7 | Outlook and Gmail states on 12 Feb | Mail and intake | FX-MAIL is dated 13 Mar |
+| U8 | Scenario `urgent`: a report of 12 Feb 09:12 marked urgent by its laboratory, its wording, and the counts that follow from it | Today, Health, Urgent notice | FX-AMI, event AM-9, has the rule and no text. No fixture puts one on Today. |
+| U9 | Recording times in the Daily Log, the deferral at 12:35, the time 15:05 on the Visit Brief, and the choice to leave out Measurements | Daily Log, Visit Brief | Not in a fixture |
 
 ### 22.2 Points for the requirements track
 
-| No. | Point | Effect on the design |
-| --- | --- | --- |
-| Q1 | FX-MORNING-SEED says Google Drive • Household is unverified since 10 Feb 21:00. The same scene reports quote revision 2 at 06:40 on that drive as an observed change. | The mockup shows the revision as recorded at 06:41 and the drive as disconnected. One of the two needs a stated source for the 06:40 observation. |
-| Q2 | FX-DAY-0212 scenes DAY-06 and DAY-07 do not list PROP-NW-SERIES, which FX-NORTHWIND creates at 16:20. | The mockup shows it as one approval on the next morning. |
-| Q3 | Counts for DAY-02, DAY-06 and DAY-07 are not in a fixture. | U1 and U2 above |
-| Q4 | FX-TENANTS gives the notes source a 30-day history window. FX-MEETING gives the binding a window of 1 Jan to 31 Mar. | The Meeting Brief shows "last 30 days". The two should be one rule. |
-| Q5 | AT-64 asks the tester to follow a trip itinerary during the day. FX-DAY-0212 has no trip scene. FX-WIKI now carries a trip page (TRIP-A1) dated later in 2027. | The walkthrough has no trip step. The trip page is specified in section 18.2 as a Wiki page and is not drawn. |
-| Q6 | GAP-016, screen IDs | Closed by the Screen Catalogue of this track. |
+Q1 to Q6 are settled by the requirements track in `3f32257`.
+
+| No. | Point | Answer | Where it is in the design |
+| --- | --- | --- | --- |
+| Q1 | Quote revision 2 was seen at 06:40 on a drive that was disconnected | It was first reported by mail. The drive file joins the same revision at 12:10. | Section 05.4 |
+| Q2 | The series proposal was missing from two scenes | It is in DAY-03, DAY-06 and DAY-07 | Walkthrough 08, 09 |
+| Q3 | Counts of DAY-02, DAY-06 and DAY-07 | Fixture facts | Section 03.2 |
+| Q4 | Two different note windows | Both apply. The later start wins: 13 January 2027. | Section 17.1 |
+| Q5 | No trip in the day | Scene DAY-T1 at 13:10, for AT-64 only | Section 05.5, Walkthrough 06A |
+| Q6 | GAP-016, screen IDs | Closed by the Screen Catalogue | Screen Catalogue 04 |
+
+One new point: a fixture with a source-marked urgent notice on Today, with its counts, would let a test check section 03.7.
 
 ### 22.3 Points for the architecture track
 
@@ -839,12 +969,35 @@ These are illustrations. They are not fixture facts and no test may rely on them
 | A5 | The Wiki page needs, for each line, the date it applies, the date it was learned, the source reference and the label (section 18.2). |
 | A6 | The series route should return the reference band, the unit, and a series key per unit and method, so two units are never joined (rule C6). |
 | A7 | The widget summary needs a coverage word and nulls for unverified counts, as in fixture FX-WIDGET. |
+| A8 | `GET /home` and `GET /attention` need `urgent_notices`: ID, area (health or vehicle), a neutral text key, the ID it opens, issued at, recorded at. The stored record needs the source's own mark (critical result, urgent instruction, reported symptom, listed vehicle safety concern), who set it, and when it was resolved or withdrawn, by whom. The service puts the notice first and counts it once. The list is absent, not empty, for a caller without the scope. A snapshot kept for offline use carries it. |
+| A9 | The Visit Brief answer needs all twelve sections of section 20.4, each with a state (recorded, not recorded, recorded as none with reporter and date, left out, not available), the number of rows left out, and per result row the laboratory and the report status. The emergency card needs the same states per field, plus doctor, emergency contact and both languages. |
+| A10 | A health record without a current value (section 20.7) needs its own state, so a screen can tell it from "not recorded". |
+| A11 | A document revision needs where it was first reported and when, and where it was verified and when (section 05.4). |
+
+A1 to A7 are answered by section 05B of the contracts at `10a3f1a`, which has not been reviewed yet. A8 to A11 are new.
 
 The Screen Data Contract lists the fields per screen.
 
-### 22.4 Not drawn in this release
+### 22.4 Logged for the next version
 
-The screens of sections 18.4, 20.5 and 21.3 are specified and not drawn. The Chinese interface is drawn for the shell and the first viewport of Today only. Landscape on a phone, 200 percent zoom and the reduced-motion variant are specified and not drawn. No physical device has been used.
+From the independent review, round 1. None of these gives a wrong result in the design as written.
+
+| No. | Point |
+| --- | --- |
+| L2 | Where the offline copy is kept on the device, and the look of every disabled write action while offline |
+| L3 | Correct and Defer in the review of meeting claims (SCR-MEETING-REVIEW) |
+| L4 | Choosing one of two results of the same test and day |
+| L6 | Approving a write-back that holds a list as one revision |
+| L7 | The sources that feed each service card |
+| L8 | The form behind "Add a record" |
+| Text too thin to build from | SCR-PROPOSALS, SCR-AMI, SCR-HEALTH-SYNC, SCR-SETTINGS, and the drawing of SCR-HEALTH-CARD |
+| Columns or states to add | SCR-TASKS, SCR-HEALTH-PROFILE, SCR-HEALTH-MEDS, SCR-HEALTH-DUE, SCR-HEALTH-SUMMARIES, SCR-HEALTH-INTAKE, SCR-FAMILY, SCR-STATS, SCR-RULES, SCR-ACTIVITY |
+
+L1, the missing "error" outcome of the intake, is corrected in section 20.5. L5, the current value of a withdrawn health record, is settled in section 20.7.
+
+### 22.5 Not drawn in this release
+
+The screens of sections 18.4, 20.5, 20.6 and 21.3 are specified and not drawn. The Chinese interface is drawn for the shell and the first viewport of Today only. Landscape on a phone, 200 percent zoom and the reduced-motion variant are specified and not drawn. No physical device has been used.
 
 ## 23 / What was checked
 
@@ -852,13 +1005,14 @@ These are checks by the builder of the mockups. They are not an independent revi
 
 | Check | Tool | Result on 2026-12-30 |
 | --- | --- | --- |
-| Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 2016 renders | All checks pass |
+| Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 2496 renders | All checks pass |
 | Markup: tables, chart labels, links, no undefined class | Same | All checks pass |
+| Offline copy names the disconnected source and never claims full coverage. An urgent notice stands above the counts and opens its item; no other scenario shows one. The Visit Brief names every section, shows all 12 result rows with source and status, and never says "none". | Same | All checks pass |
 | Privacy: no health value, meeting text or household B name on Today, the widget or the attention list; no household A name in the first-use scenario | Same | All checks pass |
-| First viewport of Today: the next-appointment row ends above the tab bar | `mockups/tools/shots.js`, Chromium at 390 x 844, 7 scenarios x 3 themes x 3 densities x 2 languages | All checks pass |
-| Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 24 screens x 2 densities | All checks pass, 174 checks |
+| First viewport of Today: the next-appointment row ends above the tab bar | `mockups/tools/shots.js`, Chromium at 390 x 844, 8 scenarios x 3 themes x 3 densities x 2 languages; one exception for the urgent notice, section 03.1 | All checks pass |
+| Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 26 screens x 2 densities | All checks pass, 196 checks |
 | Contrast | Computed from `tokens.js` | Section 07.2 |
 | Chart palette, colour-vision separation | Palette validator of the chart method | Pass on bg and panel |
-| Visual review of all 38 screenshots | By eye | Faults found and fixed are listed in `mockups/README.md` |
+| Visual review of the 41 screenshots | By eye | Faults found and fixed are listed in `mockups/README.md` |
 
 Not checked: a real iPhone or iPad, Safari, VoiceOver, 200 percent zoom, landscape, the Scriptable widget on a device.
