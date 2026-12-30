@@ -319,11 +319,27 @@ def check_finveh(fx, allfx):
     last = max(fx["vehicle"]["odometer_readings"], key=lambda r: r["date"])
     check(last["km"] == exp["latest_reliable_odometer"]["km"], "FX-FINVEH: latest odometer")
     check((date(2027, 4, 10) - day(last["date"])).days > 30, "FX-FINVEH: odometer reading older than 30 days on 2027-04-10")
+    v = fx["variants"]["expense_entered_without_a_receipt"]
+    e, before, after = v["entry"], v["expected_before_a_receipt"], v["expected_after_the_receipt"]
+    total = dec(exp["vehicle_running_cost_paid_and_verified"])
+    check(e["id"] not in rows and e["evidence_status"] == "no_receipt", "FX-FINVEH: the entered expense is not one of the rows")
+    check(dec(before["vehicle_running_cost_paid_and_verified"]) == total, "FX-FINVEH: an expense without a receipt changes no total")
+    check(before["not_counted"] == {"reason": "no_receipt", "rows": [e["id"]], "sum": {e["currency"]: e["amount"]}}, "FX-FINVEH: it is listed with its own sum")
+    check(dec(after["vehicle_running_cost_paid_and_verified"]) == total + dec(e["amount"]) and after["not_counted"]["rows"] == [], "FX-FINVEH: it counts once after its receipt")
+    for c in v["similar_entry_check"]["cases"]:
+        near = c["currency"] == e["currency"] and dec(c["amount"]) == dec(e["amount"]) and abs((day(c["date"]) - day(e["date"])).days) <= 3
+        check(c["similar_shown"] == near, f"FX-FINVEH: similar entry {c['id']}")
 
 
 def check_dates(fx, allfx):
-    def listed(r, left):
-        return (r["status"] == "watching" and left <= max(r["lead_days"])) or (r["status"] not in ("done", "retired") and 0 <= left <= 30)
+    def status_on(r, on):
+        """The status column is the status on the as-of date. Later changes are listed with their day."""
+        past = [c for c in r.get("status_changes", []) if day(c["on"]) <= on]
+        return max(past, key=lambda c: c["on"])["to"] if past else r["status"]
+
+    def listed(r, on):
+        left, st = (day(r["date"]) - on).days, status_on(r, on)
+        return (st == "watching" and left <= max(r["lead_days"])) or (st not in ("done", "retired") and 0 <= left <= 30)
     as_of = day(fx["as_of"])
     due = []
     for r in fx["rows"]:
@@ -332,21 +348,24 @@ def check_dates(fx, allfx):
         left = (day(r["date"]) - as_of).days
         check(r["days_left"] == left, f"FX-DATES: days left of {r['id']}")
         check(r["overdue"] == (left < 0), f"FX-DATES: overdue mark of {r['id']}")
-        if listed(r, left):
+        for c in r.get("status_changes", []):
+            check(day(c["on"]) > as_of, f"FX-DATES: a listed status change of {r['id']} is later than the as-of date")
+            check(c["to"] != "reminder" or c["on"] in r["reminders"], f"FX-DATES: {r['id']} enters reminder status on a reminder date")
+        if listed(r, as_of):
             due.append(r["id"])
         if r["type"] == "contract":
             check(r["lead_days"] == [max(60, r["notice_days"] + 30)], f"FX-DATES: contract lead of {r['id']}")
     check(due == fx["expected"]["due_check_on_as_of"], "FX-DATES: due check on the as-of date")
     later = date(2027, 4, 14)
-    due2 = [r["id"] for r in fx["rows"] if listed(r, (day(r["date"]) - later).days)]
+    due2 = [r["id"] for r in fx["rows"] if listed(r, later)]
     check(due2 == fx["expected"]["due_check_on_2027-04-14"], "FX-DATES: due check on 2027-04-14")
-    late = [r for r in fx["rows"] if r["status"] == "watching" and day(r["date"]) < later]
+    late = [r for r in fx["rows"] if status_on(r, later) == "watching" and day(r["date"]) < later]
     over = fx["expected"]["overdue_on_2027-04-14"]
     check([r["id"] for r in late] == [over["row"]] and over["days_left"] == (day(late[0]["date"]) - later).days, "FX-DATES: the one overdue row on 2027-04-14")
     check(over["row"] in due2, "FX-DATES: the overdue row is in the due check")
     settled = [r["id"] for r in fx["rows"] if r["status"] == "done"]
     check(settled == ["DT-21"] and not set(settled) & set(due + due2), "FX-DATES: a settled row is not listed")
-    check([r["id"] for r in fx["rows"] if r["status"] == "reminder" and r["id"] in due2] == ["DT-22"], "FX-DATES: a row in reminder status is still listed")
+    check([r["id"] for r in fx["rows"] if status_on(r, later) == "reminder" and r["id"] in due2] == ["DT-22"], "FX-DATES: a row in reminder status is still listed")
     check([r["lead_days"] for r in fx["rows"] if r["type"] == "membership renewal"] == [[30]], "FX-DATES: membership renewal lead")
     bill = next(r for r in fx["rows"] if r["type"] == "bill")
     pct = ((dec(bill["amount"]) - dec(bill["last_amount"])) / dec(bill["last_amount"]) * 100).quantize(Decimal("0.1"))
@@ -600,6 +619,10 @@ def check_parity(fx, allfx):
             state = "unknown" if distance is None else "reached" if distance <= 0 else "close" if distance <= dec(lim["close_band"]) else "clear"
             flag = {"close": "close to the limit", "reached": "limit reached"}.get(state)
             check((None if exp["distance"] is None else dec(exp["distance"])) == distance and exp["state"] == state and exp["flag"] == flag, f"FX-PAA-PARITY: {r['id']} against {lim['key']}")
+    run = [r for r in pm["rows"] if r["id"] in pm["rows_that_follow_each_other"]]
+    for a, b in zip(run, run[1:]):
+        want = a["value"] if a["value"] is not None and a["value_verified"] else a["previous"]
+        check(b["previous"] == want, f"FX-PAA-PARITY: previous of {b['id']}")
     check({r["expected"]["state"] for r in pm["rows"]} == {"clear", "close", "reached", "unknown", "close check not set"}, "FX-PAA-PARITY: every monitor state has a case")
     check({r["status"] for r in fx["live_rules"]} == {"active", "proposed", "paused"}, "FX-PAA-PARITY: three live rule states")
 
@@ -626,11 +649,143 @@ def check_counts(fx, allfx):
             check(len(hits) == 1 and hits[0]["value"] == v["weekly_review_day"], f"FX-WIKI: view '{v['choice']}' disagrees with FX-NORTHWIND")
 
 
+def check_urgent(fx, allfx):
+    name, home = "FX-URGENT", allfx["FX-HOME-0412"]
+    notices = {n["id"]: n for n in fx["notices"]}
+    hidden = {r["id"] for r in home["variants"]["life_scope_without_health_scope"]["health_marked_rows"]}
+    labels = {"overdue": "overdue", "due_today": "due_today", "waiting": "waiting_on_others", "approval": "approval_needed", "failure": "processing_failures"}
+    base_order = [x.strip() for x in home["expected"]["order_of_needs_attention"].split(":")[1].split(",")]
+    for n in notices.values():
+        check((n["about"] is None) == (n["kind"] == "vehicle_safety"), f"{name}: {n['id']} names a person only for a health notice")
+    for s in fx["scenes"]:
+        exp, no_health = s["expected"], s["caller"] != "U-A1"
+        items = [i for i in home["items"] if not (no_health and i["id"] in hidden)]
+        sets = {label: {i["id"] for i in items if b in i["buckets"]} for b, label in labels.items()}
+        check(not no_health or all(notices[n]["area"] != "health" for n in s["open_notices"]), f"{name} {s['id']}: a caller without health access is given a health notice")
+        sets["due_today"] |= set(s["open_notices"])
+        sets["processing_failures"] |= set(s["open_unfiled_lines"])
+        union = set().union(*sets.values())
+        for label, ids in sets.items():
+            check(sorted(ids) == exp["sets"][label] and len(ids) == exp["counts"][label], f"{name} {s['id']}: {label}")
+        check(sorted(union) == exp["sets"]["needs_attention"] and len(union) == exp["counts"]["needs_attention"] == exp["widget_attention"], f"{name} {s['id']}: attention on Home and the widget")
+        first = sorted(s["open_notices"], key=lambda n: ts(notices[n]["recorded_at"]), reverse=True)
+        check(exp["order_of_needs_attention"] == first + s["open_unfiled_lines"] + [x for x in base_order if x in {i["id"] for i in items}], f"{name} {s['id']}: order")
+        check(exp["urgent_notices"] == (first or "left out") and exp["unfiled_urgent"] == (s["open_unfiled_lines"] or "left out"), f"{name} {s['id']}: groups")
+    plain = home["variants"]["life_scope_without_health_scope"]["expected"]
+    quiet = next(s for s in fx["scenes"] if s["id"] == "UR-4")["expected"]
+    check(all(quiet["counts"][k] == plain["counts"][k] for k in quiet["counts"]) and quiet["order_of_needs_attention"] == [x.strip() for x in plain["order_of_needs_attention"].split(",")], f"{name}: UR-4 equals the variant without health access")
+    for c in fx["raising_cases"]:
+        i, own = c["input"], c["kind"] == "reported_symptom"
+        mark = i["source_carries_the_mark"] or (own and i["route"] == "signed-in screen")
+        if mark and not own and not i["locator_given"]:
+            want = ("INVALID", False, False)
+        elif mark and not (i["person_established"] and i["caller_has_the_write_right"]):
+            want = ("HELD", False, True)
+        else:
+            want = ("HELD" if i["rest_of_the_finding_held"] else "COMMITTED", mark, False)
+        e = c["expected"]
+        check((e["submission"], e["notice_raised"], e["unfiled_line"]) == want, f"{name}: raising case {c['id']}")
+    by_kind = fx["closing_states_by_kind"]
+    check(set(by_kind) == {c["kind"] for c in fx["raising_cases"]}, f"{name}: every kind has a raising case and closing states")
+    for c in fx["closing_cases"]:
+        ok = c["state_asked"] in by_kind[c["kind"]] and c["by"] == "person with read and write" and (c["state_asked"] != "confirmed" or c["dated_confirmation"] is not None)
+        check(c["accepted"] == ok, f"{name}: closing case {c['id']}")
+    raised, current = [], None
+    states = {}
+    for step in fx["one_notice_over_time"]:
+        if step["action"] == "mark" and step["revision"] not in raised:
+            if current is not None:
+                states[current] = "replaced"
+            current = step["revision"]
+            raised.append(current)
+            states[current] = "open"
+        elif step["action"] == "close" and step["by"] == "person" and current is not None:
+            states[current], current = step["closing_state"], None
+        e = step["expected"]
+        check((e["open_notices"], e["notices_ever_raised"], e["state_of_the_first"]) == (int(current is not None), len(raised), states[raised[0]]), f"{name}: step {step['id']}")
+
+
+def check_field_state(fx, allfx):
+    name, got = "FX-FIELD-STATE", {}
+    for c in fx["cases"]:
+        recs, exp, st = c["records"], c["expected"], c["statement"]
+        current = [r for r in recs if r["state"] == "current"]
+        lost = [r for r in recs if r["state"] == "source_unavailable"]
+        without = [r for r in recs if r["state"] != "current" and not r.get("replacement_is_current")]
+        applies = {
+            "left_out": c["left_out_by_the_person"],
+            "recorded": bool(current),
+            "recorded_as_none": bool(st) and not current and not lost and all(day(r["recorded_on"]) <= day(st["stated_on"]) for r in without),
+            "no_current_value": bool(without) and not current,
+            "not_available": bool(c["unavailable_sources"]),
+            "not_recorded": True}
+        state = next(k for k in fx["order_of_states"] if applies[k])
+        got[c["id"]] = state
+        check(exp["state"] == state, f"{name}: state of {c['id']} is {state}")
+        if state == "left_out":
+            check(set(exp) == {"state"}, f"{name}: {c['id']} gives no number")
+            continue
+        out = [r for r in current if r.get("left_out")]
+        reasons = {}
+        for r in without:
+            reasons[r["state"]] = reasons.get(r["state"], 0) + 1
+        check(exp["rows_shown"] == len(current) - len(out) and exp["rows_left_out"] == len(out), f"{name}: rows of {c['id']}")
+        check(exp["without_current_value"] == reasons, f"{name}: rows without a current value in {c['id']}")
+        check(exp["complete"] == (not lost and not c["unavailable_sources"]) and exp["unavailable_sources"] == c["unavailable_sources"], f"{name}: completeness of {c['id']}")
+    check(set(got.values()) == set(fx["order_of_states"]) and len(got) == 14, f"{name}: every state has a case")
+    card = fx["emergency_card"]
+    check(all(f["state"] == got[f["case"]] for f in card["fields"] if "case" in f), f"{name}: card fields follow their cases")
+    check(card["fields_not_complete"] == ["conditions"], f"{name}: the one card list that is not complete")
+
+
+def check_client_allow(fx, allfx):
+    name, rq = "FX-CLIENT-ALLOW", fx["request"]
+    health = {"aidar.health.read", "aidar.health.write", "aidar.review"}
+    held = set(fx["health_rights_held_by_the_account"])
+    check((ts(rq["ends_at"]) - ts(rq["opened_at"])).total_seconds() == 60 * fx["minutes_until_the_request_ends"], f"{name}: length of the request")
+    page = fx["page_expected"]
+    check([r["scope"] for r in page["area_rows"]] == [s for s in rq["asked"] if s not in health], f"{name}: one row per area that was asked for")
+    check(all(r["switch"] == "off" for r in page["health_switches"]) and {r["person"] for r in page["health_switches"]} == held == set(page["health_people_listed"]), f"{name}: health switches")
+    check(not held & set(page["not_listed_and_not_hinted"]), f"{name}: people who are not listed")
+    done = {}
+    for a in fx["answers"]:
+        earlier = done.get(a.get("earlier_answer"))
+        picks = {(h["person"], h["scope"]) for h in a["chosen_health"]}
+        grant = (["aidar.context"] + [s for s in a["chosen"] if s != "aidar.context"], a["chosen_health"])
+        nothing = ([], [])
+        if a.get("sent_with") == "client token":
+            want = ("DENIED",) + nothing
+        elif earlier:
+            want = ("allowed, the first answer is returned",) + earlier if a["same_key"] else ("already answered",) + nothing
+        elif a.get("address_matches") is False:
+            want = ("not allowed, address mismatch",) + nothing
+        elif ts(a["answered_at"]) >= ts(rq["ends_at"]):
+            want = ("ended",) + nothing
+        elif a["answer"] == "refuse":
+            want = ("refused",) + nothing
+        elif any(p not in held for p, _ in picks):
+            want = ("DENIED",) + nothing
+        elif not (set(a["chosen"]) | {s for _, s in picks}) <= set(rq["asked"]):
+            want = ("not allowed, wider than the request",) + nothing
+        elif any(s == "aidar.review" and (p, "aidar.health.read") not in picks for p, s in picks):
+            want = ("not allowed, review needs read",) + nothing
+        else:
+            want = ("allowed",) + grant
+            done[a["id"]] = grant
+        e = a["expected"]
+        check((e["outcome"], e["granted"], e["granted_health"]) == want, f"{name}: answer {a['id']}")
+    m = fx["more_access"]
+    added = [s for s in m["asked"] if s not in m["present"]]
+    check(m["expected"]["rows_with_a_switch"] == added and m["expected"]["after_keep_as_it_is"] == m["present"], f"{name}: only additions have a switch")
+    check(m["expected"]["after_allowing_new_records_only"] == m["present"] + added[:1], f"{name}: one addition allowed")
+
+
 EXTRA_CHECKS = {
     "FX-FINVEH": check_finveh, "FX-DATES": check_dates, "FX-HEALTH-CALC": check_health_calc, "FX-OPH-INTAKE": check_oph_intake,
     "FX-TWO-CLOCK-CONFLICT": check_two_clock, "FX-AHL": check_ahl, "FX-MAIL": check_mail, "FX-FAMILY": check_family,
     "FX-SEARCH-SET": check_search, "FX-MEETING": check_meeting, "FX-DAY-0212": check_day, "FX-PAA-PARITY": check_parity,
     "FX-DUPLICATE": check_counts, "FX-SCOPE": check_counts, "FX-AMI": check_counts, "FX-WIKI": check_counts,
+    "FX-URGENT": check_urgent, "FX-FIELD-STATE": check_field_state, "FX-CLIENT-ALLOW": check_client_allow,
 }
 
 

@@ -11,7 +11,7 @@ This file fixes the identifiers and the synthetic test data that every Aidar tra
 | Item | Value |
 | --- | --- |
 | Design baseline | Repository TambitionGroup/aidar, branch docs/rc7-health-meetings-photos-wiki, head ede85bf8f26d721188772ea8c5f21d46859f93b4, verified 30 December 2026 |
-| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit a49f8e7. |
+| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit 5e032d7. |
 | Functional baselines | OPH V5.0 and PAA V3.4-R10-C01 (effective). PAA R10-C02 is a candidate and a design input only. |
 | Machine-readable fixtures | Aidar-Synthetic-Fixtures-v1.0-RC9.json in this folder |
 | Traceability | Aidar-Baseline-Traceability-Matrix-v1.0-RC9.csv and Aidar-Baseline-Gap-and-Conflict-Register-v1.0-RC9.csv in this folder. Section 08A gives their conventions. |
@@ -178,6 +178,7 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | access.widget_grant | Read-only display grant for the Home Screen widget | CONFIRMED, TA 15B |
 | access.device_binding | Paired iPhone Shortcut uploader | CONFIRMED, TA 13E |
 | access.client_grant | One authorization of one external AI client by one user | ARCH |
+| access.export_request, access.closure_request | State of a personal export and of an account closure | ARCH, PUB-02 |
 
 ### source
 
@@ -203,6 +204,8 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | life.obligation | One open item per verified obligation | TA 05, MAP |
 | life.reminder | Dated reminder with lead-time state | TA 05, MAP |
 | life.proposal | Proposed appointment or external change awaiting a decision | TA 05 |
+| life.proposal_revision, life.proposal_item, life.proposal_decision | Immutable revisions of a proposal, the items of a list, and every decision on them | ARCH, ACT-04, ACT-09, ACT-11 |
+| life.effect_check | A read at the provider that says whether an unconfirmed change was written | ARCH, ACT-04 |
 | life.external_target, life.effect | Bound provider object and each attempted effect | TA 05, MAP |
 | life.membership_plan, life.offer, life.reward_statement | Memberships, offers, points statements and expiry lots | TA 05, MAP |
 | life.contract, life.invoice | Contracts and receivables | TA 05, MAP |
@@ -210,6 +213,10 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | life.vehicle, life.trip, life.expense, life.maintenance | Vehicle records | TA 05, MAP |
 | life.meeting_claim | Reviewed claim from a meeting note: decision or action. Holds the review state. | CONFIRMED, TA 08B |
 | life.vehicle_notice | Vehicle notice history by vehicle, component or event, with status, threshold and source revision | CONFIRMED, DOM-09 |
+| life.urgent_notice, life.urgent_notice_event | A notice that a source marked as urgent, and its append-only history | ARCH, MED-07, DOM-09, AMI-06 |
+| life.claim_decision | Every answer to a meeting claim, with deferral and undo | ARCH, MTG-07 |
+| life.odometer_reading | One dated reading of one vehicle with its evidence | ARCH, DOM-08 |
+| life.record_version | Every version of an entered deadline, expense or odometer reading, with its correction or withdrawal | ARCH, LOG-02, DATE-01, DOM-08 |
 
 ### health
 
@@ -226,6 +233,8 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | health.examination, health.report_revision, health.panel | Examination, report revision and panel for row-level access | CONFIRMED, TA 13F |
 | health.health_sample, health.health_period | Apple Health samples and period snapshots | TA 13E |
 | health.sync_slot, health.health_batch | Expected upload slots of a device binding. One accepted, duplicate, held or rejected upload batch. | ARCH, TA 13E |
+| health.absence_statement | A dated statement by a person or a source that nothing is known in one field | ARCH, OPH-12, VISIT-02 |
+| health.topic, health.question_sheet | A tracking topic with merge and stop. A question sheet with the person's own items | ARCH, CARE-04, CARE-05 |
 | health.review, health.review_result | Medical review job and its returned sections, one row per MR section | CONFIRMED, TA 13A–13B |
 
 ### family
@@ -278,6 +287,7 @@ Naming decisions. The architecture track settled these in Data Design RC1. They 
 - ops.run and ops.run_log both stay. Inherited PAA run history loads into ops.run. Inherited OPH run history loads one ops.run row and one ops.run_log row (DIS-004).
 - A filed-evidence index row becomes source.drive_item, source.item_revision and source.filing. It becomes life.event only for a verified occurrence. Cloud documents reads source.filing (GAP-009).
 - Six names added with the matrix are CONFIRMED in Data Design RC1 section 02: life.vehicle_notice, report.monitor_result, report.period_summary, report.notes_export, report.trip_summary and report.vehicle_dashboard (GAP-017).
+- Fourteen names of Data Design RC1 section 02 at commit 5e032d7 are registered here with status ARCH. They hold urgent notices, statements that nothing is known, proposal revisions, entered records and account requests. No earlier name changed its meaning.
 
 ## 07 / Modules
 
@@ -319,12 +329,14 @@ The UX track owns screens, navigation and layout. These keys name what the requi
 | SUR-HEALTH-SYNC | Apple Health sync status and gaps | AHL-01 to AHL-04 |
 | SUR-FAMILY | Family Tree and History Summary within the shared space | FAM-01 to FAM-03 |
 | SUR-STATS | Statistics, comparisons and periodic reviews | STAT-01 to STAT-03 |
+| SUR-MONITORS | Product and market monitors: each value against its limits, over the mornings | DOM-06, DOM-10, HOME-04 |
 | SUR-SOURCES | Accounts, scope, exclusions, coverage, mail and operator status | SCOPE-01 to SCOPE-04, SKIP-01 to SKIP-05, IN-02 |
 | SUR-RULES | Live rules, paused functions, capability register | RULE-01, RULE-04 to RULE-06, ACT-07, COST-05 |
 | SUR-ACTIVITY | Runs, receipts, exceptions, audit | REL-03, FAM-04 |
 | SUR-SETTINGS | Language, zone, theme, density, privacy, retention, closure | PUB-01, PUB-02, VIS-01 |
 | SUR-WIDGET | Home Screen widget in three sizes | WID-01 to WID-05 |
 | SUR-CLIENT | Conversational client or Aidar AI Project through the shared contracts | ENTRY-01 to ENTRY-03 |
+| SUR-ALLOW-CLIENT | Allow an external AI client: who asks, what it may read and write, and health apart | ENTRY-01 to ENTRY-03, ID-04, ID-05, SCOPE-02 |
 
 ## 08A / Traceability conventions
 
@@ -372,7 +384,7 @@ The Acceptance Register RC9 keeps the twelve RC8 columns, with every value of th
 | RC9_Evidence_Addendum | Evidence RC9 adds to an RC8 case without changing its RC8 text. Used by AT-03 and AT-90 only. |
 | Baseline_Functions | Matrix rows whose Tests column names the case |
 | Fixtures, Fixtures_On_Matrix_Rows | Fixtures that list the case in section 09, then other fixtures named on the matrix rows of the case |
-| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit a49f8e7 |
+| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit 5e032d7 |
 | Evidence_Class_Named_In_Case | An evidence class only where the case text itself names one. Blank means none is named, and the evidence classes of that plan apply when the case is run. |
 | RC8_Enhancement | The RC8 enhancement that the case proves: Graphiti temporal knowledge, Personal Wiki or Granola meetings. Filled for the fifteen cases the launch directive names: AT-36, AT-70 to AT-72, AT-76, AT-77 and AT-83 to AT-91. AT-91 covers all three. Its text names the meeting and the Wiki history, and the two-clock model is exercised through that history, which is this track's reading. |
 
@@ -400,12 +412,15 @@ All values are invented. The JSON file is the binding definition. EXACT fixtures
 | FX-AHL | One device binding with two daily slots, one week with a missed slot, the slot table across both clock changes of 2027, and twelve batches: first upload, replay, correction, phone and watch overlap, empty read, measured zero, recovery, a held sample, a revoked pairing, sleep across the clock change, a duplicate workout, and a snapshot beside samples | OUTLINE | AT-66, AT-68, AT-69 |
 | FX-MAIL | One synthetic mail day of thirteen messages across inbox, junk and sent with one disposition each, a prior backlog, Gmail notifications that repeat, reorder and go missing, and the fifteen Outlook slots across a clock change | OUTLINE | AT-12, AT-21 to AT-24, BPC-PAA-02, BPC-PAA-03, BPC-PAA-33 |
 | FX-DUPLICATE | Ten duplicate and conflict pairs across mail, uploads, drives, households, people and assistants, and one interrupted run, with the expected link, revision or question | OUTLINE | AT-06 to AT-08, AT-28, BPC-PAA-06 |
-| FX-FINVEH | One month of vehicle and money evidence with a hold, a transfer, a linked fee and rebate, a partial receipt, a quote and an unverified row. Expected totals | EXACT | AT-14, BPC-PAA-26 to BPC-PAA-29 |
-| FX-DATES | Fifteen dated rows, one settled and one in reminder status, and seven derived checks, one per inherited date type, with the expected reminder dates, lead windows and flags, and four task and agenda cases | EXACT | AT-13, AT-14, BPC-OPH-15, BPC-PAA-14, BPC-PAA-15, BPC-PAA-18 to BPC-PAA-23 |
+| FX-FINVEH | One month of vehicle and money evidence with a hold, a transfer, a linked fee and rebate, a partial receipt, a quote and an unverified row. Expected totals. A variant with an expense that was entered without a receipt | EXACT | AT-14, BPC-PAA-26 to BPC-PAA-29 |
+| FX-DATES | Fifteen dated rows, one settled and one that enters reminder status later, and seven derived checks, one per inherited date type, with the expected reminder dates, lead windows and flags, and four task and agenda cases | EXACT | AT-13, AT-14, BPC-OPH-15, BPC-PAA-14, BPC-PAA-15, BPC-PAA-18 to BPC-PAA-23 |
 | FX-SCOPE | Four drive accounts with selected folders, exclusions, an Inbox with indexing off and a new connection, and twelve items that test denial, moves, disconnection, restore, colliding item IDs and a denied Inbox | OUTLINE | AT-52 to AT-56, BPC-PAA-32 |
 | FX-SEARCH-SET | Sixteen invented records in two households and two languages with an answer key for nine queries, two of them time-qualified | OUTLINE | AT-35 to AT-37, AT-57 |
 | FX-AMI | One medical review request over FX-EXAM with the twelve sections, three modes with the dual review variants, population fit, the review states and ten events | OUTLINE | AT-39 to AT-44 |
 | FX-PAA-PARITY | Small sets for the parity checks no other fixture carries: records index, masking, run stages and end states, effects, the review calendar of 2027, live rules, monitors with two exact sets of limit-alert cases, and expected statistics | OUTLINE | AT-20, AT-29, BPC-PAA-04, BPC-PAA-07 to BPC-PAA-10, BPC-PAA-13, BPC-PAA-16, BPC-PAA-24, BPC-PAA-25, BPC-PAA-30, BPC-PAA-31 |
+| FX-URGENT | Two source-marked urgent notices and one item that could not be filed, added to the morning of FX-HOME-0412. Five scenes with counts, sets and order, ten cases that do or do not raise a notice, eight closing cases, and one notice over three report revisions | EXACT | AT-17, AT-44, BPC-OPH-21, BPC-PAA-27 |
+| FX-FIELD-STATE | Fourteen cases for the six states of a health field, with dated statements that nothing is known, lost sources and withdrawn rows, and one emergency card with a state in every field | EXACT | AT-17, AT-49, AT-50, BPC-OPH-13, BPC-OPH-14 |
+| FX-CLIENT-ALLOW | One access request of an external AI client: what the page shows, thirteen answers with the access each one gives, a request for more access, and five special views | EXACT | AT-51 |
 
 ### The two-clock fixture in one table
 
@@ -457,6 +472,6 @@ Overdue, due today, waiting and approval hold 7 memberships and 5 distinct items
 | Track | Use |
 | --- | --- |
 | Architecture and capability | Entity IDs in section 06, module IDs in section 07, the interval rules and versions of FX-NORTHWIND, the wire sample tied to FX-RENEWAL, the Interface_Basis column of the matrix, and the items marked FOR_ARCHITECTURE in the Gap and Conflict Register |
-| iPhone UX | Surface keys in section 08, journeys and scenes in section 05, the answer keys of FX-HOME-0412, FX-MORNING-SEED and FX-DAY-0212, and GAP-016 |
+| iPhone UX | Surface keys in section 08, journeys and scenes in section 05, the answer keys of FX-HOME-0412, FX-MORNING-SEED and FX-DAY-0212, and GAP-016, DIS-026 and CON-008 |
 | Development | The JSON file as seed input. Internal UUIDs are generated by the build. Fixture object IDs are labels. |
 | Independent test | Expected answers and fail conditions. Record every run privately with status NOT_RUN, BLOCKED, FAILED or PASSED. |

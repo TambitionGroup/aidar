@@ -49,23 +49,24 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | --- | --- | --- | --- |
 | CHG-RC9-01 | Shared IDs | One ID scheme for requirements, cases, journeys, scenes, services, entities, modules, surfaces and fixtures | New file |
 | CHG-RC9-02 | Baseline reconciliation | 279 functions of the two live systems traced to requirement, module, data structure, interface, surface and test | New matrix; BRD 01B |
-| CHG-RC9-03 | Gaps and conflicts | 51 items: 19 gaps, 7 conflicts, 25 discrepancies | New register; BRD 01B |
+| CHG-RC9-03 | Gaps and conflicts | 53 items: 19 gaps, 8 conflicts, 26 discrepancies | New register; BRD 01B |
 | CHG-RC9-04 | Requirements | 34 requirements added. All 213 RC8 requirement lines are unchanged, word for word | BRD, blocks named Added in RC9 |
 | CHG-RC9-05 | Product charter | Baseline rule, conflict rule and the list of Owner authorizations added | BRD 01 |
 | CHG-RC9-06 | Service catalogue | Each of the 13 services names the inherited functions it keeps | BRD 07 and the catalogue file |
 | CHG-RC9-07 | Acceptance | 58 baseline parity checks added beside the 83 cases. No case text changed. No retired number reused | BRD 21H; register |
 | CHG-RC9-08 | Migration mapping | 11 datasets added, 96 of 111 rows carry an extra check or target, and every row names its knowledge time | Mapping RC2 |
-| CHG-RC9-09 | Test data | 24 synthetic fixtures, 14 of them with exact expected answers, and a self-check | Fixture file and tool |
+| CHG-RC9-09 | Test data | 27 synthetic fixtures, 17 of them with exact expected answers, and a self-check | Fixture file and tool |
 | CHG-RC9-10 | Health values | The latest version of a record decides. A withdrawn value is never replaced on screen by an older one | OPH-13, CON-007 |
 | CHG-RC9-11 | Vocabulary and parameters | Inherited status words, codes, thresholds and intervals are listed with their new home | BRD appendices F and G |
 | CHG-RC9-12 | Candidate functions | Functions that exist only in PAA R10-C02 stay switched off and never count as parity | RULE-06; BRD appendix H |
+| CHG-RC9-13 | Urgent notices, unknown fields and client access | Three fixtures, fourteen structure names, two surface keys and three reference values, read against the reviewed drafts of the other two tracks | Shared IDs 06, 08 and 09; BRD appendix G; NUM-03 |
 
 ## 04 / Requirements added
 
 | ID | Subject | BRD section | Source |
 | --- | --- | --- | --- |
 | GOV-05 | Trace every baseline function; never drop one | 01 | Project instructions sections 2 and 3 |
-| NUM-03 | Attention total is a distinct union | 04 | Launch directive and case AT-03; PAA 04 s10 (brief sections 1 to 3) |
+| NUM-03 | Attention total is a distinct union | 04 | Launch directive and case AT-03; PAA 04 s10 (brief sections 1 to 3); MED-07 and DOM-09 |
 | BRIEF-03 | Canonical edition, capture record and retrieval | 08 | PAA 04 s8, s18 |
 | BRIEF-04 | Brief item marks: observed, carried forward, prior edition, not verified | 08 | PAA 04 s10; PAA 08 S4 |
 | BRIEF-05 | Frozen brief item withheld after its only evidence is revoked | 08 | Architecture open point DD-O1; TKG-04, SKIP-05 and BRIEF-02; case AT-90 |
@@ -110,22 +111,23 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | CON-005 | OPH rule 1 against the one-time transfer | The launch directive is applied. The transfer loads structured rows only. OPH-07 keeps rule 1 for every later version change. | RESOLVED_IN_RC9 |
 | CON-006 | One 06:00 mail sweep against push and hourly slots | RC8 timing is applied. IN-02 and RC9 IN-08 keep the coverage rules. Technical Architecture RC7 TIME-05 and TIME-07 state how: a slot proves a contiguous range, one Gmail event proves only its own message, and ages are computed from stored dates. The proof for Gmail sent and junk stays in GAP-008. | RESOLVED_IN_RC9 |
 | CON-007 | Current health value when the latest version is withdrawn | The architecture reading is right and is adopted. RC9 OPH-13 states the order: latest version first, then the test, with no fallback to an earlier version. OPH-11 keeps its text and is read with OPH-13. BPC-OPH-06 and FX-HEALTH-CALC now expect no current value. Mapping RC2 checks the count of current rows by the same rule. | RESOLVED_IN_RC9 |
+| CON-008 | A fresh sign-in before closing an account | RC8 is the higher source and is applied. A valid session is enough. The closure stays protected by the typed word, by the fourteen days in which nothing is deleted (PAR-41), and by a visible notice with Cancel during that time. When the session has expired, the person signs in at the common entrance as usual. An extra sign-in for this one action would need an Owner decision. | FOR_ARCHITECTURE |
 
 ## 06 / What remains open
 
 | Who closes it | Items |
 | --- | --- |
-| Architecture track | GAP-008 |
-| UX track | none |
+| Architecture track | GAP-008, CON-008 |
+| UX track | DIS-026 |
 | Private material must be read at the migration step | GAP-001, GAP-002, GAP-003, GAP-004 |
 | Migration step | GAP-006, GAP-015 |
-| Owner, before public registration opens | GAP-018 |
+| Owner, before public registration opens | GAP-018. The export time and the closure wait (PAR-40, PAR-41) |
 | Owner, before live use | The close band of each monitored product (PAR-38) |
 | Next version | GAP-019 |
 
 The register explains each item. 33 items are resolved in RC9 and 9 are deliberate changes kept in view.
 
-The independent review passed in round 2 at commit 8e3dc8d. Later commits are not covered by it. They close the three small points of that round (R2-1 to R2-3), record the answers of the architecture track, and add the multi-valued variant of FX-NORTHWIND.
+The independent review passed in round 3 at commit 780d474. The commit after it is a new scope and needs its own review. It is change CHG-RC9-13, reads the architecture draft at 5e032d7 and the UX draft at 46421f0, and closes the two small points of that round (V-1 and V-2).
 
 Points that do not block and are kept for the next version:
 
@@ -138,7 +140,6 @@ Points that do not block and are kept for the next version:
 | N6 | State in FX-AHL that the weekly count and the revoked pairing are separate scenarios |
 | N7 | List AT-90 for the Personal Wiki as well, in section 07 and in the acceptance register |
 | N8 | Widen the text of BF-OPH-018 to symptoms that the member reports |
-| U8 | UX track: add a fixture that puts a source-marked urgent notice on Today, with its counts (MED-07, DOM-09) |
 
 ## 07 / Acceptance and the three RC8 enhancements
 
@@ -168,7 +169,7 @@ AT-91 is listed three times. It names the meeting and the Wiki directly. That it
 | MM-121 | Linked notes | report.notes_export | REBUILD_AND_COMPARE |
 | MM-122 | Rule release folders | ops.version_history; source.folder_binding | MAP_CONTROL |
 
-All 122 rows are UNVERIFIED until the installed headers are read. 17 data structures have no mapping row, because setup, operation or the load of another record fills them: access.subject, family.shared_space, family.visibility, health.health_period, health.health_sample, knowledge.memory_entry, life.event_version, life.meeting_claim, ops.audit_event, ops.receipt, report.brief, report.projection, source.connection, source.evidence, source.locator, source.meeting_revision, source.scope_rule.
+All 122 rows are UNVERIFIED until the installed headers are read. 26 data structures have no mapping row, because setup, operation or the load of another record fills them: access.subject, family.shared_space, family.visibility, health.absence_statement, health.health_period, health.health_sample, health.question_sheet, health.topic, knowledge.memory_entry, life.effect_check, life.event_version, life.meeting_claim, life.odometer_reading, life.proposal_decision, life.proposal_item, life.proposal_revision, life.urgent_notice, ops.audit_event, ops.receipt, report.brief, report.projection, source.connection, source.evidence, source.locator, source.meeting_revision, source.scope_rule.
 
 ## 09 / Answers to the other tracks
 
@@ -182,6 +183,12 @@ All 122 rows are UNVERIFIED until the installed headers are read. 17 data struct
 | MRT-O4, private run summaries | DIS-022 |
 | UX Q1 to Q5, day and meeting data | DIS-025 |
 | UX Q6, screen IDs | GAP-016 closed by the UX Screen Catalogue |
+| UX Q7 and U8, urgent notice on Today | FX-URGENT and NUM-03 |
+| UX Q8, key for the monitors screen | SUR-MONITORS |
+| UX Q9, emergency card | FX-FIELD-STATE, and DIS-026 for the date of birth |
+| UX Q10, key and data for the page that allows an AI client | SUR-ALLOW-CLIENT and FX-CLIENT-ALLOW |
+| Architecture N43, expense without a receipt | Confirmed from the baseline: it is in no actual total. FX-FINVEH has the variant |
+| N44, three default values | PAR-39 to PAR-41. The extra sign-in before a closure is not adopted (CON-008) |
 
 ## 10 / Decisions taken by this track
 
@@ -198,7 +205,7 @@ These can be reversed. The Owner or a reviewer may object to any of them.
 
 | Check | Result |
 | --- | --- |
-| Fixture self-check | 768 checks, 0 failures |
+| Fixture self-check | 948 checks, 0 failures |
 | RC8 requirement lines in RC9 | 213 of 213 identical |
 | RC8 values in the acceptance register | All identical |
 | Private identifiers of the baselines in these files | None found |

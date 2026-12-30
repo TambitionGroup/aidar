@@ -98,13 +98,14 @@ Each row of the Baseline Traceability Matrix names the requirement, module, data
 | CON-005 | OPH rule 1 against the one-time transfer | The launch directive is applied. The transfer loads structured rows only. OPH-07 keeps rule 1 for every later version change. | DATA-02, OPH-07 |
 | CON-006 | One 06:00 mail sweep against push and hourly slots | RC8 timing is applied. IN-02 and RC9 IN-08 keep the coverage rules. Technical Architecture RC7 TIME-05 and TIME-07 state how: a slot proves a contiguous range, one Gmail event proves only its own message, and ages are computed from stored dates. The proof for Gmail sent and junk stays in GAP-008. | MAIL-01, MAIL-03, IN-02, IN-08 |
 | CON-007 | Current health value when the latest version is withdrawn | The architecture reading is right and is adopted. RC9 OPH-13 states the order: latest version first, then the test, with no fallback to an earlier version. OPH-11 keeps its text and is read with OPH-13. BPC-OPH-06 and FX-HEALTH-CALC now expect no current value. Mapping RC2 checks the count of current rows by the same rule. | OPH-13, OPH-11, TKG-04, TKG-06 |
+| CON-008 | A fresh sign-in before closing an account | RC8 is the higher source and is applied. A valid session is enough. The closure stays protected by the typed word, by the fourteen days in which nothing is deleted (PAR-41), and by a visible notice with Cancel during that time. When the session has expired, the person signs in at the common entrance as usual. An extra sign-in for this one action would need an Owner decision. | ID-05, ID-06, PUB-02, PUB-05 |
 
 ### What remains open
 
 | Who closes it | Items |
 | --- | --- |
-| Architecture and capability track | GAP-008 Sent and junk mail coverage under push-only Gmail is unproven. |
-| iPhone UX track | . |
+| Architecture and capability track | GAP-008 Sent and junk mail coverage under push-only Gmail is unproven. CON-008 A fresh sign-in before closing an account. |
+| iPhone UX track | DIS-026 Emergency card shows the year of birth only. |
 | Owner's private sources, at binding | GAP-001 Text of the 62 inherited PAA checks is not available. GAP-002 The 111-item PAA business-requirement list is not available. GAP-003 Private live-requirement rows are not available. GAP-004 Contents of the eight OPH local rules are not available. |
 | Migration step | GAP-006 Installed headers and values of both systems are unverified. GAP-015 Vehicle workbook tab headers are known only in part. |
 | Owner, before public registration opens | GAP-018 No retention period for audit rows that reference revoked evidence. |
@@ -114,7 +115,7 @@ Items closed by RC9 itself, and discrepancies kept by design, are in the Baselin
 
 ### Decisions taken from the architecture track
 
-RC9 was written beside the architecture track's draft (pull request 2 at commit a49f8e7: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
+RC9 was written beside the architecture track's draft (pull request 2 at commit 5e032d7: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
 
 | Point | Decision | Recorded as |
 | --- | --- | --- |
@@ -124,6 +125,10 @@ RC9 was written beside the architecture track's draft (pull request 2 at commit 
 | A frozen brief item whose only evidence is revoked later | Withheld on every read, with a neutral notice at edition level | BRIEF-05, DIS-020 |
 | Knowledge time of a record that existed before Aidar | The inherited recording time when the row carries one, otherwise the load time | TKG-07, DIS-021 |
 | Audit rows that reference revoked evidence | Kept as minimal metadata, hidden from Activity and exports. No fixed period yet | GAP-018 |
+| An expense entered without a receipt | In no actual total. Listed under Seen, but not counted, with its own sum per currency. It counts once when its receipt arrives | VOC-27, FX-FINVEH |
+| Similar entries, personal export, account closure | Three days, 24 hours and fourteen days, as reference values | PAR-39 to PAR-41 |
+| A source-marked urgent notice in the counts | One member of due today and of the attention total until a person closes it. Never overdue | NUM-03, FX-URGENT |
+| Nothing is known in a health field | Shown only from a dated statement by a person or a source, and never from an empty table | OPH-12, FX-FIELD-STATE |
 | Run summaries of real-provider proofs | Kept privately. Only status, evidence class, commit and time are published | DIS-022 |
 
 ### Requirements added in RC9
@@ -131,7 +136,7 @@ RC9 was written beside the architecture track's draft (pull request 2 at commit 
 | ID | Section | Subject | Source |
 | --- | --- | --- | --- |
 | GOV-05 | 01 | Trace every baseline function; never drop one | Project instructions sections 2 and 3 |
-| NUM-03 | 04 | Attention total is a distinct union | Launch directive and case AT-03; PAA 04 s10 (brief sections 1 to 3) |
+| NUM-03 | 04 | Attention total is a distinct union | Launch directive and case AT-03; PAA 04 s10 (brief sections 1 to 3); MED-07 and DOM-09 |
 | BRIEF-03 | 08 | Canonical edition, capture record and retrieval | PAA 04 s8, s18 |
 | BRIEF-04 | 08 | Brief item marks: observed, carried forward, prior edition, not verified | PAA 04 s10; PAA 08 S4 |
 | BRIEF-05 | 08 | Frozen brief item withheld after its only evidence is revoked | Architecture open point DD-O1; TKG-04, SKIP-05 and BRIEF-02; case AT-90 |
@@ -243,7 +248,7 @@ RC9 was written beside the architecture track's draft (pull request 2 at commit 
 
 From the launch directive and case AT-03. Sources and matrix rows are in appendix H.
 
-- NUM-03 | Total attention is the distinct union of overdue, due today, waiting on others, approval needed and processing failures. Reminders, agenda entries and pending write-backs are shown beside it and never added to it. A record in several buckets counts once in the total and once in each bucket it belongs to.
+- NUM-03 | Total attention is the distinct union of overdue, due today, waiting on others, approval needed and processing failures. Reminders, agenda entries and pending write-backs are shown beside it and never added to it. A record in several buckets counts once in the total and once in each bucket it belongs to. An open notice that a source marked as urgent belongs to due today until a person closes it, and it is never overdue.
 
 ## 04A / Home on three screens
 
@@ -1355,6 +1360,9 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | PAR-36 | Statement source | One source per conversation day for what the member states | OPH-02 |
 | PAR-37 | Public-knowledge region order | The member's region first, then other regions as relevant. The order is owner configuration | MED-07 |
 | PAR-38 | Financial-product monitors | Every morning. The limit and the close band of each product are owner configuration. The baseline rulebook gives no number for the band. Until one is set, show the distance to the limit and say that the close check is not set. Set the bands before live use | DOM-10, RULE-01 |
+| PAR-39 | Similar expense entry | Same currency and amount, at most three days apart. The person decides whether it is one purchase. RC9 default, not from a baseline | DOM-03, REL-01 |
+| PAR-40 | Personal export | Ready for 24 hours after the request. One open request per account. RC9 default, not from a baseline | PUB-02 |
+| PAR-41 | Account closure wait | Nothing is deleted for fourteen days, and the owner of the workspace can cancel. RC9 default, not from a baseline. The Owner confirms it before public registration opens | PUB-02 |
 
 ## H / RC9 provenance and candidate capabilities
 
@@ -1365,7 +1373,7 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | ID | Source | Matrix rows that need it |
 | --- | --- | --- |
 | GOV-05 | Project instructions sections 2 and 3 | None. Not a baseline function |
-| NUM-03 | Launch directive and case AT-03; PAA 04 s10 (brief sections 1 to 3) | None. Not a baseline function |
+| NUM-03 | Launch directive and case AT-03; PAA 04 s10 (brief sections 1 to 3); MED-07 and DOM-09 | None. Not a baseline function |
 | BRIEF-03 | PAA 04 s8, s18 | BF-PAA-075, BF-PAA-076, BF-PAA-077, BF-PAA-078, BF-PAA-167 |
 | BRIEF-04 | PAA 04 s10; PAA 08 S4 | BF-PAA-071 |
 | BRIEF-05 | Architecture open point DD-O1; TKG-04, SKIP-05 and BRIEF-02; case AT-90 | None. Not a baseline function |

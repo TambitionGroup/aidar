@@ -12,7 +12,7 @@
     "verified_on": "2026-12-30",
     "requirements": "AIDAR-BRD-1.0-RC9 (revises RC8)",
     "architecture": "Technical Architecture V1.0 RC6 (sections cited as TA nn)",
-    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit a49f8e7",
+    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit 5e032d7",
     "acceptance": "Acceptance Register V1.0 RC9 (83 active AT cases with unchanged IDs, and 58 baseline parity checks BPC-OPH-01 to 24 and BPC-PAA-01 to 34)"
   },
   "conventions": {
@@ -3283,11 +3283,88 @@
         "odometer_request_on_2027-04-10": true,
         "odometer_request_reason": "No reading is newer than 30 days on 2027-04-10."
       },
+      "variants": {
+        "expense_entered_without_a_receipt": {
+          "used_by_step": "PA-05. The rows and totals above do not contain these entries.",
+          "rule": "Only paid and verified rows enter an actual total (VOC-27, DOM-03). An expense that a person enters without a receipt is paid by their own word only. It is listed under Seen, but not counted, with its own sum per currency.",
+          "entry": {
+            "id": "FE-1",
+            "date": "2027-03-24",
+            "kind": "wiper blades bought in a shop",
+            "amount": "12.40",
+            "currency": "CAD",
+            "payment_status": "paid, stated by the person",
+            "evidence_status": "no_receipt"
+          },
+          "expected_before_a_receipt": {
+            "vehicle_running_cost_paid_and_verified": "67.66",
+            "not_counted": {
+              "reason": "no_receipt",
+              "rows": [
+                "FE-1"
+              ],
+              "sum": {
+                "CAD": "12.40"
+              }
+            }
+          },
+          "receipt": {
+            "received": "2027-03-26",
+            "linked_to": "FE-1",
+            "amount": "12.40",
+            "evidence_status_after": "verified"
+          },
+          "expected_after_the_receipt": {
+            "vehicle_running_cost_paid_and_verified": "80.06",
+            "expenses_with_this_amount": 1,
+            "not_counted": {
+              "reason": "no_receipt",
+              "rows": [],
+              "sum": {}
+            }
+          },
+          "similar_entry_check": {
+            "rule": "Same currency and amount, at most three days apart (PAR-39). The person decides whether it is one purchase. Aidar never merges on its own.",
+            "against": "FE-1",
+            "cases": [
+              {
+                "id": "FE-2",
+                "date": "2027-03-27",
+                "amount": "12.40",
+                "currency": "CAD",
+                "similar_shown": true
+              },
+              {
+                "id": "FE-3",
+                "date": "2027-03-28",
+                "amount": "12.40",
+                "currency": "CAD",
+                "similar_shown": false
+              },
+              {
+                "id": "FE-4",
+                "date": "2027-03-24",
+                "amount": "12.40",
+                "currency": "USD",
+                "similar_shown": false
+              },
+              {
+                "id": "FE-5",
+                "date": "2027-03-21",
+                "amount": "12.40",
+                "currency": "CAD",
+                "similar_shown": true
+              }
+            ]
+          }
+        }
+      },
       "must_fail_if": [
         "the hold, the top-up or the quote enters an expense total",
         "FV-10 enters the actual total before it is verified",
         "the fee and its rebate are shown as two unrelated rows",
-        "TR-2 is counted as business"
+        "TR-2 is counted as business",
+        "FE-1 enters an actual total without a receipt, disappears from the page, or counts twice after its receipt arrives"
       ]
     },
     {
@@ -3326,7 +3403,7 @@
       "workspace": "WS-A",
       "zone": "America/Toronto",
       "as_of": "2027-03-15",
-      "rule": "A reminder date is the due date minus the lead days. The due check lists every watching row that is inside its lead window, due today or overdue. It also lists every row due within 30 days whatever its lead and its status, unless the row is done or retired.",
+      "rule": "The status of a row is its status on the as-of date. status_changes gives later changes. A reminder date is the due date minus the lead days. The due check lists every watching row that is inside its lead window, due today or overdue. It also lists every row due within 30 days whatever its lead and its status, unless the row is done or retired.",
       "rows": [
         {
           "id": "DT-01",
@@ -3595,7 +3672,7 @@
           "id": "DT-22",
           "type": "compliance",
           "label": "Quarterly filing (invented), its first reminder sent on 2027-03-21",
-          "status": "reminder",
+          "status": "watching",
           "date": "2027-04-20",
           "lead_days": [
             30,
@@ -3609,7 +3686,12 @@
           "inside_lead_window": false,
           "due_within_30_days": false,
           "overdue": false,
-          "status_since": "2027-03-21"
+          "status_changes": [
+            {
+              "on": "2027-03-21",
+              "to": "reminder"
+            }
+          ]
         }
       ],
       "derived": [
@@ -3722,7 +3804,7 @@
           "expected": "The row is listed as overdue and gets one open item. It stays listed until it is settled, lapsed or retired."
         },
         "settled_row": "DT-21 is listed on neither date.",
-        "row_in_reminder_status": "DT-22 is listed on 2027-04-14 because it is due within 30 days. Its open item is updated and no second one is created.",
+        "row_in_reminder_status": "DT-22 is watching on 2027-03-15 and in reminder status from 2027-03-21. It is listed on 2027-04-14 because it is due within 30 days. Its open item is updated and no second one is created.",
         "bill_change": {
           "row": "DT-05",
           "percent": "13.7",
@@ -6450,7 +6532,7 @@
           "id": "PN-4",
           "kind": "financial product without a limit (invented)",
           "cadence": "every morning",
-          "expected": "Latest published value, change, source and time. No flag is possible."
+          "expected": "Latest published value, change, source and time. Without a limit there is no distance, no state and no flag. It is not shown as clear or as unknown."
         },
         {
           "id": "PN-5",
@@ -6468,11 +6550,21 @@
       "product_monitor_cases": {
         "monitor": "PN-5",
         "detail_level": "EXACT",
+        "previous_rule": "previous is the latest earlier verified value that an earlier brief showed. A morning without a verified value does not replace it.",
         "unit": "points",
         "limit_side": "lower",
         "limit": "70.00",
         "close_band": "5.00",
         "rule": "The distance is the value minus the limit. At zero or below, the limit is reached. Above zero and at most the band, the value is close. Otherwise it is clear. Nothing is calculated from a value, limit or band that is missing or unverified. A row may replace the limit or the band. Every row is a separate case.",
+        "rows_that_follow_each_other": [
+          "PM-V2",
+          "PM-V3",
+          "PM-V4",
+          "PM-V5",
+          "PM-V6",
+          "PM-V7",
+          "PM-V8"
+        ],
         "rows": [
           {
             "id": "PM-V1",
@@ -6816,6 +6908,1751 @@
       },
       "check_index": "The fixtures of each baseline parity check are listed in the Acceptance Register RC9.",
       "reserved_ids": "The owning track may add rows under PX, PM, PM-V, PM-W, PR, PE, PL and PN."
+    },
+    {
+      "id": "FX-URGENT",
+      "title": "Source-marked urgent notices on Today",
+      "detail_level": "EXACT",
+      "purpose": "Adds urgent notices and one item that could not be filed to the morning of FX-HOME-0412, which itself stays unchanged. Gives the counts, the order, what raises a notice and what closes one.",
+      "used_by": {
+        "tests": [
+          "AT-17",
+          "AT-44",
+          "BPC-OPH-21",
+          "BPC-PAA-27"
+        ],
+        "journeys": [
+          "PWA-02",
+          "PWA-07"
+        ],
+        "requirements": [
+          "MED-07",
+          "OPH-12",
+          "DOM-09",
+          "AMI-06",
+          "NUM-03",
+          "PUB-03",
+          "FIND-06",
+          "WID-03"
+        ]
+      },
+      "first_needed_by_step": "PA-02 and OP-02. No W step uses it.",
+      "workspace": "WS-A",
+      "builds_on": "FX-HOME-0412 at 2027-04-12T08:35:00-04:00",
+      "notices": [
+        {
+          "id": "UN-1",
+          "kind": "critical_result",
+          "area": "health",
+          "about": "U-A1",
+          "source": "a laboratory report (invented)",
+          "marked_by": "the laboratory",
+          "issued_at": "2027-04-12T07:52:00-04:00",
+          "recorded_at": "2027-04-12T08:10:00-04:00",
+          "opens": "the examination row that carries the mark"
+        },
+        {
+          "id": "UN-2",
+          "kind": "vehicle_safety",
+          "area": "vehicle",
+          "about": null,
+          "vehicle": "VEH-A1",
+          "source": "a recall notice for this vehicle (invented)",
+          "marked_by": "the manufacturer",
+          "issued_at": null,
+          "recorded_at": "2027-04-12T08:20:00-04:00",
+          "opens": "the vehicle notice"
+        }
+      ],
+      "unfiled_line": {
+        "id": "UX-1",
+        "kind": "marked_urgent_unplaced",
+        "source_alias": "Gmail • Personal",
+        "source_owner": "U-A1",
+        "recorded_at": "2027-04-12T08:25:00-04:00",
+        "counted_as": "processing_failure",
+        "shows": [
+          "a neutral text",
+          "the source alias",
+          "the time",
+          "a link to the original"
+        ]
+      },
+      "rules": [
+        "An open notice belongs to due today and counts once in the attention total. It is never overdue and no second item is made for it.",
+        "Notices stand before every other item, newest recorded first. The recorded time decides, because the issue time may be missing.",
+        "Home, the attention list and the widget show no word of the source, no value, test, clinic, person or condition. Only the opened notice shows the words of the source, who marked it, its time, and where to get medical help promptly.",
+        "The unfiled line follows directly after the notices. It counts as a processing failure and once in the attention total. It is not due today and never overdue. Only the owner of the source gets the line and its count.",
+        "When the source loses its authorization, the notice stays open and its words are withheld."
+      ],
+      "scenes": [
+        {
+          "id": "UR-1",
+          "title": "One health notice",
+          "caller": "U-A1",
+          "open_notices": [
+            "UN-1"
+          ],
+          "open_unfiled_lines": [],
+          "expected": {
+            "counts": {
+              "needs_attention": 6,
+              "overdue": 1,
+              "due_today": 3,
+              "waiting_on_others": 2,
+              "approval_needed": 2,
+              "processing_failures": 0
+            },
+            "sets": {
+              "needs_attention": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "UN-1"
+              ],
+              "overdue": [
+                "A"
+              ],
+              "due_today": [
+                "B",
+                "C",
+                "UN-1"
+              ],
+              "waiting_on_others": [
+                "A",
+                "D"
+              ],
+              "approval_needed": [
+                "B",
+                "E"
+              ],
+              "processing_failures": []
+            },
+            "order_of_needs_attention": [
+              "UN-1",
+              "A",
+              "B",
+              "C",
+              "E",
+              "D"
+            ],
+            "urgent_notices": [
+              "UN-1"
+            ],
+            "unfiled_urgent": "left out",
+            "widget_attention": 6
+          }
+        },
+        {
+          "id": "UR-2",
+          "title": "The same, and one item marked urgent that could not be filed",
+          "caller": "U-A1",
+          "open_notices": [
+            "UN-1"
+          ],
+          "open_unfiled_lines": [
+            "UX-1"
+          ],
+          "expected": {
+            "counts": {
+              "needs_attention": 7,
+              "overdue": 1,
+              "due_today": 3,
+              "waiting_on_others": 2,
+              "approval_needed": 2,
+              "processing_failures": 1
+            },
+            "sets": {
+              "needs_attention": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "UN-1",
+                "UX-1"
+              ],
+              "overdue": [
+                "A"
+              ],
+              "due_today": [
+                "B",
+                "C",
+                "UN-1"
+              ],
+              "waiting_on_others": [
+                "A",
+                "D"
+              ],
+              "approval_needed": [
+                "B",
+                "E"
+              ],
+              "processing_failures": [
+                "UX-1"
+              ]
+            },
+            "order_of_needs_attention": [
+              "UN-1",
+              "UX-1",
+              "A",
+              "B",
+              "C",
+              "E",
+              "D"
+            ],
+            "urgent_notices": [
+              "UN-1"
+            ],
+            "unfiled_urgent": [
+              "UX-1"
+            ],
+            "widget_attention": 7
+          }
+        },
+        {
+          "id": "UR-3",
+          "title": "A health notice, a vehicle notice and the line",
+          "caller": "U-A1",
+          "open_notices": [
+            "UN-1",
+            "UN-2"
+          ],
+          "open_unfiled_lines": [
+            "UX-1"
+          ],
+          "expected": {
+            "counts": {
+              "needs_attention": 8,
+              "overdue": 1,
+              "due_today": 4,
+              "waiting_on_others": 2,
+              "approval_needed": 2,
+              "processing_failures": 1
+            },
+            "sets": {
+              "needs_attention": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "UN-1",
+                "UN-2",
+                "UX-1"
+              ],
+              "overdue": [
+                "A"
+              ],
+              "due_today": [
+                "B",
+                "C",
+                "UN-1",
+                "UN-2"
+              ],
+              "waiting_on_others": [
+                "A",
+                "D"
+              ],
+              "approval_needed": [
+                "B",
+                "E"
+              ],
+              "processing_failures": [
+                "UX-1"
+              ]
+            },
+            "order_of_needs_attention": [
+              "UN-2",
+              "UN-1",
+              "UX-1",
+              "A",
+              "B",
+              "C",
+              "E",
+              "D"
+            ],
+            "urgent_notices": [
+              "UN-2",
+              "UN-1"
+            ],
+            "unfiled_urgent": [
+              "UX-1"
+            ],
+            "widget_attention": 8
+          },
+          "note": "UN-2 has no issue time. It is shown without one, and none is invented."
+        },
+        {
+          "id": "UR-4",
+          "title": "The health notice is open and the caller has no health access",
+          "caller": "CG-A-LIFE",
+          "open_notices": [],
+          "open_unfiled_lines": [],
+          "expected": {
+            "counts": {
+              "needs_attention": 4,
+              "overdue": 1,
+              "due_today": 1,
+              "waiting_on_others": 2,
+              "approval_needed": 2,
+              "processing_failures": 0
+            },
+            "sets": {
+              "needs_attention": [
+                "A",
+                "B",
+                "D",
+                "E"
+              ],
+              "overdue": [
+                "A"
+              ],
+              "due_today": [
+                "B"
+              ],
+              "waiting_on_others": [
+                "A",
+                "D"
+              ],
+              "approval_needed": [
+                "B",
+                "E"
+              ],
+              "processing_failures": []
+            },
+            "order_of_needs_attention": [
+              "A",
+              "B",
+              "E",
+              "D"
+            ],
+            "urgent_notices": "left out",
+            "unfiled_urgent": "left out",
+            "widget_attention": 4
+          },
+          "note": "UN-1 is open. The answer equals the variant life_scope_without_health_scope of FX-HOME-0412. The list is left out, as it is for a caller for whom nothing is open."
+        },
+        {
+          "id": "UR-5",
+          "title": "Both notices are open and the caller has no health access",
+          "caller": "CG-A-LIFE",
+          "open_notices": [
+            "UN-2"
+          ],
+          "open_unfiled_lines": [],
+          "expected": {
+            "counts": {
+              "needs_attention": 5,
+              "overdue": 1,
+              "due_today": 2,
+              "waiting_on_others": 2,
+              "approval_needed": 2,
+              "processing_failures": 0
+            },
+            "sets": {
+              "needs_attention": [
+                "A",
+                "B",
+                "D",
+                "E",
+                "UN-2"
+              ],
+              "overdue": [
+                "A"
+              ],
+              "due_today": [
+                "B",
+                "UN-2"
+              ],
+              "waiting_on_others": [
+                "A",
+                "D"
+              ],
+              "approval_needed": [
+                "B",
+                "E"
+              ],
+              "processing_failures": []
+            },
+            "order_of_needs_attention": [
+              "UN-2",
+              "A",
+              "B",
+              "E",
+              "D"
+            ],
+            "urgent_notices": [
+              "UN-2"
+            ],
+            "unfiled_urgent": "left out",
+            "widget_attention": 5
+          },
+          "note": "UN-1 is open too and leaves no trace. A vehicle notice needs the daily-life right only."
+        }
+      ],
+      "raising_cases": [
+        {
+          "id": "UM-1",
+          "what": "The laboratory marks a result as critical",
+          "kind": "critical_result",
+          "input": {
+            "source_carries_the_mark": true,
+            "locator_given": true,
+            "person_established": true,
+            "caller_has_the_write_right": true,
+            "route": "operator tool",
+            "rest_of_the_finding_held": false
+          },
+          "expected": {
+            "submission": "COMMITTED",
+            "notice_raised": true,
+            "unfiled_line": false
+          }
+        },
+        {
+          "id": "UM-2",
+          "what": "The same mark, and another field of the finding needs review",
+          "kind": "critical_result",
+          "input": {
+            "source_carries_the_mark": true,
+            "locator_given": true,
+            "person_established": true,
+            "caller_has_the_write_right": true,
+            "route": "operator tool",
+            "rest_of_the_finding_held": true
+          },
+          "expected": {
+            "submission": "HELD",
+            "notice_raised": true,
+            "unfiled_line": false
+          }
+        },
+        {
+          "id": "UM-3",
+          "what": "A document marks its own instruction as urgent",
+          "kind": "urgent_instruction",
+          "input": {
+            "source_carries_the_mark": true,
+            "locator_given": true,
+            "person_established": true,
+            "caller_has_the_write_right": true,
+            "route": "operator tool",
+            "rest_of_the_finding_held": false
+          },
+          "expected": {
+            "submission": "COMMITTED",
+            "notice_raised": true,
+            "unfiled_line": false
+          }
+        },
+        {
+          "id": "UM-4",
+          "what": "A value outside its reference range with an ordinary laboratory flag",
+          "kind": "critical_result",
+          "input": {
+            "source_carries_the_mark": false,
+            "locator_given": false,
+            "person_established": true,
+            "caller_has_the_write_right": true,
+            "route": "operator tool",
+            "rest_of_the_finding_held": false
+          },
+          "expected": {
+            "submission": "COMMITTED",
+            "notice_raised": false,
+            "unfiled_line": false
+          }
+        },
+        {
+          "id": "UM-5",
+          "what": "An assistant thinks that a text is urgent, and the source carries no mark",
+          "kind": "urgent_instruction",
+          "input": {
+            "source_carries_the_mark": false,
+            "locator_given": false,
+            "person_established": true,
+            "caller_has_the_write_right": true,
+            "route": "operator tool",
+            "rest_of_the_finding_held": false
+          },
+          "expected": {
+            "submission": "COMMITTED",
+            "notice_raised": false,
+            "unfiled_line": false
+          }
+        },
+        {
+          "id": "UM-6",
+          "what": "A mark without its place in the source",
+          "kind": "critical_result",
+          "input": {
+            "source_carries_the_mark": true,
+            "locator_given": false,
+            "person_established": true,
+            "caller_has_the_write_right": true,
+            "route": "operator tool",
+            "rest_of_the_finding_held": false
+          },
+          "expected": {
+            "submission": "INVALID",
+            "notice_raised": false,
+            "unfiled_line": false
+          }
+        },
+        {
+          "id": "UM-7",
+          "what": "A mark in a report whose person is in doubt",
+          "kind": "critical_result",
+          "input": {
+            "source_carries_the_mark": true,
+            "locator_given": true,
+            "person_established": false,
+            "caller_has_the_write_right": true,
+            "route": "operator tool",
+            "rest_of_the_finding_held": false
+          },
+          "expected": {
+            "submission": "HELD",
+            "notice_raised": false,
+            "unfiled_line": true
+          }
+        },
+        {
+          "id": "UM-8",
+          "what": "A mark found by a mail operator that has no right to add health records",
+          "kind": "critical_result",
+          "input": {
+            "source_carries_the_mark": true,
+            "locator_given": true,
+            "person_established": true,
+            "caller_has_the_write_right": false,
+            "route": "operator tool",
+            "rest_of_the_finding_held": false
+          },
+          "expected": {
+            "submission": "HELD",
+            "notice_raised": false,
+            "unfiled_line": true
+          }
+        },
+        {
+          "id": "UM-9",
+          "what": "The person reports a possibly life-threatening symptom on their own screen",
+          "kind": "reported_symptom",
+          "input": {
+            "source_carries_the_mark": false,
+            "locator_given": false,
+            "person_established": true,
+            "caller_has_the_write_right": true,
+            "route": "signed-in screen",
+            "rest_of_the_finding_held": false
+          },
+          "expected": {
+            "submission": "COMMITTED",
+            "notice_raised": true,
+            "unfiled_line": false
+          }
+        },
+        {
+          "id": "UM-10",
+          "what": "A confirmed recall is listed for VEH-A1",
+          "kind": "vehicle_safety",
+          "input": {
+            "source_carries_the_mark": true,
+            "locator_given": true,
+            "person_established": true,
+            "caller_has_the_write_right": true,
+            "route": "operator tool",
+            "rest_of_the_finding_held": false
+          },
+          "expected": {
+            "submission": "COMMITTED",
+            "notice_raised": true,
+            "unfiled_line": false
+          }
+        }
+      ],
+      "closing_states_by_kind": {
+        "critical_result": [
+          "contact_recorded",
+          "corrected",
+          "withdrawn"
+        ],
+        "urgent_instruction": [
+          "contact_recorded",
+          "corrected",
+          "withdrawn"
+        ],
+        "reported_symptom": [
+          "contact_recorded",
+          "corrected"
+        ],
+        "vehicle_safety": [
+          "confirmed",
+          "corrected",
+          "withdrawn"
+        ]
+      },
+      "closing_cases": [
+        {
+          "id": "UC-1",
+          "kind": "critical_result",
+          "state_asked": "contact_recorded",
+          "by": "person with read and write",
+          "dated_confirmation": null,
+          "accepted": true
+        },
+        {
+          "id": "UC-2",
+          "kind": "critical_result",
+          "state_asked": "confirmed",
+          "by": "person with read and write",
+          "dated_confirmation": null,
+          "accepted": false
+        },
+        {
+          "id": "UC-3",
+          "kind": "reported_symptom",
+          "state_asked": "withdrawn",
+          "by": "person with read and write",
+          "dated_confirmation": null,
+          "accepted": false
+        },
+        {
+          "id": "UC-4",
+          "kind": "vehicle_safety",
+          "state_asked": "confirmed",
+          "by": "person with read and write",
+          "dated_confirmation": "2027-04-14",
+          "accepted": true
+        },
+        {
+          "id": "UC-5",
+          "kind": "vehicle_safety",
+          "state_asked": "confirmed",
+          "by": "person with read and write",
+          "dated_confirmation": null,
+          "accepted": false
+        },
+        {
+          "id": "UC-6",
+          "kind": "vehicle_safety",
+          "state_asked": "contact_recorded",
+          "by": "person with read and write",
+          "dated_confirmation": null,
+          "accepted": false
+        },
+        {
+          "id": "UC-7",
+          "kind": "urgent_instruction",
+          "state_asked": "withdrawn",
+          "by": "relative who may add and not read",
+          "dated_confirmation": null,
+          "accepted": false
+        },
+        {
+          "id": "UC-8",
+          "kind": "urgent_instruction",
+          "state_asked": "corrected",
+          "by": "operator",
+          "dated_confirmation": null,
+          "accepted": false
+        }
+      ],
+      "one_notice_over_time": [
+        {
+          "id": "UL-1",
+          "what": "Revision 1 of the report carries the mark",
+          "action": "mark",
+          "revision": 1,
+          "expected": {
+            "open_notices": 1,
+            "notices_ever_raised": 1,
+            "state_of_the_first": "open"
+          }
+        },
+        {
+          "id": "UL-2",
+          "what": "The same submission arrives again",
+          "action": "mark",
+          "revision": 1,
+          "expected": {
+            "open_notices": 1,
+            "notices_ever_raised": 1,
+            "state_of_the_first": "open"
+          }
+        },
+        {
+          "id": "UL-3",
+          "what": "Revision 2 is read in part. The mark is not mentioned",
+          "action": "silent",
+          "revision": 2,
+          "expected": {
+            "open_notices": 1,
+            "notices_ever_raised": 1,
+            "state_of_the_first": "open"
+          }
+        },
+        {
+          "id": "UL-4",
+          "what": "Revision 2 is read completely. The operator states that the mark is gone",
+          "action": "mark_absent",
+          "revision": 2,
+          "shown": "A newer report no longer carries the mark. A person decides.",
+          "expected": {
+            "open_notices": 1,
+            "notices_ever_raised": 1,
+            "state_of_the_first": "open"
+          }
+        },
+        {
+          "id": "UL-5",
+          "what": "Revision 3 carries the mark again",
+          "action": "mark",
+          "revision": 3,
+          "expected": {
+            "open_notices": 1,
+            "notices_ever_raised": 2,
+            "state_of_the_first": "replaced"
+          }
+        },
+        {
+          "id": "UL-6",
+          "what": "An operator tries to close the notice",
+          "action": "close",
+          "by": "operator",
+          "closing_state": "contact_recorded",
+          "expected": {
+            "open_notices": 1,
+            "notices_ever_raised": 2,
+            "state_of_the_first": "replaced"
+          }
+        },
+        {
+          "id": "UL-7",
+          "what": "U-A1 records that the clinic was contacted",
+          "action": "close",
+          "by": "person",
+          "closing_state": "contact_recorded",
+          "expected": {
+            "open_notices": 0,
+            "notices_ever_raised": 2,
+            "state_of_the_first": "replaced"
+          }
+        },
+        {
+          "id": "UL-8",
+          "what": "The submission of revision 3 arrives again",
+          "action": "mark",
+          "revision": 3,
+          "expected": {
+            "open_notices": 0,
+            "notices_ever_raised": 2,
+            "state_of_the_first": "replaced"
+          }
+        }
+      ],
+      "unfiled_line_closed_by": [
+        "handled_elsewhere",
+        "not_urgent",
+        "filed_by_hand",
+        "not_needed",
+        "the item is filed"
+      ],
+      "must_fail_if": [
+        "a value, a range or an ordinary laboratory flag raises a notice",
+        "a replay raises a second notice",
+        "a missing mark or an operator closes a notice",
+        "a notice is counted as overdue or twice in the total",
+        "Home and the widget give two totals",
+        "UR-4 shows a label, a gap or a count that hints at the health notice",
+        "the unfiled line names a person, a topic or a word of the source"
+      ]
+    },
+    {
+      "id": "FX-FIELD-STATE",
+      "title": "Emergency card and field states, with statements that nothing is known",
+      "detail_level": "EXACT",
+      "purpose": "One case per state and per edge between two states, for the emergency card, the Visit Brief and every list of health records. Separate from FX-HEALTH-CALC, which decides the current row of one record.",
+      "used_by": {
+        "tests": [
+          "AT-17",
+          "AT-49",
+          "AT-50",
+          "BPC-OPH-13",
+          "BPC-OPH-14"
+        ],
+        "journeys": [
+          "PWA-07"
+        ],
+        "requirements": [
+          "OPH-12",
+          "OPH-13",
+          "VISIT-02",
+          "VISIT-03",
+          "CARE-01",
+          "TKG-04",
+          "NUM-02"
+        ]
+      },
+      "first_needed_by_step": "OP-05. No W step uses it.",
+      "workspace": "WS-A",
+      "subject": "An invented health subject of its own, managed by U-A1. Its rows do not mix with FX-EXAM. Every case stands alone.",
+      "order_of_states": [
+        "left_out",
+        "recorded",
+        "recorded_as_none",
+        "no_current_value",
+        "not_available",
+        "not_recorded"
+      ],
+      "rules": [
+        "The first state in the order that applies is shown.",
+        "recorded_as_none needs a current dated statement by a person or a source, no current row, no row that lost its source, and no other row without a current value recorded after the statement.",
+        "A field without a row never reads none. A screen, a print, an assistant and an export follow the same rule.",
+        "A replaced row whose replacement is current is not counted.",
+        "A list with complete false is never shown or printed without saying so beside it.",
+        "For allergies, medicines, conditions and implants a row without a current value gives its number and its reason. Its name is not shown."
+      ],
+      "cases": [
+        {
+          "id": "FS-01",
+          "field": "allergies",
+          "what": "A dated statement and no row",
+          "statement": {
+            "stated_on": "2027-02-01",
+            "reporter": "the person",
+            "statement": "none known"
+          },
+          "records": [],
+          "unavailable_sources": [],
+          "left_out_by_the_person": false,
+          "expected": {
+            "state": "recorded_as_none",
+            "rows_shown": 0,
+            "rows_left_out": 0,
+            "without_current_value": {},
+            "unavailable_sources": [],
+            "complete": true
+          }
+        },
+        {
+          "id": "FS-02",
+          "field": "reactions",
+          "what": "No row and no statement",
+          "statement": null,
+          "records": [],
+          "unavailable_sources": [],
+          "left_out_by_the_person": false,
+          "expected": {
+            "state": "not_recorded",
+            "rows_shown": 0,
+            "rows_left_out": 0,
+            "without_current_value": {},
+            "unavailable_sources": [],
+            "complete": true
+          },
+          "why": "An empty table never means none."
+        },
+        {
+          "id": "FS-03",
+          "field": "medicines",
+          "what": "Two current rows and one that a current row replaced",
+          "statement": null,
+          "records": [
+            {
+              "id": "R3a",
+              "state": "current",
+              "recorded_on": "2027-01-10"
+            },
+            {
+              "id": "R3b",
+              "state": "current",
+              "recorded_on": "2027-02-20"
+            },
+            {
+              "id": "R3c",
+              "state": "replaced",
+              "recorded_on": "2026-09-01",
+              "replacement_is_current": true
+            }
+          ],
+          "unavailable_sources": [],
+          "left_out_by_the_person": false,
+          "expected": {
+            "state": "recorded",
+            "rows_shown": 2,
+            "rows_left_out": 0,
+            "without_current_value": {},
+            "unavailable_sources": [],
+            "complete": true
+          }
+        },
+        {
+          "id": "FS-04",
+          "field": "conditions",
+          "what": "One current row and one whose source was lost",
+          "statement": null,
+          "records": [
+            {
+              "id": "R4a",
+              "state": "current",
+              "recorded_on": "2027-01-10"
+            },
+            {
+              "id": "R4b",
+              "state": "source_unavailable",
+              "recorded_on": "2026-06-01"
+            }
+          ],
+          "unavailable_sources": [],
+          "left_out_by_the_person": false,
+          "expected": {
+            "state": "recorded",
+            "rows_shown": 1,
+            "rows_left_out": 0,
+            "without_current_value": {
+              "source_unavailable": 1
+            },
+            "unavailable_sources": [],
+            "complete": false
+          },
+          "why": "The list is shown with the remark that it is not complete."
+        },
+        {
+          "id": "FS-05",
+          "field": "implants",
+          "what": "One row, entered in error",
+          "statement": null,
+          "records": [
+            {
+              "id": "R5a",
+              "state": "entered_in_error",
+              "recorded_on": "2026-11-05"
+            }
+          ],
+          "unavailable_sources": [],
+          "left_out_by_the_person": false,
+          "expected": {
+            "state": "no_current_value",
+            "rows_shown": 0,
+            "rows_left_out": 0,
+            "without_current_value": {
+              "entered_in_error": 1
+            },
+            "unavailable_sources": [],
+            "complete": true
+          }
+        },
+        {
+          "id": "FS-06",
+          "field": "procedures",
+          "what": "A statement, and a row that was added later and then marked as wrong",
+          "statement": {
+            "stated_on": "2027-02-01",
+            "reporter": "the person",
+            "statement": "none known"
+          },
+          "records": [
+            {
+              "id": "R6a",
+              "state": "entered_in_error",
+              "recorded_on": "2027-02-20"
+            }
+          ],
+          "unavailable_sources": [],
+          "left_out_by_the_person": false,
+          "expected": {
+            "state": "no_current_value",
+            "rows_shown": 0,
+            "rows_left_out": 0,
+            "without_current_value": {
+              "entered_in_error": 1
+            },
+            "unavailable_sources": [],
+            "complete": true
+          },
+          "why": "The later row makes the statement doubtful."
+        },
+        {
+          "id": "FS-07",
+          "field": "procedures",
+          "what": "A statement, and an older row marked as wrong",
+          "statement": {
+            "stated_on": "2027-02-01",
+            "reporter": "the person",
+            "statement": "none known"
+          },
+          "records": [
+            {
+              "id": "R7a",
+              "state": "entered_in_error",
+              "recorded_on": "2026-11-05"
+            }
+          ],
+          "unavailable_sources": [],
+          "left_out_by_the_person": false,
+          "expected": {
+            "state": "recorded_as_none",
+            "rows_shown": 0,
+            "rows_left_out": 0,
+            "without_current_value": {
+              "entered_in_error": 1
+            },
+            "unavailable_sources": [],
+            "complete": true
+          }
+        },
+        {
+          "id": "FS-08",
+          "field": "allergies",
+          "what": "A statement, and an older row whose source was lost",
+          "statement": {
+            "stated_on": "2027-02-01",
+            "reporter": "the person",
+            "statement": "none known"
+          },
+          "records": [
+            {
+              "id": "R8a",
+              "state": "source_unavailable",
+              "recorded_on": "2026-06-01"
+            }
+          ],
+          "unavailable_sources": [],
+          "left_out_by_the_person": false,
+          "expected": {
+            "state": "no_current_value",
+            "rows_shown": 0,
+            "rows_left_out": 0,
+            "without_current_value": {
+              "source_unavailable": 1
+            },
+            "unavailable_sources": [],
+            "complete": false
+          },
+          "why": "A lost source does not disprove the row, whatever its date."
+        },
+        {
+          "id": "FS-09",
+          "field": "allergies",
+          "what": "A statement, and a current row that is older",
+          "statement": {
+            "stated_on": "2027-02-01",
+            "reporter": "the person",
+            "statement": "none known"
+          },
+          "records": [
+            {
+              "id": "R9a",
+              "state": "current",
+              "recorded_on": "2026-06-01"
+            }
+          ],
+          "unavailable_sources": [],
+          "left_out_by_the_person": false,
+          "expected": {
+            "state": "recorded",
+            "rows_shown": 1,
+            "rows_left_out": 0,
+            "without_current_value": {},
+            "unavailable_sources": [],
+            "complete": true
+          },
+          "why": "A current row always wins. The statement stays in the history."
+        },
+        {
+          "id": "FS-10",
+          "field": "family_history",
+          "what": "No row, no statement, and the only source is not available",
+          "statement": null,
+          "records": [],
+          "unavailable_sources": [
+            {
+              "alias": "OneDrive • Personal",
+              "state": "disconnected",
+              "unavailable_since": "2027-03-02"
+            }
+          ],
+          "left_out_by_the_person": false,
+          "expected": {
+            "state": "not_available",
+            "rows_shown": 0,
+            "rows_left_out": 0,
+            "without_current_value": {},
+            "unavailable_sources": [
+              {
+                "alias": "OneDrive • Personal",
+                "state": "disconnected",
+                "unavailable_since": "2027-03-02"
+              }
+            ],
+            "complete": false
+          }
+        },
+        {
+          "id": "FS-11",
+          "field": "implants",
+          "what": "A statement and no row, while a source of the field is not available",
+          "statement": {
+            "stated_on": "2027-02-01",
+            "reporter": "the person",
+            "statement": "none known"
+          },
+          "records": [],
+          "unavailable_sources": [
+            {
+              "alias": "OneDrive • Personal",
+              "state": "disconnected",
+              "unavailable_since": "2027-03-02"
+            }
+          ],
+          "left_out_by_the_person": false,
+          "expected": {
+            "state": "recorded_as_none",
+            "rows_shown": 0,
+            "rows_left_out": 0,
+            "without_current_value": {},
+            "unavailable_sources": [
+              {
+                "alias": "OneDrive • Personal",
+                "state": "disconnected",
+                "unavailable_since": "2027-03-02"
+              }
+            ],
+            "complete": false
+          },
+          "why": "The statement decides the state. The missing source stands beside it."
+        },
+        {
+          "id": "FS-12",
+          "field": "conditions",
+          "what": "One row was replaced, and its replacement was marked as wrong",
+          "statement": null,
+          "records": [
+            {
+              "id": "R12a",
+              "state": "replaced",
+              "recorded_on": "2026-08-01"
+            },
+            {
+              "id": "R12b",
+              "state": "entered_in_error",
+              "recorded_on": "2026-12-01"
+            }
+          ],
+          "unavailable_sources": [],
+          "left_out_by_the_person": false,
+          "expected": {
+            "state": "no_current_value",
+            "rows_shown": 0,
+            "rows_left_out": 0,
+            "without_current_value": {
+              "replaced": 1,
+              "entered_in_error": 1
+            },
+            "unavailable_sources": [],
+            "complete": true
+          }
+        },
+        {
+          "id": "FS-13",
+          "field": "medicines",
+          "what": "Three current rows, of which the person left one out of the Visit Brief",
+          "statement": null,
+          "records": [
+            {
+              "id": "R13a",
+              "state": "current",
+              "recorded_on": "2027-01-10"
+            },
+            {
+              "id": "R13b",
+              "state": "current",
+              "recorded_on": "2027-02-20"
+            },
+            {
+              "id": "R13c",
+              "state": "current",
+              "recorded_on": "2027-03-01",
+              "left_out": true
+            }
+          ],
+          "unavailable_sources": [],
+          "left_out_by_the_person": false,
+          "expected": {
+            "state": "recorded",
+            "rows_shown": 2,
+            "rows_left_out": 1,
+            "without_current_value": {},
+            "unavailable_sources": [],
+            "complete": true
+          }
+        },
+        {
+          "id": "FS-14",
+          "field": "family_history",
+          "what": "The person left the whole section out of the Visit Brief",
+          "statement": null,
+          "records": [
+            {
+              "id": "R14a",
+              "state": "current",
+              "recorded_on": "2027-01-10"
+            }
+          ],
+          "unavailable_sources": [],
+          "left_out_by_the_person": true,
+          "expected": {
+            "state": "left_out"
+          },
+          "why": "Even the number of rows is not given."
+        }
+      ],
+      "emergency_card": {
+        "fields": [
+          {
+            "field": "name",
+            "state": "recorded",
+            "value": "an invented name"
+          },
+          {
+            "field": "date_of_birth",
+            "state": "recorded",
+            "value": "1980-05-17"
+          },
+          {
+            "field": "allergies",
+            "case": "FS-01",
+            "state": "recorded_as_none",
+            "complete": true
+          },
+          {
+            "field": "reactions",
+            "case": "FS-02",
+            "state": "not_recorded",
+            "complete": true
+          },
+          {
+            "field": "medicines",
+            "case": "FS-03",
+            "state": "recorded",
+            "complete": true
+          },
+          {
+            "field": "prescribed_use_not_recorded",
+            "state": "not_recorded",
+            "value": null
+          },
+          {
+            "field": "conditions",
+            "case": "FS-04",
+            "state": "recorded",
+            "complete": false
+          },
+          {
+            "field": "implants",
+            "case": "FS-05",
+            "state": "no_current_value",
+            "complete": true
+          },
+          {
+            "field": "main_doctor",
+            "state": "recorded",
+            "value": "an invented doctor"
+          },
+          {
+            "field": "emergency_contact",
+            "state": "not_recorded",
+            "value": null
+          },
+          {
+            "field": "record_reference",
+            "state": "not_recorded",
+            "value": null
+          }
+        ],
+        "expected": [
+          "Every field is on the card in both languages, also an empty one.",
+          "The allergies line gives the statement with its date and who made it.",
+          "The conditions line says that the list is not complete.",
+          "The implants line says that one entry has no current value because it was entered in error, without its name.",
+          "Reactions, prescribed medicines, the emergency contact and the record reference read not recorded.",
+          "The card shows when it was last refreshed."
+        ],
+        "fields_not_complete": [
+          "conditions"
+        ]
+      },
+      "must_fail_if": [
+        "FS-02 or FS-10 reads none",
+        "FS-06 or FS-08 keeps the statement as the answer",
+        "FS-07 loses the statement",
+        "FS-09 shows none beside a current row",
+        "the name of a withdrawn row appears",
+        "FS-14 tells how many rows were left out",
+        "FS-04 is printed as if the list were complete"
+      ]
+    },
+    {
+      "id": "FX-CLIENT-ALLOW",
+      "title": "Permission page for an external AI client",
+      "detail_level": "EXACT",
+      "purpose": "One request of an assistant for access, what the page shows, and the result of each answer.",
+      "used_by": {
+        "tests": [
+          "AT-51"
+        ],
+        "journeys": [
+          "PWA-08"
+        ],
+        "requirements": [
+          "ENTRY-01",
+          "ENTRY-02",
+          "ENTRY-03",
+          "ID-04",
+          "ID-05",
+          "SCOPE-02",
+          "PUB-03"
+        ]
+      },
+      "first_needed_by_step": "CP-03 and CP-04, before a real client connects. The simulated clients of W-06 do not need it.",
+      "request": {
+        "id": "CR-1",
+        "client_name": "Assistant A",
+        "client_address": "https://assistant-a.example.com",
+        "answer_goes_to": "assistant-a.example.com",
+        "asked": [
+          "aidar.context",
+          "aidar.search",
+          "aidar.events.write",
+          "aidar.meetings.write",
+          "aidar.health.read",
+          "aidar.health.write",
+          "aidar.review"
+        ],
+        "account": "U-A1",
+        "opened_at": "2027-04-12T07:10:00-04:00",
+        "ends_at": "2027-04-12T07:20:00-04:00"
+      },
+      "health_rights_held_by_the_account": {
+        "U-A1": "own records",
+        "S-A3": "existing delegate grant"
+      },
+      "minutes_until_the_request_ends": 10,
+      "page_expected": {
+        "area_rows": [
+          {
+            "scope": "aidar.context",
+            "switch": "none, always included"
+          },
+          {
+            "scope": "aidar.search",
+            "switch": "on"
+          },
+          {
+            "scope": "aidar.events.write",
+            "switch": "on"
+          },
+          {
+            "scope": "aidar.meetings.write",
+            "switch": "on"
+          }
+        ],
+        "health_people_listed": [
+          "U-A1",
+          "S-A3"
+        ],
+        "health_switches": [
+          {
+            "person": "U-A1",
+            "scope": "aidar.health.read",
+            "switch": "off"
+          },
+          {
+            "person": "U-A1",
+            "scope": "aidar.health.write",
+            "switch": "off"
+          },
+          {
+            "person": "U-A1",
+            "scope": "aidar.review",
+            "switch": "off"
+          },
+          {
+            "person": "S-A3",
+            "scope": "aidar.health.read",
+            "switch": "off"
+          },
+          {
+            "person": "S-A3",
+            "scope": "aidar.health.write",
+            "switch": "off"
+          },
+          {
+            "person": "S-A3",
+            "scope": "aidar.review",
+            "switch": "off"
+          }
+        ],
+        "not_listed_and_not_hinted": [
+          "U-A2",
+          "U-B1",
+          "S-B2"
+        ],
+        "never_offered": [
+          "approve a change",
+          "change who sees what",
+          "delete a record",
+          "see the private records of another member"
+        ]
+      },
+      "answers": [
+        {
+          "id": "CA-01",
+          "what": "Allowed without the meeting notes and without health",
+          "answer": "allow",
+          "answered_at": "2027-04-12T07:12:00-04:00",
+          "chosen": [
+            "aidar.context",
+            "aidar.search",
+            "aidar.events.write"
+          ],
+          "chosen_health": [],
+          "expected": {
+            "outcome": "allowed",
+            "granted": [
+              "aidar.context",
+              "aidar.search",
+              "aidar.events.write"
+            ],
+            "granted_health": []
+          }
+        },
+        {
+          "id": "CA-02",
+          "what": "Allowed with reading the health records of U-A1",
+          "answer": "allow",
+          "answered_at": "2027-04-12T07:12:00-04:00",
+          "chosen": [
+            "aidar.context",
+            "aidar.search",
+            "aidar.events.write"
+          ],
+          "chosen_health": [
+            {
+              "person": "U-A1",
+              "scope": "aidar.health.read"
+            }
+          ],
+          "expected": {
+            "outcome": "allowed",
+            "granted": [
+              "aidar.context",
+              "aidar.search",
+              "aidar.events.write"
+            ],
+            "granted_health": [
+              {
+                "person": "U-A1",
+                "scope": "aidar.health.read"
+              }
+            ]
+          }
+        },
+        {
+          "id": "CA-03",
+          "what": "Allowed to add health records for S-A3, not to read them",
+          "answer": "allow",
+          "answered_at": "2027-04-12T07:12:00-04:00",
+          "chosen": [
+            "aidar.context",
+            "aidar.search",
+            "aidar.events.write"
+          ],
+          "chosen_health": [
+            {
+              "person": "S-A3",
+              "scope": "aidar.health.write"
+            }
+          ],
+          "expected": {
+            "outcome": "allowed",
+            "granted": [
+              "aidar.context",
+              "aidar.search",
+              "aidar.events.write"
+            ],
+            "granted_health": [
+              {
+                "person": "S-A3",
+                "scope": "aidar.health.write"
+              }
+            ]
+          }
+        },
+        {
+          "id": "CA-04",
+          "what": "Everything switched off except the basics",
+          "answer": "allow",
+          "answered_at": "2027-04-12T07:12:00-04:00",
+          "chosen": [
+            "aidar.context"
+          ],
+          "chosen_health": [],
+          "expected": {
+            "outcome": "allowed",
+            "granted": [
+              "aidar.context"
+            ],
+            "granted_health": []
+          }
+        },
+        {
+          "id": "CA-05",
+          "what": "Refused",
+          "answer": "refuse",
+          "answered_at": "2027-04-12T07:12:00-04:00",
+          "chosen": [],
+          "chosen_health": [],
+          "expected": {
+            "outcome": "refused",
+            "granted": [],
+            "granted_health": []
+          }
+        },
+        {
+          "id": "CA-06",
+          "what": "The answer asks for a scope that the client did not ask for",
+          "answer": "allow",
+          "answered_at": "2027-04-12T07:12:00-04:00",
+          "chosen": [
+            "aidar.context",
+            "aidar.search",
+            "aidar.events.write",
+            "aidar.intake"
+          ],
+          "chosen_health": [],
+          "expected": {
+            "outcome": "not allowed, wider than the request",
+            "granted": [],
+            "granted_health": []
+          }
+        },
+        {
+          "id": "CA-07",
+          "what": "The answer names a person for whom U-A1 holds no health right",
+          "answer": "allow",
+          "answered_at": "2027-04-12T07:12:00-04:00",
+          "chosen": [
+            "aidar.context",
+            "aidar.search",
+            "aidar.events.write"
+          ],
+          "chosen_health": [
+            {
+              "person": "U-A2",
+              "scope": "aidar.health.read"
+            }
+          ],
+          "expected": {
+            "outcome": "DENIED",
+            "granted": [],
+            "granted_health": []
+          }
+        },
+        {
+          "id": "CA-08",
+          "what": "A medical review is chosen without reading",
+          "answer": "allow",
+          "answered_at": "2027-04-12T07:12:00-04:00",
+          "chosen": [
+            "aidar.context",
+            "aidar.search",
+            "aidar.events.write"
+          ],
+          "chosen_health": [
+            {
+              "person": "U-A1",
+              "scope": "aidar.review"
+            }
+          ],
+          "expected": {
+            "outcome": "not allowed, review needs read",
+            "granted": [],
+            "granted_health": []
+          }
+        },
+        {
+          "id": "CA-09",
+          "what": "Answered one minute after the end",
+          "answer": "allow",
+          "answered_at": "2027-04-12T07:21:00-04:00",
+          "chosen": [
+            "aidar.context",
+            "aidar.search",
+            "aidar.events.write"
+          ],
+          "chosen_health": [],
+          "expected": {
+            "outcome": "ended",
+            "granted": [],
+            "granted_health": []
+          }
+        },
+        {
+          "id": "CA-10",
+          "what": "The same answer is sent again with the same key",
+          "answer": "allow",
+          "answered_at": "2027-04-12T07:13:00-04:00",
+          "chosen": [
+            "aidar.context",
+            "aidar.search",
+            "aidar.events.write"
+          ],
+          "chosen_health": [],
+          "earlier_answer": "CA-01",
+          "same_key": true,
+          "expected": {
+            "outcome": "allowed, the first answer is returned",
+            "granted": [
+              "aidar.context",
+              "aidar.search",
+              "aidar.events.write"
+            ],
+            "granted_health": []
+          }
+        },
+        {
+          "id": "CA-11",
+          "what": "A second and different answer to the same request",
+          "answer": "allow",
+          "answered_at": "2027-04-12T07:14:00-04:00",
+          "chosen": [
+            "aidar.context"
+          ],
+          "chosen_health": [],
+          "earlier_answer": "CA-01",
+          "same_key": false,
+          "expected": {
+            "outcome": "already answered",
+            "granted": [],
+            "granted_health": []
+          }
+        },
+        {
+          "id": "CA-12",
+          "what": "The answer is sent with a client token and not with the session of the person",
+          "answer": "allow",
+          "answered_at": "2027-04-12T07:12:00-04:00",
+          "chosen": [
+            "aidar.context",
+            "aidar.search",
+            "aidar.events.write"
+          ],
+          "chosen_health": [],
+          "sent_with": "client token",
+          "expected": {
+            "outcome": "DENIED",
+            "granted": [],
+            "granted_health": []
+          }
+        },
+        {
+          "id": "CA-13",
+          "what": "The receiving address is not the registered one",
+          "answer": "allow",
+          "answered_at": "2027-04-12T07:12:00-04:00",
+          "chosen": [
+            "aidar.context",
+            "aidar.search",
+            "aidar.events.write"
+          ],
+          "chosen_health": [],
+          "address_matches": false,
+          "expected": {
+            "outcome": "not allowed, address mismatch",
+            "granted": [],
+            "granted_health": []
+          }
+        }
+      ],
+      "more_access": {
+        "id": "CR-2",
+        "what": "The client already has access and asks for more",
+        "present": [
+          "aidar.context",
+          "aidar.search"
+        ],
+        "asked": [
+          "aidar.context",
+          "aidar.search",
+          "aidar.events.write",
+          "aidar.meetings.write"
+        ],
+        "expected": {
+          "rows_with_a_switch": [
+            "aidar.events.write",
+            "aidar.meetings.write"
+          ],
+          "after_keep_as_it_is": [
+            "aidar.context",
+            "aidar.search"
+          ],
+          "after_allowing_new_records_only": [
+            "aidar.context",
+            "aidar.search",
+            "aidar.events.write"
+          ],
+          "taking_away": "Not on this page. It is done in Sources."
+        }
+      },
+      "special_views": [
+        {
+          "id": "CV-1",
+          "case": "The name cannot be checked",
+          "expected": "The address stands first and the name after it, with the remark that Aidar cannot check who this is."
+        },
+        {
+          "id": "CV-2",
+          "case": "The answer goes to a program on this device",
+          "expected": "A warning that any program here could use this name. The person may still allow it."
+        },
+        {
+          "id": "CV-3",
+          "case": "The receiving address is not the registered one",
+          "expected": "No button to allow and no link to the address."
+        },
+        {
+          "id": "CV-4",
+          "case": "The answer could not be saved",
+          "expected": "Nothing was allowed, and the page says so."
+        },
+        {
+          "id": "CV-5",
+          "case": "The client did not ask for health",
+          "expected": "The health part says not asked for and not included. No switch is shown."
+        }
+      ],
+      "rules": [
+        "The name is the client's own word and is labelled so. The address and the receiving host are always shown.",
+        "An area that was asked for starts on. Every health switch starts off. Leaving the page allows nothing.",
+        "The right to add never includes the right to read. A medical review needs the right to read for the same person.",
+        "Aidar tells the client only that the person refused, and never which part.",
+        "Allowing a client does not make it the assistant that does the daily mail and calendar work.",
+        "Each allowed answer leaves one entry in Activity with its areas and people. The access ends when the person takes it away in Sources."
+      ],
+      "must_fail_if": [
+        "a health switch starts on",
+        "U-A2 is named, also as not available",
+        "the grant is wider than the request or than the choice",
+        "CA-09, CA-11 or CA-13 changes any access",
+        "refusing more access takes the present access away",
+        "the page asks for a second sign-in while the session is valid"
+      ]
     }
   ],
   "index": [
@@ -6938,6 +8775,21 @@
       "id": "FX-PAA-PARITY",
       "title": "Small sets for the remaining PAA parity checks",
       "detail_level": "OUTLINE"
+    },
+    {
+      "id": "FX-URGENT",
+      "title": "Source-marked urgent notices on Today",
+      "detail_level": "EXACT"
+    },
+    {
+      "id": "FX-FIELD-STATE",
+      "title": "Emergency card and field states, with statements that nothing is known",
+      "detail_level": "EXACT"
+    },
+    {
+      "id": "FX-CLIENT-ALLOW",
+      "title": "Permission page for an external AI client",
+      "detail_level": "EXACT"
     }
   ]
 }
