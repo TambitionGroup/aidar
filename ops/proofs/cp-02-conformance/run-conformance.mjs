@@ -80,10 +80,13 @@ async function main() {
 
   const { databases } = await nn(`/projects/${project}/branches/${branch}/databases`);
   const db = databases[0];
-  const uri = hide((await nn(`/projects/${project}/connection_uri?database_name=${db.name}&role_name=${db.owner_name}&branch_id=${branch}`)).uri);
+  const address = new URL(hide((await nn(`/projects/${project}/connection_uri?database_name=${db.name}&role_name=${db.owner_name}&branch_id=${branch}`)).uri));
+  address.searchParams.set("sslmode", "verify-full");
+  const uri = hide(address.href);
   hide(decodeURIComponent(new URL(uri).password));
   hide(new URL(uri).hostname);
   const as = async (role) => {
+    await settled(project); // the provider refuses a change while another one is running
     const { role: reset } = await nn(`/projects/${project}/branches/${branch}/roles/${role}/reset_password`, "POST");
     const url = new URL(uri);
     url.username = role;
