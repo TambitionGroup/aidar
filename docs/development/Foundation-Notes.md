@@ -21,7 +21,7 @@ No connection string, project name or credential belongs in this repository or i
 
 | Path | Content |
 | --- | --- |
-| `packages/contracts` | The one source of every wire shape, and the generated OpenAPI, JSON Schema and tool schema files |
+| `packages/contracts` | The one source of every wire shape, and the generated OpenAPI, JSON Schema and tool schema files. Each development thread adds schemas, routes, tools, texts and pending names only in its own folder of `src`: `core`, `knowledge` or `phone`. What two folders need is in `base.ts`. After a rebase run `npm run contracts:generate` instead of merging generated files |
 | `packages/data-access` | The port, the Neon adapter and the PostgreSQL test adapter. One call is one transaction in one HTTP request |
 | `packages/simulators` | The Neon HTTP protocol on a local PostgreSQL, and the two identity providers |
 | `ops/db` | Bootstrap, migrations, the deployment check and the database tests |

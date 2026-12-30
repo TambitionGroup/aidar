@@ -1,47 +1,15 @@
 // Published in the API contract, not in contract v0. Nothing here has a schema yet, so nobody can build on it by mistake.
+// A step takes its name out of the list in the folder of its thread when it builds the tool or the route.
+import { corePending } from "./core/pending.ts";
+import { knowledgePending } from "./knowledge/pending.ts";
+import { phonePending } from "./phone/pending.ts";
+
+const all = [corePending, knowledgePending, phonePending];
 export const PENDING = {
-  tools: [
-    "search_records",
-    "knowledge_search",
-    "knowledge_expand",
-    "get_evidence_bundle",
-    "memory_recall",
-    "memory_propose",
-    "claim_intake",
-    "submit_findings",
-    "submit_health_revision",
-    "list_pending_actions",
-    "report_effect",
-    "publish_brief",
-    "submit_meeting_claims",
-    "claim_review",
-    "get_review_evidence",
-    "submit_review_sections",
-  ].map((name) => ({ name, reason: "Added by the step that builds it" })),
-  routes: [
-    ...[
-      "get /api/v1/settings",
-      "get /api/v1/tasks",
-      "get /api/v1/agenda",
-      "get /api/v1/services",
-      "post /api/v1/search",
-    ],
-    ...["get /api/v1/health/sync-status", "get /api/v1/inbox", "get /api/v1/sources", "get /api/v1/series"],
-    ...["get /api/v1/briefs/{date}", "get /api/v1/daily-log", "post /api/v1/widget/requests"],
-    ...["post /api/v1/account/export", "get /api/v1/account/export/{id}", "get /api/v1/account/export/{id}/pages"],
-    ...["post /api/v1/account/closure", "delete /api/v1/account/closure", "post /api/v1/settings/retention/preview"],
-    ...["post /api/v1/records/similar", "post /api/v1/records", "post /api/v1/records/{kind}/{id}/versions"],
-    ...["get /api/v1/proposals", "post /api/v1/proposals/{id}/decisions", "get /api/v1/monitors/{id}"],
-    ...["get /api/v1/rules", "post /api/v1/rules/{id}/versions", "post /api/v1/rules/{id}/decisions"],
-    ...["get /api/v1/health/{subject}/reviews", "get /api/v1/reviews/{id}"],
-    ...["post /api/v1/health/{subject}/records/similar", "post /api/v1/health/{subject}/records"],
-    "post /api/v1/health/{subject}/records/{kind}/{id}/versions",
-    "post /api/v1/health/{subject}/issues/{id}/answer",
-    "post /api/v1/health/{subject}/topics/{id}/decisions",
-    "patch /api/v1/health/{subject}/question-sheets/{id}",
-    "post /api/v1/health/{subject}/calendar-proposals",
-    "post /api/v1/health/devices/{id}/stored-values",
-  ].map((name) => ({ name, reason: "Added by the step that builds it, with the other routes of its section" })),
+  tools: all.flatMap(({ tools }) => tools).map((name) => ({ name, reason: "Added by the step that builds it" })),
+  routes: all
+    .flatMap(({ routes }) => routes)
+    .map((name) => ({ name, reason: "Added by the step that builds it, with the other routes of its section" })),
   fields: [
     {
       name: "GET /home: changes, brief, work, health_counts, inbox_counts, knowledge_counts, log_summary, monitors, services",

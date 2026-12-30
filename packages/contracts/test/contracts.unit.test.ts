@@ -3,9 +3,18 @@ import { Validator } from "@seriousme/openapi-schema-validator";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { describe, expect, test } from "vitest";
+import { coreEn } from "../src/core/messages.ts";
+import { corePending } from "../src/core/pending.ts";
+import { coreSchemas } from "../src/core/schemas.ts";
 import { examples } from "../src/examples.ts";
 import { generate } from "../src/generate.ts";
 import { type Code, isErrorCode, MESSAGES, messageKeys, OUTCOMES, REST, schemas, TOOLS } from "../src/index.ts";
+import { knowledgeEn } from "../src/knowledge/messages.ts";
+import { knowledgePending } from "../src/knowledge/pending.ts";
+import { knowledgeSchemas } from "../src/knowledge/schemas.ts";
+import { phoneEn } from "../src/phone/messages.ts";
+import { phonePending } from "../src/phone/pending.ts";
+import { phoneSchemas } from "../src/phone/schemas.ts";
 
 const files = generate();
 const read = (path: string) => JSON.parse(files.get(path) ?? "null");
@@ -378,4 +387,20 @@ test("what waits for a review or a later step is listed and has no schema", () =
     ]),
   );
   expect(TOOLS.length + waiting.tools.length).toBe(23);
+});
+
+describe("the folders of the development threads", () => {
+  const twice = (names: string[]) => names.filter((name, i) => names.indexOf(name) !== i);
+  // The later folder would win without a word.
+  test.each([
+    ["schemas", [coreSchemas, knowledgeSchemas, phoneSchemas].flatMap((one) => Object.keys(one))],
+    ["messages", [coreEn, knowledgeEn, phoneEn].flatMap((one) => Object.keys(one))],
+    ["routes", REST.map((one) => one.id)],
+    ["paths", REST.map((one) => `${one.method} ${one.path}`)],
+    ["tools", TOOLS.map((one) => one.name)],
+    ["pending", [corePending, knowledgePending, phonePending].flatMap(({ tools, routes }) => [...tools, ...routes])],
+  ])("no two of them define the same name: %s", (_kind, names) => {
+    expect(names.length).toBeGreaterThan(5);
+    expect(twice(names)).toEqual([]);
+  });
 });

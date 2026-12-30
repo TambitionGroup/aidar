@@ -1,0 +1,160 @@
+// What every shape of the contract is made of: values, counts, coverage and the envelopes. The shapes themselves are in
+// one folder for each development thread: core, knowledge and phone. Every object is closed: an unknown property is
+// refused.
+import * as z from "zod";
+import { type MessageKey, messageKeys } from "./messages.ts";
+import { errorCodes } from "./outcomes.ts";
+
+export const CONTRACT = "aidar.v1";
+export const PAGE_SIZE = 50;
+export const BODY_LIMIT_BYTES = 64 * 1024;
+export const BATCH_ITEMS = 200;
+
+// The Workers runtime forbids code generation, so zod must not try it.
+z.config({ jitless: true });
+export const object = z.strictObject;
+export const contract = z.literal(CONTRACT);
+
+// Common values
+export const Id = z
+  .string()
+  .regex(/^[A-Za-z0-9_.:~-]{1,200}$/)
+  .describe("Opaque reference");
+export const RequestKey = z
+  .string()
+  .regex(/^[\x21-\x7e]{1,200}$/)
+  .describe("Idempotency key chosen by the caller");
+export const Instant = z.iso.datetime({ offset: true });
+export const LocalDate = z.iso.date();
+export const LocalTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+export const Decimal = z
+  .string()
+  .regex(/^-?\d{1,18}(\.\d{1,9})?$/)
+  .describe("Decimal number as text");
+export const Text = z.string().min(1).max(500);
+export const Label = z.string().min(1).max(200);
+export const Zone = z
+  .string()
+  .regex(/^[A-Za-z0-9_+/-]{1,64}$/)
+  .describe("IANA time zone");
+export const Locale = z.string().regex(/^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?$/);
+export const Version = z.int().min(1);
+export const Total = z.int().min(0);
+export const Money = object({ amount: Decimal, currency: z.string().regex(/^[A-Z]{3}$/) });
+export const Cursor = z.string().min(1).max(2000);
+export const Provider = z.enum(["google", "microsoft"]);
+
+// Counts and coverage (section 05B, A2)
+export const gapRefs = z.array(Id);
+export const Count = z.union([
+  object({ value: Total, verified: z.literal(true), gap_refs: gapRefs.max(0) }),
+  object({ value: z.null(), verified: z.literal(false), gap_refs: gapRefs.min(1) }),
+  object({
+    value: z.int().min(1),
+    verified: z.literal(false),
+    at_least: z.literal(true).describe("The value is a lower bound"),
+    gap_refs: gapRefs.min(1),
+  }),
+]);
+export const CoverageGap = object({
+  ref: Id,
+  source_alias: Label,
+  state: z.enum(["disconnected", "expired", "paused", "not_permitted", "delayed", "never_checked"]),
+  unverified_since: Instant.nullable(),
+  affects: z.array(z.string().regex(/^[a-z_]{1,64}$/)).min(1),
+});
+export const sourceNumbers = {
+  sources_verified: Total.optional(),
+  sources_total: Total.optional().describe("Sources the caller may know of"),
+  event_only: z.array(object({ source_alias: Label, last_event_at: Instant.nullable() })).optional(),
+};
+export const Coverage = z.union([
+  object({ complete: z.literal(true), gaps: z.array(CoverageGap).max(0), ...sourceNumbers }),
+  object({ complete: z.literal(false), gaps: z.array(CoverageGap).min(1), ...sourceNumbers }),
+]);
+
+export const FolderClass = z.enum([
+  "inbox",
+  "sent",
+  "junk",
+  "drafts",
+  "archive",
+  "other",
+  "calendar",
+  "drive_inbox",
+  "drive_knowledge",
+]);
+
+// Envelopes
+export const envelope = <Data extends z.ZodType>(data: Data) =>
+  object({
+    contract,
+    code: z.literal("OK"),
+    as_of: Instant,
+    snapshot: Id.nullable(),
+    change_seq: Total,
+    valid_until: Instant.nullable(),
+    coverage: Coverage,
+    data,
+    next_cursor: Cursor.nullable(),
+  });
+export const Envelope = envelope(object({})).describe("The frame of every read, here without data");
+
+export const Issue = object({
+  path: z.array(z.union([z.string().max(100), z.int().min(0)])).max(20),
+  reason: z.enum(messageKeys.filter((k) => k.startsWith("issue.")) as [MessageKey, ...MessageKey[]]),
+});
+export const ClaimState = z.enum(["proposed", "confirmed", "disputed", "declined", "superseded"]);
+export const EventState = z.enum(["proposed", "awaiting_decision"]);
+export const editable = {
+  due: LocalDate.nullable().optional(),
+  next_reminder: LocalDate.nullable().optional(),
+  state: EventState.optional(),
+};
+export const ErrorResult = z.union([
+  object({
+    contract,
+    code: z.enum(errorCodes.filter((c) => c !== "STALE_VERSION") as [string, ...string[]]),
+    message_key: z.enum(messageKeys as [MessageKey, ...MessageKey[]]),
+    issues: z.array(Issue).max(20).optional(),
+    retry_after_seconds: z.int().min(1).optional(),
+  }),
+  object({
+    contract,
+    code: z.literal("STALE_VERSION"),
+    message_key: z.literal("code.STALE_VERSION"),
+    current: object({
+      row_version: Version,
+      fields: object({
+        ...editable,
+        state: z.union([EventState, ClaimState]).optional(),
+        fact_version: Id.nullable().optional(),
+        fact_value: Text.nullable().optional(),
+        client: Id.nullable().optional(),
+      }),
+    }).describe("Present values of the refused fields, read under the caller's own rights"),
+  }),
+]);
+
+export const Readback = z.union([
+  object({ tool: z.literal("get_event"), arguments: object({ event_id: Id }) }),
+  object({ tool: z.literal("get_receipt"), arguments: object({ lookup: object({ receipt_id: Id }) }) }),
+]);
+export const written = <Data extends z.ZodType, R extends z.ZodType>(data: Data, readback: R) =>
+  object({ contract, code: z.enum(["COMMITTED", "REPLAY", "HELD"]), data, readback });
+
+// Where a statement comes from
+export const Support = z.union([
+  object({
+    evidence: Id,
+    kind: z.enum(["item_revision", "mail_reference", "meeting_note_revision", "user_statement", "operator_readback"]),
+    locator: Id.nullable(),
+  }),
+  object({ decision: Id }),
+]);
+
+// A sentence as a key of the dictionary with its values
+export const Phrase = object({
+  key: z.string().regex(/^[a-z_.]{1,100}$/),
+  params: z.record(z.string(), z.string()).optional(),
+});

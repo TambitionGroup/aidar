@@ -1,6 +1,26 @@
 {
   "tools": [
     {
+      "name": "claim_intake",
+      "reason": "Added by the step that builds it"
+    },
+    {
+      "name": "submit_findings",
+      "reason": "Added by the step that builds it"
+    },
+    {
+      "name": "list_pending_actions",
+      "reason": "Added by the step that builds it"
+    },
+    {
+      "name": "report_effect",
+      "reason": "Added by the step that builds it"
+    },
+    {
+      "name": "publish_brief",
+      "reason": "Added by the step that builds it"
+    },
+    {
       "name": "search_records",
       "reason": "Added by the step that builds it"
     },
@@ -25,35 +45,15 @@
       "reason": "Added by the step that builds it"
     },
     {
-      "name": "claim_intake",
-      "reason": "Added by the step that builds it"
-    },
-    {
-      "name": "submit_findings",
-      "reason": "Added by the step that builds it"
-    },
-    {
-      "name": "submit_health_revision",
-      "reason": "Added by the step that builds it"
-    },
-    {
-      "name": "list_pending_actions",
-      "reason": "Added by the step that builds it"
-    },
-    {
-      "name": "report_effect",
-      "reason": "Added by the step that builds it"
-    },
-    {
-      "name": "publish_brief",
-      "reason": "Added by the step that builds it"
-    },
-    {
       "name": "submit_meeting_claims",
       "reason": "Added by the step that builds it"
     },
     {
       "name": "claim_review",
+      "reason": "Added by the step that builds it"
+    },
+    {
+      "name": "submit_health_revision",
       "reason": "Added by the step that builds it"
     },
     {
@@ -67,10 +67,6 @@
   ],
   "routes": [
     {
-      "name": "get /api/v1/settings",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
       "name": "get /api/v1/tasks",
       "reason": "Added by the step that builds it, with the other routes of its section"
     },
@@ -83,19 +79,7 @@
       "reason": "Added by the step that builds it, with the other routes of its section"
     },
     {
-      "name": "post /api/v1/search",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "get /api/v1/health/sync-status",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
       "name": "get /api/v1/inbox",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "get /api/v1/sources",
       "reason": "Added by the step that builds it, with the other routes of its section"
     },
     {
@@ -108,34 +92,6 @@
     },
     {
       "name": "get /api/v1/daily-log",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "post /api/v1/widget/requests",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "post /api/v1/account/export",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "get /api/v1/account/export/{id}",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "get /api/v1/account/export/{id}/pages",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "post /api/v1/account/closure",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "delete /api/v1/account/closure",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "post /api/v1/settings/retention/preview",
       "reason": "Added by the step that builds it, with the other routes of its section"
     },
     {
@@ -172,6 +128,50 @@
     },
     {
       "name": "post /api/v1/rules/{id}/decisions",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/search",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "get /api/v1/sources",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "get /api/v1/settings",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "get /api/v1/health/sync-status",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/widget/requests",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/account/export",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "get /api/v1/account/export/{id}",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "get /api/v1/account/export/{id}/pages",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/account/closure",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "delete /api/v1/account/closure",
+      "reason": "Added by the step that builds it, with the other routes of its section"
+    },
+    {
+      "name": "post /api/v1/settings/retention/preview",
       "reason": "Added by the step that builds it, with the other routes of its section"
     },
     {
