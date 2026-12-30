@@ -120,6 +120,8 @@ Rows A-42 to A-46 are a new scope with its own count of rounds, at most three. I
 
 Round 1 of that scope at b9650b4 passed A-45 and A-46 and found four blocking points B1 to B4 in A-42 to A-44, which rows AY-01 to AY-04 fix. Its items L69 to L76 are N123 to N130.
 
+Rows A-47 and A-48 came after that round, in a commit of their own after the fixes 8cf4b18, and have not been reviewed yet. A-47 is one more function that the present systems take from a chat, a condition of a relative for the shared family record. A-48 answers the iPhone design. A-47 is due before OP-07, A-48 before OP-01 and OP-03. No W step is touched. Both were reasoned, not run.
+
 The fixes were tried on a local PostgreSQL 16 instance by the author. That is a self-check, not acceptance evidence, and every status stays NOT_RUN. Step F-03 repeats the checks on PostgreSQL 18.
 
 | ID | Source | Finding | Class | Fix | Files |
@@ -212,6 +214,8 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | AY-02 | Same round, B2 | A symptom that got worse, sent as a correction, had no safety text and raised no notice | Blocking | A change of a symptom is a new symptom. A correction of a symptom record carries the safety text, asks for the severity and takes the urgent way. | Data Design 09, 17. API 07. |
 | AY-03 | Same round, B3 | The similar search needed the same date, so a medicine or an allergy could be written twice | Blocking | Comparison by name with the current records, whatever the date, for the sheet and the approval. The current list stands beside the health kinds. | Data Design 09, 17 |
 | AY-04 | Same round, B4 | No route showed the content of a marked proposal | Blocking | GET /health/{subject}/proposals, with every field, for the account that said it | Data Design 09. API 04, 05C. |
+| A-47 | Requirements track, second look at the same list | A condition of a relative could no longer start in a chat | Lost baseline function | Kind family_history. The approval uses the function of the family route with the editor role, the chosen relative and space, and an express answer about a special topic. | Data Design 09, 17. API 05C, 07. Plan KD-09, OP-07. |
+| A-48 | iPhone design, points on b9650b4 that AY-01 and AY-04 do not cover | A list could say none while a statement waited. A waiting severe symptom was only one number on Home. | Alignment and safety | waiting_statements beside every state, the present value beside a correction, and the neutral line said_waiting on Home | Data Design 09, 17. API 05B, 05C. Plan OP-01, OP-03. |
 
 ## 09 / Logged for the next version
 
