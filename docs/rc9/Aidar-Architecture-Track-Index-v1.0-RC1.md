@@ -170,6 +170,8 @@ Round 1 on d78508b..46ee08e did not pass: B10 in A-75, B11 and B12 in A-78. A-76
 
 Round 2 on 46ee08e..ecd85d2 passed A-75 and closed B10 and B12. PA-04 can be built from ecd85d2, and of KD-01 the registry, the exclusions and the source routes. B13 in A-78, caused by CB-02, stayed. CC-01 fixes it and is needed by KD-03. The author ran that rule on a model of a drive that changes while it is swept (Data Design 08). What was not in the model is named there.
 
+Round 3, the last, on ecd85d2..a43a95a closed B13 and L150 with CC-01. A-78 is NOT passed. B14 is open: rule 13 of the folder section says that an item whose parents still lead to a selected folder counts as seen, and does not except an item in the trash. A file, or a folder of files, that a person puts in the trash of the drive would stay available until the provider deletes it for good. The model of the author tested the trash and the text did not say it. The decision is with the Owner. Until then the rule stays as it is, and step KD-03 is not accepted on it. KD-01, XO-01 and PA-04 are not touched. L151 to L153 are N210 to N212.
+
 The answers to the questions of step KD-01, all in Data Design 08 (Folders, exclusions and what a sweep may read) and API 05C (Sources and folders):
 
 | Question | Answer |
@@ -549,3 +551,39 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N207 | Several messages about one renewal can each have an open line of the kind held_message, and each is answered alone. | Several lines on one page, one object on Home | Next version: choose one amount for all of them at once |
 | N208 | L143. No rule replaces a stored position that the provider no longer accepts. | The source stays not verified for good | Before XO-03, with N196: a new full reading from a time that is known, with the hole shown |
 | N209 | L149. An open item that was written without its event, because a hidden one stands there, does not name that event any more. | When the event is marked for health later, the words of that item stay visible | PA-02: the item takes the marker of the event at once and keeps a reference that a later marking follows |
+| N210 | L151. The question about what a sweep did not see also takes items that are already marked as removed. | Every deleted file is asked about in every sweep, and the sweeps grow | KD-03, together with B14 |
+| N211 | L152. The question waits until every folder of the root is listed. One folder that keeps failing holds back every withdrawal by a sweep in that root. | The source reads as not verified, so it is visible | KD-03 |
+| N212 | L153. A file is available only when it is in a selected folder and was seen. Nothing is said about evidence that was taken over from the present systems and whose folder is not selected. | Such evidence could be hidden after the migration | Before the migration loader is built |
+
+### Where this track stopped
+
+The Owner asked on 30 December 2026 for a stop at the nearest stage point. This track stopped after the last review round of rows A-75 to A-79. No new scope is open, and nothing starts before the Owner says to continue.
+
+| State | Rows |
+| --- | --- |
+| Reviewed and passed | All rows of section 08 up to A-79 with the fixes that belong to them, except the two below. A-67 is a question to the Owner and not a rule to review. |
+| Not passed, with the Owner: B5 | A-65 with BB-01. The end of a calendar or task change is not built from it (PA-02, XO-05). |
+| Not passed, with the Owner: B14 | A-78, only rule 13 on items in the trash. KD-03 is not accepted on it. |
+
+The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. All other items of this section wait for the step in their last column.
+
+| Before | Items |
+| --- | --- |
+| KD-03 | B14, N210, N211 |
+| PA-02 | N199, N200, N202, N209. For calendar and task changes also B5, N67, N125, N145, N147, N164, N165, N196 |
+| PA-01 | N64, N141, N194, N201 |
+| XO-02 | N13, N22, N31, N34, N48 |
+| XO-03 | N22, N196, N208 |
+| XO-04 | N203 |
+| XO-06 | N5, N57, N112 |
+| KD-07 | N101, N116, N117, N119 |
+| OP-01 | N46, N135 |
+| OP-02 | N7, N27, N38, N41, N51 |
+| OP-03 | N99, N100, N102, N106, N131, N148, N150, N159 |
+| OP-06 | N2 |
+| DD-05, DD-06 | N19, N20, N21, N25, N169, N204, N206 |
+| UX-02 | N45, N205 |
+| CP-03, CP-05, CP-07 | N12, N63, N98, N103, N107, N109, N110, N111, N120, N127, N198 |
+| XO-05 | N42, N61, N66, N140, N144, N166, N180 |
+| Migration loader | N212 |
+| Live data | N8, N13, N29, N115, N190 |
