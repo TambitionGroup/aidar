@@ -8,10 +8,12 @@ What a developer or a reviewer needs beyond the design files: how to run the che
 | --- | --- |
 | Install, start PostgreSQL 18 with the four extensions | `npm ci`, `npm run stack:up` |
 | Static checks | `npm run lint`, `npm run typecheck`, `npm run scan`, `npm run contracts:check`, `npm run fixtures:check` |
-| All tests, or one layer | `npx vitest run`, with `--project L1`, `L2` (database) or `L3` (the built Worker bundle in workerd) |
+| All tests, or one layer (on a fresh clone first `npm run fixtures:fetch`) | `npx vitest run`, with `--project L1`, `L2` (database) or `L3` (the built Worker bundle in workerd) |
 | Generate the published contract files | `npm run contracts:generate` |
-| Prepare a database that is not the local one | `AIDAR_DB_URL=… node ops/db/src/cli.ts bootstrap`, then `migrate`, then `check` |
+| Prepare a database that is not the local one | `AIDAR_DB_URL=… node ops/db/src/cli.ts bootstrap` as the administrator, then `migrate` and `check` as `aidar_migrator` |
 | Conformance on a Neon test branch (step CP-02) | `AIDAR_NEON_TEST_APP_URL` and `AIDAR_NEON_TEST_MIGRATOR_URL` set, then `npx vitest run --project PROVIDER` |
+
+On Neon, wait until one password reset has finished before the next one starts. Otherwise the platform answers HTTP 423.
 
 No connection string, project name or credential belongs in this repository or in a public log.
 
@@ -80,6 +82,20 @@ Data Design 05 says that `get_receipt` returns the receipt of a caller who may o
 | A new workspace starts with CAD | The person changes it in the settings | Settings step |
 | The Microsoft subject belongs to one app registration | Another registration makes the same person a new account | Before live use |
 
+## Independent review, round 1: PASSED at 236a078
+
+The review found nothing that blocks and logged seven items ([review](https://github.com/TambitionGroup/aidar/pull/6#pullrequestreview-6557462547)). The code is unchanged since then. Each item is settled in the step named here.
+
+| Item | Finding | Settle in |
+| --- | --- | --- |
+| N1 | Sign-out with a request key that was used before answers UNAVAILABLE and leaves the session open. The revocation must not depend on the receipt | W-02, with the write contract |
+| N2 | `ops.tenant_clock.change_seq` does not advance. Data Design 07 requires it in every committed write | W-02, before anything polls on it |
+| N3 | A repeated approval adds a code and leaves the earlier unused one valid until it expires | W-03 |
+| N4 | A queued job keeps its scope when an account is suspended or a right ends by date | Before the first step that creates a job |
+| N5 | Refusals and token events leave no audit line (TA SAFE-02) | W-03 |
+| N6 | A new sign-in ends the earlier session but not its widgets | The step that issues widget credentials |
+| N7 | A fresh clone needs the fixtures before the tests | Done: see "Run it" |
+
 ## Evidence
 
-The status of each step stands in the pull request, by evidence class, with commit and time. Everything here is evidence of simulation: local PostgreSQL, a protocol emulator and simulated providers. Nothing in F-01 to F-04 was run against Google, Microsoft, Cloudflare or a real AI client.
+The status of each step stands in the pull request, by evidence class, with commit and time. The database base (F-03) also passed on the Neon test project in step CP-02, from Node and not from a Worker. Everything else is evidence of simulation: local PostgreSQL, a protocol emulator and simulated providers. Nothing was run against Google, Microsoft, Cloudflare or a real AI client.
