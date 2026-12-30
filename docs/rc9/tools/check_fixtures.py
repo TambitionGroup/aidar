@@ -435,10 +435,12 @@ def check_health_expenses(h, hi1):
     for r in h["refund_cases"]:
         inv, e = r["invoice"], r["expected"]
         if any(x["currency"] != inv["currency"] for x in r["entries"]):
-            check(e["provider_receipts"] is None and e["outstanding"] is None and bool(e["why"]), f"{name}: {r['id']} has no amount")
+            check(e["receipts_from_patient"] is None and e["provider_receipts"] is None and e["outstanding"] is None and bool(e["why"]), f"{name}: {r['id']} has no amount")
         else:
             got = sum((dec(x["amount"]) if x["to"] == "provider" else -dec(x["amount"]) for x in r["entries"] if "provider" in (x["from"], x["to"])), dec("0"))
             check(dec(e["provider_receipts"]) == got and dec(e["outstanding"]) == dec(inv["amount"]) - dec(inv["discount"]) - got - dec(inv["write_offs"]), f"{name}: outstanding of {r['id']}")
+            net = {w: sum((dec(x["amount"]) if x["from"] == w else -dec(x["amount"]) for x in r["entries"] if w in (x["from"], x["to"])), dec("0")) for w in ("patient", "insurer")}
+            check(dec(e["receipts_from_patient"]) == net["patient"] and dec(e["receipts_from_insurer"]) == net["insurer"] and net["patient"] + net["insurer"] == got, f"{name}: receipts by payer of {r['id']}")
     first = h["benefits"][0]
     known_claims = sum((dec(x["approved"]) for x in h["claims"] if x["approved"] and x["plan"] == first["plan"] and invoices[x["invoice"]]["service_date"] >= first["period"][0]), dec("0"))
     check(dec(first["used_as_the_insurer_states"]) != known_claims > 0, f"{name}: the stated use of {first['id']} differs from the claims that Aidar knows")

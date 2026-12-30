@@ -76,11 +76,11 @@ Read at header level only: the statistics workbook template (GAP-005). Not read,
 
 | Coverage | Meaning | OPH V5.0 | PAA R10-C01 | PAA R10-C02 |
 | --- | --- | --- | --- | --- |
-| COVERED | RC8 already requires it | 83 | 87 | 0 |
-| COVERED_RC9 | Required once the RC9 additions are counted | 17 | 77 | 0 |
-| CHANGED | Kept, with a deliberate change of form recorded as a discrepancy | 0 | 3 | 0 |
+| COVERED | RC8 already requires it | 80 | 84 | 0 |
+| COVERED_RC9 | Required once the RC9 additions are counted | 14 | 75 | 0 |
+| CHANGED | Kept, with a deliberate change of form recorded as a discrepancy or a conflict | 3 | 7 | 0 |
 | CONFLICT | Sources conflict. The higher source is applied and the function is kept | 4 | 1 | 0 |
-| GAP | No requirement or transfer rule existed. Recorded as a gap | 1 | 0 | 0 |
+| GAP | No requirement, transfer rule or interface existed. Recorded as a gap | 4 | 1 | 0 |
 | OUT_OF_SCOPE | Outside Aidar by an existing boundary | 0 | 1 | 0 |
 | CANDIDATE | Exists only in the R10-C02 candidate. Conditional, never parity | 0 | 0 | 5 |
 | Total | | 105 | 169 | 5 |
@@ -99,15 +99,17 @@ Each row of the Baseline Traceability Matrix names the requirement, module, data
 | CON-006 | One 06:00 mail sweep against push and hourly slots | RC8 timing is applied. IN-02 and RC9 IN-08 keep the coverage rules. Technical Architecture RC7 TIME-05 and TIME-07 state how: a slot proves a contiguous range, one Gmail event proves only its own message, and ages are computed from stored dates. The proof for Gmail sent and junk stays in GAP-008. | MAIL-01, MAIL-03, IN-02, IN-08 |
 | CON-007 | Current health value when the latest version is withdrawn | The architecture reading is right and is adopted. RC9 OPH-13 states the order: latest version first, then the test, with no fallback to an earlier version. OPH-11 keeps its text and is read with OPH-13. BPC-OPH-06 and FX-HEALTH-CALC now expect no current value. Mapping RC2 checks the count of current rows by the same rule. | OPH-13, OPH-11, TKG-04, TKG-06 |
 | CON-008 | A fresh sign-in before closing an account | RC8 is the higher source and is applied. A valid session is enough. The closure stays protected by the typed word, by the fourteen days in which nothing is deleted (PAR-41), and by a visible notice with Cancel during that time. When the session has expired, the person signs in at the common entrance as usual. An extra sign-in for this one action would need an Owner decision. The notice stands inside Aidar only. The Owner decides, together with PAR-41, whether that is enough. | ID-05, ID-06, PUB-02, PUB-05 |
+| CON-009 | Confirming in Aidar what was said in a conversation | The confirmation is built first, because an assistant can mishear or take words from a mail or a page, and a proposal can be undone without a trace in the facts. Whether some kinds may later be written at once is a choice of the Owner, before the switch from PAA and OPH. Options: A, always confirm. B, confirm by default, with a switch for each kind and assistant that starts off and exists for facts, dates and open items only, never for health, money, completion, rules or calendar changes. C, write at once as today. This track recommends B. Without a decision A applies. Whether the PAA rule is active is part of GAP-003. | RULE-01, KNOW-04, KNOW-06, ENTRY-01, ENTRY-02, ENTRY-03, OPH-07, ACT-11 |
 
 ### What remains open
 
 | Who closes it | Items |
 | --- | --- |
-| Architecture and capability track | GAP-008 Sent and junk mail coverage under push-only Gmail is unproven. |
+| Architecture and capability track | GAP-008 Sent and junk mail coverage under push-only Gmail is unproven. GAP-020 Six kinds of statement cannot start in a conversation. |
 | iPhone UX track | None. |
 | Owner's private sources, at binding | GAP-001 Text of the 62 inherited PAA checks is not available. GAP-002 The 111-item PAA business-requirement list is not available. GAP-003 Private live-requirement rows are not available. GAP-004 Contents of the eight OPH local rules are not available. |
 | Migration step | GAP-006 Installed headers and values of both systems are unverified. GAP-015 Vehicle workbook tab headers are known only in part. |
+| Owner, before the switch from PAA and OPH | CON-009 Confirming in Aidar what was said in a conversation. |
 | Owner, before public registration opens | GAP-018 No retention period for audit rows that reference revoked evidence. |
 | Requirements track, next version | GAP-019 Eight acceptance cases have no synthetic fixture. |
 
@@ -127,7 +129,7 @@ RC9 was written beside the architecture track's draft (pull request 2 at commit 
 | Audit rows that reference revoked evidence | Kept as minimal metadata, hidden from Activity and exports. No fixed period yet | GAP-018 |
 | An expense entered without a receipt | In no actual total. Listed under Seen, but not counted, with its own sum per currency. It counts once when its receipt arrives | VOC-27, FX-FINVEH |
 | Similar entries, personal export, account closure | Three days, 24 hours and fourteen days, as reference values | PAR-39 to PAR-41 |
-| What the person says in an external AI client | Written once as a reported entry of the Daily Log, with the client named. It changes no fact, item, amount, count or approval, and the person can confirm, correct or withdraw it. A new fact, date or amount waits for the person instead | KNOW-06, MEM-01, PAR-42 |
+| What the person says in an external AI client | Written once as a reported entry of the Daily Log, with the client named. It changes no fact, item, amount, count or approval, and the person can confirm, correct or withdraw it. A changed fact, date or amount and a finished item wait for the person instead. The other kinds that both live systems accept in a conversation must be able to start there as a proposal | KNOW-06, MEM-01, PAR-42, GAP-020, CON-009 |
 | A source-marked urgent notice in the counts | One member of due today and of the attention total until a person closes it. Never overdue | NUM-03, FX-URGENT |
 | Nothing is known in a health field | Shown only from a dated statement by a person or a source, and never from an empty table | OPH-12, FX-FIELD-STATE |
 | Run summaries of real-provider proofs | Kept privately. Only status, evidence class, commit and time are published | DIS-022 |
@@ -612,7 +614,7 @@ From the baseline reconciliation. Sources and matrix rows are in appendix H.
 
 From the baseline reconciliation. Sources and matrix rows are in appendix H.
 
-- KNOW-06 | Mark an important memory when a verified fact meets an inherited criterion: it creates, changes or ends an obligation, right or deadline in law, tax, finance, immigration, health, education, employment or contract; a payment, charge, refund or balance change at or above the reference amount, or any new recurring commitment; a decision that changes a case; a reusable obstacle, failure, fix or outcome; a new relationship that needs future contact; a date within 30 days that needs preparation; or the user asks. Exclude marketing, routine notices without effect and duplicates. A fact captured from conversation is written once, read back, and reported as not saved when the store is unavailable.
+- KNOW-06 | Mark an important memory when a verified fact meets an inherited criterion: it creates, changes or ends an obligation, right or deadline in law, tax, finance, immigration, health, education, employment or contract; a payment, charge, refund or balance change at or above the reference amount, or any new recurring commitment; a decision that changes a case; a reusable obstacle, failure, fix or outcome; a new relationship that needs future contact; a date within 30 days that needs preparation; or the user asks. Exclude marketing, routine notices without effect and duplicates. A fact captured from conversation is written once, read back, and reported as not saved when the store is unavailable. Whatever a person can state or ask for in a conversation with the two live systems can start there in Aidar too, at least as a proposal that the person confirms: a deadline, an open item, a case, an expense, an odometer reading, a health statement, a correction, a completion, a rule, and a calendar or task change. A proposal is in no total and closes nothing.
 - KNOW-07 | Keep one living case per ongoing matter with timeline, decisions, obstacles, fixes, outcome, evidence links and open questions. Write an experience only once a case is closed and has a real outcome, with procedure, actual lead times, lessons, warnings, triggers and a re-verify date. Each trigger becomes a dated reminder when more than 30 days away, otherwise an open item. Review experience maturity and triggers monthly.
 - STAT-03 | Provide weekly (Monday to Sunday) and calendar-monthly summaries as separate derived reports. They cite the daily originals and never change them.
 
@@ -1115,7 +1117,7 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | BPC-PAA-21 PAA memberships and offers | Membership details and categories are kept. Offer reminders fire once per milestone and revision. The four annual-fee evidence kinds stay separate and a fee reminder exists only for a supported next charge date. |
 | BPC-PAA-22 PAA points and documents | Each points expiry date has one reminder row. Nothing is redeemed, transferred or bought. A travel document is identified without its number, reminded at the inherited lead days, and its expiry says nothing about entry permission. |
 | BPC-PAA-23 PAA contracts and people | Contracts keep term, rate and notice period. An invoice stays open until settlement evidence. One waiting item exists per outstanding ask. The contact cadence applies to the confirmed list only and any verified exchange resets it. |
-| BPC-PAA-24 PAA memory, cases and experience | An important memory is marked only on an inherited criterion. A fact captured from conversation is written once and read back. One living case exists per matter. An experience is written only after a case closes with a real outcome. |
+| BPC-PAA-24 PAA memory, cases and experience | An important memory is marked only on an inherited criterion. A fact captured from conversation is written once and read back. Each kind of record named in KNOW-06 can start in a conversation, at least as a proposal that changes nothing until the person confirms it. One living case exists per matter. An experience is written only after a case closes with a real outcome. |
 | BPC-PAA-25 PAA review calendar | The weekly, monthly, year-end and March reviews run on their inherited days with their inherited content. Weekly and monthly summaries are separate derived reports that never change a daily original. |
 | BPC-PAA-26 PAA vehicle costs | Vehicle intake matches the inherited fields. Completed work is never inferred from a quote, a recommendation, an appointment or a promotion, and a preauthorization is not a transaction. Fuel, parking and other costs keep their rules. Only paid and verified rows enter totals. |
 | BPC-PAA-27 PAA maintenance and safety | Each component has one rule with source, interval, last work and next due. Status follows the inherited bands and a stale odometer is stated. A safety concern goes first. A model-level recall check never clears a vehicle. Alerts are not repeated. |
@@ -1364,7 +1366,7 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | PAR-39 | Similar expense entry | Same currency and amount, at most three days apart. The person decides whether it is one purchase. RC9 default, not from a baseline | DOM-03, REL-01 |
 | PAR-40 | Personal export | Ready for 24 hours after the request. One open request per account. RC9 default, not from a baseline | PUB-02 |
 | PAR-41 | Account closure wait | Nothing is deleted for fourteen days, and the owner of the workspace can cancel. RC9 default, not from a baseline. The Owner confirms it before public registration opens | PUB-02 |
-| PAR-42 | Statements through one AI client | At most 50 a day for each client. Aidar refuses more on that day. Default of the architecture draft, not from a baseline | KNOW-06, MEM-01 |
+| PAR-42 | Statements through one AI client | At most 50 a day for each client. Aidar refuses more on that day and says that nothing was saved. The day is the local calendar day of the workspace. The number is a default of the architecture draft, not from a baseline | KNOW-06, MEM-01 |
 
 ## H / RC9 provenance and candidate capabilities
 

@@ -4123,6 +4123,8 @@
               }
             ],
             "expected": {
+              "receipts_from_patient": "70.00",
+              "receipts_from_insurer": "0.00",
               "provider_receipts": "70.00",
               "outstanding": "30.00"
             }
@@ -4153,6 +4155,8 @@
               }
             ],
             "expected": {
+              "receipts_from_patient": "70.00",
+              "receipts_from_insurer": "0.00",
               "provider_receipts": "70.00",
               "outstanding": "0.00"
             }
@@ -4190,6 +4194,8 @@
               }
             ],
             "expected": {
+              "receipts_from_patient": "70.00",
+              "receipts_from_insurer": "30.00",
               "provider_receipts": "100.00",
               "outstanding": "0.00"
             }
@@ -4220,6 +4226,8 @@
               }
             ],
             "expected": {
+              "receipts_from_patient": null,
+              "receipts_from_insurer": "0.00",
               "provider_receipts": null,
               "outstanding": null,
               "why": "The refund has another currency than the invoice. Nothing is converted."

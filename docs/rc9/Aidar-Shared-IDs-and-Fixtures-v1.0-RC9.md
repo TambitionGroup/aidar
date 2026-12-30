@@ -178,7 +178,7 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | access.widget_grant | Read-only display grant for the Home Screen widget | CONFIRMED, TA 15B |
 | access.device_binding | Paired iPhone Shortcut uploader | CONFIRMED, TA 13E |
 | access.client_grant | One authorization of one external AI client by one user | ARCH |
-| access.writer_role | The one client that writes for one function of an account, chosen by the person | ARCH, TA MCP-03, ENTRY-02, ENTRY-03 |
+| access.writer_role | The one client that writes for one function of an account, chosen by the person, or taken by a newly connected client when the function has none | ARCH, TA MCP-03, ENTRY-02, ENTRY-03 |
 | access.export_request, access.closure_request | State of a personal export and of an account closure | ARCH, PUB-02 |
 
 ### source
@@ -360,9 +360,9 @@ The Baseline Traceability Matrix has one row per baseline function. A function i
 | --- | --- |
 | COVERED | RC8 already requires the function |
 | COVERED_RC9 | Required once the RC9 additions are counted. A row that cites an RC9 addition is never plain COVERED. |
-| CHANGED | Kept, with a deliberate change of form recorded as a discrepancy |
+| CHANGED | Kept, with a deliberate change of form recorded as a discrepancy or a conflict |
 | CONFLICT | Sources conflict. The higher source is applied and the function is kept. |
-| GAP | No requirement or transfer rule existed. Recorded as a gap. |
+| GAP | No requirement, transfer rule or interface existed. Recorded as a gap. |
 | OUT_OF_SCOPE | Outside Aidar by an existing boundary |
 | CANDIDATE | Exists only in the PAA R10-C02 candidate. Conditional under RULE-06. Never parity evidence. |
 
@@ -374,7 +374,7 @@ The Baseline Traceability Matrix has one row per baseline function. A function i
 | RULE_OR_STORAGE | A storage or governance rule. It has no interface and is tested through its records. |
 | TO_DEFINE | No interface can be named yet |
 
-Register statuses: RESOLVED_IN_RC9, BY_DESIGN, FOR_ARCHITECTURE, FOR_UX, NEEDS_PRIVATE_SOURCE, OPEN (closed at the migration step), OWNER_LATER (an Owner decision that is not needed before development) and NEXT_VERSION (logged for the next version). Coverage and test status are different things. Every test is NOT_RUN.
+Register statuses: RESOLVED_IN_RC9, BY_DESIGN, FOR_ARCHITECTURE, FOR_UX, NEEDS_PRIVATE_SOURCE, OPEN (closed at the migration step), OWNER_BEFORE_SWITCH (an Owner decision needed before the switch from PAA and OPH), OWNER_LATER (an Owner decision that is not needed before development) and NEXT_VERSION (logged for the next version). Coverage and test status are different things. Every test is NOT_RUN.
 
 The Acceptance Register RC9 keeps the twelve RC8 columns, with every value of the 83 RC8 cases unchanged, and appends these columns on the right.
 
@@ -410,7 +410,7 @@ All values are invented. The JSON file is the binding definition. EXACT fixtures
 | FX-WIKI | Wiki views of one project at the two clocks, two people who share a name, one trip with a past and a current decision, an authored section with two revisions, aliases, a pin, five identity events and a withheld source | OUTLINE | AT-76, AT-77, AT-86 |
 | FX-TWO-CLOCK-CONFLICT | Two corrections of one single-valued fact against the same version. One commits, the other is refused as a stale version and is committed after a new review. Versions and queries with expected answers. A reverse-order case with one unknown effective date, and a replay across clients | EXACT | AT-36, AT-84, AT-85 |
 | FX-OPH-INTAKE | Ten intake files, one per inherited outcome, with the expected status, ledger result and open issues | EXACT | AT-16, AT-30, BPC-OPH-01 to BPC-OPH-05, BPC-OPH-20 to BPC-OPH-23 |
-| FX-HEALTH-CALC | Medicine run-out estimates, the health invoice balance and the current-row rule, with expected values. Health expenses of three invoices: receipts by patient and insurer, claims, benefits, service and payment year, tax choices, and four refund cases | EXACT | AT-17, BPC-OPH-06, BPC-OPH-08, BPC-OPH-10, BPC-OPH-17 |
+| FX-HEALTH-CALC | Medicine run-out estimates, the health invoice balance and the current-row rule, with expected values. Health expenses of three invoices: receipts by patient and insurer, claims, benefits, service and payment year, tax choices, and four refund cases with the receipts from patient and insurer | EXACT | AT-17, BPC-OPH-06, BPC-OPH-08, BPC-OPH-10, BPC-OPH-17 |
 | FX-FAMILY | One shared family space of five invented member rows with directed relationships, a confirmed merge, a correction, a withdrawn row and a revoked row | OUTLINE | AT-18, AT-27, AT-43, AT-60, BPC-OPH-18, BPC-OPH-19 |
 | FX-AHL | One device binding with two daily slots, one week with a missed slot, the slot table across both clock changes of 2027, and twelve batches: first upload, replay, correction, phone and watch overlap, empty read, measured zero, recovery, a held sample, a revoked pairing, sleep across the clock change, a duplicate workout, and a snapshot beside samples | OUTLINE | AT-66, AT-68, AT-69 |
 | FX-MAIL | One synthetic mail day of thirteen messages across inbox, junk and sent with one disposition each, a prior backlog, Gmail notifications that repeat, reorder and go missing, and the fifteen Outlook slots across a clock change | OUTLINE | AT-12, AT-21 to AT-24, BPC-PAA-02, BPC-PAA-03, BPC-PAA-33 |
