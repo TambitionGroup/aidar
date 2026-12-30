@@ -124,23 +124,29 @@ async function batch(origin, key, path) {
   return { started, ended: new Date(), last, first: Math.round(wall[0]), median: Math.round(sorted[BATCH >> 1]) };
 }
 
-async function cpuTime(account, window) {
+async function analytics(account, from, to) {
   const query = `query($a: string, $s: string, $from: string, $to: string) { viewer { accounts(filter: {accountTag: $a}) {
     workersInvocationsAdaptive(limit: 1, filter: {scriptName: $s, datetime_geq: $from, datetime_leq: $to}) {
       sum { requests errors } quantiles { cpuTimeP50 cpuTimeP99 } } } } }`;
-  const variables = {
-    a: account, s: SCRIPT,
-    from: new Date(Math.floor(window.started / 1000) * 1000).toISOString(),
-    to: new Date(Math.ceil(window.ended / 1000) * 1000).toISOString(),
-  };
-  for (let i = 0; i < 20; i++) {
-    const { body } = await cf("/graphql", asJson("POST", { query, variables }));
-    if (body.errors?.length) throw new Error(`analytics: ${body.errors[0].message}`);
-    const row = body.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive?.[0];
-    if (row && row.sum.requests >= BATCH) return row;
+  const variables = { a: account, s: SCRIPT, from: from.toISOString(), to: to.toISOString() };
+  const { body } = await cf("/graphql", asJson("POST", { query, variables }));
+  if (body.errors?.length) throw new Error(`analytics: ${body.errors[0].message}`);
+  const accounts = body.data?.viewer?.accounts ?? [];
+  return { visible: accounts.length === 1, row: accounts[0]?.workersInvocationsAdaptive?.[0] ?? null };
+}
+const ms = (us) => (us / 1000).toFixed(2);
+const cpuText = (row) =>
+  `${row.sum.requests} requests, ${row.sum.errors} errors, CPU p50 ${ms(row.quantiles.cpuTimeP50)} ms, p99 ${ms(row.quantiles.cpuTimeP99)} ms`;
+
+/** Analytics arrive late. Waits up to four minutes, and always says how much was seen. */
+async function cpuTime(account, window) {
+  let seen;
+  for (let i = 0; i < 9; i++) {
+    seen = await analytics(account, new Date(window.started - 1000), new Date(+window.ended + 1000));
+    if (seen.row && seen.row.sum.requests >= BATCH) return { ...seen, complete: true };
     await sleep(30000);
   }
-  return null;
+  return { ...seen, complete: false };
 }
 
 async function main() {
@@ -158,6 +164,11 @@ async function main() {
   const scripts = await cfOk(`/accounts/${account}/workers/scripts`);
   refuseForeignWorkers(scripts.map((s) => s.id));
   record("CP-01 no other product in the account", "PASSED", `${scripts.length} Worker(s), all Aidar`);
+
+  if (scripts.length) {
+    const { visible, row } = await analytics(account, new Date(Date.now() - 6 * 3600e3), new Date());
+    record("CP-02 CPU, all probe requests of the last 6 hours", row ? "PASSED" : "BLOCKED", `account visible ${visible}, ${row ? cpuText(row) : "no row"}`);
+  }
 
   const { outputFiles } = await build({
     entryPoints: ["worker.mjs"], bundle: true, format: "esm", minify: true, write: false,
@@ -229,13 +240,14 @@ async function main() {
     windows.push(["/db", "CPU, handler with two database calls", db]);
   }
   for (const [, label, w] of windows) {
-    const row = await cpuTime(account, w);
+    const { complete, visible, row } = await cpuTime(account, w);
     const wall = `wall time seen from the runner: first ${w.first} ms, median ${w.median} ms`;
-    if (!row) { record(`CP-02 ${label}`, "BLOCKED", `analytics not available in time; ${wall}`); continue; }
-    const ms = (us) => (us / 1000).toFixed(2);
+    if (!complete) {
+      record(`CP-02 ${label}`, "BLOCKED", `analytics incomplete, account visible ${visible}, ${row ? cpuText(row) : "no row"}; ${wall}`);
+      continue;
+    }
     const fits = row.sum.errors === 0 && row.quantiles.cpuTimeP99 < 10000;
-    record(`CP-02 ${label}`, fits ? "PASSED" : "FAILED",
-      `${row.sum.requests} requests, ${row.sum.errors} errors, CPU p50 ${ms(row.quantiles.cpuTimeP50)} ms, p99 ${ms(row.quantiles.cpuTimeP99)} ms, limit 10 ms; ${wall}`);
+    record(`CP-02 ${label}`, fits ? "PASSED" : "FAILED", `${cpuText(row)}, limit 10 ms; ${wall}`);
   }
   finish(results.some((r) => r.status === "FAILED") ? 1 : 0);
 }
