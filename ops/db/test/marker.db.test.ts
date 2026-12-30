@@ -94,8 +94,11 @@ beforeAll(async () => {
   await seedDocument(db.admin, a, file, a.self, AT);
   await keepSessions(db.admin);
   const scopes = ["aidar.context", "aidar.events.write"];
-  health = await connectClient(db.admin, a, [...scopes, "aidar.health.read", "aidar.health.write"], [a.self]);
-  writer = await connectClient(db.admin, a, [...scopes, "aidar.health.write"], [a.self]);
+  health = await connectClient(db.admin, a, [...scopes, "aidar.health.read", "aidar.health.write"], {
+    read: [a.self],
+    add: [a.self],
+  });
+  writer = await connectClient(db.admin, a, [...scopes, "aidar.health.write"], { add: [a.self] });
   reader = await connectClient(db.admin, a, ["aidar.context", "aidar.search", "aidar.events.write"]);
 });
 

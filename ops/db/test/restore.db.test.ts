@@ -11,7 +11,7 @@ import { seedMorning } from "./day-seed.ts";
 import { type Copy, digests, readCopy, restore, restrict, revokeCredentials } from "./drill.ts";
 import { claimId, northwind } from "./northwind-seed.ts";
 import { type Actor, grantHealth, idOf, verifierOf } from "./seed.ts";
-import { asPrincipal, callApi, connectClient, keepSessions, useDatabase } from "./suite.ts";
+import { asPrincipal, callApi, connectClient, grantClient, keepSessions, useDatabase } from "./suite.ts";
 
 const db = useDatabase("drill");
 const NIGHT = "2027-02-12T23:00:00-05:00"; // the restore point of the fixture
@@ -61,6 +61,7 @@ beforeAll(async () => {
   );
   expect(accept.outcome).toBe("committed");
   client = await connectClient(db.admin, a, ["aidar.context", "aidar.search"]);
+  const { id: ended } = await grantClient(db.admin, a, ["aidar.context", "aidar.search"]);
   const grant = () => grantHealth(db.admin, a, b, db.seed.subjects["U-A1"] as string, "health.read");
   grants = { kept: await grant(), reduced: await grant(), widened: await grant(), revoked: await grant(), later: "" };
   await db.admin.query(`update access.grant set record_types = '{lab_results}' where grant_id = $1`, [grants.widened]);
@@ -76,7 +77,7 @@ beforeAll(async () => {
       [grants.reduced, NOON],
     ],
     ["update access.grant set record_types = null where grant_id = $1", [grants.widened]],
-    ["update access.client_grant set scopes = '{aidar.context}' where account_id = $1", [a.account]],
+    ["update access.client_grant set revoked_at = $2 where client_grant_id = $1", [ended, NOON]],
     ["update source.connection set state = 'removed' where connection_id = $1", [id("SRC-A-GD1")]],
     ["update life.obligation set health_subject_id = $2 where obligation_id = $1", [id("M2"), a.self]],
     [
@@ -126,7 +127,7 @@ describe("a restored copy", () => {
   it("takes over what was taken away after it, and nothing that was given", async () => {
     expect(changed).toEqual([
       ...['access."grant".record_types', 'access."grant".state', 'access."grant".valid_to'],
-      ...["access.client_grant.scopes", "knowledge.suppression", "life.obligation.health_subject_id"],
+      ...["access.client_grant.revoked_at", "knowledge.suppression", "life.obligation.health_subject_id"],
       ...["source.connection.state", "source.evidence.availability"],
     ]);
     const grant = (name: keyof typeof grants) => rowOf('access."grant"', "grant_id", grants[name]);

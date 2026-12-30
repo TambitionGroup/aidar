@@ -171,3 +171,20 @@ Migration `0017_W-08_marker_and_order.sql`. The review is in the pull request.
 | 119 | When another amount arrives and the order is not known, because a time is missing or both are equal, the submission is HELD and leaves a line for a person. The earlier amount stays. The same message can be sent again with its time, under a new request key. A time once given does not change | Neither amount may win by the order of processing |
 | 120 | An older quote that arrives late does not appear among the replaced quotes of the detail. When every newer source is withdrawn, the last recorded quote before it is current again, not this one | Next version |
 | 121 | "Verified across N sources" and "Every source was verified" are said only when no source has a gap. The line of the next appointment names the calendar as verified only while every calendar source is, with the day when it is another one | A count of Aidar's own records can be certain while a source is not |
+
+## F-04 follow-up, the access of an AI client
+
+Migration `0018_F-04_client_grant.sql`. Built from the architecture track at 82e2e16 (rows A-22 to A-26 and A-35) and the fixture FX-CLIENT-ALLOW of the requirements track at 5079387.
+
+| No | What was chosen | Why |
+| --- | --- | --- |
+| 122 | A grant is never changed, only ended. Its scopes and its two lists of people are therefore no restricting columns, and only the end of a grant is journalled | More access is a new grant. The old one ends when the new one connects |
+| 123 | An access that was allowed and never connected ends at the next answer of the same person, with the reason never_connected, once its code and its request are over. If a person ends an access, an addition that waits for it ends too | No timer touches the database for it |
+| 124 | The database keeps the digest of an answered request for one day. The digest is unique over all accounts, so one request has one answer also in two tabs or two accounts | The request itself ends after ten minutes |
+| 125 | A metadata document without a cache header is read again each time. A kept one lives in the memory of one Worker instance, 50 at most | The contract keeps a document as long as its header says |
+| 126 | A request with a wrong parameter goes back to the client only when the client is registered. For any other the address was not checked yet, so the page of Aidar opens without a link | Rule 7. Otherwise anybody could use Aidar to send a person to any address |
+| 127 | GET /clients and the page show only the health rights that the person holds now. A right that ended is not shown on the access that once held it | What a client can reach is what both hold |
+| 128 | Grants from before this step become registered ones, with the host of their last code as address. One that held a health scope without a person ends | Test databases only |
+| 129 | FX-CLIENT-ALLOW gives as client_address the origin of the assistant. The contract shows the address of the document. The tests take the origin as the host and name a document below it | For the requirements track |
+| 130 | CA-12 of the fixture names the outcome DENIED. A client token on a route of the session gets UNAUTHENTICATED with status 401, because it is no session at all. Nothing is allowed in both readings | For the requirements track |
+| 131 | Not built yet: the writers of the functions (rows A-38 and A-39), the page SCR-ALLOW with its text for problem=request_not_trusted, the list of clients in SCR-SOURCES, dynamic registration, a free port on the device for a program there | The next commits, before CP-03 and CP-04. Dynamic registration only if a required client supports nothing else |

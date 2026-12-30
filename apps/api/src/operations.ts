@@ -1,5 +1,5 @@
 // Every database function that this Worker calls. A test compares the list with the migrated database.
-import type { ClientsData, ConnectionOfferData, SessionData } from "@aidar/contracts";
+import type { ClientsData, ConnectionOfferData, IdentifiedBy, SessionData } from "@aidar/contracts";
 import { anonymousOperation, principalOperation } from "@aidar/data-access";
 import type { Current, Issues } from "./http.ts";
 
@@ -31,16 +31,34 @@ export type SignIn = {
   locale: string;
   currency: string;
 };
-export type Approval = Repeatable & {
-  client_ref: string;
-  client_name: string;
+/** What the person answered, what the client asked for, and who it is. The request is named by its digest. */
+export type Decision = Repeatable & {
+  request: string;
+  decision: "approve" | "refuse";
+  client: {
+    ref: string;
+    name: string;
+    address: string | null;
+    identified_by: IdentifiedBy;
+    redirect_host: string;
+    only_this_device: boolean;
+  };
+  asked: string[];
   scopes: string[];
-  health_subjects: string[];
+  health: { person: string; read: boolean; add: boolean }[];
+  replaces: string | null;
   redirect_uri: string;
   code_challenge: string;
   resource: string;
   code: string;
 };
+export type NotDecided = { outcome: "denied" | "conflict_key" } | { outcome: "invalid"; issues: Issues };
+export type Decided = { outcome: "approved" } | { outcome: "refused" } | NotDecided;
+type Described =
+  | Pick<Extract<ConnectionOfferData, { state: "open" }>, "state" | "account" | "people" | "present">
+  | Exclude<ConnectionOfferData, { state: "open" }>;
+/** The Worker adds what follows from how the client was identified. */
+type StoredClient = Omit<ClientsData["clients"][number], "name_checked" | "mark">;
 export type Issue = { outcome: "issued"; scopes: string[] } | { outcome: "invalid_grant" };
 
 export const OPERATIONS = {
@@ -59,19 +77,21 @@ export const OPERATIONS = {
   revokeToken: anonymousOperation<Record<"token" | "client_ref", string>, unknown>("access.revoke_token", "write"),
   getSession: principalOperation<object, Read<SessionData>>("api.get_session", "read"),
   signOut: principalOperation<Repeatable, { receipt_id: string; revoked_at: string }>("api.sign_out", "write"),
-  listClients: principalOperation<object, Read<ClientsData>>("api.list_clients", "read"),
+  listClients: principalOperation<object, Read<{ clients: StoredClient[] }>>("api.list_clients", "read"),
   revokeClient: principalOperation<
     Repeatable & { id: string },
     { outcome: "revoked"; receipt_id: string; revoked_at: string } | { outcome: "not_found" | "conflict_key" }
   >("api.revoke_client", "write"),
-  describeConnection: principalOperation<object, Read<Pick<ConnectionOfferData, "subjects">>>(
-    "api.describe_connection",
-    "read",
-  ),
-  approveConnection: principalOperation<Approval, { outcome: "approved" | "denied" | "invalid" | "conflict_key" }>(
-    "api.approve_connection",
-    "write",
-  ),
+  describeConnection: principalOperation<
+    {
+      request: string;
+      ended: boolean;
+      asked: string[];
+      client: { ref: string; identified_by: IdentifiedBy; only_this_device: boolean };
+    },
+    Read<Described>
+  >("api.describe_connection", "read"),
+  approveConnection: principalOperation<Decision, Decided>("api.approve_connection", "write"),
   getHome: principalOperation<object, Frame<object>>("api.home", "read"),
   listAttention: principalOperation<
     { snapshot: string; bucket: string; cursor: string | null },

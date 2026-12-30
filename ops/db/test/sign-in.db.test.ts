@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { describe, expect, it } from "vitest";
 import type { Actor } from "./seed.ts";
-import { asPrincipal, errorOf, useDatabase } from "./suite.ts";
+import { approvalOf, asPrincipal, errorOf, useDatabase } from "./suite.ts";
 
 const db = useDatabase("signin");
 const hex = () => randomBytes(32).toString("hex");
@@ -184,19 +184,16 @@ describe("the change sequence of the tenant", () => {
         () => call(db.app, name, args),
         "commit",
       );
-    const code = {
-      code: hex(),
-      client_ref: "sim",
-      redirect_uri: "https://client.test/cb",
-      code_challenge: "c".repeat(43),
-      resource: "https://aidar.test/mcp",
-    };
-    const [approve, revoke] = [randomUUID(), randomUUID()].map((request_key) => ({ request_key, fingerprint: hex() }));
+    const revoke = { request_key: randomUUID(), fingerprint: hex() };
 
     expect((await step(() => signIn({ subject, session: phone })))[0]).toBe(1);
     expect((await step(() => as("getSession", "api.get_session", {})))[0]).toBe(0);
-    const approval = { ...code, ...approve, client_name: "Sim", scopes: ["aidar.context"], health_subjects: [] };
+    const approval = approvalOf();
     expect((await step(() => as("decideConnection", "api.approve_connection", approval)))[0]).toBe(1);
+    const tokens = { access: hex(), refresh: hex() };
+    expect(
+      (await step(() => call(db.app, "access.exchange_code", { ...approval, client_ref: "sim", ...tokens })))[0],
+    ).toBe(1);
     const { rows } = await db.admin.query(
       "select client_grant_id as id from access.client_grant where tenant_id = $1",
       [tenant],
@@ -214,29 +211,15 @@ describe("a connected client", () => {
   const owner = () => db.seed.actors["U-A1"] as Actor;
   const RESOURCE = "https://aidar.test/mcp";
   const connect = async (more: object = {}) => {
-    const code = {
-      code: hex(),
-      client_ref: "sim",
-      redirect_uri: "https://client.test/cb",
-      code_challenge: "c".repeat(43),
-    };
+    const approval = approvalOf(more);
     const answer = await asPrincipal(
       db.app,
       ["user", owner().session, "rest:decideConnection"],
-      () =>
-        call(db.app, "api.approve_connection", {
-          ...code,
-          client_name: "Simulated client",
-          scopes: ["aidar.context"],
-          health_subjects: [],
-          resource: RESOURCE,
-          request_key: randomUUID(),
-          fingerprint: hex(),
-          ...more,
-        }),
+      () => call(db.app, "api.approve_connection", approval),
       "commit",
     );
-    return { ...code, answer };
+    const { code, redirect_uri, code_challenge } = approval;
+    return { code, client_ref: "sim", redirect_uri, code_challenge, answer };
   };
   const exchange = (code: object, client = db.app, more: object = {}) => {
     const tokens = { access: hex(), refresh: hex() };
@@ -258,7 +241,7 @@ describe("a connected client", () => {
   });
 
   it("has one live code: an approval that is sent again ends the code of the lost answer", async () => {
-    const same = { request_key: randomUUID(), fingerprint: hex() };
+    const same = { request_key: randomUUID(), fingerprint: hex(), request: hex() };
     const [lost, code] = [await connect(same), await connect(same)];
     expect([lost.answer, code.answer]).toEqual([{ outcome: "approved" }, { outcome: "approved" }]);
     const early = await exchange(lost);
@@ -302,8 +285,8 @@ describe("a connected client", () => {
       "token_refused denied code",
       "token_revoked committed access",
     ]);
-    // Only the second connection is a change that a person sees.
-    expect([Number(changed) - Number(start), await sequence()]).toEqual([1, changed]);
+    // A person sees that the access was allowed and that the client connected. Tokens change nothing that is shown.
+    expect([Number(changed) - Number(start), await sequence()]).toEqual([2, changed]);
   });
 
   it("rotates a refresh token, and of two uses at the same moment at most one is served", async () => {
@@ -323,17 +306,6 @@ describe("a connected client", () => {
     );
     expect(uses.map((use) => use.result.outcome).sort()).toEqual(["invalid_grant", "issued"]);
     for (const use of uses) expect(await opens(use.access)).toBe(false); // the second use ended the grant
-  });
-
-  it("cannot receive a health right that the approving person does not hold", async () => {
-    const [own, managed, foreign] = [owner().self, db.seed.subjects["S-A4"], (db.seed.actors["U-B1"] as Actor).self];
-    const outcome = async (scopes: string[], health_subjects: unknown[]) =>
-      (await connect({ scopes, health_subjects })).answer.outcome;
-    expect(await outcome(["aidar.context", "aidar.health.read"], [own])).toBe("approved");
-    expect(await outcome(["aidar.context", "aidar.health.read"], [own, managed])).toBe("denied");
-    expect(await outcome(["aidar.context", "aidar.health.write"], [foreign])).toBe("denied");
-    expect(await outcome(["aidar.context", "aidar.health.read"], [])).toBe("invalid");
-    expect(await outcome(["aidar.context"], [own])).toBe("invalid");
   });
 
   it("the functions behind the rows are closed to the runtime role", async () => {

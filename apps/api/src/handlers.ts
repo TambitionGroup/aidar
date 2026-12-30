@@ -3,6 +3,7 @@
 import { CONTRACT, type ConnectionDecisionData, type Operation, OUTCOMES } from "@aidar/contracts";
 import type { Principal } from "@aidar/data-access";
 import { decideRequest, describeRequest } from "./authorization.ts";
+import { identityOf } from "./client-identity.ts";
 import type { App } from "./config.ts";
 import { sha256, toHex } from "./credential.ts";
 import { invalid, json, Refusal, redirect, versioned } from "./http.ts";
@@ -67,7 +68,12 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     return response;
   },
   async listClients({ app, person }) {
-    return answer((await app.data.call(person, OPERATIONS.listClients, {})).result);
+    const { result } = await app.data.call(person, OPERATIONS.listClients, {});
+    const clients = result.data.clients.map((one) => {
+      const { name_checked, mark } = identityOf(one.identified_by, one.only_this_device);
+      return { ...one, name_checked, mark };
+    });
+    return answer({ ...result, data: { clients } });
   },
   async revokeClient({ app, person, repeatable, params }) {
     const { result } = await app.data.call(person, OPERATIONS.revokeClient, { ...repeatable, id: params.id as string });
@@ -75,14 +81,11 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     return json({ receipt_id: result.receipt_id, revoked_at: result.revoked_at });
   },
   async describeConnection({ app, person, body }) {
-    const offer = await describeRequest(app, (body as { request: string }).request);
-    const { result } = await app.data.call(person, OPERATIONS.describeConnection, {});
-    return answer({ ...result, data: { ...offer, ...result.data } });
+    return answer(await describeRequest(app, person, (body as { request: string }).request));
   },
   async decideConnection({ app, person, body, repeatable }) {
-    const confirm = () => app.data.call({ ...person, route: "rest:checkOnly" }, OPERATIONS.checkCredential, {});
-    const decided = await decideRequest(app, person, body as ConnectionDecisionData, repeatable, confirm);
-    if ("refused" in decided) throw refused({ outcome: decided.refused });
+    const decided = await decideRequest(app, person, body as ConnectionDecisionData, repeatable);
+    if ("outcome" in decided) throw refused(decided);
     return json({ redirect_to: decided.redirectTo });
   },
 

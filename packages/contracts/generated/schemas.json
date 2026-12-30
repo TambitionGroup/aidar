@@ -1051,21 +1051,75 @@
                 "minLength": 1,
                 "maxLength": 200
               },
+              "name_checked": {
+                "type": "boolean",
+                "description": "False when the name is the client's own word"
+              },
+              "address": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "identified_by": {
+                "type": "string",
+                "enum": [
+                  "registered",
+                  "metadata_document",
+                  "self_registered"
+                ]
+              },
+              "mark": {
+                "type": "string",
+                "enum": [
+                  "verified",
+                  "device_only",
+                  "not_checked"
+                ],
+                "description": "Speaks of the address only, never of the name or of good faith"
+              },
+              "only_this_device": {
+                "type": "boolean"
+              },
               "scopes": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 }
               },
-              "health_subjects": {
+              "health": {
                 "type": "array",
                 "items": {
-                  "type": "string",
-                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                  "description": "Opaque reference"
+                  "type": "object",
+                  "properties": {
+                    "person": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                      "description": "Opaque reference"
+                    },
+                    "read": {
+                      "type": "boolean"
+                    },
+                    "add": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "person",
+                    "read",
+                    "add"
+                  ],
+                  "additionalProperties": false,
+                  "description": "Reading and adding are two rights. Neither includes the other."
                 }
               },
-              "granted_at": {
+              "connected_at": {
                 "type": "string",
                 "format": "date-time"
               },
@@ -1084,9 +1138,14 @@
             "required": [
               "id",
               "name",
+              "name_checked",
+              "address",
+              "identified_by",
+              "mark",
+              "only_this_device",
               "scopes",
-              "health_subjects",
-              "granted_at",
+              "health",
+              "connected_at",
               "last_used_at"
             ],
             "additionalProperties": false
@@ -1289,27 +1348,49 @@
                   "aidar.effects",
                   "aidar.brief.write",
                   "aidar.meetings.write",
-                  "aidar.health.read",
-                  "aidar.health.write",
                   "aidar.review"
                 ]
-              }
+              },
+              "description": "The whole access afterwards. The two health scopes follow from health."
             },
-            "health_subjects": {
+            "health": {
               "maxItems": 50,
               "type": "array",
               "items": {
-                "type": "string",
-                "format": "uuid",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                "type": "object",
+                "properties": {
+                  "person": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "read": {
+                    "type": "boolean"
+                  },
+                  "add": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "person",
+                  "read",
+                  "add"
+                ],
+                "additionalProperties": false
               }
+            },
+            "replaces": {
+              "description": "The present access that ends when the client connects",
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
             }
           },
           "required": [
             "request",
             "decision",
             "scopes",
-            "health_subjects"
+            "health"
           ],
           "additionalProperties": false
         },
@@ -1336,122 +1417,329 @@
       ]
     },
     "ConnectionOffer": {
-      "type": "object",
-      "properties": {
-        "client": {
+      "oneOf": [
+        {
           "type": "object",
           "properties": {
-            "name": {
+            "state": {
               "type": "string",
-              "minLength": 1,
-              "maxLength": 200
+              "const": "open"
             },
-            "redirect_host": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 200
-            }
-          },
-          "required": [
-            "name",
-            "redirect_host"
-          ],
-          "additionalProperties": false
-        },
-        "scopes": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "scope": {
-                "type": "string",
-                "enum": [
-                  "aidar.context",
-                  "aidar.search",
-                  "aidar.events.write",
-                  "aidar.intake",
-                  "aidar.effects",
-                  "aidar.brief.write",
-                  "aidar.meetings.write",
-                  "aidar.health.read",
-                  "aidar.health.write",
-                  "aidar.review"
-                ]
+            "client": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "name_checked": {
+                  "type": "boolean",
+                  "description": "False when the name is the client's own word"
+                },
+                "address": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "identified_by": {
+                  "type": "string",
+                  "enum": [
+                    "registered",
+                    "metadata_document",
+                    "self_registered"
+                  ]
+                },
+                "mark": {
+                  "type": "string",
+                  "enum": [
+                    "verified",
+                    "device_only",
+                    "not_checked"
+                  ],
+                  "description": "Speaks of the address only, never of the name or of good faith"
+                },
+                "address_checked": {
+                  "type": "boolean"
+                }
               },
-              "health": {
-                "type": "boolean",
-                "description": "Off until the user ticks it"
-              }
+              "required": [
+                "name",
+                "name_checked",
+                "address",
+                "identified_by",
+                "mark",
+                "address_checked"
+              ],
+              "additionalProperties": false
             },
-            "required": [
-              "scope",
-              "health"
-            ],
-            "additionalProperties": false
-          }
-        },
-        "subjects": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                "description": "Opaque reference"
+            "receives_answer": {
+              "type": "object",
+              "properties": {
+                "host": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "only_this_device": {
+                  "type": "boolean"
+                }
               },
-              "kind": {
-                "type": "string",
-                "enum": [
-                  "self",
-                  "dependent",
-                  "relative"
-                ]
+              "required": [
+                "host",
+                "only_this_device"
+              ],
+              "additionalProperties": false
+            },
+            "account": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "Opaque reference"
+                },
+                "name": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
               },
-              "name": {
-                "type": "string",
-                "minLength": 1,
-                "maxLength": 200
-              },
-              "health": {
+              "required": [
+                "id",
+                "name"
+              ],
+              "additionalProperties": false
+            },
+            "scopes": {
+              "type": "array",
+              "items": {
                 "type": "object",
                 "properties": {
-                  "read": {
-                    "type": "boolean"
+                  "key": {
+                    "type": "string",
+                    "enum": [
+                      "aidar.context",
+                      "aidar.search",
+                      "aidar.events.write",
+                      "aidar.intake",
+                      "aidar.effects",
+                      "aidar.brief.write",
+                      "aidar.meetings.write",
+                      "aidar.health.read",
+                      "aidar.health.write",
+                      "aidar.review"
+                    ]
                   },
-                  "write": {
+                  "health": {
+                    "type": "boolean",
+                    "description": "Off until the person switches it on"
+                  },
+                  "always_on": {
                     "type": "boolean"
                   }
                 },
                 "required": [
-                  "read",
-                  "write"
+                  "key",
+                  "health",
+                  "always_on"
                 ],
-                "additionalProperties": false,
-                "description": "Two separate rights. Neither includes the other."
+                "additionalProperties": false
               }
             },
-            "required": [
-              "id",
-              "kind",
-              "name",
-              "health"
-            ],
-            "additionalProperties": false
-          }
+            "people": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "person": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                        "description": "Opaque reference"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "self",
+                          "dependent",
+                          "relative"
+                        ]
+                      },
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "kind",
+                      "name"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "may_give_read": {
+                    "type": "boolean"
+                  },
+                  "may_give_add": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "person",
+                  "may_give_read",
+                  "may_give_add"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "present": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "Opaque reference"
+                  },
+                  "connected_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "last_used_at": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "scopes": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "health": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "person": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                          "description": "Opaque reference"
+                        },
+                        "read": {
+                          "type": "boolean"
+                        },
+                        "add": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "person",
+                        "read",
+                        "add"
+                      ],
+                      "additionalProperties": false,
+                      "description": "Reading and adding are two rights. Neither includes the other."
+                    }
+                  },
+                  "may_carry_over": {
+                    "type": "boolean",
+                    "description": "Only then may the answer name this access as the one it replaces"
+                  }
+                },
+                "required": [
+                  "id",
+                  "connected_at",
+                  "last_used_at",
+                  "scopes",
+                  "health",
+                  "may_carry_over"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "ends_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "state",
+            "client",
+            "receives_answer",
+            "account",
+            "scopes",
+            "people",
+            "present",
+            "ends_at"
+          ],
+          "additionalProperties": false
         },
-        "expires_at": {
-          "type": "string",
-          "format": "date-time"
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string",
+              "const": "answered"
+            },
+            "answered_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "answer": {
+              "type": "string",
+              "enum": [
+                "approved",
+                "refused"
+              ]
+            }
+          },
+          "required": [
+            "state",
+            "answered_at",
+            "answer"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "state": {
+              "type": "string",
+              "const": "ended"
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "additionalProperties": false
         }
-      },
-      "required": [
-        "client",
-        "scopes",
-        "subjects",
-        "expires_at"
-      ],
-      "additionalProperties": false
+      ]
     },
     "ConnectionRequest": {
       "type": "object",
@@ -2099,6 +2387,9 @@
                 "issue.bad_format",
                 "issue.out_of_range",
                 "issue.not_json",
+                "issue.request_answered",
+                "issue.request_ended",
+                "issue.request_not_trusted",
                 "bucket.needs_attention",
                 "bucket.overdue",
                 "bucket.due_today",
@@ -2231,7 +2522,10 @@
                       "issue.not_allowed",
                       "issue.bad_format",
                       "issue.out_of_range",
-                      "issue.not_json"
+                      "issue.not_json",
+                      "issue.request_answered",
+                      "issue.request_ended",
+                      "issue.request_not_trusted"
                     ]
                   }
                 },

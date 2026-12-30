@@ -58,7 +58,8 @@ No connection string, project name or credential belongs in this repository or i
 | Microsoft | Personal accounts only, unless a deployment names tenants. Issuer, tenant and signing key must agree |
 | Registration | `AIDAR_ACCOUNT_LIMIT` open accounts. Missing or 0 means closed, until the Owner decides OD-A7 |
 | Session | Ends after 7 idle days or 30 days. A new sign-in ends the session this browser held. Sign-out also ends its widgets |
-| External AI client | Pre-registered in `AIDAR_MCP_CLIENTS`, without a secret. Exact redirect address, PKCE S256, resource `/mcp` |
+| External AI client | Named by an entry of `AIDAR_MCP_CLIENTS`, or by the address of its metadata document. No secret, exact redirect address, PKCE S256, resource `/mcp`. The person sees the receiving address and gives reading and adding for each person apart. See Slice-Notes 122 to 131 |
+| `AIDAR_MCP_CLIENTS` | A list of `{"id", "name", "address", "redirect_uris": [], "source", "checked_on"}`. `address` is shown to the person, `source` is the page of the publisher that states the addresses, `checked_on` is the day on which it was read. An incomplete entry stops the deployment |
 | Consent | The request travels as a signed value of ten minutes. A health scope needs named people and the person's own right |
 | Tokens | Code 2 minutes, access 1 hour, refresh 30 days. A code or refresh token used twice ends the connection |
 | Not built yet | The route proves the credential and answers CAPABILITY_BLOCKED, as do the widget and the health batch |

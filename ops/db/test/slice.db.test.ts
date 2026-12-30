@@ -1,12 +1,10 @@
-// W-01: the tables of the first slice. The seed is repeatable, and every new table denies whoever may not see it.
-import { randomBytes } from "node:crypto";
 import { loadFixtures } from "@aidar/fixtures";
 import type pg from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seedAnswers, seedMeetings, seedReviewDay } from "./northwind-seed.ts";
-import { type Actor, idOf, seedTenants, verifierOf } from "./seed.ts";
+import { type Actor, idOf, seedTenants } from "./seed.ts";
 import { type ExamFixture, type Places, rowsOf, seedHome0412, seedSlice } from "./slice-seed.ts";
-import { asPrincipal, errorOf, useDatabase } from "./suite.ts";
+import { asPrincipal, errorOf, grantClient, useDatabase } from "./suite.ts";
 
 const db = useDatabase("slice");
 const who = (id: string) => db.seed.actors[id] as Actor;
@@ -217,18 +215,8 @@ describe("denial on every new table", () => {
 
   it("an AI client with the life scopes and no health scope sees no health row and nothing that hangs on one", async () => {
     const actor = who("U-A1");
-    const client = async (scopes: string, subjects: string[]): Promise<[string, Buffer, string]> => {
-      const verifier = verifierOf(randomBytes(32));
-      const { rows } = await db.admin.query(
-        `insert into access.client_grant (tenant_id, account_id, client_ref, client_name, scopes, health_subject_ids)
-         values ($1, $2, 'sim', 'Simulated client', $3, $4) returning client_grant_id`,
-        [actor.tenant, actor.account, scopes, subjects],
-      );
-      await db.admin.query(
-        `insert into access.client_token (tenant_id, client_grant_id, kind, verifier, resource, grant_epoch, expires_at)
-         values ($1, $2, 'access', $3, 'https://aidar.test/mcp', 1, now() + interval '1 hour')`,
-        [actor.tenant, rows[0].client_grant_id, verifier],
-      );
+    const client = async (scopes: string[], read: string[]): Promise<[string, Buffer, string]> => {
+      const { verifier } = await grantClient(db.admin, actor, scopes, { read });
       return ["client", verifier, "mcp:search"];
     };
     const { rows: ids } = await db.admin.query(
@@ -245,7 +233,7 @@ describe("denial on every new table", () => {
         locators: await count(db.app, `source.locator where evidence_id in (${marked})`),
         items: await count(db.app, "life.obligation"),
       }));
-    expect(await seen(await client("{aidar.context,aidar.search}", []))).toEqual({
+    expect(await seen(await client(["aidar.context", "aidar.search"], []))).toEqual({
       results: 0,
       states: 0,
       markedItems: 0,
@@ -253,7 +241,7 @@ describe("denial on every new table", () => {
       locators: 0,
       items: 4,
     });
-    expect(await seen(await client("{aidar.context,aidar.search,aidar.health.read}", [actor.self]))).toEqual({
+    expect(await seen(await client(["aidar.context", "aidar.search", "aidar.health.read"], [actor.self]))).toEqual({
       results: 20,
       states: 20,
       markedItems: 1,
@@ -262,7 +250,7 @@ describe("denial on every new table", () => {
       items: 5,
     });
     // A client that may only read health finds the evidence of a result, or no current row could ever stand.
-    expect(await seen(await client("{aidar.health.read}", [actor.self]))).toMatchObject({ results: 20, items: 0 });
+    expect(await seen(await client(["aidar.health.read"], [actor.self]))).toMatchObject({ results: 20, items: 0 });
   });
 });
 

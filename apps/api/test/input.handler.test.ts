@@ -33,8 +33,13 @@ it.each([
   ],
   [
     "a malformed value in a list",
-    { request: "x", decision: "approve", scopes: ["aidar.context"], health_subjects: ["me"] },
-    { path: ["health_subjects", 0], reason: "issue.bad_format" },
+    {
+      request: "x",
+      decision: "approve",
+      scopes: ["aidar.context"],
+      health: [{ person: "me", read: true, add: false }],
+    },
+    { path: ["health", 0, "person"], reason: "issue.bad_format" },
   ],
   ["broken JSON", '{"request":', { path: [], reason: "issue.not_json" }],
   ["a body over 64 KB", { request: "x".repeat(66_000) }, { path: [], reason: "issue.out_of_range" }],

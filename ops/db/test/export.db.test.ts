@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import type pg from "pg";
 import { describe, expect, it } from "vitest";
 import { type Actor, grantHealth, verifierOf } from "./seed.ts";
-import { asPrincipal, errorOf, useDatabase } from "./suite.ts";
+import { asPrincipal, errorOf, grantClient, useDatabase } from "./suite.ts";
 
 const db = useDatabase("export");
 const who = (id: string) => db.seed.actors[id] as Actor;
@@ -108,17 +108,8 @@ describe("the census in every other context", () => {
 
     const actor = who("U-A1");
     const secret = () => verifierOf(randomBytes(32));
-    const [client, widget, device, lease] = [secret(), secret(), secret(), secret()];
-    const { rows } = await db.admin.query(
-      `insert into access.client_grant (tenant_id, account_id, client_ref, client_name, scopes)
-       values ($1, $2, 'sim', 'Simulated client', '{aidar.context}') returning client_grant_id`,
-      [actor.tenant, actor.account],
-    );
-    await db.admin.query(
-      `insert into access.client_token (tenant_id, client_grant_id, kind, verifier, resource, grant_epoch, expires_at)
-       values ($1, $2, 'access', $3, 'r', 1, now() + interval '1 hour')`,
-      [actor.tenant, rows[0].client_grant_id, client],
-    );
+    const [widget, device, lease] = [secret(), secret(), secret()];
+    const { verifier: client } = await grantClient(db.admin, actor, ["aidar.context"]);
     await db.admin.query(
       `insert into access.widget_grant (tenant_id, account_id, session_id, verifier, health_subject_id, expires_at)
        values ($1, $2, $3, $4, $5, now() + interval '1 day')`,
