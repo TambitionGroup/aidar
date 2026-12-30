@@ -1252,9 +1252,20 @@ Fixture FX-HEALTH-CALC, cases MD-1 to MD-4.
 | 1 | Filters | Current, Stopped, No current value, each with its number | OPH-13 |
 | 2 | Three facts, kept apart | Medicine with strength; prescribed (date); dispensed (date, quantity); in use (daily use, who said so, date). A missing fact says "Not recorded". | MED-03 |
 | 3 | Days of supply left | Horizontal bars, then a table: medicine, runs out, computed from. A bar without all three inputs is replaced by "No estimate". | MED-03, NUM-02 |
-| 4 | Reactions and interactions | Topic, state. "Not checked" when no check was made. A check that somebody made shows who, on what date, with which source and edition, and which medicines it covers. Its state is checked, outdated, incomplete or failed. A mention of an interaction stays visible in every state. Without a mention: "The source named none on this date". Never "no interaction". Aidar makes no check itself. | MED-03, AMI-10 |
+| 4 | Reactions and interactions | Topic, state. "Not checked" when no check was made. A check that somebody made shows who, on what date, with which source and edition, and which medicines it covers. Its state is checked, outdated, incomplete or failed, and the table below says what stands beside each. Never "no interaction". Aidar makes no check itself. | MED-03, AMI-10 |
 | 5 | One medicine, opened | Form, route, instruction as written, duration, every dated fact with its source, conflicting accounts side by side | MED-03 |
 | 6 | Actions | Record what I take (medicine, amount, times a day, since when), Record a stop (date, who decided, reason if the person gives one) | MED-03, DETAIL-05 |
+
+| Interaction check | What the person reads |
+| --- | --- |
+| Not checked | "Not checked" |
+| Checked, outcome mentions | The words of the source with the medicines they name, who checked, the date and the edition |
+| Checked, outcome no mention | "The source named none on this date", with who checked, the date and the edition. This is the only case with this sentence. |
+| Outdated | "Outdated", with the reason: the medicines started or changed since, by name, or that the list of medicines is not complete. It does not say what the source did not name. |
+| Incomplete | "Incomplete", with the medicines not covered. It does not say what the source did not name. |
+| Failed | "No check was completed", with the date of the attempt. When an earlier check was completed, that one stands with its own state and the failed attempt below it. |
+
+A mention stays visible in every state, with its date. A missing, failed, outdated or incomplete check never reads as a check that found nothing (AT-44).
 
 The stopped list has four columns: medicine, stopped on, who said so, source. The run-out date is the dispensing date plus the quantity divided by the daily use. It is labelled "Computed by Aidar from recorded facts. It is not a dose instruction." A prescription never counts as use. A list of current medicines with a gap says so directly under the table (section 20.7).
 
@@ -1837,6 +1848,10 @@ The others are open.
 | L31 | Before CP-03 | Section 21.8 describes one present access. A client can hold several, one per installation. List each one, and let the person choose which one the addition replaces, or add beside them. |
 | L32 | Before CP-03 | The medical review switch per person is specified and not drawn. |
 | L34 | Before the timeline is built | The visit of 12 February opens the Profile and not the visit. The row does not show its source, or which source stands first (MED-05). |
+| L36 | Before the graph is built | For the architecture track: whether a disputed link stays confirmed for the reader, and what a caller sees when the item against it is hidden from them. |
+| L37 | Before the graph is built | The earlier answer under "State: rejected". The contracts return it only when a link is asked again. |
+| L38 | Before the expenses screen is built | The sentence under the opened invoice takes only the claims of that invoice. The claim of the second plan names the first one. The claimed amount is shown. A figure says how many rows it leaves out. |
+| L39 | Before the graph is built | The list shows a disputed link as "Disputed". |
 
 ### 22.5 Not drawn in this release
 
