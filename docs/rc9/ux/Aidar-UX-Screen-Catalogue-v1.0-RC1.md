@@ -7,7 +7,7 @@
 | Status | The versions at `72a5137`, `03007bc`, `46421f0` and `877028f` passed their independent review. This revision takes over two surface keys of the requirements track and is not reviewed yet. |
 | Purpose | Publishes the screen IDs of the UX track and maps each one to the surface keys of Shared IDs section 08. Closes GAP-016. |
 | Read with | UX Specification V1.0 RC1, Screen Data Contract V1.0 RC1 (CSV), the mockups in `mockups/` |
-| Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `4e870ab`, draft pull request 1, which passed its review |
+| Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `a2c44b8`, draft pull request 1, which passed its review |
 
 All data shown in the mockups is invented.
 
@@ -197,10 +197,10 @@ Count: 56 surface keys (43 single keys and the 13 service keys). 46 are drawn in
 | SCR-HEALTH-SUMMARIES | Ready, newer data, not made; one topic; one question sheet | Failed; merged topic |
 | SCR-HEALTH-SYNC | Verified, missed, not yet due; empty read; corrected day; paired | Upload refused; not paired; pairing steps |
 | SCR-FAMILY | Tree, history, merge confirmed, rights | Merge waiting; access ended |
-| SCR-GRAPH | One record with confirmed links and one suggestion; one link opened; the way between two records; seven states as a reference | More than eight neighbours; refused decision after a newer version |
-| SCR-HEALTH-TIMELINE | Two years; kinds without an entry named; states corrected, incomplete, prescribed only, ordered | Event with a month or a year only; event without a date |
-| SCR-HEALTH-EXPENSES | One invoice with an amount outstanding; approved apart from paid; one benefit with a limit and one not known; two currencies as a reference | No invoice |
-| SCR-CLIENT | Answer with sources; a decision that it cannot take; a call recorded and read back; health that it may not read; the sentences per result as a reference | Health allowed for this client |
+| SCR-GRAPH | One record with confirmed links and one suggestion; one link opened; the way between two records; ten states as a reference, also disputed, rejected and no way found | More than eight neighbours; refused decision after a newer version |
+| SCR-HEALTH-TIMELINE | Two years; kinds without an entry named; states corrected, incomplete, prescribed only, ordered; text written by an AI, not known, and the region filter as a reference | Event with a month or a year only; event without a date |
+| SCR-HEALTH-EXPENSES | Three invoices in two currencies; one opened with its calculation; claims not fully paid, paid and waiting for a decision; money paid back to the patient; benefits with and without a limit and a stated use; tax choice made and not made | No invoice; an amount that is missing |
+| SCR-CLIENT | Answer with sources; a decision that it cannot take; a call saved for review; health that it may not read; the sentences per result as a reference | Health allowed for this client |
 | SCR-STATES | One card in five states | None |
 
 ## 06 / Scenarios and controls of the mockup
@@ -292,5 +292,5 @@ Files are in `mockups/screenshots/`. They are produced by `mockups/tools/shots.j
 | 61-sign-in-zh | SCR-SIGNIN | Simplified Chinese |
 | 62-graph | SCR-GRAPH | Mon 12 Apr 2027, fixture FX-RENEWAL |
 | 63-health-timeline | SCR-HEALTH-TIMELINE | Fri 12 Feb 2027, fixture FX-EXAM |
-| 64-health-expenses | SCR-HEALTH-EXPENSES | fixture FX-HEALTH-CALC, invoice HI-1 |
+| 64-health-expenses | SCR-HEALTH-EXPENSES | Mon 15 Mar 2027, fixture FX-HEALTH-CALC |
 | 65-ai-client | SCR-CLIENT | Mon 12 Apr 2027, fixture FX-RENEWAL |

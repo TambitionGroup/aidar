@@ -207,7 +207,7 @@
           ['<a href="#/exam">Examinations</a>', num('3'), 'Wed 10 Feb, 2 laboratories'],
           ['<a href="#/meds">Medicines</a>', num('1'), 'Prescribed only'],
           ['<a href="#/due">Due and follow-up</a>', num('1'), 'Repeat lipid panel, about May'],
-          ['<a href="#/expenses">Expenses</a>', num('0'), '<span class="muted">Verified, none this year</span>'],
+          ['<a href="#/expenses">Expenses</a>', num('2'), 'Walk-in clinic, Mon 18 Jan'],
           ['<a href="#/intake">Intake</a>', num('1'), 'Partially read'],
           ['<a href="#/summaries">Summaries</a>', num('4'), 'Topic, question sheet, lists'],
           ['<a href="#/visit">Visit Brief</a>', num('1'), 'Facts only'],

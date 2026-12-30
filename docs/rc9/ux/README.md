@@ -6,7 +6,7 @@
 | Status | The versions at `72a5137` and `03007bc` passed their independent review, each in round 2, and the changes up to `46421f0` and then `877028f` in round 1. The changes after it are small and not reviewed yet: the surface keys and fixtures of `4e870ab`, and the rules for claims, benefits and tax choices. Nothing here is acceptance evidence. All acceptance cases stay NOT_RUN. |
 | Date | 2026-12-30 |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4` |
-| Requirements read | Draft PR 1, branch `claude/project-thread-ja0v5k` at `4e870ab934d2c8a31c0df28d35fd938b73a72bbd`, which passed its review: BRD RC9 (247 requirements), Acceptance Register RC9 (141 rows), Shared IDs and Fixtures RC9 (27 fixtures), Service Catalogue RC9 (13 services) |
+| Requirements read | Draft PR 1, branch `claude/project-thread-ja0v5k` at `a2c44b8d74eb3688e699723820daf4ff15b61715`, which passed its review: BRD RC9 (247 requirements), Acceptance Register RC9 (141 rows), Shared IDs and Fixtures RC9 (27 fixtures), Service Catalogue RC9 (13 services) |
 | Architecture read | Draft PR 2, branch `claude/project-thread-oyeucc` at `060fa6c361b7f7a14ca84fb17a74c318456818ad`: API and MCP Contracts, Data Design and Development Plan RC1. This commit passed its review, and the data contract is measured against it. |
 | Data | Synthetic only. Every name, amount, date and result comes from the shared fixtures or is marked as UX-derived. |
 
@@ -44,12 +44,12 @@ Open `mockups/index.html` in a browser. There is no build step, no server and no
 
 | Item | Count | Where |
 | --- | --- | --- |
-| Values the fixtures do not give and the mockups had to choose | 20 | Specification 22.1, U4 to U23 |
-| Wishes for the requirements track | 0 | Specification 22.2. Q1 to Q10 are answered. Q11 is answered at `a2c44b8`, not reviewed yet. |
-| Points for the architecture track | 5 | Specification 22.3, A27 to A31. A1 to A26 are answered. |
+| Values the fixtures do not give and the mockups had to choose | 19 | Specification 22.1, U4 to U19 and U21 to U23 |
+| Wishes for the requirements track | 0 | Specification 22.2. Q1 to Q11 are answered. |
+| Points for the architecture track | 1 | Specification 22.3, A31. A1 to A30 are answered. |
 | Review points still open, each with the step it is due before | 3 | Specification 22.4: L31, L32, L34. L11 to L19 are logged in the review record of PR 4. |
-| Data blocks the contracts name only in part | 6 of 163 | Data Contract, column `In_Arch_Contract` = PARTLY |
-| Data blocks the contracts do not name | 2 of 163 | Data Contract, column `In_Arch_Contract` = NO |
+| Data blocks the contracts name only in part | 1 of 163 | Data Contract, column `In_Arch_Contract` = PARTLY |
+| Data blocks the contracts do not name | 0 of 163 | Data Contract, column `In_Arch_Contract` = NO |
 | Screens specified and not drawn | 0 of 47 | Screen Catalogue 03. Parts that are not drawn: Specification 22.5. |
 | The close band of each real product | Owner setting | Until it is set the screen shows the distance and says that the close check is not set |
 | Tests that need the Owner's devices | 5 | Research Notes 05 |

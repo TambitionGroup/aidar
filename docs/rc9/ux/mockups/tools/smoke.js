@@ -156,8 +156,14 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       if (!html.includes('All <b>' + R.length + '</b>')) note(where, 'the filter does not count all events');
     }
     if (screen === 'expenses' && scenario !== 'first') {
-      const o = A.outstanding(A.healthInvoice);
-      if (o !== 15000 || (html.match(/150\.00/g) || []).length < 3) note(where, 'outstanding is not the 150.00 of fixture FX-HEALTH-CALC: ' + o);
+      /* the expected answers of FX-HEALTH-CALC, block health_expenses */
+      const M = A.healthMoney, cents = M.invoices.map((i) => A.healthSum(i.id));
+      const got = JSON.stringify([cents.map((s) => [s.net, s.you, s.ins, s.back, s.open]), M.claims.map((c) => { const s = A.claimSum(c); return [c.approved, s.paid, s.late, s.state]; }), M.benefits.map(A.benefitLeft)]);
+      const want = JSON.stringify([[[36000, 5000, 15000, 0, 15000], [9000, 9000, 0, 6000, 0], [3500, 0, 0, 0, 3500]], [[20000, 15000, 5000, 'part'], [6000, 6000, 0, 'paid'], [null, 0, null, 'waiting']], [80000, null, null]]);
+      if (got !== want) note(where, 'the expenses are not those of fixture FX-HEALTH-CALC: ' + got);
+      if (/185\.00/.test(html)) note(where, 'two currencies are added');
+      if (!/150\.00<\/div><div class="fig-l">open, CAD/.test(html) || !/35\.00<\/div><div class="fig-l">open, USD/.test(html)) note(where, 'the open amounts do not stand apart per currency');
+      if ((html.match(/<b>Not chosen<\/b>/g) || []).length !== 1) note(where, 'a tax choice is filled in or missing');
     }
     if (screen === 'client') {
       if (/class="tabbar|class="side"/.test(html)) note(where, 'the picture of an AI client has the shell of the web app');
