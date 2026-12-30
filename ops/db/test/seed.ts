@@ -68,13 +68,9 @@ export async function seedTenants(admin: pg.ClientBase): Promise<Seed> {
     );
   }
   // S-A3 is managed by U-A1 under a delegate grant. S-A4 has none.
-  await grantHealth(
-    admin,
-    actors["U-A1"] as Actor,
-    actors["U-A1"] as Actor,
-    subjects["S-A3"] as string,
-    "health.write",
-  );
+  const delegate = actors["U-A1"] as Actor;
+  await grantHealth(admin, delegate, delegate, subjects["S-A3"] as string, "health.read");
+  await grantHealth(admin, delegate, delegate, subjects["S-A3"] as string, "health.write");
 
   const exportVerifier = verifierOf(randomBytes(32));
   const jobService = verifierOf(randomBytes(32));

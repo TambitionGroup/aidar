@@ -28,6 +28,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run scan
+      - run: npm run contracts:check
 
   tests:
     runs-on: ubuntu-24.04

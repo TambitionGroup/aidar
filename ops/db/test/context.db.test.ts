@@ -245,6 +245,17 @@ describe("what a credential resolves to", () => {
     await db.admin.query("delete from access.grant where grant_id = $1", [grant]);
   });
 
+  it("the two rights stay as granted: a grant to append health facts does not open them for reading", async () => {
+    const subject = db.seed.subjects["S-A4"] as string;
+    const grant = await grantHealth(db.admin, who("U-A1"), who("U-A1"), subject, "health.write");
+    await asPrincipal(db.app, user("U-A1"), async (context) => {
+      const subjects = context?.subjects as Record<string, string[]>;
+      expect(subjects["health.write"]).toContain(subject);
+      expect(subjects["health.read"]).not.toContain(subject);
+    });
+    await db.admin.query("delete from access.grant where grant_id = $1", [grant]);
+  });
+
   it("every change of a grant raises the grant epoch", async () => {
     const epoch = () => asPrincipal(db.app, user("U-A1"), async (context) => context?.epoch as number);
     const before = await epoch();

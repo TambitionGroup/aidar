@@ -38,7 +38,7 @@ set local role aidar_ctx;
 
 -- The health rights of one account inside one workspace, now. The own subject needs no grant. Every other subject needs
 -- an active grant. A grant that is limited to record types does not open the whole subject: until a step reads those
--- limits row by row, it opens nothing.
+-- limits row by row, it opens nothing. The two rights stay apart as granted: a grant to append facts opens no reading.
 create function access.health_rights(p_tenant uuid, p_account uuid, p_now timestamptz)
 returns table (subject_id uuid, can_read boolean, can_write boolean)
 language sql stable set search_path = pg_catalog, access, pg_temp as $$
@@ -47,13 +47,13 @@ language sql stable set search_path = pg_catalog, access, pg_temp as $$
          s.kind = 'self' and s.managed_by_account_id = p_account or coalesce(g.can_write, false)
   from access.subject s
   left join lateral (
-    select bool_or(true) as can_read, bool_or(x.purpose = 'health.write') as can_write
+    select bool_or(x.purpose = 'health.read') as can_read, bool_or(x.purpose = 'health.write') as can_write
     from access.grant x
     where x.tenant_id = s.tenant_id and x.subject_id = s.subject_id and x.grantee_account_id = p_account
       and x.state = 'active' and x.valid_from <= p_now and coalesce(x.valid_to, 'infinity') > p_now
       and x.record_types is null) g on true
   where s.tenant_id = p_tenant and s.state = 'active'
-    and (s.kind = 'self' and s.managed_by_account_id = p_account or g.can_read)
+    and (s.kind = 'self' and s.managed_by_account_id = p_account or g.can_read or g.can_write)
 $$;
 
 create function access.resolve_credential(p_kind text, p_verifier bytea, p_route text) returns jsonb

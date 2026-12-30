@@ -1,0 +1,469 @@
+[
+  {
+    "name": "envelope",
+    "schema": "Envelope",
+    "source": "API contract, section 03",
+    "value": {
+      "contract": "aidar.v1",
+      "code": "OK",
+      "as_of": "2027-04-12T08:35:00-04:00",
+      "snapshot": "opaque",
+      "change_seq": 4812,
+      "valid_until": "2027-04-13T00:00:00-04:00",
+      "coverage": {
+        "complete": true,
+        "gaps": []
+      },
+      "data": {},
+      "next_cursor": null
+    }
+  },
+  {
+    "name": "home-counts-fx-home-0412",
+    "schema": "HomeCounts",
+    "source": "API contract, section 05, fixture FX-HOME-0412",
+    "value": {
+      "counts": {
+        "needs_attention": {
+          "value": 5,
+          "verified": true,
+          "gap_refs": []
+        },
+        "overdue": {
+          "value": 1,
+          "verified": true,
+          "gap_refs": []
+        },
+        "due_today": {
+          "value": 2,
+          "verified": true,
+          "gap_refs": []
+        },
+        "waiting_on_others": {
+          "value": 2,
+          "verified": true,
+          "gap_refs": []
+        },
+        "approval_needed": {
+          "value": 2,
+          "verified": true,
+          "gap_refs": []
+        },
+        "active_reminders": {
+          "value": 3,
+          "verified": true,
+          "gap_refs": []
+        },
+        "agenda_today": {
+          "value": 4,
+          "verified": true,
+          "gap_refs": []
+        },
+        "pending_writeback": {
+          "value": 1,
+          "verified": true,
+          "gap_refs": []
+        },
+        "processing_failures": {
+          "value": 0,
+          "verified": true,
+          "gap_refs": []
+        }
+      },
+      "attention_rule": "distinct_union"
+    }
+  },
+  {
+    "name": "coverage-with-gap",
+    "schema": "Coverage",
+    "source": "API contract, section 05B",
+    "value": {
+      "complete": false,
+      "sources_verified": 5,
+      "sources_total": 6,
+      "gaps": [
+        {
+          "ref": "g1",
+          "source_alias": "Mail B",
+          "state": "disconnected",
+          "unverified_since": "2027-04-12T06:00:00-04:00",
+          "affects": [
+            "processing_failures",
+            "mail"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "count-lower-bound",
+    "schema": "Count",
+    "source": "API contract, section 05B",
+    "value": {
+      "value": 5,
+      "verified": false,
+      "at_least": true,
+      "gap_refs": [
+        "g1"
+      ]
+    }
+  },
+  {
+    "name": "submit-event",
+    "schema": "SubmitEventInput",
+    "source": "TA 07A, fixture FX-RENEWAL",
+    "value": {
+      "schema": "aidar.event.v1",
+      "request_key": "sample-001",
+      "source": {
+        "binding": "mail-demo",
+        "message_ref": "synthetic-42",
+        "revision": "1"
+      },
+      "event": {
+        "kind": "policy_renewal",
+        "instance_ref": "sample-policy",
+        "term_end": "2027-04-12",
+        "state": "proposed",
+        "quote": {
+          "amount": "1460.00",
+          "currency": "CAD"
+        }
+      }
+    }
+  },
+  {
+    "name": "history-request",
+    "schema": "HistoryRequest",
+    "source": "API contract, section 05, fixture FX-NORTHWIND",
+    "value": {
+      "entity_id": "opaque",
+      "predicate": "weekly_review_day",
+      "effective_at": "2027-02-09T12:00:00-05:00",
+      "known_at": "2027-02-13T12:00:00-05:00",
+      "locale": "en-CA"
+    }
+  },
+  {
+    "name": "history-answer",
+    "schema": "HistoryAnswer",
+    "source": "API contract, section 05, fixture FX-NORTHWIND",
+    "value": {
+      "answer_state": "resolved",
+      "value": {
+        "text": "Monday",
+        "normalized": {
+          "weekday": 1
+        }
+      },
+      "version_id": "opaque",
+      "effective": {
+        "from": "2027-02-08",
+        "to": null,
+        "precision": "day"
+      },
+      "known": {
+        "recorded_at": "2027-02-12T16:20:00-05:00",
+        "superseded_at": null
+      },
+      "support": [
+        {
+          "evidence": "opaque",
+          "kind": "meeting_note_revision",
+          "locator": "opaque"
+        },
+        {
+          "decision": "opaque"
+        }
+      ],
+      "contrary": [],
+      "clocks_used": {
+        "effective_at": "2027-02-09T12:00:00-05:00",
+        "known_at": "2027-02-13T12:00:00-05:00"
+      }
+    }
+  },
+  {
+    "name": "health-batch",
+    "schema": "HealthBatch",
+    "source": "API contract, section 05",
+    "value": {
+      "schema": "aidar.health_batch.v1",
+      "request_key": "sample-batch-001",
+      "window": {
+        "start": "2027-03-01T00:00:00-05:00",
+        "end": "2027-03-02T00:00:00-05:00",
+        "zone": "America/Toronto"
+      },
+      "slot": {
+        "local_date": "2027-03-02",
+        "local_time": "07:00"
+      },
+      "device": {
+        "time": "2027-03-02T07:00:41-05:00",
+        "lock_state": "unknown"
+      },
+      "periods": [
+        {
+          "metric": "step_count",
+          "grain": "day",
+          "start": "2027-03-01",
+          "value": "8421",
+          "unit": "count",
+          "origin": "device_aggregate"
+        }
+      ],
+      "samples": []
+    }
+  },
+  {
+    "name": "widget-full-coverage",
+    "schema": "WidgetSummary",
+    "source": "Fixture FX-HOME-0412",
+    "value": {
+      "schema": 1,
+      "as_of": "2027-04-12T08:35:00-04:00",
+      "coverage": "complete",
+      "brief": "available",
+      "counts": {
+        "attention": 5,
+        "waiting": 2,
+        "agenda": 4,
+        "mail": 18,
+        "inbox": 3
+      },
+      "next_local_time": "11:30",
+      "theme": "classical"
+    }
+  },
+  {
+    "name": "widget-mail-unverified",
+    "schema": "WidgetSummary",
+    "source": "Fixture FX-HOME-0412",
+    "value": {
+      "schema": 1,
+      "as_of": "2027-04-12T08:35:00-04:00",
+      "coverage": "partial",
+      "brief": "available",
+      "counts": {
+        "attention": 5,
+        "waiting": 2,
+        "agenda": 4,
+        "mail": null,
+        "inbox": 3
+      },
+      "next_local_time": "11:30",
+      "theme": "classical"
+    }
+  },
+  {
+    "name": "tool-result",
+    "schema": "ToolResult",
+    "source": "API contract, section 07",
+    "value": {
+      "structuredContent": {
+        "contract": "aidar.v1",
+        "code": "COMMITTED",
+        "data": {
+          "receipt_id": "opaque",
+          "event_id": "opaque",
+          "row_version": 1
+        },
+        "readback": {
+          "tool": "get_event",
+          "arguments": {
+            "event_id": "opaque"
+          }
+        }
+      },
+      "isError": false
+    }
+  },
+  {
+    "name": "examination-fx-exam",
+    "schema": "Examination",
+    "source": "Fixture FX-EXAM, examination EX-A1, report revision 3",
+    "value": {
+      "examination_id": "EX-A1",
+      "facility": "Maple Diagnostics (invented)",
+      "collected_at": "2027-02-10T08:10:00-05:00",
+      "performed_on": "2027-02-10",
+      "visit_id": null,
+      "report": {
+        "report_id": "R-A1",
+        "revision": 3,
+        "status": "corrected",
+        "revisions": [
+          {
+            "revision": 1,
+            "status": "preliminary",
+            "issued_on": "2027-02-10"
+          },
+          {
+            "revision": 2,
+            "status": "final",
+            "issued_on": "2027-02-11"
+          },
+          {
+            "revision": 3,
+            "status": "corrected",
+            "issued_on": "2027-02-12"
+          }
+        ]
+      },
+      "declared_row_count": null,
+      "total_rows": 9,
+      "rows": [
+        {
+          "row_id": "EX-A1-01",
+          "order": 1,
+          "panel": "Lipid panel",
+          "test": "Total cholesterol",
+          "kind": "numeric",
+          "value": "5.20",
+          "comparator": null,
+          "unit": "mmol/L",
+          "reference": "<5.20",
+          "source_flag": null,
+          "missing_reason": null,
+          "corrected": false,
+          "locator": null,
+          "previous": null
+        },
+        {
+          "row_id": "EX-A1-02",
+          "order": 2,
+          "panel": "Lipid panel",
+          "test": "LDL cholesterol",
+          "kind": "numeric",
+          "value": "3.60",
+          "comparator": null,
+          "unit": "mmol/L",
+          "reference": "<3.50",
+          "source_flag": "H",
+          "missing_reason": null,
+          "corrected": true,
+          "locator": null,
+          "previous": {
+            "value": "3.90",
+            "comparator": null,
+            "source_flag": "H",
+            "collected_at": "2026-08-12T08:05:00-04:00"
+          }
+        },
+        {
+          "row_id": "EX-A1-03",
+          "order": 3,
+          "panel": "Lipid panel",
+          "test": "HDL cholesterol",
+          "kind": "numeric",
+          "value": "1.30",
+          "comparator": null,
+          "unit": "mmol/L",
+          "reference": ">1.00",
+          "source_flag": null,
+          "missing_reason": null,
+          "corrected": false,
+          "locator": null,
+          "previous": null
+        },
+        {
+          "row_id": "EX-A1-04",
+          "order": 4,
+          "panel": "Lipid panel",
+          "test": "Triglycerides",
+          "kind": "numeric",
+          "value": "1.60",
+          "comparator": null,
+          "unit": "mmol/L",
+          "reference": "<1.70",
+          "source_flag": null,
+          "missing_reason": null,
+          "corrected": false,
+          "locator": null,
+          "previous": null
+        },
+        {
+          "row_id": "EX-A1-05",
+          "order": 5,
+          "panel": "Liver panel",
+          "test": "ALT",
+          "kind": "numeric",
+          "value": "28",
+          "comparator": null,
+          "unit": "U/L",
+          "reference": "7-40",
+          "source_flag": null,
+          "missing_reason": null,
+          "corrected": false,
+          "locator": null,
+          "previous": null
+        },
+        {
+          "row_id": "EX-A1-06",
+          "order": 6,
+          "panel": "Liver panel",
+          "test": "AST",
+          "kind": "numeric",
+          "value": "24",
+          "comparator": null,
+          "unit": "U/L",
+          "reference": "8-35",
+          "source_flag": null,
+          "missing_reason": null,
+          "corrected": false,
+          "locator": null,
+          "previous": null
+        },
+        {
+          "row_id": "EX-A1-07",
+          "order": 7,
+          "panel": "Liver panel",
+          "test": "GGT",
+          "kind": "missing",
+          "value": null,
+          "comparator": null,
+          "unit": "U/L",
+          "reference": "10-60",
+          "source_flag": null,
+          "missing_reason": "Not performed, insufficient sample",
+          "corrected": false,
+          "locator": null,
+          "previous": null
+        },
+        {
+          "row_id": "EX-A1-08",
+          "order": 8,
+          "panel": "Inflammation",
+          "test": "hs-CRP",
+          "kind": "limit",
+          "value": "0.3",
+          "comparator": "<",
+          "unit": "mg/L",
+          "reference": "<1.0",
+          "source_flag": null,
+          "missing_reason": null,
+          "corrected": false,
+          "locator": null,
+          "previous": null
+        },
+        {
+          "row_id": "EX-A1-09",
+          "order": 9,
+          "panel": "Chemistry",
+          "test": "Glucose, fasting",
+          "kind": "numeric",
+          "value": "5.4",
+          "comparator": null,
+          "unit": "mmol/L",
+          "reference": "3.9-5.5",
+          "source_flag": null,
+          "missing_reason": null,
+          "corrected": false,
+          "locator": null,
+          "previous": null
+        }
+      ]
+    }
+  }
+]

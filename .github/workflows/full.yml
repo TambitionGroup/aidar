@@ -35,6 +35,7 @@ jobs:
           npm run lint
           npm run typecheck
           npm run scan
+          npm run contracts:check
           npm run fixtures:check
       - name: Start the database stack
         run: npm run stack:up
