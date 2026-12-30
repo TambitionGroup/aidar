@@ -1,0 +1,85 @@
+# Foundation notes: steps F-01 to F-04
+
+What a developer or a reviewer needs beyond the design files: how to run the checks, where the code differs from or adds to the design, and what was left for later. The design is pull request 2 at 942c08a (`docs/rc9`), and the fixtures are pull request 1 at 780d474. Synthetic data only.
+
+## Run it
+
+| Goal | Command |
+| --- | --- |
+| Install, start PostgreSQL 18 with the four extensions | `npm ci`, `npm run stack:up` |
+| Static checks | `npm run lint`, `npm run typecheck`, `npm run scan`, `npm run contracts:check`, `npm run fixtures:check` |
+| All tests, or one layer | `npx vitest run`, with `--project L1`, `L2` (database) or `L3` (the built Worker bundle in workerd) |
+| Generate the published contract files | `npm run contracts:generate` |
+| Prepare a database that is not the local one | `AIDAR_DB_URL=… node ops/db/src/cli.ts bootstrap`, then `migrate`, then `check` |
+| Conformance on a Neon test branch (step CP-02) | `AIDAR_NEON_TEST_APP_URL` and `AIDAR_NEON_TEST_MIGRATOR_URL` set, then `npx vitest run --project PROVIDER` |
+
+No connection string, project name or credential belongs in this repository or in a public log.
+
+## Where things are
+
+| Path | Content |
+| --- | --- |
+| `packages/contracts` | The one source of every wire shape, and the generated OpenAPI, JSON Schema and tool schema files |
+| `packages/data-access` | The port, the Neon adapter and the PostgreSQL test adapter. One call is one transaction in one HTTP request |
+| `packages/simulators` | The Neon HTTP protocol on a local PostgreSQL, and the two identity providers |
+| `ops/db` | Bootstrap, migrations, the deployment check and the database tests |
+| `apps/api/src/router.ts` | The order of every request: own address, route, credential kind, own interface, input, database |
+| `apps/api/src/operations.ts` | Every database function the Worker may call. A test compares the list with the database |
+| `apps/api/src/config.ts` | The settings of one deployment, by name. With one missing, the Worker serves nothing |
+
+## Database (F-03): additions and choices
+
+1. Every function in schema `api` takes and returns one JSON object and starts with `access.require_route`. The deployment check refuses one that does not. Routes are named `rest:<operationId>` and `mcp:<tool>`.
+2. The four statements of one call are: statement limit, `access.begin_request`, read-only switch for a read, and the function. Without a context the function is not called.
+3. The time of last use is written at most every five minutes, so a read is not a write on each call.
+4. `aidar_ctx` reads `ops.tenant_clock` and reads and inserts `ops.receipt`, beyond the table in the Data Design. The deployment check holds the full list of its policies.
+5. The census role reads the row version column only. The signing key is inserted by `aidar_ddl`.
+6. Extra columns: a grant epoch on the tenant, the named health subjects of a client grant, the account of a device, the grantor of a grant, and the audience, redirect address and PKCE challenge of a client token.
+7. Until their steps arrive, a membership of somebody who is not the owner opens no namespace, and a grant limited to record types opens nothing. Both fail closed.
+8. A subject that a caller may only write to can not be handed on to a job.
+9. Large integers and decimals cross the wire as text.
+
+## Contracts (F-02): additions and choices
+
+1. `POST /api/v1/events` is the REST form of `submit_event`, because step W-02 names it.
+2. `POST /api/v1/connections/describe` and `POST /api/v1/connections` are the user step of the authorization profile. The design names the step but no route.
+3. The name `recordUrgentNotice` for the urgent notice route was chosen here.
+4. The limit of 200 items over a whole health batch is checked by the validator. JSON Schema can not state it.
+5. Some value lists were chosen here, for example dispositions, brief states and the reasons an original can not be opened.
+
+## Sign-in (F-04): how it behaves
+
+| Subject | Behaviour |
+| --- | --- |
+| Credential | `aidar1.<kind>.<value>.<tag>`. The tag is an HMAC over the origin, kind and value. The database keeps a SHA-256 only |
+| Identity | Scope `openid` only. Aidar keeps issuer and subject, no name, mail address or provider token |
+| Microsoft | Personal accounts only, unless a deployment names tenants. Issuer, tenant and signing key must agree |
+| Registration | `AIDAR_ACCOUNT_LIMIT` open accounts. Missing or 0 means closed, until the Owner decides OD-A7 |
+| Session | Ends after 7 idle days or 30 days. A new sign-in ends the session this browser held. Sign-out also ends its widgets |
+| External AI client | Pre-registered in `AIDAR_MCP_CLIENTS`, without a secret. Exact redirect address, PKCE S256, resource `/mcp` |
+| Consent | The request travels as a signed value of ten minutes. A health scope needs named people and the person's own right |
+| Tokens | Code 2 minutes, access 1 hour, refresh 30 days. A code or refresh token used twice ends the connection |
+| Not built yet | The route proves the credential and answers CAPABILITY_BLOCKED, as do `/mcp`, the widget and the health batch |
+
+The authorization state sits behind `AuthorizationStore`. The database is the default. Decision OD-A4 changes only that file and its setting.
+
+## Open point for the architecture track, before W-03
+
+Data Design 05 says that `get_receipt` returns the receipt of a caller who may only write health data. Under the present row policy that receipt carries a health mark and is hidden from the caller on a read route. The code fails closed. The design needs one sentence that decides it.
+
+## Known limits, logged for a later step
+
+| Limit | Effect | Step |
+| --- | --- | --- |
+| No request budget yet (`RATE_LIMITED`) | Somebody with a valid provider account can cause database calls by repeated sign-in, also while registration is closed | W-02 or before public access |
+| No Client ID Metadata Documents, no dynamic registration, no loopback port rule | A client must be registered in the settings first | CP-03, CP-04 |
+| One credential key, without rotation | A change of the key signs everybody out | DD-06 |
+| Expired sessions and tokens stay in the tables | Storage only | W-04 or later |
+| A failed sign-in answers with JSON, not with a page | Plain for a person | UX-01 |
+| No `ETag` or 304 yet | Slightly more transfer | W-02 |
+| A new workspace starts with CAD | The person changes it in the settings | Settings step |
+| The Microsoft subject belongs to one app registration | Another registration makes the same person a new account | Before live use |
+
+## Evidence
+
+The status of each step stands in the pull request, by evidence class, with commit and time. Everything here is evidence of simulation: local PostgreSQL, a protocol emulator and simulated providers. Nothing in F-01 to F-04 was run against Google, Microsoft, Cloudflare or a real AI client.

@@ -7,7 +7,7 @@ describe("suite selection by changed paths", () => {
     [["packages/contracts/src/envelope.ts"], ["L1", "L3"]],
     [["ops/db/migrations/0002_x.sql"], ["L1", "L2", "L3"]],
     [["packages/data-access/src/index.ts"], ["L1", "L2", "L3"]],
-    [["apps/api/src/index.ts"], ["L1", "L3"]],
+    [["apps/api/src/index.ts"], ["L1", "L2", "L3"]],
     [["package-lock.json"], ["L1", "L2", "L3"]],
     [["some/unknown/file"], ["L1", "L2", "L3"]],
     [[], ["L1", "L2", "L3"]],

@@ -8,7 +8,7 @@ const ALL: Layer[] = ["L1", "L2", "L3"];
 const MAP: [prefix: RegExp, layers: Layer[]][] = [
   [/^(?:docs\/|README\.md$|LICENSE$)/, ["L1"]],
   [/^packages\/(?:contracts|simulators)\//, ["L1", "L3"]],
-  [/^apps\//, ["L1", "L3"]],
+  [/^apps\//, ALL],
   [/^packages\/(?:data-access|fixtures)\//, ALL],
   [/^ops\/db\//, ALL],
 ];
