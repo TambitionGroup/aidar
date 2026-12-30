@@ -80,10 +80,10 @@ Limit of this evidence: roles were assumed with SET ROLE inside one session. A s
 | --- | --- | --- | --- |
 | E-1 | Neon names the default owner after the database unless a name is given. For a database called aidar the default owner is aidar_owner, with LOGIN and BYPASSRLS. Data Design section 04 uses the same name for the NOLOGIN, NOBYPASSRLS schema owner | A bootstrap that skips existing roles would let the bypassing role own every table, so FORCE ROW SECURITY would not bind it | Rename the schema owner in Data Design section 04, or fix the default owner's name at project creation. Bootstrap must fail, not continue, when a design role already exists with the wrong attributes |
 | E-2 | The default owner can give BYPASSRLS to a SQL-created role | The role check at creation is not enough | Keep the deployment check of Data Design section 04, item 5, and run it on every release |
-| E-3 | The default owner cannot SET ROLE to, or create objects for, a role it just made until it grants that role to itself | Bootstrap fails without the grant | Add the explicit grant to the bootstrap step of Data Design section 16 |
+| E-3 | The default owner cannot SET ROLE to a role it just made until it grants that role to itself with the SET option | Bootstrap fails without the grant | Add the explicit grant to the bootstrap step of Data Design section 16 |
 
 E-1 affects data isolation. It should be settled before step F-03 starts.
 
 ## 07 Repeatable run
 
-ops/proofs/cp-01-02 holds the probe, and the workflow "Capability proof CP-01 and CP-02" runs it on GitHub. It stops before creating anything unless the token reaches exactly one account, the account matches this project, it holds no Worker of another product, and Workers Free is confirmed. It creates one Worker, one workers.dev address and no schedule. Without the token it reports BLOCKED.
+ops/proofs/cp-01-02 holds the probe, and the workflow "Capability proof CP-01 and CP-02" runs it on GitHub. It stops before creating anything unless the token reaches exactly one account, the account matches this project, and it holds no Worker of another product. It then uploads with a setting that Workers Free rejects. If that upload is accepted, the plan is not Free and the run stops with an unpublished Worker and no address. It creates one Worker, one workers.dev address and no schedule. Without the token it reports BLOCKED.
