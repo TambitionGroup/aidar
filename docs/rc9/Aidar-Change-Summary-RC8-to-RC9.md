@@ -11,15 +11,15 @@
 
 ## 01 / Result
 
-RC9 keeps all of RC8 and adds what the two live systems do and RC8 did not say. Of 274 functions in the effective baselines, 164 were already required and 89 are covered only with the RC9 additions. No baseline function is dropped. The functions marked GAP are kept as requirements, and the register says what is still missing for each.
+RC9 keeps all of RC8 and adds what the two live systems do and RC8 did not say. Of 274 functions in the effective baselines, 163 were already required and 89 are covered only with the RC9 additions. No baseline function is dropped. The functions marked GAP are kept as requirements, and the register says what is still missing for each.
 
 | Coverage | OPH V5.0 | PAA V3.4 R10-C01 | PAA V3.4 R10-C02 CANDIDATE |
 | --- | --- | --- | --- |
-| COVERED | 80 | 84 | 0 |
+| COVERED | 79 | 84 | 0 |
 | COVERED_RC9 | 14 | 75 | 0 |
-| CHANGED | 3 | 7 | 0 |
+| CHANGED | 7 | 8 | 0 |
 | CONFLICT | 4 | 1 | 0 |
-| GAP | 4 | 1 | 0 |
+| GAP | 1 | 0 | 0 |
 | OUT_OF_SCOPE | 0 | 1 | 0 |
 | CANDIDATE | 0 | 0 | 5 |
 | Total | 105 | 169 | 5 |
@@ -63,7 +63,7 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | CHG-RC9-14 | Closing an unfiled urgent item, client identity and health expenses | New cases in FX-URGENT, FX-CLIENT-ALLOW and FX-HEALTH-CALC. CON-008 and DIS-026 follow the architecture draft at 060fa6c | Fixture file and tool; register |
 | CHG-RC9-15 | Scenes of urgent notices, stated use of a benefit, interaction check | What is open and what the caller sees stand apart. An assistant connection of the owner of a source sees the unfiled line (UR-6). The use that the insurer states for HB-1 differs from the known claims. One more structure name, health.interaction_check | FX-URGENT; FX-HEALTH-CALC; Shared IDs 06 |
 | CHG-RC9-16 | Refunds, statements in an AI client, writer of a function | Four refund cases, the total of approved and not yet paid amounts, and the state of a limit. The tool record_statement with its scope, its daily limit PAR-42, and the structure name access.writer_role | FX-HEALTH-CALC; BRD 03 and appendix G; matrix; Shared IDs 06 |
-| CHG-RC9-17 | What a person says in a conversation | Checked against both live systems and RC8. Six kinds of statement cannot start in a conversation yet (GAP-020). The confirmation in Aidar is a change that the Owner accepts or loosens before the switch (CON-009). KNOW-06 and BPC-PAA-24 say so. Eleven matrix rows get a new coverage. Refund cases show the receipts by payer | KNOW-06; BPC-PAA-24; register; matrix; PAR-42; FX-HEALTH-CALC |
+| CHG-RC9-17 | What a person says in a conversation | Checked against both live systems and RC8. What could not start in a conversation now starts there as a proposal with the tool propose_entry (GAP-020). The confirmation in Aidar is a change that the Owner accepts or loosens before the switch (CON-009). Twelve matrix rows get a new coverage. New fixture cases for statements of one day from two clients, and receipts by payer in the refund cases | KNOW-06; BPC-OPH-16; BPC-PAA-24; register; matrix; VOC-14; PAR-36; PAR-42; FX-OPH-INTAKE; FX-HEALTH-CALC |
 
 ## 04 / Requirements added
 
@@ -122,7 +122,7 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 
 | Who closes it | Items |
 | --- | --- |
-| Architecture track | GAP-008, GAP-020 |
+| Architecture track | GAP-008 |
 | UX track | none |
 | Private material must be read at the migration step | GAP-001, GAP-002, GAP-003, GAP-004 |
 | Migration step | GAP-006, GAP-015 |
@@ -131,9 +131,9 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | Owner, before live use | The close band of each monitored product (PAR-38) |
 | Next version | GAP-019 |
 
-The register explains each item. 35 items are resolved in RC9 and 9 are deliberate changes kept in view.
+The register explains each item. 36 items are resolved in RC9 and 9 are deliberate changes kept in view.
 
-The independent review of the first scope passed in round 3 at commit 780d474. Change CHG-RC9-13 passed its own review in round 1 at commit 4e870ab. Change CHG-RC9-14 passed its own review in round 1 at commit a2c44b8. Change CHG-RC9-15 passed its own review in round 1 at commit 6af9165. Change CHG-RC9-16 passed its own review in round 1 at commit 70553cf. Change CHG-RC9-17 is a new scope and needs its own review. It closes the points V1 to V4 of the last review and reads the architecture draft at 09b883f, which passed its review. Point S5, older surface keys for two screens in the UX data contract, is closed in pull request 4 at commit c5e3bcc.
+The independent review of the first scope passed in round 3 at commit 780d474. Change CHG-RC9-13 passed its own review in round 1 at commit 4e870ab. Change CHG-RC9-14 passed its own review in round 1 at commit a2c44b8. Change CHG-RC9-15 passed its own review in round 1 at commit 6af9165. Change CHG-RC9-16 passed its own review in round 1 at commit 70553cf. Change CHG-RC9-17 is a new scope and needs its own review. It closes the points V1 to V4 of the last review and reads the architecture draft at bb7c4c3, which passed its review. Point S5, older surface keys for two screens in the UX data contract, is closed in pull request 4 at commit c5e3bcc.
 
 Points that do not block and are kept for the next version:
 
@@ -213,7 +213,7 @@ These can be reversed. The Owner or a reviewer may object to any of them.
 
 | Check | Result |
 | --- | --- |
-| Fixture self-check | 1052 checks, 0 failures |
+| Fixture self-check | 1069 checks, 0 failures |
 | RC8 requirement lines in RC9 | 213 of 213 identical |
 | RC8 values in the acceptance register | All identical |
 | Private identifiers of the baselines in these files | None found |

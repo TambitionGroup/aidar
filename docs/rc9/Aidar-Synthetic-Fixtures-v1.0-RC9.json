@@ -12,7 +12,7 @@
     "verified_on": "2026-12-30",
     "requirements": "AIDAR-BRD-1.0-RC9 (revises RC8)",
     "architecture": "Technical Architecture V1.0 RC6 (sections cited as TA nn)",
-    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit 09b883f",
+    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit bb7c4c3",
     "acceptance": "Acceptance Register V1.0 RC9 (83 active AT cases with unchanged IDs, and 58 baseline parity checks BPC-OPH-01 to 24 and BPC-PAA-01 to 34)"
   },
   "conventions": {
@@ -4650,6 +4650,7 @@
           "BPC-OPH-03",
           "BPC-OPH-04",
           "BPC-OPH-05",
+          "BPC-OPH-16",
           "BPC-OPH-20",
           "BPC-OPH-21",
           "BPC-OPH-22",
@@ -4666,8 +4667,98 @@
           "OPH-06",
           "OPH-09",
           "OPH-12",
-          "MED-01"
+          "MED-01",
+          "CARE-02"
         ]
+      },
+      "statements_in_a_conversation": {
+        "basis": "BRD CARE-02, KNOW-06, PAR-36, GAP-020. All statements are invented and are about U-A1, who made them. The zone is that of the workspace.",
+        "statements": [
+          {
+            "id": "HS-1",
+            "client": "assistant A",
+            "said_at": "2027-03-10T08:05:00-05:00",
+            "type": "home_measurement",
+            "words": "Weight 71.5 kg at 07:30",
+            "decision": "approved",
+            "decided_at": "2027-03-10T20:00:00-05:00"
+          },
+          {
+            "id": "HS-2",
+            "client": "assistant B",
+            "said_at": "2027-03-10T21:15:00-05:00",
+            "type": "allergy",
+            "words": "Rash after penicillin as a child",
+            "decision": "approved",
+            "decided_at": "2027-03-12T09:00:00-05:00"
+          },
+          {
+            "id": "HS-3",
+            "client": "assistant A",
+            "said_at": "2027-03-10T23:40:00-05:00",
+            "type": "medicine_stopped",
+            "words": "Stopped the evening tablet yesterday",
+            "decision": "approved",
+            "decided_at": "2027-03-12T09:01:00-05:00"
+          },
+          {
+            "id": "HS-4",
+            "client": "assistant A",
+            "said_at": "2027-03-11T07:50:00-05:00",
+            "type": "vaccine",
+            "words": "Influenza vaccine in October 2026",
+            "decision": "rejected",
+            "decided_at": "2027-03-12T09:02:00-05:00"
+          },
+          {
+            "id": "HS-5",
+            "client": "assistant B",
+            "said_at": "2027-03-12T18:00:00-05:00",
+            "type": "symptom",
+            "words": "A dry cough since Monday, not severe",
+            "decision": "approved",
+            "decided_at": "2027-03-12T18:30:00-05:00"
+          },
+          {
+            "id": "HS-6",
+            "client": "assistant B",
+            "said_at": "2027-03-13T10:00:00-05:00",
+            "type": "home_measurement",
+            "words": "Blood pressure 128 over 82",
+            "decision": "waiting",
+            "decided_at": null
+          }
+        ],
+        "severe_or_worse": {
+          "HS-5": "no"
+        },
+        "expected": {
+          "sources": [
+            {
+              "day": "2027-03-10",
+              "statements": [
+                "HS-1",
+                "HS-2",
+                "HS-3"
+              ]
+            },
+            {
+              "day": "2027-03-12",
+              "statements": [
+                "HS-5"
+              ]
+            }
+          ],
+          "health_records_written": 4,
+          "days_without_a_source": [
+            "2027-03-11",
+            "2027-03-13"
+          ],
+          "waiting": [
+            "HS-6"
+          ],
+          "why": "HS-3 was said at 23:40 local time, which is the next day in UTC. It belongs to the local day. A rejected and a waiting statement write no record and take no source."
+        }
       },
       "subject": "U-A1",
       "destination": "Health destination of SRC-A-GD1",
@@ -4760,6 +4851,7 @@
       },
       "must_fail_if": [
         "any original is moved, renamed or overwritten",
+        "a statement becomes a health record before U-A1 confirms it",
         "OI-03 creates a row for U-A1",
         "OI-08 is opened",
         "OI-02 creates a second set of facts"

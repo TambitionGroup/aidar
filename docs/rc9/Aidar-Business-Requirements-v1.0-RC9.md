@@ -76,16 +76,16 @@ Read at header level only: the statistics workbook template (GAP-005). Not read,
 
 | Coverage | Meaning | OPH V5.0 | PAA R10-C01 | PAA R10-C02 |
 | --- | --- | --- | --- | --- |
-| COVERED | RC8 already requires it | 80 | 84 | 0 |
+| COVERED | RC8 already requires it | 79 | 84 | 0 |
 | COVERED_RC9 | Required once the RC9 additions are counted | 14 | 75 | 0 |
-| CHANGED | Kept, with a deliberate change of form recorded as a discrepancy or a conflict | 3 | 7 | 0 |
+| CHANGED | Kept, with a deliberate change of form recorded as a discrepancy or a conflict | 7 | 8 | 0 |
 | CONFLICT | Sources conflict. The higher source is applied and the function is kept | 4 | 1 | 0 |
-| GAP | No requirement, transfer rule or interface existed. Recorded as a gap | 4 | 1 | 0 |
+| GAP | No requirement, transfer rule or interface existed. Recorded as a gap | 1 | 0 | 0 |
 | OUT_OF_SCOPE | Outside Aidar by an existing boundary | 0 | 1 | 0 |
 | CANDIDATE | Exists only in the R10-C02 candidate. Conditional, never parity | 0 | 0 | 5 |
 | Total | | 105 | 169 | 5 |
 
-Each row of the Baseline Traceability Matrix names the requirement, module, data structure, interface, surface, test and fixture. 176 rows name an interface of Technical Architecture RC6. 1 row names a tool that only the draft of the architecture track has. 101 rows had none there. They take the route that API and MCP Contracts RC1 gives for their surface, and they keep GAP-007 until the architecture track confirms the fields that route returns. 1 row is a storage rule with no interface. Every test is NOT_RUN.
+Each row of the Baseline Traceability Matrix names the requirement, module, data structure, interface, surface, test and fixture. 170 rows name an interface of Technical Architecture RC6. 10 rows name a tool that only the draft of the architecture track has. 98 rows had none there. They take the route that API and MCP Contracts RC1 gives for their surface, and they keep GAP-007 until the architecture track confirms the fields that route returns. 1 row is a storage rule with no interface. Every test is NOT_RUN.
 
 ### Conflicts and how RC9 applies the higher source
 
@@ -105,7 +105,7 @@ Each row of the Baseline Traceability Matrix names the requirement, module, data
 
 | Who closes it | Items |
 | --- | --- |
-| Architecture and capability track | GAP-008 Sent and junk mail coverage under push-only Gmail is unproven. GAP-020 Six kinds of statement cannot start in a conversation. |
+| Architecture and capability track | GAP-008 Sent and junk mail coverage under push-only Gmail is unproven. |
 | iPhone UX track | None. |
 | Owner's private sources, at binding | GAP-001 Text of the 62 inherited PAA checks is not available. GAP-002 The 111-item PAA business-requirement list is not available. GAP-003 Private live-requirement rows are not available. GAP-004 Contents of the eight OPH local rules are not available. |
 | Migration step | GAP-006 Installed headers and values of both systems are unverified. GAP-015 Vehicle workbook tab headers are known only in part. |
@@ -117,7 +117,7 @@ Items closed by RC9 itself, and discrepancies kept by design, are in the Baselin
 
 ### Decisions taken from the architecture track
 
-RC9 was written beside the architecture track's draft (pull request 2 at commit 09b883f: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
+RC9 was written beside the architecture track's draft (pull request 2 at commit bb7c4c3: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
 
 | Point | Decision | Recorded as |
 | --- | --- | --- |
@@ -129,7 +129,7 @@ RC9 was written beside the architecture track's draft (pull request 2 at commit 
 | Audit rows that reference revoked evidence | Kept as minimal metadata, hidden from Activity and exports. No fixed period yet | GAP-018 |
 | An expense entered without a receipt | In no actual total. Listed under Seen, but not counted, with its own sum per currency. It counts once when its receipt arrives | VOC-27, FX-FINVEH |
 | Similar entries, personal export, account closure | Three days, 24 hours and fourteen days, as reference values | PAR-39 to PAR-41 |
-| What the person says in an external AI client | Written once as a reported entry of the Daily Log, with the client named. It changes no fact, item, amount, count or approval, and the person can confirm, correct or withdraw it. A changed fact, date or amount and a finished item wait for the person instead. The other kinds that both live systems accept in a conversation must be able to start there as a proposal | KNOW-06, MEM-01, PAR-42, GAP-020, CON-009 |
+| What the person says in an external AI client | Written once as a reported entry of the Daily Log, with the client named. It changes no fact, item, amount, count or approval, and the person can confirm, correct or withdraw it. Everything else that both live systems accept in a conversation starts there as a proposal and waits for the person: a changed fact, a finished item, a deadline, a case, an expense, a health statement, a rule, a calendar change | KNOW-06, MEM-01, PAR-42, GAP-020, CON-009 |
 | A source-marked urgent notice in the counts | One member of due today and of the attention total until a person closes it. Never overdue | NUM-03, FX-URGENT |
 | Nothing is known in a health field | Shown only from a dated statement by a person or a source, and never from an empty table | OPH-12, FX-FIELD-STATE |
 | Run summaries of real-provider proofs | Kept privately. Only status, evidence class, commit and time are published | DIS-022 |
@@ -614,7 +614,7 @@ From the baseline reconciliation. Sources and matrix rows are in appendix H.
 
 From the baseline reconciliation. Sources and matrix rows are in appendix H.
 
-- KNOW-06 | Mark an important memory when a verified fact meets an inherited criterion: it creates, changes or ends an obligation, right or deadline in law, tax, finance, immigration, health, education, employment or contract; a payment, charge, refund or balance change at or above the reference amount, or any new recurring commitment; a decision that changes a case; a reusable obstacle, failure, fix or outcome; a new relationship that needs future contact; a date within 30 days that needs preparation; or the user asks. Exclude marketing, routine notices without effect and duplicates. A fact captured from conversation is written once, read back, and reported as not saved when the store is unavailable. Whatever a person can state or ask for in a conversation with the two live systems can start there in Aidar too, at least as a proposal that the person confirms: a deadline, an open item, a case, an expense, an odometer reading, a health statement, a correction, a completion, a rule, and a calendar or task change. A proposal is in no total and closes nothing.
+- KNOW-06 | Mark an important memory when a verified fact meets an inherited criterion: it creates, changes or ends an obligation, right or deadline in law, tax, finance, immigration, health, education, employment or contract; a payment, charge, refund or balance change at or above the reference amount, or any new recurring commitment; a decision that changes a case; a reusable obstacle, failure, fix or outcome; a new relationship that needs future contact; a date within 30 days that needs preparation; or the user asks. Exclude marketing, routine notices without effect and duplicates. A fact captured from conversation is written once, read back, and reported as not saved when the store is unavailable. Whatever a person can state or ask for in a conversation with the two live systems can start there in Aidar too, at least as a proposal that the person confirms: a deadline, an open item, a case, an expense, an odometer reading, a health statement, a condition of a relative, a correction, a completion, a rule, and a calendar or task change. A proposal is in no total and closes nothing.
 - KNOW-07 | Keep one living case per ongoing matter with timeline, decisions, obstacles, fixes, outcome, evidence links and open questions. Write an experience only once a case is closed and has a real outcome, with procedure, actual lead times, lessons, warnings, triggers and a re-verify date. Each trigger becomes a dated reminder when more than 30 days away, otherwise an open item. Review experience maturity and triggers monthly.
 - STAT-03 | Provide weekly (Monday to Sunday) and calendar-monthly summaries as separate derived reports. They cite the daily originals and never change them.
 
@@ -1085,7 +1085,7 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | BPC-OPH-13 OPH care outputs | Status, dated report, combined review, topic, specialty and portable summaries, translation with original terms, source index, yearly expenses and the emergency card are produced from recorded facts. An empty card field says not recorded. A topic summary reuses the existing topic for the same subject and says it is a tracking topic, not a diagnosis. |
 | BPC-OPH-14 OPH visit preparation and questions | The question sheet with context and five to eight questions is available with clinical decision support off. The Visit Brief contains recorded facts only and no generated question. Both exist and neither replaces the other. |
 | BPC-OPH-15 OPH due list and calendar | Open orders, planned follow-ups and appointments are listed by date with their source and worded as no completion record seen. A calendar entry or task is created only on the member's request in the interaction at hand, and never twice. |
-| BPC-OPH-16 OPH check mail and statements | Mail is read only for the sender, folder or period the member names. An attachment enters intake. A statement by the member is logged as a note, one source per conversation day. Nothing is sent, moved, deleted or marked. |
+| BPC-OPH-16 OPH check mail and statements | Mail is read only for the sender, folder or period the member names. An attachment enters intake. A statement by the member is logged as a note, one source per conversation day, once the member has confirmed it in Aidar. Nothing is sent, moved, deleted or marked. |
 | BPC-OPH-17 OPH health finance | Each invoice counts once. Patient payments, insurer payments and write-offs stay apart. Approved is not paid. The outstanding amount follows the inherited formula. Totals are per currency. The member decides tax claims. |
 | BPC-OPH-18 OPH family shared space | The shared space holds summaries only. The restricted topics are added only on the member's request. Rows marked revoked or withdrawn are left out of views. No inheritance calculation is made. |
 | BPC-OPH-19 OPH family instances | Create or join uses the existing space. Rows are only added. A correction to another member's row is the next version plus a change-log row. Each row records its writer. Two rows for one person merge only after the member confirms. |
@@ -1291,7 +1291,7 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | VOC-11 | PAA | Brief item mark | Observed in this run, carried forward, from a prior official edition, not verified | report.brief_section | BRIEF-04 |
 | VOC-12 | PAA | Open item status and priority | Status: open, waiting, done, cancelled. Never expired. Priority: high, medium, low | life.obligation | ACT-01, ACT-02 |
 | VOC-13 | PAA | Effect state | Prepared, verified, uncertain, hold, failed | life.effect | REL-01, REL-02 |
-| VOC-14 | PAA | Proposal families | Proposed appointment, proposed external change, write-back list. Each with a stable identifier and revisions | life.proposal | ACT-10, ACT-11 |
+| VOC-14 | PAA | Proposal families | Proposed appointment, proposed external change, write-back list. Aidar adds two: an entry and a rule that started in a conversation. Each with a stable identifier and revisions | life.proposal | ACT-10, ACT-11 |
 | VOC-15 | PAA | Write-back kind | Copy of an original, addition to a case or an experience, approved update to a living file, refused update, named junk restoration | life.effect, life.obligation | ACT-09 |
 | VOC-16 | PAA | Date row status | Watching, reminder, done, lapsed, retired | life.reminder | DATE-01 |
 | VOC-17 | PAA | Date row type | Compliance, identity document, warranty, return, bill, contract, health, appointment, birthday, contact, points | life.reminder | DATE-01, RULE-05 |
@@ -1360,13 +1360,13 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | PAR-33 | Tracked tests | The 24 tests of OPH-10, plus member additions | OPH-10 |
 | PAR-34 | Run-out estimate | Dispensing date plus quantity divided by daily use. Only when all three are recorded. Labelled computed | MED-03 |
 | PAR-35 | Retry after an unclear write | Look at the target, retry once, then mark failed | OPH-04 |
-| PAR-36 | Statement source | One source per conversation day for what the member states | OPH-02 |
+| PAR-36 | Statement source | One source per conversation day for what the member states. The day is the one on which it was said. The source starts with the first confirmed statement of that day, and all AI clients share it | OPH-02 |
 | PAR-37 | Public-knowledge region order | The member's region first, then other regions as relevant. The order is owner configuration | MED-07 |
 | PAR-38 | Financial-product monitors | Every morning. The limit and the close band of each product are owner configuration. The baseline rulebook gives no number for the band. Until one is set, show the distance to the limit and say that the close check is not set. Set the bands before live use | DOM-10, RULE-01 |
 | PAR-39 | Similar expense entry | Same currency and amount, at most three days apart. The person decides whether it is one purchase. RC9 default, not from a baseline | DOM-03, REL-01 |
 | PAR-40 | Personal export | Ready for 24 hours after the request. One open request per account. RC9 default, not from a baseline | PUB-02 |
 | PAR-41 | Account closure wait | Nothing is deleted for fourteen days, and the owner of the workspace can cancel. RC9 default, not from a baseline. The Owner confirms it before public registration opens | PUB-02 |
-| PAR-42 | Statements through one AI client | At most 50 a day for each client. Aidar refuses more on that day and says that nothing was saved. The day is the local calendar day of the workspace. The number is a default of the architecture draft, not from a baseline | KNOW-06, MEM-01 |
+| PAR-42 | Statements through one AI client | At most 50 a day for each client, statements and proposed entries together. Aidar refuses more on that day and says that nothing was saved. The day is the local calendar day of the workspace. The number is a default of the architecture draft, not from a baseline | KNOW-06, MEM-01 |
 
 ## H / RC9 provenance and candidate capabilities
 

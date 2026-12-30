@@ -498,6 +498,19 @@ def check_oph_intake(fx, allfx):
     check(counts == fx["expected"]["counts_by_status"], "FX-OPH-INTAKE: counts by status")
     known = {"done", "duplicate", "another person's document", "on hold", "partial", "skipped", "in progress"}
     check(set(counts) == known, "FX-OPH-INTAKE: every inherited outcome appears")
+    st = fx["statements_in_a_conversation"]
+    days = {}
+    for s in st["statements"]:
+        check((s["decided_at"] is None) == (s["decision"] == "waiting"), f"FX-OPH-INTAKE: decision of {s['id']}")
+        check(s["decided_at"] is None or ts(s["decided_at"]) > ts(s["said_at"]), f"FX-OPH-INTAKE: {s['id']} is decided after it was said")
+        days.setdefault(s["said_at"][:10], [])
+        if s["decision"] == "approved":
+            days[s["said_at"][:10]].append(s["id"])
+    e = st["expected"]
+    check([{"day": d, "statements": x} for d, x in days.items() if x] == e["sources"], "FX-OPH-INTAKE: one source for each day with a confirmed statement")
+    check([d for d, x in days.items() if not x] == e["days_without_a_source"], "FX-OPH-INTAKE: days without a source")
+    check(sum(len(x) for x in days.values()) == e["health_records_written"], "FX-OPH-INTAKE: health records written")
+    check([s["id"] for s in st["statements"] if s["decision"] == "waiting"] == e["waiting"], "FX-OPH-INTAKE: waiting statements")
 
 
 def check_two_clock(fx, allfx):

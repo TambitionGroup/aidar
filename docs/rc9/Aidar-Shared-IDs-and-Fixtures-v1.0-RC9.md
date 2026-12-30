@@ -11,7 +11,7 @@ This file fixes the identifiers and the synthetic test data that every Aidar tra
 | Item | Value |
 | --- | --- |
 | Design baseline | Repository TambitionGroup/aidar, branch docs/rc7-health-meetings-photos-wiki, head ede85bf8f26d721188772ea8c5f21d46859f93b4, verified 30 December 2026 |
-| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit 09b883f. |
+| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit bb7c4c3. |
 | Functional baselines | OPH V5.0 and PAA V3.4-R10-C01 (effective). PAA R10-C02 is a candidate and a design input only. |
 | Machine-readable fixtures | Aidar-Synthetic-Fixtures-v1.0-RC9.json in this folder |
 | Traceability | Aidar-Baseline-Traceability-Matrix-v1.0-RC9.csv and Aidar-Baseline-Gap-and-Conflict-Register-v1.0-RC9.csv in this folder. Section 08A gives their conventions. |
@@ -289,8 +289,8 @@ Naming decisions. The architecture track settled these in Data Design RC1. They 
 - ops.run and ops.run_log both stay. Inherited PAA run history loads into ops.run. Inherited OPH run history loads one ops.run row and one ops.run_log row (DIS-004).
 - A filed-evidence index row becomes source.drive_item, source.item_revision and source.filing. It becomes life.event only for a verified occurrence. Cloud documents reads source.filing (GAP-009).
 - Six names added with the matrix are CONFIRMED in Data Design RC1 section 02: life.vehicle_notice, report.monitor_result, report.period_summary, report.notes_export, report.trip_summary and report.vehicle_dashboard (GAP-017).
-- Sixteen names of Data Design RC1 section 02 at commit 09b883f are registered here with status ARCH. They hold urgent notices, statements that nothing is known, proposal revisions, entered records, account requests, interaction checks and the writer of a function. health.interaction_check serves the RC8 case AT-44 and has no matrix row, because no baseline function in the matrix names such a check. No earlier name changed its meaning.
-- The MCP tool record_statement and its scope aidar.statements.write are named here as in API and MCP Contracts RC1 sections 06 and 07. The tool writes report.daily_log and needs no name of its own in this section (KNOW-06, MEM-01, PAR-42).
+- Sixteen names of Data Design RC1 section 02 at commit bb7c4c3 are registered here with status ARCH. They hold urgent notices, statements that nothing is known, proposal revisions, entered records, account requests, interaction checks and the writer of a function. health.interaction_check serves the RC8 case AT-44 and has no matrix row, because no baseline function in the matrix names such a check. No earlier name changed its meaning.
+- The MCP tool record_statement and its scope aidar.statements.write are named here as in API and MCP Contracts RC1 sections 06 and 07. The tool writes report.daily_log and needs no name of its own in this section (KNOW-06, MEM-01, PAR-42). The tool propose_entry has the same scope. It writes life.proposal, and the record that follows an approval has its own name above (GAP-020).
 
 ## 07 / Modules
 
@@ -387,7 +387,7 @@ The Acceptance Register RC9 keeps the twelve RC8 columns, with every value of th
 | RC9_Evidence_Addendum | Evidence RC9 adds to an RC8 case without changing its RC8 text. Used by AT-03 and AT-90 only. |
 | Baseline_Functions | Matrix rows whose Tests column names the case |
 | Fixtures, Fixtures_On_Matrix_Rows | Fixtures that list the case in section 09, then other fixtures named on the matrix rows of the case |
-| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit 09b883f |
+| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit bb7c4c3 |
 | Evidence_Class_Named_In_Case | An evidence class only where the case text itself names one. Blank means none is named, and the evidence classes of that plan apply when the case is run. |
 | RC8_Enhancement | The RC8 enhancement that the case proves: Graphiti temporal knowledge, Personal Wiki or Granola meetings. Filled for the fifteen cases the launch directive names: AT-36, AT-70 to AT-72, AT-76, AT-77 and AT-83 to AT-91. AT-91 covers all three. Its text names the meeting and the Wiki history, and the two-clock model is exercised through that history, which is this track's reading. |
 
@@ -409,7 +409,7 @@ All values are invented. The JSON file is the binding definition. EXACT fixtures
 | FX-MEETING | One authorized Granola folder with a window and an epoch. Two eligible notes, one of them with three revisions and four claims, one note in a restricted folder, one note before the window, a manual summary, a follow-up message, and five failure modes | OUTLINE | AT-70 to AT-72, AT-87 to AT-89 |
 | FX-WIKI | Wiki views of one project at the two clocks, two people who share a name, one trip with a past and a current decision, an authored section with two revisions, aliases, a pin, five identity events and a withheld source | OUTLINE | AT-76, AT-77, AT-86 |
 | FX-TWO-CLOCK-CONFLICT | Two corrections of one single-valued fact against the same version. One commits, the other is refused as a stale version and is committed after a new review. Versions and queries with expected answers. A reverse-order case with one unknown effective date, and a replay across clients | EXACT | AT-36, AT-84, AT-85 |
-| FX-OPH-INTAKE | Ten intake files, one per inherited outcome, with the expected status, ledger result and open issues | EXACT | AT-16, AT-30, BPC-OPH-01 to BPC-OPH-05, BPC-OPH-20 to BPC-OPH-23 |
+| FX-OPH-INTAKE | Ten intake files, one per inherited outcome, with the expected status, ledger result and open issues. Six health statements from two AI clients with the sources and records that their confirmation gives | EXACT | AT-16, AT-30, BPC-OPH-01 to BPC-OPH-05, BPC-OPH-16, BPC-OPH-20 to BPC-OPH-23 |
 | FX-HEALTH-CALC | Medicine run-out estimates, the health invoice balance and the current-row rule, with expected values. Health expenses of three invoices: receipts by patient and insurer, claims, benefits, service and payment year, tax choices, and four refund cases with the receipts from patient and insurer | EXACT | AT-17, BPC-OPH-06, BPC-OPH-08, BPC-OPH-10, BPC-OPH-17 |
 | FX-FAMILY | One shared family space of five invented member rows with directed relationships, a confirmed merge, a correction, a withdrawn row and a revoked row | OUTLINE | AT-18, AT-27, AT-43, AT-60, BPC-OPH-18, BPC-OPH-19 |
 | FX-AHL | One device binding with two daily slots, one week with a missed slot, the slot table across both clock changes of 2027, and twelve batches: first upload, replay, correction, phone and watch overlap, empty read, measured zero, recovery, a held sample, a revoked pairing, sleep across the clock change, a duplicate workout, and a snapshot beside samples | OUTLINE | AT-66, AT-68, AT-69 |
