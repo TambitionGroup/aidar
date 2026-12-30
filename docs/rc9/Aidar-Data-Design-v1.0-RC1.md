@@ -369,8 +369,8 @@ Jobs. The scheduled handler presents a service credential to ops.claim_jobs, a S
 | Entity | Key and main columns | Notes |
 | --- | --- | --- |
 | source.connection | tenant_id, connection_id, connector_id, provider, account_alias, state | Account registry, TA 10A |
-| source.drive_binding | connection_id, drive_ref, root_item_ref, policy_epoch, knowledge_enabled | Selected roots |
-| source.scope_rule | drive_binding_id, kind include or exclude, target_ref, reason, effective_from | Exclusions win |
+| source.drive_binding | connection_id, drive_ref, root_item_ref, policy_epoch, knowledge_enabled, state | Selected roots |
+| source.scope_rule | tenant_id, scope_rule_id, drive_binding_id, kind include or exclude, target_ref, reason, effective_from, ended_at | Exclusions win |
 | source.folder_binding | tenant_id, folder_binding_id, logical_destination, subject_id, provider folder reference, state | Inbox destinations, TA 09 |
 | source.drive_item | tenant_id, drive_item_id, connection_id, native_item_ref, kind, current_revision_id, removed_at | Unique on tenant, provider, account, drive and native item |
 | source.item_revision | drive_item_id, revision_ref, size, digest, modified_at, name_label, observed_at | Unique on item and revision. Identity and revision stay apart. |
@@ -429,14 +429,15 @@ create table knowledge.typed_edge (
   from_node_id  uuid not null,
   predicate     text not null,               -- controlled vocabulary, for example weekly_review_day
   single_valued boolean not null,
-  to_node_id    uuid,                        -- set for a relation between two nodes
+  to_node_id    uuid,                        -- multi-valued relation only, one edge per target node
   rejection_key text,                        -- survives rebuilds and renames (TA KG-02)
   primary key (tenant_id, edge_id),
   unique (tenant_id, edge_id, single_valued),
+  check (to_node_id is null or not single_valued),   -- a single-valued relation names its target in edge_version.object_node_id
   foreign key (tenant_id, from_node_id) references knowledge.node (tenant_id, node_id)
 );
 create unique index typed_edge_fact_key on knowledge.typed_edge
-  (tenant_id, from_node_id, predicate) where single_valued;
+  (tenant_id, from_node_id, predicate, to_node_id) nulls not distinct;
 
 create table knowledge.edge_version (
   tenant_id           uuid not null,
@@ -502,7 +503,7 @@ create unique index edge_version_one_assertion_per_instant on knowledge.edge_ver
 
 Two kinds of version row exist. An assertion introduces a value: an original recording, or the replacement written by a correction. Its origin_version_id is null and its effective interval is the interval that was asserted. A retained segment restates an earlier assertion on the part of its interval that a correction left untouched. Its origin_version_id names that assertion, and it takes its support from that assertion, never from the decision that cut it.
 
-The exclusion constraint makes it impossible to store two confirmed rows for one value key that are both effective at one instant and both believed at one instant. For a single-valued fact the value key is empty, so the constraint covers the whole fact. It needs the btree_gist extension. The unique index gives every fact a strict order of assertions in knowledge time. Versions with an unknown bound stay outside the constraint and outside exact answers, and are returned as indeterminate (TA 14D step 4).
+The exclusion constraint makes it impossible to store two confirmed rows for one value key that are both effective at one instant and both believed at one instant. For a single-valued fact the value key is empty, so the constraint covers the whole fact. It needs the btree_gist extension. The unique index of assertions gives every fact a strict order in knowledge time. The unique index of edges gives an entity and predicate one edge row, or one per target node for a multi-valued relation, so one value is never held on two edge rows where a correction could miss one of them. Versions with an unknown bound stay outside the constraint and outside exact answers, and are returned as indeterminate (TA 14D step 4).
 
 ### Correction transaction
 
@@ -511,12 +512,14 @@ knowledge.confirm_correction runs TA 14D step 3 in one function call:
 1. Lock the knowledge.typed_edge row FOR UPDATE.
 2. Read T := ops.clock_now() once, after the lock is held. In production this is clock_timestamp(). Every row written by this call uses T. Knowledge time is therefore strictly increasing per fact, even when an older transaction commits later. The transaction start time is not used, because a transaction that started earlier and obtained the lock later would write a superseded_at before the recorded_at of the row it closes.
 3. Compare the expected current version and the grant epoch. A mismatch returns conflict.
-4. Set superseded_at = T and closed_by_decision on each confirmed, current version with the same value key whose effective interval overlaps the corrected interval.
-5. Insert the retained earlier segment, the retained later segment when the correction has an end, and the replacement, all with recorded_at = T and written_by_decision. Each retained segment carries origin_version_id: the assertion that the closed row is, or restates. The replacement is an assertion.
+4. List the assertions that this decision writes. The first is the replacement, on the corrected interval. When the fact is multi-valued and the value key of the replacement differs from that of the corrected version, there is a second one, the withdrawal: the old value, copied unchanged so that its value key is the same, with polarity = false, on the same corrected interval. A correction that only says that a value does not hold writes the withdrawal alone.
+5. For each listed assertion: set superseded_at = T and closed_by_decision on each confirmed, current version with the same value key whose effective interval overlaps the corrected interval. Insert the retained earlier segment, the retained later segment when the correction has an end, and the assertion itself, all with recorded_at = T and written_by_decision. Each retained segment carries origin_version_id: the assertion that the closed row is, or restates.
 6. Insert the decision and its basis rows. A correction that a person types without citing a source creates one source.evidence row of kind user_statement in this transaction and uses it as the basis. Without it the decision would have no support and the correction would not be visible. Confirming a claim that came from a source adds no user statement: the confirmation is the decision, not evidence for it.
 7. Insert the receipt, audit and Daily Log entries, the outbox row for projection invalidation, and raise the tenant clock.
 
 No effective bound of an existing row is edited. Half-open intervals on both clocks leave no gap and no overlap at T.
+
+Why the withdrawal is an assertion. A multi-valued fact holds several values at one instant, so a new value says nothing about the others, and step 5 closes rows of one value key only. Closing the stored row of the old value would not remove it either, because the resolver replays assertions and never reads a stored superseded_at. The withdrawal rests on the same decision and the same basis as the replacement. If that basis is revoked, both stop counting together and the old value stands again, as it does for a single-valued fact. A single-valued fact needs no withdrawal: old and new value share the empty value key, and the replacement closes the old row. When the old and the new value of a relation are two target nodes, they lie on two edge rows. Step 1 then locks both, in the order of edge_id, and the withdrawal is written on the edge of the corrected version.
 
 ### Visible history and the single resolver
 
@@ -669,9 +672,27 @@ Variant chained_correction_first_source_revoked. Proposed by this file after the
 
 After the revocation no query returns Monday, no query returns two rows, and the visible history is Friday until 15 February and Tuesday from then on. Revoking NW-S4 instead leaves Friday until 8 February and Monday from then on. Revoking NW-S1 instead leaves nothing before 8 February, Monday until 15 February and Tuesday from then on.
 
-Author's self-check on 30 December 2026, local PostgreSQL 16, not acceptance evidence: the ten queries, the three variants and the two further revocations above returned these answers. The stored rows equalled the replay. A random test of 300 facts with up to seven assertions each and 12,000 point queries, with about a third of the sources revoked, returned no query with more than one row and no answer different from the latest usable assertion that covers the instant.
+Variant multi_valued_value_replaced. Proposed by this file after review round 2, to be published by the requirements track. Fact key: workspace WS-A, entity ENT-NORTHWIND, predicate contact_channel, multi-valued. At T1, source NW-S1 supports two values, Phone and Email, both from 1 February. At T2, decision MV-D1 with source MV-S2 corrects Phone to Video from 8 February.
 
-Restore. A backup taken before a revocation still marks NW-S2 available. The restore procedure applies the revocations captured from the faulty database after the freeze, revokes every credential and re-verifies source bindings before the application role is enabled. When that database can no longer be read, the remaining window and its controls are those of step 9 (Migration, Recovery and Test Approach, section 06).
+| Row | Kind | value_text | polarity | valid_from | valid_to | recorded_at | superseded_at | written_by |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| MV-V1 | assertion | Phone | true | 1 Feb 00:00 | open | T1 | T2 | none |
+| MV-V2 | assertion | Email | true | 1 Feb 00:00 | open | T1 | current | none |
+| MV-V3 | retained segment of MV-V1 | Phone | true | 1 Feb 00:00 | 8 Feb 00:00 | T2 | current | MV-D1 |
+| MV-V4 | assertion, the withdrawal | Phone | false | 8 Feb 00:00 | open | T2 | current | MV-D1 |
+| MV-V5 | assertion, the replacement | Video | true | 8 Feb 00:00 | open | T2 | current | MV-D1 |
+
+| effective_at | known_at | Answer | After MV-S2 is revoked |
+| --- | --- | --- | --- |
+| 9 Feb 12:00 | 11 Feb 12:00 | Email, Phone | Email, Phone |
+| 9 Feb 12:00 | 13 Feb 12:00 | Email, Video | Email, Phone |
+| 5 Feb 12:00 | 13 Feb 12:00 | Email, Phone | Email, Phone |
+
+Phone is never returned for an instant from 8 February on once the correction is known and supported. A second correction at T3 = 19 February 2027 10:00 of Video to Email from 15 February meets a value that is already there: from 15 February the answer is Email, once.
+
+Author's self-check on 30 December 2026, local PostgreSQL 16, not acceptance evidence: the ten queries, the three variants and the two further revocations above returned these answers. The stored rows equalled the replay. A random test of 300 facts with up to seven assertions each and 12,000 point queries, with about a third of the sources revoked, returned no query with more than one row and no answer different from the latest usable assertion that covers the instant. For the multi-valued rule of review round 2, the variant multi_valued_value_replaced returned the answers above. A second random test wrote 200 multi-valued facts through steps 1 to 5 with values replaced and withdrawn, revoked about a third of the sources and ran 6,000 point queries: no answer differed from an independent per-value rule, no value was returned twice, and before the revocations the stored rows equalled the replay. The same test without the withdrawal returned the old value beside the new one in 174 queries.
+
+Restore. A backup taken before a revocation still marks NW-S2 available. The restore procedure applies the restrictions captured from the faulty database after the freeze, revokes every credential and re-verifies source bindings before the application role is enabled. When that database can no longer be read, the remaining window and its controls are those of step 9 (Migration, Recovery and Test Approach, section 06).
 
 ## 11 / Wiki, memory and search
 
@@ -683,7 +704,7 @@ Restore. A backup taken before a revocation still marks NW-S2 available. The res
 | knowledge.case, knowledge.case_link | Case and ordered evidence IDs, relation, decision and version | Rejected links survive rebuilds |
 | knowledge.important_memory, knowledge.experience, knowledge.memory_entry | Statement, conditions, validity interval, review date, retention class, state, generation | Recall entries are projections |
 | knowledge.issue | issue_key, kind, first_seen, last_seen, state, supporting event IDs | Knowledge Health |
-| knowledge.suppression | scope, key, reason, epoch, expiry | Minimal record of a rejection or forget. Applied before any rebuild and before any restore opens. |
+| knowledge.suppression | tenant_id, suppression_id, scope, key, reason, epoch, expiry | Minimal record of a rejection or forget. Applied before any rebuild and before any restore opens. |
 | knowledge.search_document | object kind and ID, version, visibility keys, language, descriptor text, tsvector, trigram source | Allowlisted descriptors only (TA RET-01, RET-03) |
 | knowledge.vector | object version, field policy, model_generation, input_hash, embedding vector(384) | Disposable. Owner-scoped. Exact distance over the permitted candidate set, no global index (TA RET-04). |
 
@@ -817,20 +838,20 @@ Family rows are keyed by space, not by one tenant, because a space joins account
 
 ### Recovery records
 
-The recovery export of TA REC-04 depends on four records and three functions. They were rewritten after the independent review of 30 December 2026, which found that the export role could read no row, that updates and deletes were not captured, and that nothing compared an export with its source.
+The recovery export of TA REC-04 depends on four records and three functions. They were rewritten after round 1 of the independent review of 30 December 2026, which found that the export role could read no row, that updates and deletes were not captured, and that nothing compared an export with its source. Round 2 added the restriction capture.
 
 | Record | Key and main columns | Notes |
 | --- | --- | --- |
-| ops.export_object | table_name, treatment exported, rebuilt or excluded, key_columns, excluded_columns, journaled, reason | The export register. One row for every table of every Aidar schema. Class C. |
+| ops.export_object | table_name, treatment exported, rebuilt or excluded, key_columns, excluded_columns, journaled, restricting_columns, reason | The export register. One row for every table of every Aidar schema. restricting_columns names the columns that can narrow who may read a row or what may be processed. Class C. |
 | ops.tombstone | tombstone_id, table_name, row_key (key columns only, as JSON), deleted_at, row_xid | One row per deleted row of an exported table. Identifiers only. Append-only, class C. |
-| ops.revocation_journal | journal_seq, tenant_id, object_kind, object_id, new_state, effective_at, recorded_at, row_xid | One row per revocation. Identifiers and the new state only. Append-only, class C. Exported whole in every set. |
+| ops.revocation_journal | entry_id (UUID), tenant_id, object_kind, object_id, new_state, effective_at, recorded_at, row_xid | One row per revocation. Identifiers and the new state only, never the restricting values. The values are read from the tables themselves (Restriction capture, below). Append-only, class C. Exported whole in every set. |
 | row_xid on every exported table | xid8, set by trigger | The change stamp of section 03 |
 
 Treatment in the register:
 
 | Treatment | Tables | In an export set |
 | --- | --- | --- |
-| exported | Facts, versions, evidence references, decisions, grants and their state, receipts, audit, Daily Log, frozen briefs, rules and settings, suppressions, the tombstones and the journal | Whole row images, without the columns named in excluded_columns |
+| exported | Facts, versions, evidence references, decisions, accounts, workspaces, memberships, grants and their state, connectors, bindings and scope rules, family rows, receipts, audit, Daily Log, frozen briefs, rules and settings, suppressions, the tombstones and the journal | Whole row images, without the columns named in excluded_columns |
 | rebuilt | Projections, search documents, vectors, Wiki evidence pointers, usage buckets | Never. Rebuilt into a new generation after a restore (TA RET-08). |
 | excluded | Credential verifiers and tokens (access.session, access.client_token, access.service_credential, the verifier columns of device bindings and widget grants), the signing key, pending authorization state, job leases, schemas mig and rst | Never. A restore issues every credential again. |
 
@@ -887,28 +908,44 @@ Change capture. The stamp trigger runs before every insert and every update, so 
 
 Reading an increment. The export runs in one REPEATABLE READ, READ ONLY transaction as aidar_export under an export context (section 05). It reads X = pg_snapshot_xmin(pg_current_snapshot()) first. A full set copies every row of every exported table. An incremental set copies the rows with row_xid at or above the X of the last complete set of the same chain. Every transaction below X had ended before the snapshot was taken, so nothing below X can appear later. A transaction at or above X that the snapshot does not see is copied by the next run, because that run starts from this X. Rows changed between X and the snapshot may be copied twice, which is harmless: a set holds whole row images, and the later set wins. The chain state, which is the X and the digest of the last complete set, is kept with the sets at the destination and not in the database, so aidar_export never writes. A missing or inconsistent chain state makes the next run a full set. After any restore the next run is a full set and starts a new chain, because transaction numbers of the restored database do not continue the old ones.
 
-Completeness. In the same transaction the runner calls ops.export_census with the same lower bound. For every exported table the number of rows it copied must equal row_count in a full set and changed_count in an incremental set. Any difference fails the run: the set is not marked complete, the chain state does not advance and the runner reports the failure. The census counts as another role under another policy, so a missing export policy shows as a difference and not as an empty, valid set.
+Completeness. In the same transaction the runner calls ops.export_census with the same lower bound. For every exported table the number of rows it copied must equal row_count in a full set and changed_count in an incremental set. The journal is the one exception: every set holds it whole, so its count is compared with row_count in both kinds of set. Any difference fails the run: the set is not marked complete, the chain state does not advance and the runner reports the failure. The census counts as another role under another policy, so a missing export policy shows as a difference and not as an empty, valid set.
 
-What is journaled. A journal trigger sits on every table whose rows can lose authority:
+Restricting state. A journal trigger sits on every table whose rows can lose authority. The same tables are read whole at a restore, because an identifier and a state word cannot rebuild a forget request, an exclusion or a reduced scope:
 
-| Table | Journaled change |
-| --- | --- |
-| access.session, access.client_grant, access.client_token, access.device_binding, access.widget_grant | revoked_at set |
-| access.grant, access.membership, access.connector | State leaves active, a validity end is set or moved earlier, scopes are reduced |
-| access.account, access.tenant | Closure |
-| family.visibility | End set or moved earlier, role lowered |
-| source.connection, source.drive_binding, source.folder_binding, source.meeting_binding | State leaves active |
-| source.scope_rule | An exclusion is added |
-| source.evidence | availability leaves available |
-| knowledge.suppression | A suppression or a forget request is added |
+| Table | Journaled change | What counts as narrower at a restore |
+| --- | --- | --- |
+| access.session, access.client_grant, access.client_token, access.device_binding, access.widget_grant | revoked_at set | Nothing to compare. Every credential is revoked after any restore. |
+| access.grant | State leaves active, the validity period shrinks, a record type is removed | A state other than active. The later start and the earlier end. Only the record types that both rows hold. |
+| access.membership, access.connector | State leaves active, role lowered, a scope is removed | A state other than active. The lower role. Only the scopes that both rows hold. |
+| access.account, access.tenant | Closure | Closed |
+| family.visibility | End set or moved earlier, role lowered | The earlier end, the lower role |
+| family.family_members, family.family_relationships, family.family_medical_history | A record is marked revoked or withdrawn | The mark. When it came as a new version of the record, that version is added whole. |
+| source.connection, source.drive_binding, source.folder_binding, source.meeting_binding | State leaves active, knowledge use switched off | A state other than active. Knowledge use off. |
+| source.scope_rule | An exclusion is added, an inclusion is removed | The exclusion row is added whole. An inclusion that the faulty database no longer holds is ended. |
+| source.evidence | availability leaves available | revoked, suppressed or unverified |
+| knowledge.suppression | A suppression or a forget request is added | The row is added whole, with its scope, key and epoch |
+| ops.config, for a setting that switches processing, display or an operator off | Switched off | Off |
+| Every class T root table | Not journaled. The change has its own audit event. | health_subject_id where the restored row has none. Where both rows name a person, the captured one. |
 
-Applying a journal entry is idempotent: it moves the named object to the named state unless the object is already there. The restore procedure applies every entry that the restored copy does not hold, compared by journal_seq (Migration, Recovery and Test Approach, section 06). A comparison with the highest restored number alone would miss an entry whose transaction took a lower number and committed after the restore point.
+Restriction capture. After the freeze, and before anything is restored, the runner reads the faulty database once more as aidar_export, in one REPEATABLE READ transaction under an export context. It copies the journal, every row of every other exported table of this list without the columns named in excluded_columns, and the key and health_subject_id of every marked row of every exported class T root table. The capture is checked like an export: for each of these tables the number of rows the runner counts must equal row_count of the census in the same snapshot. The capture goes to the trusted machine only and is deleted when the restore is closed.
 
-Suspension. When a restore has no live journal to apply, the kit sets every delegated grant, every membership of another person and every family visibility row to the state suspended (same section, step 9). access.ctx() treats a suspended row as absent, so it grants nothing until its grantor creates the grant again.
+Applying it. The restore kit loads the capture into its own schema and compares state with state, key by key. No sequence number is involved, so a number that a restored database issues again cannot hide an entry. The rules are:
 
-Release check. For every table of an Aidar schema: exactly one register row. For every exported table: the row_xid column, the stamp trigger, the bury trigger with the key columns of the register, and the policies export_read and census_read. For every table marked journaled: the journal trigger. A new table without a register row fails the release, so a table cannot be left out of the export by omission.
+1. The narrower value wins, column by column, as the table says. A wider value in the capture is never applied: a grant, a role, a scope or an inclusion that was added after the restore point is absent afterwards, and its grantor adds it again.
+2. A captured suppression or exclusion that is in force, or a withdrawn version of a family record, is inserted when the restored copy lacks it. A restriction that the restored copy still holds, and that was lifted after the restore point, stays until a person lifts it again.
+3. A restored grant, membership, visibility row, connector, binding or inclusion that is missing from the capture is withdrawn. A missing source.evidence row changes nothing: a forgotten item leaves a suppression, and any other loss of evidence can be the fault that is being repaired.
+4. The journal is the cross-check for tables that the fault itself damaged. It concerns the captured entries that the restored copy does not hold, by entry_id. When the object of such an entry shows no restriction in the capture, the entry still counts: a grant, membership or visibility row is withdrawn, an account or workspace is closed, and a binding, a connector or an evidence row becomes unverified and waits for the provider check.
+5. After rule 2, the forget procedure runs again for every inserted forget request, so that its payloads leave the restored copy and not only the reads.
+6. The kit then compares every captured row, and every entry of rule 4, with the restored copy again. Anything still wider stops the restore. A table of the list that could not be read, or whose count differs from the census, is treated as in the case without a capture.
+7. The entries of rule 4 are added to the journal of the restored copy last. Applying the capture twice before that gives the same result as applying it once.
 
-Author's self-check on 30 December 2026, local PostgreSQL 16, not acceptance evidence: the export role read no row without the export policy and every tenant's rows with it. The census returned the same counts. An in-place update, a delete and a row committed by a slow transaction after an export snapshot were all present in the following increment. An unchanged database produced an empty increment. The application role could not write the tombstones or the journal, could not keep a stamp of its own, and could not run the census.
+When the fault wrote wrong restrictions, for example a faulty release that revoked every grant, the restore record lists them by receipt and the Owner decides which are left out. Without that decision all of them are applied.
+
+Suspension. When a restore has no capture to apply, the kit sets every delegated grant, every membership of another person, every family visibility row and every drive, folder and meeting binding to the state suspended (Migration, Recovery and Test Approach, section 06, step 9). access.ctx() treats a suspended grant, membership or visibility row as absent, so it grants nothing until its grantor creates it again. Nothing is read through a suspended binding until its user has confirmed the folder list and the exclusions.
+
+Release check. For every table of an Aidar schema: exactly one register row. For every exported table: the row_xid column, the stamp trigger, the bury trigger with the key columns of the register, and the policies export_read and census_read. For every table marked journaled: the journal trigger, a list of restricting columns and a comparison rule in the restore kit. A table with a column of a name used for restriction (state, status, availability, role, scopes, record_types, valid_from, valid_to, revoked_at, health_subject_id) and without restricting_columns needs a written reason in the register. A new table without a register row fails the release, so a table cannot be left out of the export or of the capture by omission.
+
+Author's self-check on 30 December 2026, local PostgreSQL 16, not acceptance evidence: the export role read no row without the export policy and every tenant's rows with it. The census returned the same counts. An in-place update, a delete and a row committed by a slow transaction after an export snapshot were all present in the following increment. An unchanged database produced an empty increment. The application role could not write the tombstones or the journal, could not keep a stamp of its own, and could not run the census. For review round 2, a restore was rehearsed between two scratch databases. After the restore point one grant lost two record types, one got an earlier end, one was revoked, one was revoked and then reset by the simulated fault, one was widened and one was added; a connector lost a scope, an editor became a viewer, an exclusion and a forget request were added, one evidence row was suppressed and one life row received a health marker. After the capture was applied all restrictions held, neither the widening nor the new grant came back, and a second application changed nothing.
 
 ## 15 / Indexes and storage budget
 
@@ -941,7 +978,7 @@ These estimates sit inside the budget lines of TA EDGE-08, which reserve 200 MB 
 
 Schema mig holds the one-time load functions and the batch and page checkpoints of the transfer utility. Only these functions can write an original recording time and origin migration. The schema is created for a rehearsal or the cutover and dropped afterwards (Migration, Recovery and Test Approach, section 04).
 
-Schema rst is the restore kit. It is a migration set of its own that is applied only during an authorized restore, after the application role has lost its login. It creates the role aidar_restore, a write policy for that role on every exported table, and the functions that load a folded export set page by page, apply journal entries, revoke every credential and compare the loaded counts with the manifest. The kit, its policies and the role are dropped before the application role may log in again, and the release check of section 04 fails while any of them exists.
+Schema rst is the restore kit. It is a migration set of its own that is applied only during an authorized restore, after the application role has lost its login. It creates the role aidar_restore, a write policy for that role on every exported table, and the functions that load a folded export set page by page, apply the restriction capture, revoke every credential and compare the loaded counts with the manifest. The kit, its policies and the role are dropped before the application role may log in again, and the release check of section 04 fails while any of them exists.
 
 Every migration that creates a table also adds its register row, its change stamp and its policies in the same file (section 14).
 
@@ -964,14 +1001,17 @@ All rows are NOT_RUN. Simulation, real provider, unattended and physical-device 
 | Attention union 5 from 7 memberships, and the drill-down returns the counted set | FX-HOME-0412 | W-02 |
 | Ten history queries, exclusion constraint rejects an overlapping confirmed version, both published revocation variants, and stored rows equal the replay | FX-NORTHWIND | W-06 |
 | Chain of two corrections with the first correction's only source revoked: one row per query, no Monday answer. Then each other source revoked in turn. | FX-NORTHWIND variant chained_correction_first_source_revoked, when published | W-06 |
-| Random facts with revoked sources: never more than one row for a single-valued fact, and the answer equals the latest usable assertion that covers the instant | generated, seeded | W-06 |
+| Correcting one value of a multi-valued fact: the old value is gone from the corrected instant on, the other values stay, and the old value returns when the only source of the correction is revoked | FX-NORTHWIND variant multi_valued_value_replaced, when published | W-06 |
+| Random facts with revoked sources: never more than one row for a single-valued fact and never one value twice for a multi-valued fact, and the answer equals the latest usable assertion per value key that covers the instant | generated, seeded | W-06 |
 | Concurrent corrections of one fact: one commits, the other receives conflict, knowledge time increases | FX-TWO-CLOCK-CONFLICT when published | W-06 |
 | Examination row count equals returned rows. Corrected revision supersedes display and keeps earlier rows. Second person denied. | FX-EXAM | W-02, OP-02 |
 | Health version chain: a latest version that is entered in error, replaced by another record, or resting on a revoked source gives no current row and does not show an earlier value. An inherited chain shows only its latest version, a blank version counts as 1, and a pointer on an old version hides nothing. Current-row counts equal staging after load pass P3. A cancelled latest report revision shows no current results. | FX-HEALTH-CALC once DD-O7 is settled, plus the cases asked for in section 18 | OP-02, MG-03 |
 | Same batch digest returns the earlier receipt. Slot expectation across a daylight saving change. | FX-AHL when published | OP-06 |
 | Family editor sees shared summaries only | FX-TENANTS | OP-07 |
 | Recovery export: exported counts equal the census in the same snapshot, for a full and an incremental set. An update in place, a delete and a row committed after the previous snapshot are in the next increment. A table without a register row fails the release. | FX-TENANTS and generated changes | DD-05, drill D1 |
-| Restore: a revocation made after the restore point is applied from the live journal. Every credential issued before the restore is refused afterwards. The restore kit and its role are gone before the application role logs in. | FX-TENANTS, FX-NORTHWIND revocation variant | DD-06, drills D1 and D2 |
+| Restore: a revocation made after the restore point is applied from the capture. Every credential issued before the restore is refused afterwards. The restore kit and its role are gone before the application role logs in. | FX-TENANTS, FX-NORTHWIND revocation variant | DD-06, drills D1 and D2 |
+| Restore, narrower values: a forget request and a folder exclusion added after the restore point exist afterwards and hide their content. A grant whose record types were reduced, a connector whose scopes were reduced, an earlier end and a lower role stay reduced. A health marker set after the restore point holds against a principal without the health scope. A grant widened or added after the restore point is not widened or added. | FX-TENANTS, FX-SCOPE and generated changes | DD-06, drills D1 and D2 |
+| Journal count: after the first revocation, two further incremental sets pass the count check | generated changes | DD-05, drill D1 |
 | Rehearsal load size against section 15 | private rehearsal data | MG-03 |
 
 ## 18 / Open points
@@ -983,5 +1023,5 @@ All rows are NOT_RUN. Simulation, real provider, unattended and physical-device 
 | DD-O3 | Primary key generation. Settled: PostgreSQL 18 has a built-in uuidv7() function, which gives time-ordered keys. Step F-03 confirms it on both adapters. | Development |
 | DD-O4 | PostgreSQL and extension versions. Reported by step CP-02 on the Neon test project on 30 December 2026: PostgreSQL 18.7, btree_gist 1.8, pgcrypto 1.4, pg_trgm 1.6, pgvector 0.8.7. The local container is pinned to PostgreSQL 18 in step F-01. Recheck when the production project is created. | Development |
 | DD-O5 | How a login role created with SQL receives its password without the clear text appearing in statement statistics (rule 4 of section 04). Confirm that the platform's reset-password path applies to roles created with SQL. If it does not, set the password with a client command that sends only the SCRAM verifier. | Development, steps F-03 and CP-02 |
-| DD-O6 | Three fixture cases follow from review round 1 and are asked of the requirements track, which owns the fixtures: the chained correction variant of FX-NORTHWIND (section 10), health version chains whose latest version is replaced by another record or rests on a revoked source, beside the entered-in-error case of DD-O7 (section 12), and a principal with a life scope and no health scope against health-marked rows (section 05). Until they are published, the checks of section 17 name them as pending. | Requirements track |
+| DD-O6 | Three fixture cases follow from review round 1 and are asked of the requirements track, which owns the fixtures: the chained correction variant of FX-NORTHWIND (section 10), health version chains whose latest version is replaced by another record or rests on a revoked source, beside the entered-in-error case of DD-O7 (section 12), and a principal with a life scope and no health scope against health-marked rows (section 05). A fourth case follows from review round 2: the variant multi_valued_value_replaced of FX-NORTHWIND (section 10). Until they are published, the checks of section 17 name them as pending. | Requirements track |
 | DD-O7 | Current row when the latest version is entered in error. FX-HEALTH-CALC expects version 2 of RV-100 as current although version 3 is entered in error. TA HLT-03 says to select the highest version first and then suppress, and the inherited correction rule (BRD appendix, conflicting evidence, and parity check BPC-OPH-06) marks a wrong record by appending such a version, which has no effect if an earlier version then becomes current again. This file follows HLT-03: RV-100 has no current row. The wording of BRD OPH-11, the highest valid row version, can be read both ways. The requirements track is asked to settle the reading and the fixture. Showing version 2 would display a value that the record's own latest version withdrew. | Requirements track, conflict register |
