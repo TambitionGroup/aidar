@@ -15,6 +15,7 @@ Standard library only.
 """
 import json
 import os
+import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
@@ -385,6 +386,53 @@ def check_dates(fx, allfx):
     check(len(ta) == 4 and fx["task_and_agenda_expected"]["targets_changed"] == 1, "FX-DATES: four task and agenda cases, one target changed")
 
 
+def check_health_expenses(h, hi1):
+    name, exp = "FX-HEALTH-CALC expenses", h["expected"]
+    invoices = {i["id"]: i for i in h["invoices"]}
+    claims = {c["id"]: c for c in h["claims"]}
+    check(len(invoices) == len(h["invoices"]) == exp["number_of_invoices"], f"{name}: every invoice once")
+    for p in h["payments"]:
+        cl = claims.get(p["claim"])
+        check(p["currency"] == invoices[p["invoice"]]["currency"] and (cl is None or cl["invoice"] == p["invoice"]) and (p["payer"] == "insurer") == (cl is not None), f"{name}: links of {p['id']}")
+        check(cl is None or p["paid_on"] >= cl["decided_on"] >= cl["sent_on"], f"{name}: dates of {p['id']}")
+    def paid(**k):
+        return sum((dec(p["amount"]) for p in h["payments"] if all(p[a] == b for a, b in k.items())), dec("0"))
+    totals = {}
+    check([r["invoice"] for r in exp["per_invoice"]] == list(invoices), f"{name}: one row per invoice")
+    for r in exp["per_invoice"]:
+        i = invoices[r["invoice"]]
+        net = dec(i["amount"]) - dec(i["discount"])
+        pat, ins = paid(invoice=i["id"], payer="patient", recipient="provider"), paid(invoice=i["id"], payer="insurer", recipient="provider")
+        left = net - pat - ins - dec(i["write_offs"])
+        totals[i["currency"]] = totals.get(i["currency"], dec("0")) + left
+        check((dec(r["discounted"]), dec(r["patient_to_provider"]), dec(r["insurer_to_provider"]), dec(r["provider_receipts"])) == (net, pat, ins, pat + ins), f"{name}: amounts of {i['id']}")
+        check(dec(r["outstanding"]) == left and dec(r["insurer_to_patient"]) == paid(invoice=i["id"], payer="insurer", recipient="patient"), f"{name}: outstanding of {i['id']}")
+        check(r["service_year"] == day(i["service_date"]).year and r["payment_years"] == sorted({day(p["paid_on"]).year for p in h["payments"] if p["invoice"] == i["id"]}), f"{name}: years of {i['id']}")
+    one = next(r for r in exp["per_invoice"] if r["invoice"] == hi1["id"])
+    check(all(invoices[hi1["id"]][k] == hi1[k] for k in ("amount", "discount", "write_offs")) and one["outstanding"] == hi1["expected_outstanding"] and one["provider_receipts"] == hi1["provider_receipts"], f"{name}: HI-1 agrees with the invoice above")
+    check({k: dec(v) for k, v in exp["outstanding_per_currency"].items()} == totals, f"{name}: outstanding per currency")
+    late, waiting = [], []
+    for r in exp["per_claim"]:
+        cl, got = claims[r["claim"]], paid(claim=r["claim"])
+        if cl["approved"] is None:
+            waiting.append(cl["id"])
+            check(got == 0 and r["approved"] is None and r["approved_and_not_paid"] is None and r["state"] == "waiting_for_a_decision", f"{name}: {cl['id']} has no decision")
+        else:
+            rest = dec(cl["approved"]) - got
+            if rest:
+                late.append(cl["id"])
+            check(r["approved"] == cl["approved"] and dec(r["paid"]) == got and dec(r["approved_and_not_paid"]) == rest >= 0 and r["state"] == ("paid" if not rest else "part_paid" if got else "approved_not_paid"), f"{name}: state of {cl['id']}")
+        check(dec(cl["claimed"]) <= dec(invoices[cl["invoice"]]["amount"]) and (cl["order"] == 1) == (cl["follows"] is None), f"{name}: order of {cl['id']}")
+    check(late == exp["claims_approved_and_not_fully_paid"] and waiting == exp["claims_waiting_for_a_decision"] and len(exp["per_claim"]) == len(claims), f"{name}: claim lists")
+    for b, r in zip(h["benefits"], exp["per_benefit"]):
+        known = b["limit"] is not None and b["used_as_the_insurer_states"] is not None
+        check(r["benefit"] == b["id"] and (dec(r["left"]) == dec(b["limit"]) - dec(b["used_as_the_insurer_states"]) if known else (r["left"] is None and r["shown"] == "not recorded")), f"{name}: benefit {b['id']}")
+    year = exp["paid_in_2027_per_currency"]["CAD"]
+    for key, who, to in (("patient_to_provider", "patient", "provider"), ("insurer_to_provider", "insurer", "provider"), ("insurer_to_patient", "insurer", "patient")):
+        check(dec(year[key]) == sum(dec(p["amount"]) for p in h["payments"] if p["payer"] == who and p["recipient"] == to and p["currency"] == "CAD" and p["paid_on"].startswith("2027")), f"{name}: paid in 2027, {key}")
+    check([c["invoice"] for c in h["tax_choices"] if c["choice"] == "not_chosen"] == exp["tax_choice_missing_for"] and all((c["chosen_by"] is None) == (c["choice"] == "not_chosen") for c in h["tax_choices"]), f"{name}: tax choices")
+
+
 def check_health_calc(fx, allfx):
     for m in fx["medicines"]:
         if m["dispensed"] and m["quantity"] and m["daily_use"]:
@@ -395,6 +443,7 @@ def check_health_calc(fx, allfx):
     inv = fx["invoice"]
     check(dec(inv["amount"]) - dec(inv["discount"]) == dec(inv["discounted"]), "FX-HEALTH-CALC: discounted invoice")
     check(dec(inv["discounted"]) - dec(inv["provider_receipts"]) - dec(inv["write_offs"]) == dec(inv["expected_outstanding"]), "FX-HEALTH-CALC: outstanding")
+    check_health_expenses(fx["health_expenses"], inv)
     # BRD OPH-13: latest version first, then the test, never a fallback
     src = fx["version_sources"]
     def number(v):
@@ -668,12 +717,36 @@ def check_urgent(fx, allfx):
         for label, ids in sets.items():
             check(sorted(ids) == exp["sets"][label] and len(ids) == exp["counts"][label], f"{name} {s['id']}: {label}")
         check(sorted(union) == exp["sets"]["needs_attention"] and len(union) == exp["counts"]["needs_attention"] == exp["widget_attention"], f"{name} {s['id']}: attention on Home and the widget")
-        first = sorted(s["open_notices"], key=lambda n: ts(notices[n]["recorded_at"]), reverse=True)
+        first = sorted(sorted(s["open_notices"]), key=lambda n: ts(notices[n]["recorded_at"]), reverse=True)
         check(exp["order_of_needs_attention"] == first + s["open_unfiled_lines"] + [x for x in base_order if x in {i["id"] for i in items}], f"{name} {s['id']}: order")
         check(exp["urgent_notices"] == (first or "left out") and exp["unfiled_urgent"] == (s["open_unfiled_lines"] or "left out"), f"{name} {s['id']}: groups")
     plain = home["variants"]["life_scope_without_health_scope"]["expected"]
     quiet = next(s for s in fx["scenes"] if s["id"] == "UR-4")["expected"]
     check(all(quiet["counts"][k] == plain["counts"][k] for k in quiet["counts"]) and quiet["order_of_needs_attention"] == [x.strip() for x in plain["order_of_needs_attention"].split(",")], f"{name}: UR-4 equals the variant without health access")
+    other = next(s for s in fx["scenes"] if s["id"] == "UR-6")
+    check(other["expected"] == quiet and other["caller"] != fx["unfiled_line"]["source_owner"], f"{name}: UR-6 equals UR-4")
+    reasons = {r["reason"]: r["settles"] for r in fx["unfiled_line_closed_by"]["a_person"]}
+    used = set()
+    for c in fx["line_cases"]:
+        lines, notice = [{"open": True, "settled": False}], None
+        for e in c["events"]:
+            if e["do"] == "file" and e["with_mark"]:
+                notice = "open"
+                for x in lines:
+                    x.update(open=False, settled=True)
+            elif e["do"] == "cannot_be_filed":
+                for x in lines:
+                    x.update(open=False, settled=True)
+                lines.append({"open": True, "settled": False})
+            elif e["do"] == "close_line" and e["by"] == "owner of the source":
+                used.add(e["reason"])
+                lines[-1].update(open=False, settled=reasons[e["reason"]])
+            elif e["do"] == "close_notice":
+                notice = e["state"]
+        why = (["notice_open"] if notice == "open" else []) + (["notice_handled"] if notice == "contact_recorded" else []) + ([] if all(x["settled"] for x in lines) else ["filing_not_complete"])
+        want = {"open_lines": sum(x["open"] for x in lines), "unsettled_lines": sum(not x["settled"] for x in lines), "open_notices": int(notice == "open"), "nothing_was_marked_urgent_may_be_said": not why, "reasons": why}
+        check(c["expected"] == want, f"{name}: line case {c['id']}")
+    check(used == set(reasons), f"{name}: every closing reason has a line case")
     for c in fx["raising_cases"]:
         i, own = c["input"], c["kind"] == "reported_symptom"
         mark = i["source_carries_the_mark"] or (own and i["route"] == "signed-in screen")
@@ -756,19 +829,17 @@ def check_client_allow(fx, allfx):
         if a.get("sent_with") == "client token":
             want = ("DENIED",) + nothing
         elif earlier:
-            want = ("allowed, the first answer is returned",) + earlier if a["same_key"] else ("already answered",) + nothing
-        elif a.get("address_matches") is False:
-            want = ("not allowed, address mismatch",) + nothing
+            want = ("allowed, the first answer is returned",) + earlier if a["same_key"] else ("INVALID, request_answered",) + nothing
         elif ts(a["answered_at"]) >= ts(rq["ends_at"]):
-            want = ("ended",) + nothing
+            want = ("INVALID, request_ended",) + nothing
         elif a["answer"] == "refuse":
             want = ("refused",) + nothing
         elif any(p not in held for p, _ in picks):
             want = ("DENIED",) + nothing
         elif not (set(a["chosen"]) | {s for _, s in picks}) <= set(rq["asked"]):
-            want = ("not allowed, wider than the request",) + nothing
+            want = ("INVALID, wider than the request",) + nothing
         elif any(s == "aidar.review" and (p, "aidar.health.read") not in picks for p, s in picks):
-            want = ("not allowed, review needs read",) + nothing
+            want = ("INVALID, review needs read",) + nothing
         else:
             want = ("allowed",) + grant
             done[a["id"]] = grant
@@ -778,6 +849,21 @@ def check_client_allow(fx, allfx):
     added = [s for s in m["asked"] if s not in m["present"]]
     check(m["expected"]["rows_with_a_switch"] == added and m["expected"]["after_keep_as_it_is"] == m["present"], f"{name}: only additions have a switch")
     check(m["expected"]["after_allowing_new_records_only"] == m["present"] + added[:1], f"{name}: one addition allowed")
+    clients = {}
+    for c in fx["client_identity"]:
+        e = clients[c["id"]] = c["expected"]
+        device, listed = c["receiving_host"] in ("localhost", "127.0.0.1", "[::1]"), c["identified_by"] in ("registered", "metadata_document")
+        check(e == {"name_checked": c["identified_by"] == "registered", "address_checked": listed, "only_this_device": device,
+                    "mark": "device_only" if device else "verified" if listed else "not_checked", "may_carry_over": listed and not device}, f"{name}: identity {c['id']}")
+    own = clients[m["client"]]
+    check(m["may_carry_over"] and own["may_carry_over"] and all(rq[k] == own[k] for k in ("name_checked", "address_checked", "only_this_device", "mark")), f"{name}: Assistant A is the client of CI-02")
+    for t in fx["receiving_addresses"]:
+        good = re.fullmatch(r"(https://[^/#@]+|http://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?)(/[^#]*)?", t["address"]) is not None
+        check(t["request_opened"] == (good and t["stands_in_the_list_of_the_client"]), f"{name}: receiving address {t['id']}")
+    for r in fx["more_access_without_carry_over"]:
+        e = r["expected"]
+        check(not r["may_carry_over"] and not clients[r["client"]]["may_carry_over"], f"{name}: {r['id']} carries nothing over")
+        check(e["rows_with_a_switch"] == r["asked"][1:] and e["the_new_access"] == r["chosen"] and set(r["chosen"]) <= set(r["asked"]) and e["the_present_access_afterwards"] == e["after_refuse"] == r["present"], f"{name}: {r['id']} leaves the present access alone")
 
 
 EXTRA_CHECKS = {

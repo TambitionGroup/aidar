@@ -98,14 +98,14 @@ Each row of the Baseline Traceability Matrix names the requirement, module, data
 | CON-005 | OPH rule 1 against the one-time transfer | The launch directive is applied. The transfer loads structured rows only. OPH-07 keeps rule 1 for every later version change. | DATA-02, OPH-07 |
 | CON-006 | One 06:00 mail sweep against push and hourly slots | RC8 timing is applied. IN-02 and RC9 IN-08 keep the coverage rules. Technical Architecture RC7 TIME-05 and TIME-07 state how: a slot proves a contiguous range, one Gmail event proves only its own message, and ages are computed from stored dates. The proof for Gmail sent and junk stays in GAP-008. | MAIL-01, MAIL-03, IN-02, IN-08 |
 | CON-007 | Current health value when the latest version is withdrawn | The architecture reading is right and is adopted. RC9 OPH-13 states the order: latest version first, then the test, with no fallback to an earlier version. OPH-11 keeps its text and is read with OPH-13. BPC-OPH-06 and FX-HEALTH-CALC now expect no current value. Mapping RC2 checks the count of current rows by the same rule. | OPH-13, OPH-11, TKG-04, TKG-06 |
-| CON-008 | A fresh sign-in before closing an account | RC8 is the higher source and is applied. A valid session is enough. The closure stays protected by the typed word, by the fourteen days in which nothing is deleted (PAR-41), and by a visible notice with Cancel during that time. When the session has expired, the person signs in at the common entrance as usual. An extra sign-in for this one action would need an Owner decision. | ID-05, ID-06, PUB-02, PUB-05 |
+| CON-008 | A fresh sign-in before closing an account | RC8 is the higher source and is applied. A valid session is enough. The closure stays protected by the typed word, by the fourteen days in which nothing is deleted (PAR-41), and by a visible notice with Cancel during that time. When the session has expired, the person signs in at the common entrance as usual. An extra sign-in for this one action would need an Owner decision. The notice stands inside Aidar only. The Owner decides, together with PAR-41, whether that is enough. | ID-05, ID-06, PUB-02, PUB-05 |
 
 ### What remains open
 
 | Who closes it | Items |
 | --- | --- |
-| Architecture and capability track | GAP-008 Sent and junk mail coverage under push-only Gmail is unproven. CON-008 A fresh sign-in before closing an account. |
-| iPhone UX track | DIS-026 Emergency card shows the year of birth only. |
+| Architecture and capability track | GAP-008 Sent and junk mail coverage under push-only Gmail is unproven. |
+| iPhone UX track | None. |
 | Owner's private sources, at binding | GAP-001 Text of the 62 inherited PAA checks is not available. GAP-002 The 111-item PAA business-requirement list is not available. GAP-003 Private live-requirement rows are not available. GAP-004 Contents of the eight OPH local rules are not available. |
 | Migration step | GAP-006 Installed headers and values of both systems are unverified. GAP-015 Vehicle workbook tab headers are known only in part. |
 | Owner, before public registration opens | GAP-018 No retention period for audit rows that reference revoked evidence. |
@@ -115,7 +115,7 @@ Items closed by RC9 itself, and discrepancies kept by design, are in the Baselin
 
 ### Decisions taken from the architecture track
 
-RC9 was written beside the architecture track's draft (pull request 2 at commit 5e032d7: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
+RC9 was written beside the architecture track's draft (pull request 2 at commit 060fa6c: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
 
 | Point | Decision | Recorded as |
 | --- | --- | --- |

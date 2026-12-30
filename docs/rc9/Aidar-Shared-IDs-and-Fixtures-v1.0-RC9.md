@@ -11,7 +11,7 @@ This file fixes the identifiers and the synthetic test data that every Aidar tra
 | Item | Value |
 | --- | --- |
 | Design baseline | Repository TambitionGroup/aidar, branch docs/rc7-health-meetings-photos-wiki, head ede85bf8f26d721188772ea8c5f21d46859f93b4, verified 30 December 2026 |
-| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit 5e032d7. |
+| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit 060fa6c. |
 | Functional baselines | OPH V5.0 and PAA V3.4-R10-C01 (effective). PAA R10-C02 is a candidate and a design input only. |
 | Machine-readable fixtures | Aidar-Synthetic-Fixtures-v1.0-RC9.json in this folder |
 | Traceability | Aidar-Baseline-Traceability-Matrix-v1.0-RC9.csv and Aidar-Baseline-Gap-and-Conflict-Register-v1.0-RC9.csv in this folder. Section 08A gives their conventions. |
@@ -287,7 +287,7 @@ Naming decisions. The architecture track settled these in Data Design RC1. They 
 - ops.run and ops.run_log both stay. Inherited PAA run history loads into ops.run. Inherited OPH run history loads one ops.run row and one ops.run_log row (DIS-004).
 - A filed-evidence index row becomes source.drive_item, source.item_revision and source.filing. It becomes life.event only for a verified occurrence. Cloud documents reads source.filing (GAP-009).
 - Six names added with the matrix are CONFIRMED in Data Design RC1 section 02: life.vehicle_notice, report.monitor_result, report.period_summary, report.notes_export, report.trip_summary and report.vehicle_dashboard (GAP-017).
-- Fourteen names of Data Design RC1 section 02 at commit 5e032d7 are registered here with status ARCH. They hold urgent notices, statements that nothing is known, proposal revisions, entered records and account requests. No earlier name changed its meaning.
+- Fourteen names of Data Design RC1 section 02 at commit 060fa6c are registered here with status ARCH. They hold urgent notices, statements that nothing is known, proposal revisions, entered records and account requests. No earlier name changed its meaning.
 
 ## 07 / Modules
 
@@ -384,7 +384,7 @@ The Acceptance Register RC9 keeps the twelve RC8 columns, with every value of th
 | RC9_Evidence_Addendum | Evidence RC9 adds to an RC8 case without changing its RC8 text. Used by AT-03 and AT-90 only. |
 | Baseline_Functions | Matrix rows whose Tests column names the case |
 | Fixtures, Fixtures_On_Matrix_Rows | Fixtures that list the case in section 09, then other fixtures named on the matrix rows of the case |
-| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit 5e032d7 |
+| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit 060fa6c |
 | Evidence_Class_Named_In_Case | An evidence class only where the case text itself names one. Blank means none is named, and the evidence classes of that plan apply when the case is run. |
 | RC8_Enhancement | The RC8 enhancement that the case proves: Graphiti temporal knowledge, Personal Wiki or Granola meetings. Filled for the fifteen cases the launch directive names: AT-36, AT-70 to AT-72, AT-76, AT-77 and AT-83 to AT-91. AT-91 covers all three. Its text names the meeting and the Wiki history, and the two-clock model is exercised through that history, which is this track's reading. |
 
@@ -407,7 +407,7 @@ All values are invented. The JSON file is the binding definition. EXACT fixtures
 | FX-WIKI | Wiki views of one project at the two clocks, two people who share a name, one trip with a past and a current decision, an authored section with two revisions, aliases, a pin, five identity events and a withheld source | OUTLINE | AT-76, AT-77, AT-86 |
 | FX-TWO-CLOCK-CONFLICT | Two corrections of one single-valued fact against the same version. One commits, the other is refused as a stale version and is committed after a new review. Versions and queries with expected answers. A reverse-order case with one unknown effective date, and a replay across clients | EXACT | AT-36, AT-84, AT-85 |
 | FX-OPH-INTAKE | Ten intake files, one per inherited outcome, with the expected status, ledger result and open issues | EXACT | AT-16, AT-30, BPC-OPH-01 to BPC-OPH-05, BPC-OPH-20 to BPC-OPH-23 |
-| FX-HEALTH-CALC | Medicine run-out estimates, the health invoice balance and the current-row rule, with expected values | EXACT | AT-17, BPC-OPH-06, BPC-OPH-08, BPC-OPH-10, BPC-OPH-17 |
+| FX-HEALTH-CALC | Medicine run-out estimates, the health invoice balance and the current-row rule, with expected values. Health expenses of three invoices: receipts by patient and insurer, claims, benefits, service and payment year, tax choices | EXACT | AT-17, BPC-OPH-06, BPC-OPH-08, BPC-OPH-10, BPC-OPH-17 |
 | FX-FAMILY | One shared family space of five invented member rows with directed relationships, a confirmed merge, a correction, a withdrawn row and a revoked row | OUTLINE | AT-18, AT-27, AT-43, AT-60, BPC-OPH-18, BPC-OPH-19 |
 | FX-AHL | One device binding with two daily slots, one week with a missed slot, the slot table across both clock changes of 2027, and twelve batches: first upload, replay, correction, phone and watch overlap, empty read, measured zero, recovery, a held sample, a revoked pairing, sleep across the clock change, a duplicate workout, and a snapshot beside samples | OUTLINE | AT-66, AT-68, AT-69 |
 | FX-MAIL | One synthetic mail day of thirteen messages across inbox, junk and sent with one disposition each, a prior backlog, Gmail notifications that repeat, reorder and go missing, and the fifteen Outlook slots across a clock change | OUTLINE | AT-12, AT-21 to AT-24, BPC-PAA-02, BPC-PAA-03, BPC-PAA-33 |
@@ -418,9 +418,9 @@ All values are invented. The JSON file is the binding definition. EXACT fixtures
 | FX-SEARCH-SET | Sixteen invented records in two households and two languages with an answer key for nine queries, two of them time-qualified | OUTLINE | AT-35 to AT-37, AT-57 |
 | FX-AMI | One medical review request over FX-EXAM with the twelve sections, three modes with the dual review variants, population fit, the review states and ten events | OUTLINE | AT-39 to AT-44 |
 | FX-PAA-PARITY | Small sets for the parity checks no other fixture carries: records index, masking, run stages and end states, effects, the review calendar of 2027, live rules, monitors with two exact sets of limit-alert cases, and expected statistics | OUTLINE | AT-20, AT-29, BPC-PAA-04, BPC-PAA-07 to BPC-PAA-10, BPC-PAA-13, BPC-PAA-16, BPC-PAA-24, BPC-PAA-25, BPC-PAA-30, BPC-PAA-31 |
-| FX-URGENT | Two source-marked urgent notices and one item that could not be filed, added to the morning of FX-HOME-0412. Five scenes with counts, sets and order, ten cases that do or do not raise a notice, eight closing cases, and one notice over three report revisions | EXACT | AT-17, AT-44, BPC-OPH-21, BPC-PAA-27 |
+| FX-URGENT | Two source-marked urgent notices and one item that could not be filed, added to the morning of FX-HOME-0412, and a third notice for the order. Seven scenes with counts, sets and order, ten cases that do or do not raise a notice, eight closing cases, one notice over three report revisions, and eighteen cases for the line of an item that was not filed | EXACT | AT-17, AT-44, BPC-OPH-21, BPC-PAA-27 |
 | FX-FIELD-STATE | Fourteen cases for the six states of a health field, with dated statements that nothing is known, lost sources and withdrawn rows, and one emergency card with a state in every field | EXACT | AT-17, AT-49, AT-50, BPC-OPH-13, BPC-OPH-14 |
-| FX-CLIENT-ALLOW | One access request of an external AI client: what the page shows, thirteen answers with the access each one gives, a request for more access, and five special views | EXACT | AT-51 |
+| FX-CLIENT-ALLOW | One access request of an external AI client: what the page shows, twelve answers with the access each one gives, six ways to identify a client, six receiving addresses, more access with and without carrying the present access over, and five special views | EXACT | AT-51 |
 
 ### The two-clock fixture in one table
 

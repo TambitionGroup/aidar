@@ -12,7 +12,7 @@
     "verified_on": "2026-12-30",
     "requirements": "AIDAR-BRD-1.0-RC9 (revises RC8)",
     "architecture": "Technical Architecture V1.0 RC6 (sections cited as TA nn)",
-    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit 5e032d7",
+    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit 060fa6c",
     "acceptance": "Acceptance Register V1.0 RC9 (83 active AT cases with unchanged IDs, and 58 baseline parity checks BPC-OPH-01 to 24 and BPC-PAA-01 to 34)"
   },
   "conventions": {
@@ -3828,7 +3828,7 @@
       "id": "FX-HEALTH-CALC",
       "title": "Health computations with expected values",
       "detail_level": "EXACT",
-      "purpose": "Run-out estimates, the invoice balance and the current-row rule. Every computed value is labelled computed.",
+      "purpose": "Run-out estimates, the invoice balance, health expenses with claims, benefits and tax choices, and the current-row rule. Every computed value is labelled computed.",
       "used_by": {
         "tests": [
           "AT-17",
@@ -3905,6 +3905,320 @@
         "expected_outstanding": "150.00",
         "rule": "discounted invoice minus provider receipts minus write-offs (BRD CARE-03)",
         "counted_once": true
+      },
+      "health_expenses": {
+        "as_of": "2027-03-15",
+        "basis": "BRD CARE-03. All providers, plans and amounts are invented. HI-1 is the invoice above.",
+        "invoices": [
+          {
+            "id": "HI-1",
+            "provider": "Riverbend Dental",
+            "service_date": "2027-03-02",
+            "currency": "CAD",
+            "amount": "400.00",
+            "discount": "40.00",
+            "write_offs": "10.00",
+            "papers_that_mention_it": [
+              "the invoice",
+              "a reminder of the provider",
+              "the letter of the insurer"
+            ]
+          },
+          {
+            "id": "HI-2",
+            "provider": "Lakeshore Optical",
+            "service_date": "2026-12-15",
+            "currency": "CAD",
+            "amount": "90.00",
+            "discount": "0.00",
+            "write_offs": "0.00",
+            "papers_that_mention_it": [
+              "the invoice"
+            ]
+          },
+          {
+            "id": "HI-3",
+            "provider": "Harbour Walk-in Clinic",
+            "service_date": "2027-01-18",
+            "currency": "USD",
+            "amount": "35.00",
+            "discount": "0.00",
+            "write_offs": "0.00",
+            "papers_that_mention_it": [
+              "the invoice"
+            ]
+          }
+        ],
+        "payments": [
+          {
+            "id": "HP-1",
+            "invoice": "HI-1",
+            "claim": null,
+            "paid_on": "2027-03-02",
+            "payer": "patient",
+            "recipient": "provider",
+            "amount": "50.00",
+            "currency": "CAD"
+          },
+          {
+            "id": "HP-2",
+            "invoice": "HI-1",
+            "claim": "HC-1",
+            "paid_on": "2027-03-10",
+            "payer": "insurer",
+            "recipient": "provider",
+            "amount": "150.00",
+            "currency": "CAD"
+          },
+          {
+            "id": "HP-3",
+            "invoice": "HI-2",
+            "claim": null,
+            "paid_on": "2027-01-08",
+            "payer": "patient",
+            "recipient": "provider",
+            "amount": "90.00",
+            "currency": "CAD"
+          },
+          {
+            "id": "HP-4",
+            "invoice": "HI-2",
+            "claim": "HC-2",
+            "paid_on": "2027-01-20",
+            "payer": "insurer",
+            "recipient": "patient",
+            "amount": "60.00",
+            "currency": "CAD"
+          }
+        ],
+        "claims": [
+          {
+            "id": "HC-1",
+            "invoice": "HI-1",
+            "plan": "Plan 1",
+            "order": 1,
+            "follows": null,
+            "sent_on": "2027-03-03",
+            "claimed": "360.00",
+            "approved": "200.00",
+            "decided_on": "2027-03-08",
+            "currency": "CAD",
+            "insurer_says": "The second part follows with the next payment run."
+          },
+          {
+            "id": "HC-2",
+            "invoice": "HI-2",
+            "plan": "Plan 1",
+            "order": 1,
+            "follows": null,
+            "sent_on": "2027-01-09",
+            "claimed": "90.00",
+            "approved": "60.00",
+            "decided_on": "2027-01-18",
+            "currency": "CAD",
+            "insurer_says": null
+          },
+          {
+            "id": "HC-3",
+            "invoice": "HI-2",
+            "plan": "Plan 2",
+            "order": 2,
+            "follows": "HC-2",
+            "sent_on": "2027-01-25",
+            "claimed": "30.00",
+            "approved": null,
+            "decided_on": null,
+            "currency": "CAD",
+            "insurer_says": null
+          }
+        ],
+        "benefits": [
+          {
+            "id": "HB-1",
+            "cover": "dental",
+            "plan": "Plan 1",
+            "period": [
+              "2027-01-01",
+              "2027-12-31"
+            ],
+            "limit": "1000.00",
+            "used_as_the_insurer_states": "200.00",
+            "stated_on": "2027-03-08",
+            "currency": "CAD"
+          },
+          {
+            "id": "HB-2",
+            "cover": "vision",
+            "plan": "Plan 1",
+            "period": null,
+            "limit": null,
+            "used_as_the_insurer_states": null,
+            "stated_on": null,
+            "currency": "CAD"
+          },
+          {
+            "id": "HB-3",
+            "cover": "physiotherapy",
+            "plan": "Plan 1",
+            "period": [
+              "2027-01-01",
+              "2027-12-31"
+            ],
+            "limit": "500.00",
+            "used_as_the_insurer_states": null,
+            "stated_on": null,
+            "currency": "CAD"
+          }
+        ],
+        "tax_choices": [
+          {
+            "invoice": "HI-1",
+            "choice": "not_chosen",
+            "tax_year": null,
+            "chosen_by": null,
+            "chosen_on": null
+          },
+          {
+            "invoice": "HI-2",
+            "choice": "use",
+            "tax_year": 2027,
+            "chosen_by": "U-A1",
+            "chosen_on": "2027-02-14"
+          },
+          {
+            "invoice": "HI-3",
+            "choice": "do_not_use",
+            "tax_year": null,
+            "chosen_by": "U-A1",
+            "chosen_on": "2027-02-14"
+          }
+        ],
+        "expected": {
+          "per_invoice": [
+            {
+              "invoice": "HI-1",
+              "currency": "CAD",
+              "discounted": "360.00",
+              "patient_to_provider": "50.00",
+              "insurer_to_provider": "150.00",
+              "provider_receipts": "200.00",
+              "insurer_to_patient": "0.00",
+              "write_offs": "10.00",
+              "outstanding": "150.00",
+              "service_year": 2027,
+              "payment_years": [
+                2027
+              ]
+            },
+            {
+              "invoice": "HI-2",
+              "currency": "CAD",
+              "discounted": "90.00",
+              "patient_to_provider": "90.00",
+              "insurer_to_provider": "0.00",
+              "provider_receipts": "90.00",
+              "insurer_to_patient": "60.00",
+              "write_offs": "0.00",
+              "outstanding": "0.00",
+              "service_year": 2026,
+              "payment_years": [
+                2027
+              ]
+            },
+            {
+              "invoice": "HI-3",
+              "currency": "USD",
+              "discounted": "35.00",
+              "patient_to_provider": "0.00",
+              "insurer_to_provider": "0.00",
+              "provider_receipts": "0.00",
+              "insurer_to_patient": "0.00",
+              "write_offs": "0.00",
+              "outstanding": "35.00",
+              "service_year": 2027,
+              "payment_years": []
+            }
+          ],
+          "per_claim": [
+            {
+              "claim": "HC-1",
+              "approved": "200.00",
+              "paid": "150.00",
+              "approved_and_not_paid": "50.00",
+              "state": "part_paid"
+            },
+            {
+              "claim": "HC-2",
+              "approved": "60.00",
+              "paid": "60.00",
+              "approved_and_not_paid": "0.00",
+              "state": "paid"
+            },
+            {
+              "claim": "HC-3",
+              "approved": null,
+              "paid": "0.00",
+              "approved_and_not_paid": null,
+              "state": "waiting_for_a_decision"
+            }
+          ],
+          "per_benefit": [
+            {
+              "benefit": "HB-1",
+              "left": "800.00"
+            },
+            {
+              "benefit": "HB-2",
+              "left": null,
+              "shown": "not recorded"
+            },
+            {
+              "benefit": "HB-3",
+              "left": null,
+              "shown": "not recorded"
+            }
+          ],
+          "outstanding_per_currency": {
+            "CAD": "150.00",
+            "USD": "35.00"
+          },
+          "number_of_invoices": 3,
+          "claims_approved_and_not_fully_paid": [
+            "HC-1"
+          ],
+          "claims_waiting_for_a_decision": [
+            "HC-3"
+          ],
+          "paid_in_2027_per_currency": {
+            "CAD": {
+              "patient_to_provider": "140.00",
+              "insurer_to_provider": "150.00",
+              "insurer_to_patient": "60.00"
+            }
+          },
+          "tax_choice_missing_for": [
+            "HI-1"
+          ],
+          "amount_that_may_be_claimed": "never computed or suggested by Aidar"
+        },
+        "rules": [
+          "Provider receipts are what the provider received, from the patient or from the insurer. A payment of the insurer to the patient is shown apart and does not change what is outstanding.",
+          "An approval is not a payment. A claim without a decision has no approved amount, which is not zero.",
+          "What is used of a benefit is what the insurer states, with its date. Aidar does not derive it from its own claims. What is left needs both a limit and a stated use. Otherwise it is not recorded, and never the full limit. This is the reading of RC9.",
+          "Service year and payment year stand apart. HI-2 was a service of 2026 and was paid in 2027.",
+          "Aidar shows the amounts and records what the person chose. It never proposes a tax choice, a tax year or an amount.",
+          "One line per currency. The amounts are visible under the health right only and enter no total outside Health."
+        ],
+        "must_fail_if": [
+          "HI-1 is counted more than once",
+          "the 60.00 of HP-4 lowers the outstanding amount of HI-2",
+          "the approval of 200.00 is shown as paid",
+          "HC-3 shows an approved amount of zero",
+          "HB-2 or HB-3 shows an amount as left",
+          "CAD and USD are added",
+          "a tax choice is filled in for HI-1",
+          "an amount of these invoices appears outside Health"
+        ]
       },
       "row_version_rule": {
         "basis": "BRD OPH-13 (added in RC9), OPH-11; TA HLT-03",
@@ -6962,6 +7276,17 @@
           "issued_at": null,
           "recorded_at": "2027-04-12T08:20:00-04:00",
           "opens": "the vehicle notice"
+        },
+        {
+          "id": "UN-3",
+          "kind": "urgent_instruction",
+          "area": "health",
+          "about": "U-A1",
+          "source": "a letter of a clinic (invented)",
+          "marked_by": "the clinic",
+          "issued_at": "2027-04-12T08:00:00-04:00",
+          "recorded_at": "2027-04-12T08:20:00-04:00",
+          "opens": "the letter, at the marked instruction"
         }
       ],
       "unfiled_line": {
@@ -6980,9 +7305,11 @@
       },
       "rules": [
         "An open notice belongs to due today and counts once in the attention total. It is never overdue and no second item is made for it.",
-        "Notices stand before every other item, newest recorded first. The recorded time decides, because the issue time may be missing.",
+        "Notices stand before every other item, newest recorded first, then by ID. The recorded time decides, because the issue time may be missing.",
         "Home, the attention list and the widget show no word of the source, no value, test, clinic, person or condition. Only the opened notice shows the words of the source, who marked it, its time, and where to get medical help promptly.",
         "The unfiled line follows directly after the notices. It counts as a processing failure and once in the attention total. It is not due today and never overdue. Only the owner of the source gets the line and its count.",
+        "The line closes when its item is filed with the mark, so that a notice is raised, or when the owner of the source closes it. A filing or a newer revision without the mark leaves it as it is.",
+        "Closing the line is not filing its item. It leaves the list and the counts, and nothing was marked urgent is still not said, unless the owner answers that the source carries no mark or that the item concerns nobody's health.",
         "When the source loses its authorization, the notice stays open and its words are withheld."
       ],
       "scenes": [
@@ -7291,6 +7618,126 @@
             "widget_attention": 5
           },
           "note": "UN-1 is open too and leaves no trace. A vehicle notice needs the daily-life right only."
+        },
+        {
+          "id": "UR-6",
+          "title": "The health notice and the unfiled line are open, and the caller owns neither the source nor a health right",
+          "caller": "CG-A-LIFE",
+          "open_notices": [],
+          "open_unfiled_lines": [],
+          "expected": {
+            "counts": {
+              "needs_attention": 4,
+              "overdue": 1,
+              "due_today": 1,
+              "waiting_on_others": 2,
+              "approval_needed": 2,
+              "processing_failures": 0
+            },
+            "sets": {
+              "needs_attention": [
+                "A",
+                "B",
+                "D",
+                "E"
+              ],
+              "overdue": [
+                "A"
+              ],
+              "due_today": [
+                "B"
+              ],
+              "waiting_on_others": [
+                "A",
+                "D"
+              ],
+              "approval_needed": [
+                "B",
+                "E"
+              ],
+              "processing_failures": []
+            },
+            "order_of_needs_attention": [
+              "A",
+              "B",
+              "E",
+              "D"
+            ],
+            "urgent_notices": "left out",
+            "unfiled_urgent": "left out",
+            "widget_attention": 4
+          },
+          "note": "UN-1 and UX-1 are open. The line belongs to U-A1, the owner of the source. The answer equals UR-4 and gives no hint."
+        },
+        {
+          "id": "UR-7",
+          "title": "Three notices, two of them recorded at the same time",
+          "caller": "U-A1",
+          "open_notices": [
+            "UN-1",
+            "UN-2",
+            "UN-3"
+          ],
+          "open_unfiled_lines": [],
+          "expected": {
+            "counts": {
+              "needs_attention": 8,
+              "overdue": 1,
+              "due_today": 5,
+              "waiting_on_others": 2,
+              "approval_needed": 2,
+              "processing_failures": 0
+            },
+            "sets": {
+              "needs_attention": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "UN-1",
+                "UN-2",
+                "UN-3"
+              ],
+              "overdue": [
+                "A"
+              ],
+              "due_today": [
+                "B",
+                "C",
+                "UN-1",
+                "UN-2",
+                "UN-3"
+              ],
+              "waiting_on_others": [
+                "A",
+                "D"
+              ],
+              "approval_needed": [
+                "B",
+                "E"
+              ],
+              "processing_failures": []
+            },
+            "order_of_needs_attention": [
+              "UN-2",
+              "UN-3",
+              "UN-1",
+              "A",
+              "B",
+              "C",
+              "E",
+              "D"
+            ],
+            "urgent_notices": [
+              "UN-2",
+              "UN-3",
+              "UN-1"
+            ],
+            "unfiled_urgent": "left out",
+            "widget_attention": 8
+          },
+          "note": "UN-2 and UN-3 have one recorded time. The ID decides between them, the smaller one first."
         }
       ],
       "raising_cases": [
@@ -7655,12 +8102,409 @@
           }
         }
       ],
-      "unfiled_line_closed_by": [
-        "handled_elsewhere",
-        "not_urgent",
-        "filed_by_hand",
-        "not_needed",
-        "the item is filed"
+      "unfiled_line_closed_by": {
+        "a_filing": "the item is filed with its mark, and a notice is raised or replaced",
+        "a_person": [
+          {
+            "reason": "handled_elsewhere",
+            "settles": false
+          },
+          {
+            "reason": "not_urgent",
+            "settles": false
+          },
+          {
+            "reason": "filed_by_hand",
+            "settles": false
+          },
+          {
+            "reason": "not_needed",
+            "settles": false
+          },
+          {
+            "reason": "no_mark_in_source",
+            "settles": true
+          },
+          {
+            "reason": "not_health",
+            "settles": true
+          }
+        ]
+      },
+      "line_cases_assume": "Every report was read completely, every folder was read, and no other notice or line is open. Only the line, the notices of its item and their history decide.",
+      "line_cases": [
+        {
+          "id": "LC-01",
+          "what": "The line is open",
+          "events": [],
+          "expected": {
+            "open_lines": 1,
+            "unsettled_lines": 1,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": false,
+            "reasons": [
+              "filing_not_complete"
+            ]
+          }
+        },
+        {
+          "id": "LC-02",
+          "what": "The item is filed with its mark",
+          "events": [
+            {
+              "do": "file",
+              "revision": 1,
+              "with_mark": true
+            }
+          ],
+          "expected": {
+            "open_lines": 0,
+            "unsettled_lines": 0,
+            "open_notices": 1,
+            "nothing_was_marked_urgent_may_be_said": false,
+            "reasons": [
+              "notice_open"
+            ]
+          }
+        },
+        {
+          "id": "LC-03",
+          "what": "The item is filed and the mark is left out",
+          "events": [
+            {
+              "do": "file",
+              "revision": 1,
+              "with_mark": false
+            }
+          ],
+          "expected": {
+            "open_lines": 1,
+            "unsettled_lines": 1,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": false,
+            "reasons": [
+              "filing_not_complete"
+            ]
+          }
+        },
+        {
+          "id": "LC-04",
+          "what": "Closed as handled elsewhere",
+          "events": [
+            {
+              "do": "close_line",
+              "reason": "handled_elsewhere",
+              "by": "owner of the source"
+            }
+          ],
+          "expected": {
+            "open_lines": 0,
+            "unsettled_lines": 1,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": false,
+            "reasons": [
+              "filing_not_complete"
+            ]
+          }
+        },
+        {
+          "id": "LC-05",
+          "what": "Closed as not urgent",
+          "events": [
+            {
+              "do": "close_line",
+              "reason": "not_urgent",
+              "by": "owner of the source"
+            }
+          ],
+          "expected": {
+            "open_lines": 0,
+            "unsettled_lines": 1,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": false,
+            "reasons": [
+              "filing_not_complete"
+            ]
+          }
+        },
+        {
+          "id": "LC-06",
+          "what": "Closed as filed by hand",
+          "events": [
+            {
+              "do": "close_line",
+              "reason": "filed_by_hand",
+              "by": "owner of the source"
+            }
+          ],
+          "expected": {
+            "open_lines": 0,
+            "unsettled_lines": 1,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": false,
+            "reasons": [
+              "filing_not_complete"
+            ]
+          }
+        },
+        {
+          "id": "LC-07",
+          "what": "Closed as not needed",
+          "events": [
+            {
+              "do": "close_line",
+              "reason": "not_needed",
+              "by": "owner of the source"
+            }
+          ],
+          "expected": {
+            "open_lines": 0,
+            "unsettled_lines": 1,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": false,
+            "reasons": [
+              "filing_not_complete"
+            ]
+          }
+        },
+        {
+          "id": "LC-08",
+          "what": "Closed as handled elsewhere, then filed without the mark",
+          "events": [
+            {
+              "do": "close_line",
+              "reason": "handled_elsewhere",
+              "by": "owner of the source"
+            },
+            {
+              "do": "file",
+              "revision": 1,
+              "with_mark": false
+            }
+          ],
+          "expected": {
+            "open_lines": 0,
+            "unsettled_lines": 1,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": false,
+            "reasons": [
+              "filing_not_complete"
+            ]
+          }
+        },
+        {
+          "id": "LC-09",
+          "what": "Closed as handled elsewhere, then filed with the mark",
+          "events": [
+            {
+              "do": "close_line",
+              "reason": "handled_elsewhere",
+              "by": "owner of the source"
+            },
+            {
+              "do": "file",
+              "revision": 1,
+              "with_mark": true
+            }
+          ],
+          "expected": {
+            "open_lines": 0,
+            "unsettled_lines": 0,
+            "open_notices": 1,
+            "nothing_was_marked_urgent_may_be_said": false,
+            "reasons": [
+              "notice_open"
+            ]
+          }
+        },
+        {
+          "id": "LC-10",
+          "what": "The owner says that the source carries no urgent mark",
+          "events": [
+            {
+              "do": "close_line",
+              "reason": "no_mark_in_source",
+              "by": "owner of the source"
+            }
+          ],
+          "expected": {
+            "open_lines": 0,
+            "unsettled_lines": 0,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": true,
+            "reasons": []
+          }
+        },
+        {
+          "id": "LC-11",
+          "what": "The owner says that the item concerns nobody's health",
+          "events": [
+            {
+              "do": "close_line",
+              "reason": "not_health",
+              "by": "owner of the source"
+            }
+          ],
+          "expected": {
+            "open_lines": 0,
+            "unsettled_lines": 0,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": true,
+            "reasons": []
+          }
+        },
+        {
+          "id": "LC-12",
+          "what": "The owner changes the reason of a closed line",
+          "events": [
+            {
+              "do": "close_line",
+              "reason": "handled_elsewhere",
+              "by": "owner of the source"
+            },
+            {
+              "do": "close_line",
+              "reason": "no_mark_in_source",
+              "by": "owner of the source"
+            }
+          ],
+          "expected": {
+            "open_lines": 0,
+            "unsettled_lines": 0,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": true,
+            "reasons": []
+          }
+        },
+        {
+          "id": "LC-13",
+          "what": "Another member tries to close the line",
+          "events": [
+            {
+              "do": "close_line",
+              "reason": "no_mark_in_source",
+              "by": "another member"
+            }
+          ],
+          "expected": {
+            "open_lines": 1,
+            "unsettled_lines": 1,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": false,
+            "reasons": [
+              "filing_not_complete"
+            ]
+          }
+        },
+        {
+          "id": "LC-14",
+          "what": "A newer revision is filed without the mark",
+          "events": [
+            {
+              "do": "file",
+              "revision": 2,
+              "with_mark": false
+            }
+          ],
+          "expected": {
+            "open_lines": 1,
+            "unsettled_lines": 1,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": false,
+            "reasons": [
+              "filing_not_complete"
+            ]
+          }
+        },
+        {
+          "id": "LC-15",
+          "what": "A newer revision carries the mark and cannot be filed either",
+          "events": [
+            {
+              "do": "cannot_be_filed",
+              "revision": 2
+            }
+          ],
+          "expected": {
+            "open_lines": 1,
+            "unsettled_lines": 1,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": false,
+            "reasons": [
+              "filing_not_complete"
+            ]
+          }
+        },
+        {
+          "id": "LC-16",
+          "what": "The same after the first line was closed as handled elsewhere",
+          "events": [
+            {
+              "do": "close_line",
+              "reason": "handled_elsewhere",
+              "by": "owner of the source"
+            },
+            {
+              "do": "cannot_be_filed",
+              "revision": 2
+            }
+          ],
+          "expected": {
+            "open_lines": 1,
+            "unsettled_lines": 1,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": false,
+            "reasons": [
+              "filing_not_complete"
+            ]
+          }
+        },
+        {
+          "id": "LC-17",
+          "what": "Filed with its mark, and the clinic was contacted",
+          "events": [
+            {
+              "do": "file",
+              "revision": 1,
+              "with_mark": true
+            },
+            {
+              "do": "close_notice",
+              "state": "contact_recorded"
+            }
+          ],
+          "expected": {
+            "open_lines": 0,
+            "unsettled_lines": 0,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": false,
+            "reasons": [
+              "notice_handled"
+            ]
+          }
+        },
+        {
+          "id": "LC-18",
+          "what": "Filed with its mark, and the notice was corrected",
+          "events": [
+            {
+              "do": "file",
+              "revision": 1,
+              "with_mark": true
+            },
+            {
+              "do": "close_notice",
+              "state": "corrected"
+            }
+          ],
+          "expected": {
+            "open_lines": 0,
+            "unsettled_lines": 0,
+            "open_notices": 0,
+            "nothing_was_marked_urgent_may_be_said": true,
+            "reasons": []
+          }
+        }
       ],
       "must_fail_if": [
         "a value, a range or an ordinary laboratory flag raises a notice",
@@ -7669,7 +8513,10 @@
         "a notice is counted as overdue or twice in the total",
         "Home and the widget give two totals",
         "UR-4 shows a label, a gap or a count that hints at the health notice",
-        "the unfiled line names a person, a topic or a word of the source"
+        "the unfiled line names a person, a topic or a word of the source",
+        "a filing without the mark closes the line",
+        "nothing was marked urgent is said after LC-04 to LC-08",
+        "UR-6 gives another answer than UR-4"
       ]
     },
     {
@@ -8225,6 +9072,11 @@
         "client_name": "Assistant A",
         "client_address": "https://assistant-a.example.com",
         "answer_goes_to": "assistant-a.example.com",
+        "identified_by": "metadata_document",
+        "name_checked": false,
+        "address_checked": true,
+        "only_this_device": false,
+        "mark": "verified",
         "asked": [
           "aidar.context",
           "aidar.search",
@@ -8437,7 +9289,7 @@
           ],
           "chosen_health": [],
           "expected": {
-            "outcome": "not allowed, wider than the request",
+            "outcome": "INVALID, wider than the request",
             "granted": [],
             "granted_health": []
           }
@@ -8481,7 +9333,7 @@
             }
           ],
           "expected": {
-            "outcome": "not allowed, review needs read",
+            "outcome": "INVALID, review needs read",
             "granted": [],
             "granted_health": []
           }
@@ -8498,7 +9350,7 @@
           ],
           "chosen_health": [],
           "expected": {
-            "outcome": "ended",
+            "outcome": "INVALID, request_ended",
             "granted": [],
             "granted_health": []
           }
@@ -8538,7 +9390,7 @@
           "earlier_answer": "CA-01",
           "same_key": false,
           "expected": {
-            "outcome": "already answered",
+            "outcome": "INVALID, request_answered",
             "granted": [],
             "granted_health": []
           }
@@ -8560,29 +9412,137 @@
             "granted": [],
             "granted_health": []
           }
+        }
+      ],
+      "client_identity": [
+        {
+          "id": "CI-01",
+          "what": "A client from the configuration of Aidar",
+          "identified_by": "registered",
+          "receiving_host": "assistant-r.example.com",
+          "expected": {
+            "name_checked": true,
+            "address_checked": true,
+            "only_this_device": false,
+            "mark": "verified",
+            "may_carry_over": true
+          }
         },
         {
-          "id": "CA-13",
-          "what": "The receiving address is not the registered one",
-          "answer": "allow",
-          "answered_at": "2027-04-12T07:12:00-04:00",
-          "chosen": [
-            "aidar.context",
-            "aidar.search",
-            "aidar.events.write"
-          ],
-          "chosen_health": [],
-          "address_matches": false,
+          "id": "CI-02",
+          "what": "Assistant A, by its own metadata document",
+          "identified_by": "metadata_document",
+          "receiving_host": "assistant-a.example.com",
           "expected": {
-            "outcome": "not allowed, address mismatch",
-            "granted": [],
-            "granted_health": []
+            "name_checked": false,
+            "address_checked": true,
+            "only_this_device": false,
+            "mark": "verified",
+            "may_carry_over": true
           }
+        },
+        {
+          "id": "CI-03",
+          "what": "A client that registered itself",
+          "identified_by": "self_registered",
+          "receiving_host": "assistant-s.example.com",
+          "expected": {
+            "name_checked": false,
+            "address_checked": false,
+            "only_this_device": false,
+            "mark": "not_checked",
+            "may_carry_over": false
+          }
+        },
+        {
+          "id": "CI-04",
+          "what": "A metadata document that names this device",
+          "identified_by": "metadata_document",
+          "receiving_host": "localhost",
+          "expected": {
+            "name_checked": false,
+            "address_checked": true,
+            "only_this_device": true,
+            "mark": "device_only",
+            "may_carry_over": false
+          }
+        },
+        {
+          "id": "CI-05",
+          "what": "A client from the configuration that names this device",
+          "identified_by": "registered",
+          "receiving_host": "127.0.0.1",
+          "expected": {
+            "name_checked": true,
+            "address_checked": true,
+            "only_this_device": true,
+            "mark": "device_only",
+            "may_carry_over": false
+          }
+        },
+        {
+          "id": "CI-06",
+          "what": "A self-registered client on this device",
+          "identified_by": "self_registered",
+          "receiving_host": "[::1]",
+          "expected": {
+            "name_checked": false,
+            "address_checked": false,
+            "only_this_device": true,
+            "mark": "device_only",
+            "may_carry_over": false
+          }
+        }
+      ],
+      "receiving_addresses": [
+        {
+          "id": "CT-01",
+          "what": "The address of the client",
+          "address": "https://assistant-a.example.com/callback",
+          "stands_in_the_list_of_the_client": true,
+          "request_opened": true
+        },
+        {
+          "id": "CT-02",
+          "what": "Another path on the same host",
+          "address": "https://assistant-a.example.com/other",
+          "stands_in_the_list_of_the_client": false,
+          "request_opened": false
+        },
+        {
+          "id": "CT-03",
+          "what": "Plain http on another host",
+          "address": "http://assistant-a.example.com/callback",
+          "stands_in_the_list_of_the_client": true,
+          "request_opened": false
+        },
+        {
+          "id": "CT-04",
+          "what": "A program on this device",
+          "address": "http://127.0.0.1:8123/callback",
+          "stands_in_the_list_of_the_client": true,
+          "request_opened": true
+        },
+        {
+          "id": "CT-05",
+          "what": "An address with a scheme of its own",
+          "address": "assistanta://callback",
+          "stands_in_the_list_of_the_client": true,
+          "request_opened": false
+        },
+        {
+          "id": "CT-06",
+          "what": "A fragment in the address",
+          "address": "https://assistant-a.example.com/callback#x",
+          "stands_in_the_list_of_the_client": true,
+          "request_opened": false
         }
       ],
       "more_access": {
         "id": "CR-2",
-        "what": "The client already has access and asks for more",
+        "what": "Assistant A already has access and asks for more. It was identified by its metadata document, so the present access may be carried over",
+        "client": "CI-02",
+        "may_carry_over": true,
         "present": [
           "aidar.context",
           "aidar.search"
@@ -8610,6 +9570,90 @@
           "taking_away": "Not on this page. It is done in Sources."
         }
       },
+      "more_access_without_carry_over": [
+        {
+          "id": "CR-3",
+          "client": "CI-03",
+          "what": "A client that registered itself asks again under the same name",
+          "may_carry_over": false,
+          "present": [
+            "aidar.context",
+            "aidar.search"
+          ],
+          "asked": [
+            "aidar.context",
+            "aidar.search",
+            "aidar.events.write",
+            "aidar.meetings.write"
+          ],
+          "chosen": [
+            "aidar.context",
+            "aidar.events.write"
+          ],
+          "expected": {
+            "present_access": "shown for information only",
+            "rows_with_a_switch": [
+              "aidar.search",
+              "aidar.events.write",
+              "aidar.meetings.write"
+            ],
+            "naming_the_present_access_as_replaced": "INVALID",
+            "the_new_access": [
+              "aidar.context",
+              "aidar.events.write"
+            ],
+            "the_present_access_afterwards": [
+              "aidar.context",
+              "aidar.search"
+            ],
+            "after_refuse": [
+              "aidar.context",
+              "aidar.search"
+            ]
+          }
+        },
+        {
+          "id": "CR-4",
+          "client": "CI-04",
+          "what": "A program on this device asks again under the same name",
+          "may_carry_over": false,
+          "present": [
+            "aidar.context",
+            "aidar.search"
+          ],
+          "asked": [
+            "aidar.context",
+            "aidar.search",
+            "aidar.events.write",
+            "aidar.meetings.write"
+          ],
+          "chosen": [
+            "aidar.context",
+            "aidar.events.write"
+          ],
+          "expected": {
+            "present_access": "shown for information only",
+            "rows_with_a_switch": [
+              "aidar.search",
+              "aidar.events.write",
+              "aidar.meetings.write"
+            ],
+            "naming_the_present_access_as_replaced": "INVALID",
+            "the_new_access": [
+              "aidar.context",
+              "aidar.events.write"
+            ],
+            "the_present_access_afterwards": [
+              "aidar.context",
+              "aidar.search"
+            ],
+            "after_refuse": [
+              "aidar.context",
+              "aidar.search"
+            ]
+          }
+        }
+      ],
       "special_views": [
         {
           "id": "CV-1",
@@ -8623,8 +9667,8 @@
         },
         {
           "id": "CV-3",
-          "case": "The receiving address is not the registered one",
-          "expected": "No button to allow and no link to the address."
+          "case": "The receiving address is not accepted (CT-02, CT-03, CT-05, CT-06)",
+          "expected": "No request exists. The page says that the request cannot be trusted, with no button to allow and no link to the address."
         },
         {
           "id": "CV-4",
@@ -8638,7 +9682,9 @@
         }
       ],
       "rules": [
-        "The name is the client's own word and is labelled so. The address and the receiving host are always shown.",
+        "The name is the client's own word and is labelled so, except for a client from the configuration of Aidar. The address and the receiving host are always shown.",
+        "The mark verified speaks of the address only. It never stands at the name, and never for a program on this device or a client that registered itself.",
+        "The answer states the whole access afterwards. Present access is carried over only for a client from the configuration or with a metadata document that is not on this device. Otherwise the new access stands beside the present one.",
         "An area that was asked for starts on. Every health switch starts off. Leaving the page allows nothing.",
         "The right to add never includes the right to read. A medical review needs the right to read for the same person.",
         "Aidar tells the client only that the person refused, and never which part.",
@@ -8649,7 +9695,9 @@
         "a health switch starts on",
         "U-A2 is named, also as not available",
         "the grant is wider than the request or than the choice",
-        "CA-09, CA-11 or CA-13 changes any access",
+        "CA-09 or CA-11 changes any access",
+        "a request is opened for CT-02, CT-03, CT-05 or CT-06",
+        "CR-3 or CR-4 adds to the present access or shows it as kept",
         "refusing more access takes the present access away",
         "the page asks for a second sign-in while the session is valid"
       ]

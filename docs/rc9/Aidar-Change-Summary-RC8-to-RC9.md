@@ -60,6 +60,7 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | CHG-RC9-11 | Vocabulary and parameters | Inherited status words, codes, thresholds and intervals are listed with their new home | BRD appendices F and G |
 | CHG-RC9-12 | Candidate functions | Functions that exist only in PAA R10-C02 stay switched off and never count as parity | RULE-06; BRD appendix H |
 | CHG-RC9-13 | Urgent notices, unknown fields and client access | Three fixtures, fourteen structure names, two surface keys and three reference values, read against the reviewed drafts of the other two tracks | Shared IDs 06, 08 and 09; BRD appendix G; NUM-03 |
+| CHG-RC9-14 | Closing an unfiled urgent item, client identity and health expenses | New cases in FX-URGENT, FX-CLIENT-ALLOW and FX-HEALTH-CALC. CON-008 and DIS-026 follow the architecture draft at 060fa6c | Fixture file and tool; register |
 
 ## 04 / Requirements added
 
@@ -111,23 +112,23 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | CON-005 | OPH rule 1 against the one-time transfer | The launch directive is applied. The transfer loads structured rows only. OPH-07 keeps rule 1 for every later version change. | RESOLVED_IN_RC9 |
 | CON-006 | One 06:00 mail sweep against push and hourly slots | RC8 timing is applied. IN-02 and RC9 IN-08 keep the coverage rules. Technical Architecture RC7 TIME-05 and TIME-07 state how: a slot proves a contiguous range, one Gmail event proves only its own message, and ages are computed from stored dates. The proof for Gmail sent and junk stays in GAP-008. | RESOLVED_IN_RC9 |
 | CON-007 | Current health value when the latest version is withdrawn | The architecture reading is right and is adopted. RC9 OPH-13 states the order: latest version first, then the test, with no fallback to an earlier version. OPH-11 keeps its text and is read with OPH-13. BPC-OPH-06 and FX-HEALTH-CALC now expect no current value. Mapping RC2 checks the count of current rows by the same rule. | RESOLVED_IN_RC9 |
-| CON-008 | A fresh sign-in before closing an account | RC8 is the higher source and is applied. A valid session is enough. The closure stays protected by the typed word, by the fourteen days in which nothing is deleted (PAR-41), and by a visible notice with Cancel during that time. When the session has expired, the person signs in at the common entrance as usual. An extra sign-in for this one action would need an Owner decision. | FOR_ARCHITECTURE |
+| CON-008 | A fresh sign-in before closing an account | RC8 is the higher source and is applied. A valid session is enough. The closure stays protected by the typed word, by the fourteen days in which nothing is deleted (PAR-41), and by a visible notice with Cancel during that time. When the session has expired, the person signs in at the common entrance as usual. An extra sign-in for this one action would need an Owner decision. The notice stands inside Aidar only. The Owner decides, together with PAR-41, whether that is enough. | RESOLVED_IN_RC9 |
 
 ## 06 / What remains open
 
 | Who closes it | Items |
 | --- | --- |
-| Architecture track | GAP-008, CON-008 |
-| UX track | DIS-026 |
+| Architecture track | GAP-008 |
+| UX track | none |
 | Private material must be read at the migration step | GAP-001, GAP-002, GAP-003, GAP-004 |
 | Migration step | GAP-006, GAP-015 |
-| Owner, before public registration opens | GAP-018. The export time and the closure wait (PAR-40, PAR-41) |
+| Owner, before public registration opens | GAP-018. The export time and the closure wait (PAR-40, PAR-41). Whether the notice of a requested closure inside Aidar is enough, or should also go out of Aidar (CON-008) |
 | Owner, before live use | The close band of each monitored product (PAR-38) |
 | Next version | GAP-019 |
 
-The register explains each item. 33 items are resolved in RC9 and 9 are deliberate changes kept in view.
+The register explains each item. 35 items are resolved in RC9 and 9 are deliberate changes kept in view.
 
-The independent review passed in round 3 at commit 780d474. The commit after it is a new scope and needs its own review. It is change CHG-RC9-13, reads the architecture draft at 5e032d7 and the UX draft at 46421f0, and closes the two small points of that round (V-1 and V-2).
+The independent review of the first scope passed in round 3 at commit 780d474. Change CHG-RC9-13 passed its own review in round 1 at commit 4e870ab. Change CHG-RC9-14 is a new scope and needs its own review. It reads the architecture draft at 060fa6c, which passed its review, and the UX draft at 877028f, which is not reviewed yet. It closes the points S1 to S4 of the last review. Point S5 belongs to the UX track.
 
 Points that do not block and are kept for the next version:
 
@@ -187,6 +188,7 @@ All 122 rows are UNVERIFIED until the installed headers are read. 26 data struct
 | UX Q8, key for the monitors screen | SUR-MONITORS |
 | UX Q9, emergency card | FX-FIELD-STATE, and DIS-026 for the date of birth |
 | UX Q10, key and data for the page that allows an AI client | SUR-ALLOW-CLIENT and FX-CLIENT-ALLOW |
+| UX Q11, health expenses beside HI-1 | FX-HEALTH-CALC, block health_expenses |
 | Architecture N43, expense without a receipt | Confirmed from the baseline: it is in no actual total. FX-FINVEH has the variant |
 | N44, three default values | PAR-39 to PAR-41. The extra sign-in before a closure is not adopted (CON-008) |
 
@@ -205,7 +207,7 @@ These can be reversed. The Owner or a reviewer may object to any of them.
 
 | Check | Result |
 | --- | --- |
-| Fixture self-check | 948 checks, 0 failures |
+| Fixture self-check | 1038 checks, 0 failures |
 | RC8 requirement lines in RC9 | 213 of 213 identical |
 | RC8 values in the acceptance register | All identical |
 | Private identifiers of the baselines in these files | None found |
