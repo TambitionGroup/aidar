@@ -4,7 +4,7 @@
 | --- | --- |
 | Document ID | AIDAR-UX-1.0-RC1 |
 | Date | 2026-12-30 |
-| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The changes after it are not reviewed yet: the closing of review points L20 to L28, the rules of section 21.8 that follow the contracts at `060fa6c`, and the four screens drawn last (18.4, 20.5, 21.3), the date of birth on the emergency card (20.6) and the closing of an account without a second sign-in (21.7). Builder checks only. No acceptance case has been run. |
+| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The closing of L20 to L28, the rules that follow the contracts at `060fa6c` and the four screens drawn last passed at `877028f`. The changes after it are small and not reviewed yet: the surface keys and fixtures of `4e870ab`, and the rules for claims, benefits and tax choices in section 20.5. Builder checks only. No acceptance case has been run. |
 | Track | iPhone-first UX and functional design |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4`, verified 2026-12-30 |
 | Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `4e870ab`, which passed its review (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9) |
@@ -269,13 +269,13 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 | Count | One processing failure, and once in the union. Not in Due today and never overdue. | NUM-01, REL-03 |
 | Who sees it | Only the owner of the source. For anyone else there is no line, no count and no hint. | PUB-03 |
 | Leaves | When the item is filed with its mark, because the urgent notice then takes its place, or when the owner of the source closes the line with a reason. A note is optional, and the reason can be changed later. An item that is filed without the mark leaves the line where it is, and so does a newer version of it without the mark. A missing mark never settles anything. | ACT-06, MED-07 |
-| Six reasons | Handled elsewhere, not urgent, filed by hand, not needed, the source has no urgent mark, not about health. The sheet says what a reason changes: "Closing removes the line. The source still marked something as urgent, so a medical review does not say that nothing was marked." Only the last two reasons settle that, because the person then says that the mark was not there or is no matter of health. | ACT-06, AMI-06 |
+| Six reasons | Handled elsewhere, not urgent, filed by hand, not needed, the source has no urgent mark, not about health. The sheet says what the chosen reason changes. For the first four: "Closing removes the line. The source still marked something as urgent, so a medical review does not say that nothing was marked." For the last two: "Closing removes the line. This item no longer keeps a medical review from saying that nothing was marked." The person then says that the mark was not there or is no matter of health. | ACT-06, AMI-06 |
 
 The absence of an urgent notice says nothing by itself. Aidar never writes "No urgent notice" on Today.
 
 The notice itself (SCR-DETAIL/urgent) shows, in this order: prompt medical contact guidance for the person's region, the words of the source in quotation marks, a table with who marked it, on which record, when issued and when recorded, then Open original report, "I have contacted them" and "Corrected or withdrawn". For Canada the guidance names 911 and the nearest emergency department for severe symptoms. For a vehicle it says to stop driving when it is safe and to get qualified help. It gives no diagnosis, medical or mechanical.
 
-No shared fixture has an urgent notice on Today. The mockup scenario `urgent` is an illustration (section 22.1, U8).
+FX-URGENT has the counts and the order for the morning of 12 April 2027. The mockup scenario `urgent` is an illustration on 12 February (section 22.1, U8).
 
 ## 04 / Attention list (SCR-ATTENTION)
 
@@ -1490,9 +1490,9 @@ Sign-in has no tab bar, no search and no link into Aidar. It names no person, al
 | --- | --- | --- |
 | A question | The facts of the Aidar record as a table: fact, value, source. The version and the time stand below, then "Open in Aidar". | ENTRY-01 |
 | A decision | "I cannot do that. Aidar lets only you record this decision, signed in to Aidar. Nothing has changed." with the link | ENTRY-01, ACT-11 |
-| Something to record | "Recorded in Aidar and read back.", the event, its origin as the person's statement, and the new version | LOG-02 |
-| A health question to a client that may not read health | "Aidar gave no record for this." The same words as when there is none. Rule S8 holds: no hint that health exists or that access is missing. | ENTRY-01, PUB-03 |
-| Aidar and two clients side by side | Version, date, amount and number of events are the same. A call reported twice is one event. | ENTRY-01, NUM-01 |
+| Something to record | "Saved for your review. It is not a fact yet.", the event, its origin as the person's statement, that the record is unchanged, and "Review in Aidar". A client never says "recorded" for something that Aidar holds for review. | LOG-02, ENTRY-03 |
+| A health question to a client that may not read health | "Aidar gave no record for this. This client does not see everything. Look in Aidar." The same words after every empty answer, whatever was asked and whatever the client may see. Rule S8 holds: no hint that health exists or that access to it is missing. | ENTRY-01, PUB-03 |
+| Aidar and two clients side by side | Version, date and amount are the same, and the call is in review in all three. A call reported twice is one entry in review. | ENTRY-01, NUM-01 |
 
 | Result of Aidar | What the person should read |
 | --- | --- |
@@ -1500,7 +1500,7 @@ Sign-in has no tab bar, no search and no link into Aidar. It names no person, al
 | REPLAY | "This was recorded before. It was not added twice." |
 | HELD | "Saved for your review. It is not a fact yet." with the link |
 | DENIED, CAPABILITY_BLOCKED | "I cannot do that here. In Aidar you can." with the link, when it is a record that this client may see |
-| NOT_FOUND | "Aidar gave no record for this." |
+| NOT_FOUND | "Aidar gave no record for this. This client does not see everything. Look in Aidar." |
 | STALE_VERSION | "The record changed. Here are both values." |
 | UNAVAILABLE | "Aidar does not answer now. I do not know if it was saved." The client looks for the first request before it sends again. |
 
@@ -1697,7 +1697,7 @@ These are illustrations. They are not fixture facts and no test may rely on them
 | U19 | The AI clients "Assistant A", "Assistant B" and "Assistant C", their addresses, areas and dates; a request that ends ten minutes after it was opened | Sources, Allow an AI client | FX-CLIENT-ALLOW is newer than the mockup. Its request is of Assistant A on 12 Apr. |
 | U20 | Health expenses: the provider "Riverbend Dental", the dates, how the 200.00 received divide between patient and insurer, the approval of 200.00, the claim, the benefit limits, the letter of the insurer, the 35.00 USD, the open tax choice | Health expenses | FX-HEALTH-CALC gives amount, discount, provider receipts, write-off and outstanding of HI-1 only |
 | U21 | Graph: "Since Mon 12 Apr 08:05", the breadcrumb, the neighbour limit of eight | Graph | FX-RENEWAL gives the records and the links |
-| U22 | AI client: the conversation, the call at 08:30, versions 6 and 7 of the renewal | Conversational client | FX-RENEWAL gives the record and its amounts |
+| U22 | AI client: the conversation, the call at 08:30, version 6 of the renewal | Conversational client | FX-RENEWAL gives the record and its amounts |
 | U23 | Medical review: the contact recorded on 11 Feb, as an example of a reason | Medical review, reference block | FX-AMI has the rule and not this case |
 
 ### 22.2 Points for the requirements track
@@ -1769,10 +1769,11 @@ A26 comes from section 21.8 and is needed before a real client is connected (CP-
 | A28 | `GET /graph/{id}` names filters, one hop, a breadcrumb and the list. Not named per link: the reading from the other end, the version that a decision must name, since when it holds, its evidence, and the earlier answer when a rejected link is asked again. Also not named: the way between two chosen records, which GRAPH-06 asks for (section 18.4). |
 | A29 | Health views. `views/expenses` names invoices with receipts and write-offs. Not named: claims with approved and paid, benefits with limit, used and left, and the tax choice of the person (CARE-03, section 20.5). `views/timeline`: the body region as a filter, and whether a part was prepared by an AI (MED-05). `views/medications`: whether an interaction check was made, on what date and against which source, so that "not checked" can be shown (section 20.10). |
 | A30 | The state of a requested closure stands in `GET /settings` only. The notice with Cancel stands on every page of the owner (section 21.7), so the state is needed in an answer that every page has, for example `GET /session`. The architecture track logged it as N73, due before the closure step. |
+| A31 | A statement that a person makes in an AI client, such as "I called the insurer at 08:30". No tool of the contracts commits it: `memory_propose` answers HELD, and `submit_event` needs a source binding and a message reference. So the picture of SCR-CLIENT shows it as saved for review and not as a fact. BPC-PAA-24 asks that a fact from a conversation is written once and read back. The contracts should name the way there, before a real client writes (CP-05). |
 
 The Screen Data Contract lists the fields per screen.
 
-### 22.4 Review points L2 to L10, now closed
+### 22.4 Review points
 
 The review of `72a5137` logged these points. V1.0 may leave out no baseline function, so they are answered in this revision.
 
@@ -1814,6 +1815,23 @@ L20 to L28 come from the review of `46421f0`, which passed in round 1. They are 
 | L27 | Whether the sentence follows the figures of the review or the present ones | Section 20.12. Both must hold. |
 | L28 | The Data Contract said YES for health per person | Named in section 06 of the contracts at `060fa6c`. YES is right now. |
 
+L29 to L35 come from the review of `877028f`, which passed in round 1.
+
+| No. | Settled point | Answer |
+| --- | --- | --- |
+| L29 | The sheet that closes an unfiled urgent line gave one effect for six reasons | Section 03.7. One sentence for the first four reasons, another for the last two. |
+| L30 | A statement made in an AI client was drawn as recorded | Section 21.3. It is saved for review. The way to a recorded fact is point A31. |
+| L33 | "Aidar gave no record for this" could be read as "nothing is stored" | Section 21.3. The same neutral line follows every empty answer. |
+| L35 | Two outdated statements | Sections 03.7 and 22.2 |
+
+The others are open.
+
+| No. | Due | Open point |
+| --- | --- | --- |
+| L31 | Before CP-03 | Section 21.8 describes one present access. A client can hold several, one per installation. List each one, and let the person choose which one the addition replaces, or add beside them. |
+| L32 | Before CP-03 | The medical review switch per person is specified and not drawn. |
+| L34 | Before the timeline is built | The visit of 12 February opens the Profile and not the visit. The row does not show its source, or which source stands first (MED-05). |
+
 ### 22.5 Not drawn in this release
 
 Every screen is drawn. Parts that are specified and not drawn: the sheet "Add a record", the cold start without a connection, the pairing steps of Apple Health, the correction and withdrawal of a record that a person entered, the sheet that closes an unfiled urgent line, and the notice of a requested account closure on every page. The Chinese interface is drawn for the shell, the first viewport of Today and Sign-in only. Landscape on a phone, 200 percent zoom and the reduced-motion variant are specified and not drawn. No physical device has been used.
@@ -1826,7 +1844,7 @@ These are checks by the builder of the mockups. They are not an independent revi
 | --- | --- | --- |
 | Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 4704 renders | All checks pass |
 | Allow an AI client: health starts off and stands apart, the answer repeats the switches, the receiving address and both buttons are shown, no person without a right is named. The mark of a client stands at its address and never at its name. A client that asks for more meets the same notice, the whole access and the end of the request, and only the health right that it asked for. Sign-in names no client. These pages have no tab bar and no link into Aidar. | Same | All checks pass |
-| Graph: map and list hold the same links. Timeline: the numbers per year and in the filter equal the rows. Expenses: the outstanding amount is calculated and equals the 150.00 of the fixture. AI client: no approval is offered, and nothing hints at health. | Same | All checks pass |
+| Graph: map and list hold the same links. Timeline: the numbers per year and in the filter equal the rows. Expenses: the outstanding amount is calculated and equals the 150.00 of the fixture. AI client: no approval is offered, nothing hints at health, a statement of the person is saved for review and never shown as recorded, and every empty answer has the neutral line. | Same | All checks pass |
 | Markup: tables, chart labels, links, no undefined class | Same | All checks pass |
 | Offline copy names the disconnected source and never claims full coverage. An urgent notice stands above the counts and opens its item; no other scenario shows one. The Visit Brief names every section, shows all 12 result rows with source and status, and never says "none". | Same | All checks pass |
 | The 16 cases of the product monitors give the state and the distance of the fixture | Same | All checks pass |

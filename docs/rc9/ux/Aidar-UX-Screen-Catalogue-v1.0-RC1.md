@@ -4,7 +4,7 @@
 | --- | --- |
 | Document ID | AIDAR-UX-SCR-1.0-RC1 |
 | Date | 2026-12-30 |
-| Status | The versions at `72a5137`, `03007bc` and `46421f0` passed their independent review. This revision draws the last four screens: SCR-GRAPH, SCR-HEALTH-TIMELINE, SCR-HEALTH-EXPENSES and SCR-CLIENT. It is not reviewed yet. |
+| Status | The versions at `72a5137`, `03007bc`, `46421f0` and `877028f` passed their independent review. This revision takes over two surface keys of the requirements track and is not reviewed yet. |
 | Purpose | Publishes the screen IDs of the UX track and maps each one to the surface keys of Shared IDs section 08. Closes GAP-016. |
 | Read with | UX Specification V1.0 RC1, Screen Data Contract V1.0 RC1 (CSV), the mockups in `mockups/` |
 | Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `4e870ab`, draft pull request 1, which passed its review |

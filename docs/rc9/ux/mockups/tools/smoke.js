@@ -164,6 +164,8 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       if (/<span>(Approve|Confirm|Accept)/.test(html)) note(where, 'an AI client offers an approval');
       const talk = html.split('design reference')[0];
       if (/cholesterol|LDL|Maple|Lakeside|health scope|not allowed to read health/i.test(talk)) note(where, 'a client without health access hints at a health record');
+      if (scenario !== 'first' && (!/Saved for your review/.test(talk) || /Recorded in Aidar|read back/i.test(talk))) note(where, 'a statement made in an AI client is shown as a recorded fact');
+      if (/gave no record for this\.(?! This client does not see everything)/.test(html)) note(where, 'an empty answer without the neutral line');
     }
     /* tenant isolation: household B never appears beside household A */
     if (scenario !== 'first' && /Avery Chan|Sam Chan/.test(html)) note(where, 'household B name in a household A screen');

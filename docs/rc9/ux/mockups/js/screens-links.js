@@ -151,15 +151,15 @@
         you('Accept the quote for me.') +
         says('<p class="small"><b>I cannot do that.</b> Aidar lets only you record this decision, signed in to Aidar. Nothing has changed.</p><div class="rowx wrap" style="margin-top: 8px">' + U.btn('Decide in Aidar', { small: true, href: '#/item', ext: true }) + '</div>') +
         you('Note that I called the insurer at 08:30.') +
-        says('<p class="small"><b>Recorded in Aidar and read back.</b></p><dl class="kv" style="margin-top: 6px"><dt>Event</dt><dd>Call to Harbourline Insurance, 08:30</dd><dt>Origin</dt><dd>Your statement, handed in by Assistant A</dd><dt>Record</dt><dd>Renewal 2027, now version 7</dd></dl>') +
+        says('<p class="small"><b>Saved for your review. It is not a fact yet.</b></p><dl class="kv" style="margin-top: 6px"><dt>Event</dt><dd>Call to Harbourline Insurance, 08:30</dd><dt>Origin</dt><dd>Your statement, handed in by Assistant A</dd><dt>Record</dt><dd>Renewal 2027, unchanged, version 6</dd></dl><div class="rowx wrap" style="margin-top: 8px">' + U.btn('Review in Aidar', { small: true, href: '#/proposals', ext: true }) + '</div>') +
         you('Show my last blood test.') +
-        says('<p class="small">Aidar gave no record for this.</p>') +
+        says('<p class="small">Aidar gave no record for this. This client does not see everything. Look in Aidar.</p>') +
         U.sec('The same record everywhere', ref, U.tbl({ cls: 'tbl-last', caption: 'The renewal in Aidar and in two AI clients', cols: [{ h: 'Shown', w: 28 }, { h: 'Aidar', w: 24 }, { h: 'Assistant A', w: 24 }, { h: 'Assistant B', w: 24 }], rows: [
-          ['Version', num('7'), num('7'), num('7')], ['Decision due', '12 Apr', '12 Apr', '12 Apr'], ['Quote, CAD', num('1,460.00'), num('1,460.00'), num('1,460.00')], ['The call', num('1'), num('1'), num('1')]
-        ] }) + U.asof('Each client reads Aidar itself. No conversation is passed on, and a call reported twice is still one event.')) +
+          ['Version', num('6'), num('6'), num('6')], ['Decision due', '12 Apr', '12 Apr', '12 Apr'], ['Quote, CAD', num('1,460.00'), num('1,460.00'), num('1,460.00')], ['The call', 'In review', 'In review', 'In review']
+        ] }) + U.asof('Each client reads Aidar itself. No conversation is passed on, and a call reported twice is still one entry in review.')) +
         U.sec('What it may say', ref, U.tbl({ cls: 'tbl-last', caption: 'Result of Aidar and the sentence that goes with it', cols: [{ h: 'Aidar answers', w: 38 }, { h: 'The person reads', w: 62 }], rows: [
           ['Written', 'Recorded and read back.' + sub('Without the read back: “Sent. I could not confirm it.”')], ['Same request again', 'This was recorded before. It was not added twice.'], ['Held', 'Saved for your review. It is not a fact yet.' + sub('With the link to the item in Aidar.')], ['Not allowed', 'I cannot do that here. In Aidar you can.' + sub('With the link, when it is a record this client may see.')],
-          ['Not found', 'Aidar gave no record for this.' + sub('The same words when there is none and when this client may not see it.')], ['Changed meanwhile', 'The record changed. Here are both values.'], ['Not reached', 'Aidar does not answer now. I do not know if it was saved.' + sub('It looks for the first request before it sends again.')]
+          ['Not found', 'Aidar gave no record for this. This client does not see everything. Look in Aidar.' + sub('The same words when there is none and when this client may not see it.')], ['Changed meanwhile', 'The record changed. Here are both values.'], ['Not reached', 'Aidar does not answer now. I do not know if it was saved.' + sub('It looks for the first request before it sends again.')]
         ] }) + U.asof('These are the sentences that Aidar asks for. The assistant writes its own words, so only the record in Aidar counts.')) +
         U.sec('Health in this client', ref, '<p class="small">Assistant A may add health records for Avery and may not read them. So it finds none, and it is not told that some exist. A client that may read them names the person, the date and the laboratory on every value.</p>')
     };
