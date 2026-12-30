@@ -104,6 +104,7 @@ Retain one Cloudflare application, Neon PostgreSQL and typed service contracts. 
 | Source | Authorized producer | First durable write | Revocation unit |
 | --- | --- | --- | --- |
 | Graphiti temporal model | Approved decision or correction | Scoped revision and two-clock fact segments | Current support and subject grants |
+| Apple Health | Authorized iPhone Shortcut | Validated measurement or period revision | Device, member, type and grant epoch |
 | Granola | Scoped external operator or explicit manual assertion | Meeting revision and reviewed fact proposals | Workspace, folder, meeting and epoch |
 | Personal Wiki | Authorized relational query | User-authored sections and references to versioned facts | Intersection of all supporting grants |
 
@@ -492,6 +493,15 @@ Keep a curated, versioned source register with publisher, title, URL or PMID, ju
 4. Render a one-page summary with clearly marked overflow into dated source rows. Before printing or PDF generation fetch a fresh authorized projection and reject changed scope or stale versions. Strip URLs, tokens and private identifiers from print. No stored export or automatic send. Explain that a downloaded copy cannot be revoked.
 5. Audit minimal generation and export metadata. Test that no model, guidance lookup, clinical write or external action is called. Compare screen and PDF against a synthetic allowlist, including advice embedded in a mixed source field.
 
+## 13E / Apple Health • iPhone Shortcuts to Neon
+
+1. The iPhone personal automation uses Time of Day and Find Health Samples. Select only enabled types and bounded dates. Validate supported fields and units on the actual device. Store expected local slots and a grace interval in the authorized sync settings. No PWA access to the phone health store, custom native app, third-party exporter or paid API is required by this design.
+2. Pair from the authorized Health session. Require protected, scoped, revocable upload credentials with verified device-side handling. Never put a live secret in a shared shortcut, URL or logs. If secure unattended handling cannot be demonstrated, mark automation BLOCKED. Permit authenticated manual submission as a separate fallback.
+3. Send bounded HTTPS JSON via POST /api/v1/health/batches to Cloudflare Workers. Resolve subject and grant epoch from the binding. Validate allowed types, source, original units, values, window, zone and coverage. Reject mixed identities. Persist scoped health_period or health_sample revisions and receipt together in Neon PostgreSQL. The phone never receives a database credential.
+4. Use a stable sample ID only when available. Otherwise use reproducible period snapshots keyed by member, binding, metric, origin, grain, zone and interval. Same content returns the earlier receipt, changed content creates a revision, and stale versions cannot overwrite newer ones. For overlaps use one verified source or report uncertainty. Never add snapshots to samples. Hold ambiguous duplicate workouts. Do not infer deletions from omissions or rely on a native change feed.
+5. Read the receipt back independently before advancing coverage. On offline or locked execution, retry with a bounded overlap at the next successful run. GET /api/v1/health/sync-status compares the requested local slots against verified receipts on access. Handle DST and revoked grants. Keep raw values out of generic telemetry and all non-health projections. Measure provider delay separately from commit-to-Home latency.
+6. Publish real-device evidence for locked and unlocked runs, restart, network outage, duplicate retry, permission loss and recovery. Measure CPU, database growth and wakeups before enabling frequent uploads. No automatic change to quotas or billing.
+
 ## 13F / Examination integrity
 
 - Native Aidar reads relate subject, optional encounter, examination, report revision, panel, observation and evidence locator. Multiple samples may share a date. Preserve independent exam IDs, optional visit links, original language, comparators, precision, unit, reference range, report flag, method, specimen, source status, missing fields and conflicting findings. Distinguish a normalized panel from the original heading. An ungrouped observation remains ungrouped pending evidence.
@@ -825,6 +835,7 @@ At review, Neon Free documents 1 GB Postgres storage, 100 CU-hours and 5 GB publ
 | AT-57 to AT-60 | 15D, 16A. Search, recall, correction, forgetting and revocation. |
 | AT-61 to AT-62 | 17–18. Leases, isolation, cost and recovery. |
 | AT-63 to AT-64 | 15D, 16A. Phone-first daily journeys. |
+| AT-66, AT-68 to AT-69 | 13E. Real iPhone Shortcut, overlap and revocation. |
 | AT-70 to AT-72 | 08B. Meeting scope and revisions. |
 | AT-76 to AT-77 | 14C. Wiki continuity. |
 | AT-78 | 13F. Native examination integrity. |
@@ -928,6 +939,7 @@ These references establish interface constraints and examples. Test availability
 
 | Decision | Primary source and evidence |
 | --- | --- |
+| Apple Health | Apple [Find Health Samples](https://support.apple.com/guide/shortcuts/intro-to-find-and-filter-actions-apd3c845e881/ios) and [personal automation triggers](https://support.apple.com/guide/shortcuts/create-a-new-personal-automation-apdfbdbd7123/ios). Unattended delivery requires separate device evidence. |
 | Meeting boundary | Granola [MCP scopes, plans and tools](https://docs.granola.ai/help-center/sharing/integrations/mcp) and [API](https://docs.granola.ai/introduction). Access to an AI client does not grant background API rights. |
 | Temporal model | [Graphiti](https://github.com/getzep/graphiti) and its [edge fields](https://github.com/getzep/graphiti/blob/main/graphiti_core/edges.py). Map the time semantics to 14B and 14D. No dependency on the reference runtime. |
 | Page design | [Virtues](https://github.com/virtues-os/virtues) illustrates topic pages with separate authored text. |

@@ -28,7 +28,7 @@ Public design draft • RC8 candidate against RC7 • Business approval pending
 
 ### Reading guide
 
-RC8 retains the PAA and OPH baselines, the iPhone-first journeys and the original source exclusions. Only Graphiti temporal knowledge, Personal Wiki and Granola meeting continuity are in the enhancement scope. PAA V3.4 R10 and OPH V5.0 are functional baselines only. See appendices A–E.
+RC8 retains the PAA and OPH baselines, the iPhone-first journeys and the original source exclusions. Only Graphiti temporal knowledge, Personal Wiki and Granola meeting continuity are in the enhancement scope. Retain Apple Health automated uploads via iPhone Shortcuts as a separate existing requirement. PAA V3.4 R10 and OPH V5.0 are functional baselines only. See appendices A–E.
 
 02–06 cover users, sign-in, assistants and the two screens. 07–13 define the daily service and PAA work. 14–17 cover OPH, rights and international operation. 18–22 set reliability, transition and acceptance. The appendices trace inherited controls without including private source locations.
 
@@ -39,12 +39,13 @@ The iPhone PWA is the first daily stop. Without a query or AI, identify what cha
 | User question | Home and next action | Scope in this release |
 | --- | --- | --- |
 | What was in force, and when did we know? | Choose a fact and compare effective and recorded history. | Graphiti temporal semantics on PostgreSQL, with evidence for each version. |
+| Did my iPhone sync? | Health shows the last successful upload and any gap. | Apple Health via iPhone Shortcuts only. |
 | What did we agree? | Work shows decisions for review and unassigned actions. Open the meeting. | Authorized Granola notes. No recording or transcript requirement. |
 | What do I know about this subject? | Search or tap a subject to open its Personal Wiki page. | Derived, bilingual, evidence-backed pages without an AI dependency. |
 
 Keep the 13 services. Extend Health and family, Cloud documents, the existing work agenda, Knowledge and Daily Log. No new mandatory Home tiles. At default iPhone size the first decision takes precedence over optional media, navigation or chat. When relevant, present the next three actions with reasons. An informational reading or a meeting never creates a task by itself. Show health details only inside authorized Health views. Do not expose health values, meeting text or photos in notifications or widgets.
 
-The three enhancements introduce no new legacy transfer rows. Resuming a prior connection, restoring a backup or upgrading from an earlier release never enables a new data purpose. Existing source exclusions continue. Use separate, reversible permissions and show what is stored, what remains at source, freshness, coverage, deletion controls and costs before activation. Verify subscription and provider limits separately for each account.
+The three enhancements and retained Shortcut introduce no new legacy transfer rows. Resuming a prior connection, restoring a backup or upgrading from an earlier release never enables a new data purpose. Existing source exclusions continue. Use separate, reversible permissions and show what is stored, what remains at source, freshness, coverage, deletion controls and costs before activation. Verify subscription and provider limits separately for each account.
 
 ## 02 / Users, registration and permissions
 
@@ -595,6 +596,13 @@ Each section has an explicit state, evidence links, source dates and limitations
 | AT-49 Visit Brief | With AMI disabled, generate a current and prior comparison. Include a preliminary report, correction, mixed units and conflicting medication stages. No advice, inferred fact, questions or model traffic in preview, print or PDF. |
 | AT-50 Visit privacy | Switch subjects, revoke a family grant before export and attempt a stale link. Suppress affected facts and links. No sharing, retained PDF, second login or clinical write. |
 
+## 15E / Apple Health automation retained • iPhone Shortcuts only
+
+- AHL-01 | Offer an opt-in personal iPhone automation for Apple Health. Select supported types and dates on device, starting with steps, walking or running distance, workouts, sleep, heart rate, resting heart rate, HRV and body mass where available. Preview fields, purpose, retention and destination before pairing. No other health source permission follows.
+- AHL-02 | Supply a tested Shortcut template and setup guide. Run automatically at user-selected local times using iOS personal automation. Offer Run Now for recovery. Do not create a separate server schedule or change the original briefing. A manually started Shortcut alone cannot pass automated acceptance. This is scheduled synchronization, with no continuous or emergency-monitoring guarantee.
+- AHL-03 | Show mode, units, source, period, newest measurement, last verified SQL upload and overdue or partial status. Separate unavailable and unknown from measured zero. Show gaps after a missed slot even if the phone could not notify the service. The next successful run rechecks a bounded overlap. Verify the displayed result against the chosen source.
+- AHL-04 | Preserve source corrections and avoid overlapping phone and watch totals. Never infer deletion from an empty read. Keep wellness observations separate from clinical examinations. No disclosure to Granola, general Wiki, Graphiti knowledge paths, widget, family or AI. Disconnect immediately stops uploads and offers a separate retention decision.
+
 ## 15F / Examination detail and provenance
 
 - EXAM-01 | From Health filter by authorized person, date, institution, category and test. Open each distinct examination, even without a visit or with multiple examinations on one day. Show every panel, result and source revision, including normal, qualitative, comparator and missing values. Keep collection, performance and report dates separate. Show findings, clinician comments, orders and follow-up as recorded.
@@ -784,6 +792,9 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | --- | --- |
 | AT-63 Morning without prompts | On a real iPhone at 390 x 844 open Today without AI. Identify the next meeting, decision, urgent conflict and one missing source without scrolling. Verify exact filtered counts. |
 | AT-64 Owner day through tomorrow | With ordinary permissions follow a changed meeting, trip itinerary, renewal, lab, evening review and next day. Keep one account and record taps, time, errors and returns. No API shortcuts. One open item carries forward once. |
+| AT-66 Shortcut limits | On a real iPhone prove scheduled delivery through Workers to Neon and back to the PWA with one verified receipt after a replay. Record manual and scheduled behavior locked, offline, after reboot and after permission change. An empty read is unknown. No fallback credential or false zero. |
+| AT-68 Source overlap | Compare phone and watch overlaps, DST sleep, duplicate workouts and period revisions. Reconcile to chosen source or flag uncertainty. Preserve raw units and never add snapshot to samples. |
+| AT-69 Health separation | Revoke pairing during upload. Verify no stale write. Check household, Wiki, widget, general AI, cache and logs for absence of health readings. Verify data retention choice independently. |
 | AT-70 Meeting eligibility | Use authorized folder, unrelated note, changed workspace and insufficient filtering. Verify no out-of-scope reads, transcript requests or workspace-wide fallback. Mark inaccessible history partial. |
 | AT-71 Meeting decision | Review a summary with a proposed action missing its owner and deadline. Link a revised note and follow-up email to one event. No external action until authorized and independently verified. |
 | AT-72 Meeting revision | Amend a confirmed decision, revoke its source and age another note beyond the plan window. Preserve independent evidence only. No invented deletion, reassignment or recurring polling. |
@@ -827,11 +838,11 @@ The iPhone PWA opens with Today and search. Dot and Duet remain conversational c
 
 ### Additional release conditions
 
-Automatic progression applies within authorized work. No routine approval pause. Escalate genuine Owner decisions and any projected quota or cost change through Duet before adoption. Keep independent work moving. No new device bridge, photo collection or external clinical import is included. Preserve existing OPH examination and document handling. Any expanded permissions require separate authorization.
+Automatic progression applies within authorized work. No routine approval pause. Escalate genuine Owner decisions and any projected quota or cost change through Duet before adoption. Keep independent work moving. No separate native application, photo collection or external clinical import is included. Preserve existing OPH examination and document handling. Any expanded permissions require separate authorization.
 
 ### Approval record
 
-- Version | AIDAR-BRD-1.0-RC8. Review with TA RC6 and MIG RC3. Verify 80 cases. AT-65–69, AT-73–75 and AT-79–81 are retired from this scope and must not be renumbered or treated as passed. Record decisions and exceptions.
+- Version | AIDAR-BRD-1.0-RC8. Review with TA RC6 and MIG RC3. Verify 83 cases. AT-65, AT-67, AT-73–75 and AT-79–81 are retired from this scope and must not be renumbered or treated as passed. Record decisions and exceptions.
 - Decision | Drafting is authorized. Implementation, production data movement, schedule changes, deployment and retirement remain separate decisions.
 
 ## A / PAA V3.4 R10 crosswalk

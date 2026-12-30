@@ -14,11 +14,15 @@ Claude, take responsibility for project management, integration and delivery of 
 
 ## Binding enhancement scope
 
-Only three enhancements are authorized beyond the established Aidar, OPH and PAA requirements. Keep all 13 services, secure Drive handling, the original medical capabilities including examination-by-examination PWA access, and the existing operating boundaries. Do not schedule, cost out or add backlog items for the other comparison projects. No photo collection reader, device health bridge or external clinical exchange is in this release.
+Keep the existing Apple Health Shortcut automation and exactly three enhancements alongside the established Aidar, OPH and PAA requirements. Keep all 13 services, secure Drive handling, the original medical capabilities including examination-by-examination PWA access, and the existing operating boundaries. Do not schedule, cost out or add backlog items for the other comparison projects. No photo collection reader, separate native health app or external clinical exchange is in this release.
 
 1. **Graphiti temporal knowledge** — BRD 13H and TA 14B/14D. Implement episodes, scoped entities, versioned facts and relationships with separate effective and knowledge time on Neon PostgreSQL. Preserve superseded states, contrary evidence, uncertainty and current authorization. Use one resolver across PWA, Wiki, assistants and meeting views. Graphiti supplies the design model. Do not install a Python service, graph server or metered model integration. Report what was actually built.
 2. **Personal Wiki** — BRD 13G and TA 14C. Build searchable, bilingual, pinnable pages for people, organizations, projects and other permitted subjects. Show current facts, changes, decisions, next obligations, timeline, backlinks and original evidence. Keep authored sections revisioned and safe across rebuilds. Test merge, split, correction, revocation, forgetting and restore with AI unavailable.
 3. **Granola** — BRD 09C and TA 08B. Use only a verified authorized workspace and folder or exact eligible note through an external operator. Deliver an on-demand Meeting Brief from Today and the Wiki. Review decisions after the meeting. Separate proposed actions, confirmed decisions and verified external effects. Require no recording, copied transcript, paid connector, new schedule or increased work access. Degrade honestly when scope, history or quota is insufficient.
+
+### Retained Apple Health automation • BRD 15E and TA 13E
+
+Deliver the iPhone Shortcut template, personal automation setup and recovery guide, upload API, Neon persistence and Health sync status. Use Find Health Samples and user-selected Time of Day triggers for approved data only. Do not add a native app, third-party exporter, paid dependency or new server schedule. With a synthetic or separately approved test profile, Sonnet must verify an actual unattended iPhone run, duplicate replay, overlapping sources, missed slot, recovery and revocation. Compare the device value with the SQL receipt and PWA. A manual run or simulator cannot pass AT-66. If device evidence or secure upload is unavailable, mark the relevant case BLOCKED and proceed independently. Do not expose readings to general knowledge or meeting views.
 
 ### First integrated acceptance slice
 
@@ -49,7 +53,7 @@ Use one authorization and business layer, shared knowledge, Daily Log, cases, so
 
 ## Make iPhone journeys the first acceptance section
 
-Use the 80 active cases in RC8. The active IDs are AT-01–64, AT-70–72, AT-76–78 and AT-82–91. Never reuse retired IDs or count them as passes. Preserve the nine PWA journeys and all negative cases. Cross-reference AT-36, AT-70–72, AT-76–77 and AT-83–91 explicitly to the three enhancements. Start each execution at NOT_RUN. No document review counts as a runtime pass.
+Use the 83 active cases in RC8. The active IDs are AT-01–64, AT-66, AT-68–72, AT-76–78 and AT-82–91. Never reuse retired IDs or count them as passes. Preserve the nine PWA journeys and all negative cases. Cross-reference AT-36, AT-70–72, AT-76–77 and AT-83–91 explicitly to the three enhancements. Start each execution at NOT_RUN. No document review counts as a runtime pass.
 
 ### PWA-01 | First opening of the day
 
@@ -111,7 +115,7 @@ At each step, exercise the delivered behavior within its relevant daily routine.
 
 | Moment | Owner's goal | What Sonnet must demonstrate |
 | --- | --- | --- |
-| Morning | What needs attention first? | Launch from the icon and separately test widget entry. Identify the first decision, work conflict, next appointment and missing source before consulting any other app. |
+| Morning | What needs attention first? | Launch from the icon and separately test widget entry. Check the last verified Apple Health Shortcut sync and any overdue slot inside Health. Identify the first decision, work conflict, next appointment and missing source before consulting any other app. |
 | During work | What changed while I was away? | Resume after interruption. Find the changed meeting, verify its source, review the proposed action and check the resulting calendar or pending status without duplicating a task. |
 | Before and after a meeting | What did we agree, and what changed? | Prepare the exact occurrence, check missing coverage, review a permitted Granola decision and compare the Wiki as known then versus now. Return to Today and confirm one follow-up. |
 | Midday | Do I need to act on this renewal? | Find the latest private document by meaning, compare it with the previous version, check the deadline, open the specialist app only if needed and return to the same case. |
