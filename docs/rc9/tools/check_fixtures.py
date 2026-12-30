@@ -421,12 +421,24 @@ def check_health_expenses(h, hi1):
             rest = dec(cl["approved"]) - got
             if rest:
                 late.append(cl["id"])
-            check(r["approved"] == cl["approved"] and dec(r["paid"]) == got and dec(r["approved_and_not_paid"]) == rest >= 0 and r["state"] == ("paid" if not rest else "part_paid" if got else "approved_not_paid"), f"{name}: state of {cl['id']}")
+            check(r["approved"] == cl["approved"] and dec(r["paid"]) == got and dec(r["approved_and_not_paid"]) == rest >= 0 and r["state"] == ("paid" if not rest else "part_paid" if got else "not_paid"), f"{name}: state of {cl['id']}")
         check(dec(cl["claimed"]) <= dec(invoices[cl["invoice"]]["amount"]) and (cl["order"] == 1) == (cl["follows"] is None), f"{name}: order of {cl['id']}")
     check(late == exp["claims_approved_and_not_fully_paid"] and waiting == exp["claims_waiting_for_a_decision"] and len(exp["per_claim"]) == len(claims), f"{name}: claim lists")
     for b, r in zip(h["benefits"], exp["per_benefit"]):
         known = b["limit"] is not None and b["used_as_the_insurer_states"] is not None
         check(r["benefit"] == b["id"] and (dec(r["left"]) == dec(b["limit"]) - dec(b["used_as_the_insurer_states"]) if known else (r["left"] is None and r["shown"] == "not recorded")), f"{name}: benefit {b['id']}")
+    open_cad = [r for r in exp["per_claim"] if claims[r["claim"]]["currency"] == "CAD"]
+    fig = exp["approved_and_not_yet_paid"]["CAD"]
+    check(dec(fig["value"]) == sum((dec(r["approved_and_not_paid"]) for r in open_cad if r["approved_and_not_paid"] is not None), dec("0")), f"{name}: approved and not yet paid")
+    check(fig["rows_left_out"] == [r["claim"] for r in open_cad if r["approved_and_not_paid"] is None] and fig["verified"] == (not fig["rows_left_out"]), f"{name}: claims left out of approved and not yet paid")
+    check(all((b["limit_state"] == "amount") == (b["limit"] is not None) and b["limit_state"] in ("amount", "no_limit", "as_text", "not_recorded") for b in h["benefits"]), f"{name}: state of a limit")
+    for r in h["refund_cases"]:
+        inv, e = r["invoice"], r["expected"]
+        if any(x["currency"] != inv["currency"] for x in r["entries"]):
+            check(e["provider_receipts"] is None and e["outstanding"] is None and bool(e["why"]), f"{name}: {r['id']} has no amount")
+        else:
+            got = sum((dec(x["amount"]) if x["to"] == "provider" else -dec(x["amount"]) for x in r["entries"] if "provider" in (x["from"], x["to"])), dec("0"))
+            check(dec(e["provider_receipts"]) == got and dec(e["outstanding"]) == dec(inv["amount"]) - dec(inv["discount"]) - got - dec(inv["write_offs"]), f"{name}: outstanding of {r['id']}")
     first = h["benefits"][0]
     known_claims = sum((dec(x["approved"]) for x in h["claims"] if x["approved"] and x["plan"] == first["plan"] and invoices[x["invoice"]]["service_date"] >= first["period"][0]), dec("0"))
     check(dec(first["used_as_the_insurer_states"]) != known_claims > 0, f"{name}: the stated use of {first['id']} differs from the claims that Aidar knows")

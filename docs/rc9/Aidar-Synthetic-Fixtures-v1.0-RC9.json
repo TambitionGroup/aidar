@@ -12,7 +12,7 @@
     "verified_on": "2026-12-30",
     "requirements": "AIDAR-BRD-1.0-RC9 (revises RC8)",
     "architecture": "Technical Architecture V1.0 RC6 (sections cited as TA nn)",
-    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit 9b1e055",
+    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit 09b883f",
     "acceptance": "Acceptance Register V1.0 RC9 (83 active AT cases with unchanged IDs, and 58 baseline parity checks BPC-OPH-01 to 24 and BPC-PAA-01 to 34)"
   },
   "conventions": {
@@ -4041,6 +4041,7 @@
               "2027-01-01",
               "2027-12-31"
             ],
+            "limit_state": "amount",
             "limit": "1000.00",
             "used_as_the_insurer_states": "260.00",
             "stated_on": "2027-03-08",
@@ -4051,6 +4052,7 @@
             "cover": "vision",
             "plan": "Plan 1",
             "period": null,
+            "limit_state": "not_recorded",
             "limit": null,
             "used_as_the_insurer_states": null,
             "stated_on": null,
@@ -4064,6 +4066,7 @@
               "2027-01-01",
               "2027-12-31"
             ],
+            "limit_state": "amount",
             "limit": "500.00",
             "used_as_the_insurer_states": null,
             "stated_on": null,
@@ -4091,6 +4094,136 @@
             "tax_year": null,
             "chosen_by": "U-A1",
             "chosen_on": "2027-02-14"
+          }
+        ],
+        "refund_cases": [
+          {
+            "id": "RF-1",
+            "what": "Paid in full, and a part refunded. Nothing on record says why",
+            "invoice": {
+              "currency": "CAD",
+              "amount": "100.00",
+              "discount": "0.00",
+              "write_offs": "0.00"
+            },
+            "entries": [
+              {
+                "kind": "payment",
+                "from": "patient",
+                "to": "provider",
+                "amount": "100.00",
+                "currency": "CAD"
+              },
+              {
+                "kind": "refund",
+                "from": "provider",
+                "to": "patient",
+                "amount": "30.00",
+                "currency": "CAD"
+              }
+            ],
+            "expected": {
+              "provider_receipts": "70.00",
+              "outstanding": "30.00"
+            }
+          },
+          {
+            "id": "RF-2",
+            "what": "The same, and a discount of the same amount is on record",
+            "invoice": {
+              "currency": "CAD",
+              "amount": "100.00",
+              "discount": "30.00",
+              "write_offs": "0.00"
+            },
+            "entries": [
+              {
+                "kind": "payment",
+                "from": "patient",
+                "to": "provider",
+                "amount": "100.00",
+                "currency": "CAD"
+              },
+              {
+                "kind": "refund",
+                "from": "provider",
+                "to": "patient",
+                "amount": "30.00",
+                "currency": "CAD"
+              }
+            ],
+            "expected": {
+              "provider_receipts": "70.00",
+              "outstanding": "0.00"
+            }
+          },
+          {
+            "id": "RF-3",
+            "what": "The same, and the insurer paid that amount to the provider",
+            "invoice": {
+              "currency": "CAD",
+              "amount": "100.00",
+              "discount": "0.00",
+              "write_offs": "0.00"
+            },
+            "entries": [
+              {
+                "kind": "payment",
+                "from": "patient",
+                "to": "provider",
+                "amount": "100.00",
+                "currency": "CAD"
+              },
+              {
+                "kind": "payment",
+                "from": "insurer",
+                "to": "provider",
+                "amount": "30.00",
+                "currency": "CAD"
+              },
+              {
+                "kind": "refund",
+                "from": "provider",
+                "to": "patient",
+                "amount": "30.00",
+                "currency": "CAD"
+              }
+            ],
+            "expected": {
+              "provider_receipts": "100.00",
+              "outstanding": "0.00"
+            }
+          },
+          {
+            "id": "RF-4",
+            "what": "The refund is in another currency",
+            "invoice": {
+              "currency": "CAD",
+              "amount": "100.00",
+              "discount": "0.00",
+              "write_offs": "0.00"
+            },
+            "entries": [
+              {
+                "kind": "payment",
+                "from": "patient",
+                "to": "provider",
+                "amount": "100.00",
+                "currency": "CAD"
+              },
+              {
+                "kind": "refund",
+                "from": "provider",
+                "to": "patient",
+                "amount": "30.00",
+                "currency": "USD"
+              }
+            ],
+            "expected": {
+              "provider_receipts": null,
+              "outstanding": null,
+              "why": "The refund has another currency than the invoice. Nothing is converted."
+            }
           }
         ],
         "expected": {
@@ -4189,6 +4322,16 @@
           "claims_waiting_for_a_decision": [
             "HC-3"
           ],
+          "approved_and_not_yet_paid": {
+            "CAD": {
+              "value": "50.00",
+              "verified": false,
+              "rows_left_out": [
+                "HC-3"
+              ],
+              "why": "HC-3 has no approved amount, so the figure leaves it out and says so."
+            }
+          },
           "paid_in_2027_per_currency": {
             "CAD": {
               "patient_to_provider": "140.00",
@@ -4210,6 +4353,8 @@
           "An approval is not a payment. A claim without a decision has no approved amount, which is not zero.",
           "The figure of claims that are not fully paid counts claims with an approval only. HC-3 has no decision and is counted apart. The figure of benefits left says how many covers have none, here two of three.",
           "What is used of a benefit is what the insurer states, with its date. Aidar does not derive it from its own claims. What is left needs both a limit and a stated use. Otherwise it is not recorded, and never the full limit. For HB-1 the insurer states 260.00, while the approved claim that Aidar knows is 200.00. The statement decides. Data Design RC1 section 12 has the same rule.",
+          "The limit of HB-2 is not recorded. This is not the same as a cover without a limit, which the source states. Both have no amount left, and the words differ.",
+          "A refund of the provider lowers what the provider received, also when it goes to the patient. The refund cases stand alone and enter no total above. In RF-1 the outstanding amount follows the formula and is no bill of the provider.",
           "Service year and payment year stand apart. HI-2 was a service of 2026 and was paid in 2027.",
           "Aidar shows the amounts and records what the person chose. It never proposes a tax choice, a tax year or an amount.",
           "One line per currency. The amounts are visible under the health right only and enter no total outside Health."
@@ -4222,6 +4367,9 @@
           "HB-2 or HB-3 shows an amount as left",
           "HB-1 shows 800.00 as left, which is the limit less the claims that Aidar knows",
           "CAD and USD are added",
+          "the figure of approved and not yet paid amounts is shown as verified or without the claim that it leaves out",
+          "the limit of HB-2 is shown as no limit",
+          "RF-1 gives 0.00, or RF-4 gives an amount",
           "a tax choice is filled in for HI-1",
           "an amount of these invoices appears outside Health"
         ]

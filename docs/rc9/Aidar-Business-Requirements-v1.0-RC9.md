@@ -85,7 +85,7 @@ Read at header level only: the statistics workbook template (GAP-005). Not read,
 | CANDIDATE | Exists only in the R10-C02 candidate. Conditional, never parity | 0 | 0 | 5 |
 | Total | | 105 | 169 | 5 |
 
-Each row of the Baseline Traceability Matrix names the requirement, module, data structure, interface, surface, test and fixture. 177 rows name an interface of Technical Architecture RC6. 101 rows had none there. They take the route that API and MCP Contracts RC1 gives for their surface, and they keep GAP-007 until the architecture track confirms the fields that route returns. 1 row is a storage rule with no interface. Every test is NOT_RUN.
+Each row of the Baseline Traceability Matrix names the requirement, module, data structure, interface, surface, test and fixture. 176 rows name an interface of Technical Architecture RC6. 1 row names a tool that only the draft of the architecture track has. 101 rows had none there. They take the route that API and MCP Contracts RC1 gives for their surface, and they keep GAP-007 until the architecture track confirms the fields that route returns. 1 row is a storage rule with no interface. Every test is NOT_RUN.
 
 ### Conflicts and how RC9 applies the higher source
 
@@ -115,7 +115,7 @@ Items closed by RC9 itself, and discrepancies kept by design, are in the Baselin
 
 ### Decisions taken from the architecture track
 
-RC9 was written beside the architecture track's draft (pull request 2 at commit 9b1e055: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
+RC9 was written beside the architecture track's draft (pull request 2 at commit 09b883f: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
 
 | Point | Decision | Recorded as |
 | --- | --- | --- |
@@ -127,6 +127,7 @@ RC9 was written beside the architecture track's draft (pull request 2 at commit 
 | Audit rows that reference revoked evidence | Kept as minimal metadata, hidden from Activity and exports. No fixed period yet | GAP-018 |
 | An expense entered without a receipt | In no actual total. Listed under Seen, but not counted, with its own sum per currency. It counts once when its receipt arrives | VOC-27, FX-FINVEH |
 | Similar entries, personal export, account closure | Three days, 24 hours and fourteen days, as reference values | PAR-39 to PAR-41 |
+| What the person says in an external AI client | Written once as a reported entry of the Daily Log, with the client named. It changes no fact, item, amount, count or approval, and the person can confirm, correct or withdraw it. A new fact, date or amount waits for the person instead | KNOW-06, MEM-01, PAR-42 |
 | A source-marked urgent notice in the counts | One member of due today and of the attention total until a person closes it. Never overdue | NUM-03, FX-URGENT |
 | Nothing is known in a health field | Shown only from a dated statement by a person or a source, and never from an empty table | OPH-12, FX-FIELD-STATE |
 | Run summaries of real-provider proofs | Kept privately. Only status, evidence class, commit and time are published | DIS-022 |
@@ -1363,6 +1364,7 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | PAR-39 | Similar expense entry | Same currency and amount, at most three days apart. The person decides whether it is one purchase. RC9 default, not from a baseline | DOM-03, REL-01 |
 | PAR-40 | Personal export | Ready for 24 hours after the request. One open request per account. RC9 default, not from a baseline | PUB-02 |
 | PAR-41 | Account closure wait | Nothing is deleted for fourteen days, and the owner of the workspace can cancel. RC9 default, not from a baseline. The Owner confirms it before public registration opens | PUB-02 |
+| PAR-42 | Statements through one AI client | At most 50 a day for each client. Aidar refuses more on that day. Default of the architecture draft, not from a baseline | KNOW-06, MEM-01 |
 
 ## H / RC9 provenance and candidate capabilities
 

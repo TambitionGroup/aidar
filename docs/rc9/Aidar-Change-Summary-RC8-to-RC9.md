@@ -62,6 +62,7 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | CHG-RC9-13 | Urgent notices, unknown fields and client access | Three fixtures, fourteen structure names, two surface keys and three reference values, read against the reviewed drafts of the other two tracks | Shared IDs 06, 08 and 09; BRD appendix G; NUM-03 |
 | CHG-RC9-14 | Closing an unfiled urgent item, client identity and health expenses | New cases in FX-URGENT, FX-CLIENT-ALLOW and FX-HEALTH-CALC. CON-008 and DIS-026 follow the architecture draft at 060fa6c | Fixture file and tool; register |
 | CHG-RC9-15 | Scenes of urgent notices, stated use of a benefit, interaction check | What is open and what the caller sees stand apart. An assistant connection of the owner of a source sees the unfiled line (UR-6). The use that the insurer states for HB-1 differs from the known claims. One more structure name, health.interaction_check | FX-URGENT; FX-HEALTH-CALC; Shared IDs 06 |
+| CHG-RC9-16 | Refunds, statements in an AI client, writer of a function | Four refund cases, the total of approved and not yet paid amounts, and the state of a limit. The tool record_statement with its scope, its daily limit PAR-42, and the structure name access.writer_role | FX-HEALTH-CALC; BRD 03 and appendix G; matrix; Shared IDs 06 |
 
 ## 04 / Requirements added
 
@@ -129,7 +130,7 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 
 The register explains each item. 35 items are resolved in RC9 and 9 are deliberate changes kept in view.
 
-The independent review of the first scope passed in round 3 at commit 780d474. Change CHG-RC9-13 passed its own review in round 1 at commit 4e870ab. Change CHG-RC9-14 passed its own review in round 1 at commit a2c44b8. Change CHG-RC9-15 is a new scope and needs its own review. It closes the points T1, T2, T4 and T5 of the last review and reads the architecture draft at 9b1e055, which passed its review.
+The independent review of the first scope passed in round 3 at commit 780d474. Change CHG-RC9-13 passed its own review in round 1 at commit 4e870ab. Change CHG-RC9-14 passed its own review in round 1 at commit a2c44b8. Change CHG-RC9-15 passed its own review in round 1 at commit 6af9165. Change CHG-RC9-16 is a new scope and needs its own review. It closes the points U1 to U3 of the last review and reads the architecture draft at 09b883f, which passed its review. Point S5, older surface keys for two screens in the UX data contract, is closed in pull request 4 at commit c5e3bcc.
 
 Points that do not block and are kept for the next version:
 
@@ -209,7 +210,7 @@ These can be reversed. The Owner or a reviewer may object to any of them.
 
 | Check | Result |
 | --- | --- |
-| Fixture self-check | 1042 checks, 0 failures |
+| Fixture self-check | 1049 checks, 0 failures |
 | RC8 requirement lines in RC9 | 213 of 213 identical |
 | RC8 values in the acceptance register | All identical |
 | Private identifiers of the baselines in these files | None found |
