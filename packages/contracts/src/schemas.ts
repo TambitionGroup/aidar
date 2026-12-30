@@ -458,6 +458,111 @@ export const HistoryAnswer = object({
     .describe("For each decision among the versions of this page"),
 });
 
+// The brief before a meeting and the page of a subject (sections 05A, 05C and 05D). Computed for each request.
+const Clocks = object({ effective_at: Instant, known_at: Instant });
+const askedClocks = { effective_at: Instant.optional(), known_at: Instant.optional(), locale: Locale.optional() };
+const Reference = object({
+  kind: z.enum(["item_revision", "mail_reference", "meeting_note_revision", "user_statement", "operator_readback"]),
+  evidence: Id,
+  source_alias: Label.nullable(),
+  revision: Version.nullable(),
+  at: Instant,
+}).describe("Where a statement comes from. The evidence opens the original.");
+const factKey = { predicate: z.string().regex(/^[a-z_]{1,64}$/), label_key: z.string().regex(/^fact\.[a-z_]{1,64}$/) };
+const Line = object({
+  kind: z.enum(["decision", "obligation", "waiting", "question", "document", "claim"]),
+  record_id: Id.nullable().describe("Null for a fact, which has a history, and for a document, which has an original"),
+  fact: object({ entity_id: Id, ...factKey }).nullable(),
+  text: Text,
+  state: z.enum([
+    ...(["confirmed", "disputed", "open", "waiting", "pending_approval"] as const),
+    ...(["pending_review", "unresolved", "changed", "new"] as const),
+  ]),
+  since: LocalDate.nullable(),
+  party: Label.nullable(),
+  due: z.union([LocalDate, Instant]).nullable(),
+  review_on: LocalDate.nullable(),
+  sources: z.array(Reference),
+});
+const NamedPerson = object({
+  entity_id: Id,
+  name: Label,
+  role: Label.nullable(),
+  distinguishing_fact: Text.nullable().describe("What tells two people of one name apart"),
+});
+export const BriefRequest = object({ event_id: Id, project_id: Id.optional(), ...askedClocks });
+export const MeetingBrief = object({
+  occurrence: object({
+    event_id: Id,
+    title: Text,
+    state: z.string().regex(/^[a-z_]{1,64}$/),
+    starts_at: Instant,
+    ends_at: Instant.nullable(),
+    project: object({ entity_id: Id, name: Label }).nullable(),
+  }),
+  prepared_at: Instant,
+  clocks_used: Clocks,
+  last_meeting: object({ event_id: Id, starts_at: Instant }).nullable().describe("The occurrence before this one"),
+  counts: object({
+    ...{ decision: Total, obligation: Total, waiting: Total, question: Total, document: Total, people: Total },
+  }).describe("Exact, also when fewer lines are listed"),
+  items: z.array(Line).max(100),
+  people: z.array(NamedPerson),
+  coverage: z
+    .array(
+      object({
+        kind: z.enum(["notes", "mail", "calendar", "drive"]),
+        source_alias: Label,
+        folder: Label.nullable(),
+        state: z.enum(["verified", "partial", "unverified"]),
+        first_readable_on: LocalDate.nullable().describe("Notes before this day cannot be read"),
+        read_through: Instant.nullable(),
+        failure: z
+          .enum(["restricted_folder", "binding_changed", "outside_window", "rate_limited", "folder_filter_unavailable"])
+          .nullable()
+          .describe("Never with a title or a count of what was not read"),
+      }),
+    )
+    .describe("What was read. What is missing here is unknown, not none."),
+  suggestions: z
+    .array(object({ record_id: Id, text: Phrase, reason: Phrase }))
+    .max(5)
+    .describe("Made by a rule, never a fact"),
+});
+export const PageRequest = object({ entity_id: Id, ...askedClocks });
+export const WikiPage = object({
+  subject: object({ entity_id: Id, kind: z.string().regex(/^[a-z_]{1,64}$/), name: Label, aliases: z.array(Label) }),
+  clocks_used: Clocks,
+  evidence_through: Instant.nullable().describe("The latest source of anything on the page"),
+  statements: z.array(
+    object({
+      ...factKey,
+      value: FactValue,
+      effective: Effective,
+      known: Known,
+      version_id: Id,
+      label: z.enum(["source_confirmed", "disputed"]),
+      current: FactValue.nullable().describe("The value today, beside the one at the chosen clocks"),
+      decided_at: Instant.nullable(),
+      sources: z.array(Reference),
+    }),
+  ),
+  what_changed: object({
+    ...factKey,
+    before: FactValue.nullable(),
+    after: FactValue,
+    change: z.enum(["correction", "later_change"]),
+    decided_at: Instant,
+    effective_from: LocalDate.nullable(),
+  })
+    .nullable()
+    .describe("The latest decision that still has its source"),
+  items: z.array(Line).max(200),
+  proposals: z.array(object({ proposal_id: Id, title: Text, state: z.literal("proposed"), proposed_at: Instant })),
+  upcoming: object({ event_id: Id, title: Text, starts_at: Instant }).nullable(),
+  people: z.array(NamedPerson),
+});
+
 // Claims of a meeting note (sections 05B and 05C, Data Design 09)
 const Disposition = z.enum(["accept", "correct", "defer", "reject", "undo"]);
 const CorrectedClaim = object({
@@ -721,6 +826,7 @@ export const ToolResult = object({
 
 const schemaMap = {
   Attention,
+  BriefRequest,
   ClaimReceipt,
   Claims,
   Clients,
@@ -749,8 +855,10 @@ const schemaMap = {
   HistoryRequest,
   Home,
   HomeCounts,
+  MeetingBrief,
   NoInput,
   OpenOriginalFailure,
+  PageRequest,
   PatchEventInput,
   Receipt,
   ReportCoverageInput,
@@ -761,6 +869,7 @@ const schemaMap = {
   SubmitEventInput,
   ToolResult,
   WidgetSummary,
+  WikiPage,
 };
 export type SchemaName = keyof typeof schemaMap;
 export const schemas: Record<SchemaName, z.ZodType> = schemaMap;

@@ -93,6 +93,8 @@ export const OPERATIONS = {
     "write",
   ),
   getHistory: principalOperation<Record<string, unknown>, Frame<object> | StaleCursor>("api.get_history", "read"),
+  prepareBrief: principalOperation<Record<string, unknown>, Frame<object> | NotFound>("api.meeting_brief", "read"),
+  resolvePage: principalOperation<Record<string, unknown>, Frame<object> | NotFound>("api.resolve_page", "read"),
   listClaims: principalOperation<Record<string, string>, Frame<object> | StaleCursor>("api.list_claims", "read"),
   reviewClaim: principalOperation<
     Repeatable & Record<string, unknown>,

@@ -26,7 +26,6 @@ export const PENDING = {
       "get /api/v1/services",
       "post /api/v1/search",
     ],
-    ...["post /api/v1/wiki/resolve", "post /api/v1/meetings/brief"],
     ...["get /api/v1/health/sync-status", "get /api/v1/inbox", "get /api/v1/sources", "get /api/v1/series"],
     ...["get /api/v1/briefs/{date}", "get /api/v1/daily-log", "post /api/v1/widget/requests"],
     ...["post /api/v1/account/export", "get /api/v1/account/export/{id}", "get /api/v1/account/export/{id}/pages"],

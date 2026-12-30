@@ -140,6 +140,16 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     if (result.outcome) throw refused(result);
     return answer(result);
   },
+  async prepareBrief({ app, person, body }) {
+    const { result } = await app.data.call(person, OPERATIONS.prepareBrief, body as Record<string, unknown>);
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async resolvePage({ app, person, body }) {
+    const { result } = await app.data.call(person, OPERATIONS.resolvePage, body as Record<string, unknown>);
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
   async listClaims({ app, person, query }) {
     const { result } = await app.data.call(person, OPERATIONS.listClaims, query);
     if (result.outcome) throw refused(result);

@@ -87,14 +87,6 @@
       "reason": "Added by the step that builds it, with the other routes of its section"
     },
     {
-      "name": "post /api/v1/wiki/resolve",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "post /api/v1/meetings/brief",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
       "name": "get /api/v1/health/sync-status",
       "reason": "Added by the step that builds it, with the other routes of its section"
     },

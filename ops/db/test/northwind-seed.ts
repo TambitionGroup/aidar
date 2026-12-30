@@ -125,7 +125,8 @@ export async function seedProject(admin: pg.ClientBase, place: Place): Promise<s
 }
 
 export type Recorded = { id: string; value: string; from: string | null; to?: string | null; at: string };
-export type Edge = { predicate: string; single: boolean };
+/** Without a node, the fact is one of the project. */
+export type Edge = { predicate: string; single: boolean; node?: string };
 /** An original recording: a person stated the fact, and no decision wrote it. */
 export async function seedRecording(
   admin: pg.ClientBase,
@@ -135,11 +136,11 @@ export async function seedRecording(
   evidence: string[],
   more: object = {},
 ): Promise<string> {
-  const edgeId = idOf(place.tenant, `edge/${edge.predicate}`);
+  const edgeId = idOf(place.tenant, `edge/${edge.node === undefined ? "" : `${edge.node}/`}${edge.predicate}`);
   await put(admin, "knowledge.typed_edge", {
     tenant_id: place.tenant,
     edge_id: edgeId,
-    from_node_id: idOf(place.tenant, northwind().fact_key.entity),
+    from_node_id: idOf(place.tenant, edge.node ?? northwind().fact_key.entity),
     predicate: edge.predicate,
     single_valued: edge.single,
   });
@@ -190,6 +191,33 @@ export async function seedReviewDay(admin: pg.ClientBase, place: Place): Promise
   );
 }
 
+type Contact = { id: string; workspace: string; display_name: string; relation: string; aliases: string[] };
+export const contacts = () =>
+  (loadFixtures().get("FX-TENANTS") as unknown as { contacts: Contact[] }).contacts.filter(
+    (c) => c.workspace === "WS-A",
+  );
+/** The contacts of household A: two of them have one name, and what the person said of each tells them apart. */
+export async function seedContacts(admin: pg.ClientBase, place: Place): Promise<void> {
+  const at = "2027-02-01T09:00:00-05:00";
+  for (const { id, display_name, relation, aliases } of contacts()) {
+    const node_id = idOf(place.tenant, id);
+    await put(admin, "knowledge.node", { tenant_id: place.tenant, node_id, kind: "person", created_at: at });
+    await put(admin, "knowledge.node_version", {
+      ...{ tenant_id: place.tenant, node_id, version_no: 1, label: display_name },
+      ...{ aliases: [display_name, ...aliases], actor: place.account, recorded_at: at },
+    });
+    const evidence = await seedEvidence(admin, place, {
+      id: `relation/${id}`,
+      kind: "user_statement",
+      observed_at: at,
+    });
+    const edge = { predicate: "relation", single: true, node: id };
+    await seedRecording(admin, place, edge, { id: `relation/${id}`, value: relation, from: null, at }, [evidence], {
+      valid_from_state: "unbounded",
+    });
+  }
+}
+
 const KINDS: Record<string, string> = { "unresolved question": "question" };
 const FACTS: Record<string, { value: string; effective: string | null }> = {
   "CLAIM-DAY": { value: "Monday", effective: "2027-02-08" },
@@ -199,10 +227,14 @@ export const claimId = (place: Place, claim: string, revision: number) =>
   idOf(place.tenant, `claim/${claim}/${revision}`);
 export const noteId = (place: Place, note: string, revision: number) => idOf(place.tenant, `note/${note}/${revision}`);
 
-/** Both meetings and the claims of their notes, up to the given revision of NOTE-NW-0212. Revision 2 is source NW-S2.
+/** Both meetings and the claims of their notes, up to the given revision of NOTE-NW-0212 (0: not read yet). Revision 2 is source NW-S2.
  *  The claims of an earlier revision are superseded by those of the later one. */
+const PEOPLE = { "C-A-DL": "organizer", "C-A-JP1": "attendee" };
 export async function seedMeetings(admin: pg.ClientBase, place: Place, last = 2): Promise<void> {
   const { binding, occurrences, notes } = meeting();
+  const later = (notes.find((n) => n.id === "NOTE-NW-0212")?.revisions ?? []).filter(
+    (r) => typeof r === "object" && r.rev <= last,
+  ) as { observed: string }[];
   await put(admin, "source.meeting_binding", {
     tenant_id: place.tenant,
     meeting_binding_id: idOf(place.tenant, binding.id),
@@ -210,6 +242,7 @@ export async function seedMeetings(admin: pg.ClientBase, place: Place, last = 2)
     workspace_ref: "workspace-1",
     folder_ref: binding.authorized_folder,
     earliest_accessible_date: binding.window.from,
+    last_verified_revision_at: later.at(-1)?.observed ?? "2027-02-12T07:00:00-05:00",
   });
   for (const { id, date } of occurrences) {
     const event = idOf(place.tenant, id);
@@ -227,10 +260,14 @@ export async function seedMeetings(admin: pg.ClientBase, place: Place, last = 2)
       version_no: 1,
       title: "Northwind weekly review",
       state: "confirmed",
-      starts_at: `${date}T13:00:00-05:00`,
-      ends_at: `${date}T13:30:00-05:00`,
+      starts_at: `${date}T10:00:00-05:00`,
+      ends_at: `${date}T10:45:00-05:00`,
       source_zone: "America/Toronto",
-      fields: { series_ref: "SER-NW" },
+      fields: {
+        series_ref: "SER-NW",
+        project_id: idOf(place.tenant, northwind().fact_key.entity),
+        people: Object.entries(PEOPLE).map(([name, role]) => ({ entity_id: idOf(place.tenant, name), role })),
+      },
       change_key: "event.created",
       actor: place.account,
       actor_kind: "client",
@@ -245,7 +282,7 @@ export async function seedMeetings(admin: pg.ClientBase, place: Place, last = 2)
           ? { rev: r, observed: `${day}T15:00:00-05:00`, claims: (note.claims ?? []).map((c) => c.id) }
           : r,
       )
-      .filter((r) => r.rev <= last);
+      .filter((r) => note.id !== "NOTE-NW-0212" || r.rev <= last);
     for (const { rev, observed, claims } of revisions) {
       const isSource = note.id === "NOTE-NW-0212" && rev === 2;
       const evidence = await seedEvidence(admin, place, {
@@ -262,7 +299,7 @@ export async function seedMeetings(admin: pg.ClientBase, place: Place, last = 2)
         note_ref: note.id,
         revision_no: rev,
         digest: createHash("sha256").update(`${note.id}/${rev}`).digest(),
-        meeting_start: `${day}T13:00:00-05:00`,
+        meeting_start: `${day}T10:00:00-05:00`,
         meeting_zone: "America/Toronto",
         occurrence_event_id: idOf(place.tenant, note.occurrence as string),
         occurrence_link_state: "confirmed",
@@ -297,7 +334,7 @@ export async function seedMeetings(admin: pg.ClientBase, place: Place, last = 2)
         });
       }
     }
-    const newest = revisions.at(-1)?.rev as number;
+    const newest = revisions.at(-1)?.rev ?? 0;
     await admin.query(
       `update life.meeting_claim c set state = 'superseded'
        from source.meeting_revision r where r.tenant_id = c.tenant_id and r.meeting_revision_id = c.meeting_revision_id

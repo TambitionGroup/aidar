@@ -123,7 +123,7 @@ export async function seedSources(admin: pg.ClientBase, places: Places, through:
 // ---------------------------------------------------------------------------------------------------------------------
 
 export type Revision = { rev: number; modified?: string; premium?: { amount: string; currency: string } };
-type Document = {
+export type Document = {
   id: string;
   kind: "mail" | "drive_file";
   source: string;
@@ -139,7 +139,13 @@ export type Renewal = {
 };
 
 /** One file with its revisions and one evidence row for each revision. */
-async function seedDocument(admin: pg.ClientBase, place: Place, doc: Document, marker: string | null, seen: string) {
+export async function seedDocument(
+  admin: pg.ClientBase,
+  place: Place,
+  doc: Document,
+  marker: string | null,
+  seen: string,
+) {
   const item = idOf(place.tenant, doc.id);
   const connection = idOf(place.tenant, doc.source);
   await put(admin, "source.drive_item", {
@@ -206,7 +212,7 @@ async function eventVersion(admin: pg.ClientBase, place: Place, renewal: Renewal
   );
 }
 
-async function linkEvidence(
+export async function linkEvidence(
   admin: pg.ClientBase,
   place: Place,
   event: string,
@@ -317,7 +323,7 @@ async function seedRenewalOfApril(admin: pg.ClientBase, place: Place): Promise<v
 // Work items, agenda and proposals
 // ---------------------------------------------------------------------------------------------------------------------
 
-type HomeItem = {
+export type HomeItem = {
   id: string;
   object?: string;
   title: string;
@@ -336,11 +342,18 @@ type AgendaItem = { id: string; local_time: string; end?: string; kind: string }
 
 const service = (code: string | undefined) => (code?.startsWith("SVC-") ? code : null);
 
-async function seedObligation(admin: pg.ClientBase, place: Place, item: HomeItem, domain: string, created: string) {
+export async function seedObligation(
+  admin: pg.ClientBase,
+  place: Place,
+  item: HomeItem,
+  domain: string,
+  created: string,
+  event = item.links === undefined ? null : fixture<Renewal>(item.links).event.id,
+) {
   await put(admin, "life.obligation", {
     tenant_id: place.tenant,
     obligation_id: idOf(place.tenant, item.id),
-    event_id: item.links === undefined ? null : idOf(place.tenant, fixture<Renewal>(item.links).event.id),
+    event_id: event === null ? null : idOf(place.tenant, event),
     domain,
     kind: "follow_up",
     service_code: service(item.service),

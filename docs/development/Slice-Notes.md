@@ -131,3 +131,20 @@ This file lists what the slice decided where a design left room, where it differ
 | 91 | The daily log keeps the line of a correction whose source was withdrawn. No route shows the log yet | The step that shows it must leave such a line out |
 | 92 | After a withdrawal two visible rows can carry the identifier of the same assertion. A person who confirms on the older of them is not stopped | Small window, next version |
 | 93 | POST /edges/{id}/decisions, the removal job, the suppression rules and the submission of claims by an operator are not built | KD-07, KD-03, KD-01, XO-06 |
+
+## W-07, the first working path
+
+| No | What was chosen | Why |
+| --- | --- | --- |
+| 94 | The brief and the page are computed for each request from rows that the caller may see now, in one round trip, without a model call and without storing anything | TA 08B and 14C. A withdrawn source is gone at the next request |
+| 95 | A brief exists for a calendar entry with a start that is not about health. Every other identifier gives one NOT_FOUND | No hint |
+| 96 | The entries of a brief are those of the same series or project before the meeting. The last meeting is the confirmed occurrence of the series before it. Lines of its own notes never appear | FX-MEETING, expected |
+| 97 | At an earlier knowledge time, records written later are left out. The state of an open item is the one of today | An open item has no second clock |
+| 98 | At most 20 lines of one kind in a brief and 50 on a page. The counts of the brief are exact | Size on a phone |
+| 99 | Coverage names the notes of each folder, mail, calendar and drive apart. Notes are always partial, because the provider gives 30 days. Suspended, unverified or paused folders are unverified, and their notes are not used | FX-MEETING, readable_range, MF-2 and MF-3. The codes for a restricted folder, a rate limit and a missing folder filter are written by XO-06 |
+| 100 | A suggestion comes from one recorded gap by a rule: an awaited answer, or an open item without a date. At most five | No model, no invented fact |
+| 101 | The page of a subject is asked by its identifier. Aliases as input, the index, own notes and pins are not built | KD-08 |
+| 102 | The line What changed comes from the replay, so a correction whose source was withdrawn leaves nothing | FX-WIKI |
+| 103 | Health items, health meetings and health subjects appear neither in a brief nor on a page | They belong to the Health screens |
+| 104 | The changed document of the brief is made up in the test seed (Scope summary draft). FX-MEETING asks for one and names none | Request to the requirements track: a fixture identifier for it |
+| 105 | In the scene of the evening a failed read stands in for the failed change of the preparation task | The record of an effect at a provider belongs to PA-02 |
