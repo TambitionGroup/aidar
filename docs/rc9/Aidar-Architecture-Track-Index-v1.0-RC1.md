@@ -120,7 +120,9 @@ Rows A-42 to A-46 are a new scope with its own count of rounds, at most three. I
 
 Round 1 of that scope at b9650b4 passed A-45 and A-46 and found four blocking points B1 to B4 in A-42 to A-44, which rows AY-01 to AY-04 fix. Its items L69 to L76 are N123 to N130.
 
-Rows A-47 and A-48 came after that round, in a commit of their own after the fixes 8cf4b18, and have not been reviewed yet. A-47 is one more function that the present systems take from a chat, a condition of a relative for the shared family record. A-48 answers the iPhone design. A-47 is due before OP-07, A-48 before OP-01 and OP-03. No W step is touched. Both were reasoned, not run.
+Rows A-47 and A-48 came after that round, in a commit of their own after the fixes 8cf4b18. A-47 is one more function that the present systems take from a chat, a condition of a relative for the shared family record. A-48 answers the iPhone design. A-47 is due before OP-07, A-48 before OP-01 and OP-03. No W step is touched. Both were reasoned, not run.
+
+Round 2 of the scope A-42 to A-46 passed at 8cf4b18, and rows A-47 and A-48 passed in their first round at bb7c4c3, both on 30 December 2026 with no blocking finding open. The items L77 to L82 are N131 to N136.
 
 The fixes were tried on a local PostgreSQL 16 instance by the author. That is a self-check, not acceptance evidence, and every status stays NOT_RUN. Step F-03 repeats the checks on PostgreSQL 18.
 
@@ -351,3 +353,9 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N128 | L74. Any member with both health rights for a person can write and activate a health rule for them. The words of the decision route differ from Data Design 14. More than 50 active rules are left out with a count only. | A rule by somebody else instructs the assistants of that person | PA-02: name who activated it, and align the words |
 | N129 | L75. The result of propose_entry is not said to carry recorded_at in a REPLAY. | A repeated key is hard to notice | KD-09 |
 | N130 | L76. Whether an entry concerns health is what the client says. | A rule or a calendar text can stay unmarked | PA-02: the person can add the mark at the approval |
+| N131 | L77. It is not said that the urgent entry, opened from a waiting symptom, shows the open and later notices before the save. | A second notice for one symptom | OP-03: show them there too |
+| N132 | L78. The approval of a symptom correction that links to an existing notice ends the proposal with that notice as its record. Read alone, this could leave the corrected words unsaved. | A confirmed correction could be lost | Before OP-03: the corrected version is written in every case, also through the urgent entry and with a link |
+| N133 | L79. A family condition has no search for a similar one. | One condition stands twice | OP-07: show the present conditions of the chosen relative at the approval |
+| N134 | L80. The data design has no place for what a member excluded, and the answer for a special topic without an express yes has no name. | An exclusion cannot be checked | OP-07: a place for exclusions in the family space, the answer, and the state of the proposal |
+| N135 | L81. It is not said where said_waiting leads. | The screen decides alone | OP-01, OP-03: the waiting list of the account, no person in the address, and the safety text on the first screen |
+| N136 | L82. Rule 6 of A symptom (the line on Home) is not named for a correction of a symptom. | A waiting correction shows no line | OP-03: rules 1 to 4 and 6 hold for it |
