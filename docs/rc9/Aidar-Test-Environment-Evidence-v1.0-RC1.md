@@ -121,7 +121,7 @@ Read from the provider's operation log, without queries that would keep the comp
 | Isolated wakes in the monthly allowance of 100 CU-hours | 100 / 0.0224 | about 4,450 a month, or 148 a day |
 | Awake time in the monthly allowance | 100 / 0.25 | 400 hours a month, or about 13 hours a day |
 
-These are calculations from two observed suspends, not billing figures. The project counters still read zero when checked at 06:22 UTC.
+These are calculations from two observed suspends, not billing figures. The provider's project counters, read after the last run on 30 December 2026, agree with them: 764 seconds awake and 194 CU-seconds, against 191 calculated at 0.25 CU. All tests to that point used about 0.05 of the 100 CU-hours a month.
 
 ## 08 CP-02: handler CPU time
 
