@@ -45,9 +45,9 @@ Open `mockups/index.html` in a browser. There is no build step, no server and no
 | --- | --- | --- |
 | Values the fixtures do not give and the mockups had to choose | 15 | Specification 22.1, U4 to U18 |
 | Wishes for the requirements track, none blocks the build | 3 | Specification 22.2, Q7 to Q9 |
-| Points for the architecture track | 12 | Specification 22.3, A12 to A23. A1 to A11 are answered. |
+| Points for the architecture track | 14 | Specification 22.3, A12 to A25. A1 to A11 are answered. |
 | Review points of `72a5137` still open | 0 | Specification 22.4 |
-| Data blocks the contracts name only in part | 21 of 154 | Data Contract, column `In_Arch_Contract` = PARTLY |
+| Data blocks the contracts name only in part | 28 of 154 | Data Contract, column `In_Arch_Contract` = PARTLY |
 | Data blocks the contracts do not name | 4 of 154 | Data Contract, column `In_Arch_Contract` = NO |
 | Screens specified and not drawn | 5 of 46 | Screen Catalogue 03 |
 | The close band of each real product | Owner setting | Until it is set the screen shows the distance and says that the close check is not set |

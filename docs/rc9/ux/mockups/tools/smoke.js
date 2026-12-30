@@ -85,7 +85,19 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       if ((html.match(/<span>Not recorded<\/span>/g) || []).length < 3 || />\s*(None|No known allergies|无)\s*</.test(html)) note(where, 'card turns an empty field into "none"');
       if (/health.card number: |version code/i.test(html)) note(where, 'card shows a health-card number');
     }
+    /* a gap is never hidden by what is recorded (Specification 20.7) */
+    if (screen === 'card' && scenario !== 'first' && !/Allergy A \(invented\)[\s\S]{0,200}1 more entry has no current value[\s\S]{0,300}Not available: Clinic portal/.test(html)) note(where, 'card does not show gaps beside a recorded entry');
+    if (screen === 'profile' && scenario !== 'first' && !/1<\/b> current[\s\S]{0,120}1 without a current value/.test(html)) note(where, 'profile does not show a gap beside a recorded entry');
+    /* "no urgent finding" needs every page read: compare the sentence with the file list (Specification 20.9) */
+    if (screen === 'intake' && scenario !== 'first') {
+      const list = html.slice(html.indexOf('Intake ledger'));
+      const unread = (list.match(/<span>(Partial|On hold|In progress|Error)<\/span>/g) || []).length, closed = (list.match(/Not opened, not copied/g) || []).length;
+      const said = html.match(/(\d+) files? (?:are|is) not fully read, (\d+) (?:was|were) not opened/);
+      if (unread + closed > 0 && /No urgent finding was marked/.test(html)) note(where, 'intake says no urgent finding although files are unread');
+      if (unread + closed > 0 && (!said || +said[1] !== unread || +said[2] !== closed)) note(where, 'intake does not count its unread files: list ' + unread + ' and ' + closed);
+    }
     if (screen === 'ami' && scenario !== 'first') {
+      if (/No source marked anything as urgent/.test(html)) note(where, 'review says nothing is urgent without its condition');
       const heads = (html.match(/<h3>(\d+) /g) || []).length;
       if (heads !== 12) note(where, 'review shows ' + heads + ' of 12 sections');
       if (html.indexOf('call 911') < 0 || html.indexOf('call 911') > html.indexOf('Before you start')) note(where, 'emergency line is not first');

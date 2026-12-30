@@ -104,6 +104,8 @@ The automated checks passed before each of these was found. Each has been fixed,
 | The Tax column of the statistics table was cut | Column widths | Broken-word check |
 | The urgent notice was marked "Overdue" in the list while the Overdue count was 0 | The mark says "Urgent" | No. Compared by reading. |
 | The notice screen let a newer report without the mark close the notice | The notice stays first and says so. The person decides. | Yes, in `smoke.js` |
+| Intake said that no source marked anything as urgent while files were unread | The sentence is limited to the pages read and counts the unread files | Yes, in `smoke.js`: the numbers are compared with the file list |
+| "Recorded" on the emergency card and the profile hid entries without a current value and unavailable sources | The gap stands beside the entries | Yes, in `smoke.js` |
 
 ## Privacy
 

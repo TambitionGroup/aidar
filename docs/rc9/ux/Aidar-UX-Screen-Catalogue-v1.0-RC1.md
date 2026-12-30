@@ -66,7 +66,7 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 | SCR-HEALTH-MEDS | Medicines | `#/meds` | SUR-HEALTH-MEDS | 20.10 | 51 |
 | SCR-HEALTH-DUE | Due and follow-up | `#/due` | SUR-HEALTH-DUE | 20.11 | 52 |
 | SCR-AMI | Medical review | `#/ami` | SUR-AMI | 20.12 | 53 |
-| SCR-HEALTH-CARD | Emergency card | `#/card` | SUR-HEALTH-CARD | 20.6 | 54 |
+| SCR-HEALTH-CARD | Emergency card | `#/card` | SUR-HEALTH-CARD | 20.6, 20.7 | 54 |
 | SCR-HEALTH-SUMMARIES | Summaries, topics and question sheet | `#/summaries` | SUR-HEALTH-SUMMARIES | 20.13 | 55 |
 | SCR-HEALTH-SYNC | Apple Health sync | `#/sync` | SUR-HEALTH-SYNC | 20.14 | 56 |
 | SCR-FAMILY | Family health space | `#/family` | SUR-FAMILY | 20.15 | 57 |
@@ -183,12 +183,12 @@ Count: 54 surface keys (41 single keys and the 13 service keys). 39 are drawn in
 | SCR-STATS | Total with its rows; rows not counted; not comparable; summary schedule | Partial refresh with the last verified snapshot; period without data |
 | SCR-RULES | Active, proposed, paused; open decision; change of a limit before saving; limited test not run | Refused change after a newer version; retired and replaced rule |
 | SCR-SETTINGS | Appearance, card order, connections, widget access, offline rule, data actions | Export ready, expired, failed; closure confirmed with the last day to cancel |
-| SCR-HEALTH-PROFILE | Recorded and not recorded parts; open question; record without a current value | Refresh needed |
-| SCR-HEALTH-INTAKE | Seven outcomes; two questions; record check | Error; urgent finding first |
+| SCR-HEALTH-PROFILE | Recorded and not recorded parts; open question; record without a current value; a current entry beside a gap, as a reference | Refresh needed |
+| SCR-HEALTH-INTAKE | Seven outcomes; two questions; record check; no urgent mark in the pages read, with the unread files counted | Error; urgent finding first; every file read in full |
 | SCR-HEALTH-MEDS | Prescribed, dispensed and in use apart; run-out date and its absence; not checked | Stopped medicine; medicine without a current value |
 | SCR-HEALTH-DUE | Due with source, approximate date, changed appointment, order without booking | Passed date |
 | SCR-AMI | Facts only, prepared; modes not available with their reason; list of review states | One and two assistants; superseded; blocked |
-| SCR-HEALTH-CARD | Recorded, not recorded, stated as none; every field state as a reference | Source not available on the card itself |
+| SCR-HEALTH-CARD | Recorded, not recorded, stated as none; every field state as a reference, also a recorded entry beside a gap | Source not available on the card itself |
 | SCR-HEALTH-SUMMARIES | Ready, newer data, not made; one topic; one question sheet | Failed; merged topic |
 | SCR-HEALTH-SYNC | Verified, missed, not yet due; empty read; corrected day; paired | Upload refused; not paired; pairing steps |
 | SCR-FAMILY | Tree, history, merge confirmed, rights | Merge waiting; access ended |

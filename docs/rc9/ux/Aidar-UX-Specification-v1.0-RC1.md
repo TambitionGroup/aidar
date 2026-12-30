@@ -1022,6 +1022,8 @@ One page of summary, then the evidence appendix. The first table lists every sec
 | Left out | "Left out", in the section table, in the header and on every printed page | The person chose it. When rows are left out, the brief gives their number ("3 of 12 rows left out"). |
 | Not available | "Not available: source disconnected since Wed 10 Feb" | A coverage gap is not "Not recorded". |
 
+A section can be recorded and still have a gap. The gap is then written beside the entries, as section 20.7 says under "What stands beside the entries".
+
 | Element | Rule | Requirement |
 | --- | --- | --- |
 | Start | One tap from Today, Health, an appointment or a report | VISIT-01 |
@@ -1089,11 +1091,11 @@ Every field is always present, in Chinese and English side by side. The states a
 | An empty field says "Not recorded · 未记录". It never says "None", is never blank and is never dropped. The card opens with: "Not recorded does not mean none. 未记录不代表没有。" | OPH-12, CARE-01 |
 | "None" appears only as a statement with its reporter and date, for example "None known, stated by the person, 10 Feb 2027", and only while the statement is current: it is newer than every entry without a current value, and no entry of the field has lost its source. If an entry lost its source, the field says "No current value", whatever the dates. | OPH-12, OPH-13 |
 | A source of the field is not available: "Not available", with the reason and since when. | NUM-02, OPH-12 |
-| When several states could apply, the order is: recorded, recorded as none, no current value, not available, not recorded. | OPH-12 |
+| States add up. The order recorded, recorded as none, no current value, not available, not recorded only decides which one comes first. Every other one that is also true follows in the same field, as section 20.7 says under "What stands beside the entries". A field that lists one allergy and has a second one without a current value shows both facts. | OPH-12, OPH-13 |
 | A drug name keeps its original term beside the translation. | CARE-01, rule L6 |
 | No health-card or other government number is kept or shown. Type and issuer only. | PUB-04, PUB-06 |
 | A field whose latest record was withdrawn follows section 20.7. | OPH-13 |
-| Print and Save PDF carry the print time. Nothing is shared by itself. | VISIT-04, PUB-03 |
+| Print and Save PDF carry the print time and every line about a gap. Nothing is shared by itself. | VISIT-04, PUB-03 |
 
 ### 20.7 The current value of a health record
 
@@ -1105,6 +1107,22 @@ Every field is always present, in Chinese and English side by side. The states a
 | History | Every version, with what happened to it, for a person with the right to see it | OPH-13 |
 
 Aidar takes the latest version first and tests it afterwards. It never looks for the latest version that passes the test, because that would bring a withdrawn value back. This differs from facts outside Health, where a withdrawn correction lets the earlier fact stand again (section 18.2, TKG-06).
+
+**What stands beside the entries.** A list with entries can still be incomplete, and "recorded" never means complete. These lines are added to the first state of a field, a section or a part. They never replace it and it never hides them.
+
+| Also true | Line, English | Line, Chinese | Requirement |
+| --- | --- | --- | --- |
+| Other entries have no current value | "1 more entry has no current value: its source is no longer authorized." One line for each reason, with its number. | "另有 1 条记录无当前有效值：其来源不再获授权。" | OPH-12, OPH-13 |
+| A source is not available | "Not available: Clinic portal, since Wed 10 Feb. Entries may be missing." One line for each source. | "暂时无法读取：诊所门户，自 2 月 10 日（周三）起。可能缺少记录。" | OPH-12, NUM-02 |
+
+| Rule | Requirement |
+| --- | --- |
+| The lines stand on the emergency card, in the Visit Brief, in the profile, on Medicines, in every summary and in the medical review, on the screen and in every printed or saved copy. | OPH-12, VISIT-04 |
+| They also stand beside "None, stated by" and beside "No current value". | OPH-12 |
+| The number of current entries never includes entries without a current value. The two numbers are always shown apart. | OPH-13, NUM-02 |
+| The name of an entry without a current value is not shown for an allergy, a medicine, a condition or an implant, as above. | OPH-13 |
+| A section that the person left out says "Left out" and nothing more. | VISIT-02 |
+| Only the person's own records are counted here. An entry that another family member withdrew leaves no trace (section 20.15). | FAM-02 |
 
 ### 20.8 Health profile (SCR-HEALTH-PROFILE)
 
@@ -1131,7 +1149,7 @@ Aidar takes the latest version first and tests it afterwards. It never looks for
 
 | State of a part | Text | Rule |
 | --- | --- | --- |
-| Recorded | The number and the latest date | Only current records count (section 20.7) |
+| Recorded | The number and the latest date. When it applies, below it: "1 without a current value" with the reason, and "Not available" with the source and since when. | Only current records count. The other lines are always added (section 20.7). |
 | Not recorded | "Not recorded". Under the table: "Not recorded does not mean none." | Never zero, never "None" |
 | Refresh needed | "Refresh needed", with the date of the newer record | The part was built before its newest record |
 | No current value | "No current value", the number of records and the reason | For allergies, medicines, conditions and implants the name is not shown, because it is the withdrawn content |
@@ -1143,7 +1161,7 @@ Fixture FX-OPH-INTAKE, ten files.
 
 | Order | Block | Columns and content | Requirement |
 | --- | --- | --- | --- |
-| 1 | Result of the last run | First line: urgent findings that a source marked, or "No urgent finding was marked by a source." Then a stacked bar of the files by outcome with its legend, then a table: added, changed, numbers. "Originals changed: 0." | OPH-05, OPH-12 |
+| 1 | Result of the last run | First line: what sources marked as urgent, as the table below says. Then a stacked bar of the files by outcome with its legend, then a table: added, changed, numbers. "Originals changed: 0." | OPH-05, OPH-12 |
 | 2 | Questions | File, question, kind. Answer, or Will not fix with a reason. An issue never blocks other files. | OPH-04, OPH-06 |
 | 3 | Files | File with its number; pages read of pages in total; outcome; what happened | OPH-04, OPH-06 |
 | 4 | Record check | Check, result. Five checks: folders readable, every Inbox file registered, unfinished files, issues that wait, views built from the newest records. Full check adds rows per table, rows entered twice, and rows whose source no registry lists. | OPH-09 |
@@ -1160,6 +1178,14 @@ Fixture FX-OPH-INTAKE, ten files.
 | Skipped | Not a health file, or a file with sign-in details | Why. A file with sign-in details is not opened and not copied. |
 | In progress | More pages than one run can read | The page after which the next run goes on |
 
+| First line of the result | Shown when |
+| --- | --- |
+| The urgent findings, each with the words of its source | A source marked at least one. The line about unread files below follows when it applies. |
+| "No urgent finding was marked by a source." | Only when every page of every file of the run was read, no reading is uncertain, and every configured folder could be read |
+| "No urgent mark in the pages read. 3 files are not fully read, 1 was not opened." | In every other case without a finding. Partial, on hold, error and in progress count as not fully read. A folder that could not be read is named too. |
+
+An urgent mark on an unread page is unknown, not absent. A file of another person and a file that is not a health file are not counted here. A file that was held back unopened is counted, because nobody knows what it holds (OPH-04, OPH-12).
+
 The next run starts with files that are in progress and never reads a finished file again. A changed file is a revision of the first one: changed values become new versions, and nothing is recorded twice (OPH-02, OPH-13).
 
 ### 20.10 Medicines (SCR-HEALTH-MEDS)
@@ -1175,7 +1201,7 @@ Fixture FX-HEALTH-CALC, cases MD-1 to MD-4.
 | 5 | One medicine, opened | Form, route, instruction as written, duration, every dated fact with its source, conflicting accounts side by side | MED-03 |
 | 6 | Actions | Record what I take (medicine, amount, times a day, since when), Record a stop (date, who decided, reason if the person gives one) | MED-03, DETAIL-05 |
 
-The stopped list has four columns: medicine, stopped on, who said so, source. The run-out date is the dispensing date plus the quantity divided by the daily use. It is labelled "Computed by Aidar from recorded facts. It is not a dose instruction." A prescription never counts as use.
+The stopped list has four columns: medicine, stopped on, who said so, source. The run-out date is the dispensing date plus the quantity divided by the daily use. It is labelled "Computed by Aidar from recorded facts. It is not a dose instruction." A prescription never counts as use. A list of current medicines with a gap says so directly under the table (section 20.7).
 
 ### 20.11 Due and follow-up (SCR-HEALTH-DUE)
 
@@ -1209,9 +1235,9 @@ Fixture FX-AMI, events AM-1 to AM-10. Two profiles: "Records and education" is o
 
 | No. | Section | Form | When it has no content |
 | --- | --- | --- | --- |
-| 1 | Summary | Counts: results, reports, outside the reference, not performed, marked urgent by a source | Never empty |
-| 2 | New evidence | Table: result, before, now, status. Each row names report and revision. | "Nothing new since" with the date |
-| 3 | Outside the reference | Table: test, value, range, flag by. "A laboratory flag is not a measure of severity." | "No result was flagged by a laboratory" with the number of results read |
+| 1 | Summary | Counts: results, reports, outside the reference, not performed, marked urgent by a source; how many reports were read in full | Never empty |
+| 2 | New evidence | Table: result, before, now, status. Each row names report and revision. | "Nothing new since" with the date, under the rule on negative sentences below |
+| 3 | Outside the reference | Table: test, value, range, flag by. "A laboratory flag is not a measure of severity." | "No result was flagged by a laboratory" with the number of results read, under the rule on negative sentences below |
 | 4 | Over time | Line chart and table per test, one unit and method each | Table only, with the reason |
 | 5 | US and Canadian guidance | Two columns, never merged: date, population, strength, where they differ | "Not available", no guidance reviewed |
 | 6 | Comparison with a population | Study, population, years, why it fits | "Not available", and why a study was refused |
@@ -1236,6 +1262,8 @@ Fixture FX-AMI, events AM-1 to AM-10. Two profiles: "Records and education" is o
 | --- | --- |
 | The facts-only review is built in Aidar at once and needs no AI. | AMI-04, AMI-06 |
 | Every section is always present. "Not available", "Not recorded", "Withheld" and "Pending" are four different words. None of them means normal. | AMI-06 |
+| Negative sentences, such as "No source marked anything as urgent", "No result was flagged" and "Nothing new", are printed only when every report of the review was read in full and every source was available. Otherwise the sentence is limited to what was read and names the rest: "No urgent mark in the pages read. 1 of 3 reports is not fully read." | AMI-06, OPH-04, OPH-12 |
+| Files of the person in Intake that are not fully read or not opened are listed under "Before you start" as not used, with their number. | AMI-01, OPH-04 |
 | With two assistants each gets the same data apart. A table then shows: topic, assistant 1, assistant 2, agreement. Agreement is no validation. One answer is never called a dual review. | AMI-03 |
 | The words of the clinician, the person, the family summary, a computed value, guidance and an AI hypothesis are always told apart by a label. | AMI-10 |
 | No prescription, no change of treatment, no advice to leave out a test, no invented percentile, risk or confidence value. | AMI-08, AMI-10 |
@@ -1532,7 +1560,7 @@ Three wishes. None blocks the build.
 
 A1 to A11 are answered by section 05B of the contracts and sections 05, 08, 09 and 12 of the Data Design at `942c08a`. The design follows those answers.
 
-A12 to A23 are new. They come from the screens that this revision writes in full.
+A12 to A25 are new. They come from the screens that this revision writes in full.
 
 | No. | Point |
 | --- | --- |
@@ -1548,6 +1576,8 @@ A12 to A23 are new. They come from the screens that this revision writes in full
 | A21 | `GET /health/sync-status` or the trends view: the latest value per type with unit, day and source, or the reason why there is none, and per day what each source gave beside the value shown (section 20.14). |
 | A22 | `GET /settings`: the granted widget fields with the date and device of the grant. The status of an export (preparing, ready until, failed) and of a closure (last day to cancel) (section 21.7). |
 | A23 | `GET /series`: rows that were seen and not counted, with the reason (section 21.5). `GET /sources`: per folder class how it is read and its open failures (section 21.2). |
+| A24 | Section and field state (05B) returns one state, chosen by an order. Needed beside it, for every state except left_out: the number of entries without a current value per reason, and the unavailable sources with since when. The number of current entries stays apart. This holds for the profile, the card, the Visit Brief, Medicines, the summaries and the review (section 20.7). |
+| A25 | `GET /health/{subject}/views/intake`: per run the number of files not fully read, the number not opened, and the folders that could not be read. The review: per report whether it was read in full, and the number of files in Intake that are not fully read or not opened. The service computes them, and the negative sentences of sections 20.9 and 20.12 depend on them. |
 
 The Screen Data Contract lists the fields per screen.
 
@@ -1570,6 +1600,15 @@ The review of `72a5137` logged these points. V1.0 may leave out no baseline func
 
 L1 and L5 were settled before that review ended (sections 20.9 and 20.7).
 
+The review of `69c7bd4`, round 1, found two blockers. Both are fixed here.
+
+| No. | Finding | Fix |
+| --- | --- | --- |
+| B1 | "No urgent finding was marked by a source" was printed although pages were unread | Sections 20.9 and 20.12: the sentence has a condition, and unread files are counted |
+| B2 | "Recorded" hid entries without a current value and unavailable sources | Section 20.7, "What stands beside the entries", used by sections 20.4, 20.6, 20.8, 20.10 and 20.12 |
+
+L11 to L18 of that review are logged for the next version in the review record of PR 4.
+
 ### 22.5 Not drawn in this release
 
 Five screens are specified and not drawn: SCR-SIGNIN and SCR-CLIENT (21.3), SCR-GRAPH (18.4), SCR-HEALTH-TIMELINE and SCR-HEALTH-EXPENSES (20.5). The sheet "Add a record", the cold start without a connection and the pairing steps of Apple Health are specified and not drawn. The Chinese interface is drawn for the shell and the first viewport of Today only. Landscape on a phone, 200 percent zoom and the reduced-motion variant are specified and not drawn. No physical device has been used.
@@ -1584,6 +1623,7 @@ These are checks by the builder of the mockups. They are not an independent revi
 | Markup: tables, chart labels, links, no undefined class | Same | All checks pass |
 | Offline copy names the disconnected source and never claims full coverage. An urgent notice stands above the counts and opens its item; no other scenario shows one. The Visit Brief names every section, shows all 12 result rows with source and status, and never says "none". | Same | All checks pass |
 | The 16 cases of the product monitors give the state and the distance of the fixture | Same | All checks pass |
+| Intake never prints an unconditional "no urgent finding" while a file is not fully read, and its two numbers match the file list. The card and the profile show a gap beside a recorded entry. | Same | All checks pass |
 | Privacy: no health value, meeting text or household B name on Today, the widget or the attention list; no household A name in the first-use scenario | Same | All checks pass |
 | First viewport of Today: the next-appointment row ends above the tab bar | `mockups/tools/shots.js`, Chromium at 390 x 844, 8 scenarios x 3 themes x 3 densities x 2 languages; one exception for the urgent notice, section 03.1 | All checks pass |
 | Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 42 screens x 2 densities | All checks pass, 228 checks |
