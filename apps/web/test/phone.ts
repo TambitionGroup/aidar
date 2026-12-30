@@ -18,6 +18,8 @@ export type Options = {
   locale?: string;
   scheme?: "light" | "dark";
   type?: number;
+  /** A face of the device other than the usual one. A wider one shows what has no room to spare. */
+  face?: string;
   worker?: TestWorker;
   chosen?: string;
 };
@@ -61,7 +63,7 @@ export function usePhone(stack: Stack) {
 
   /** A phone on which this person is signed in, or nobody. */
   return async (person: Browser | null, options: Options = {}): Promise<Phone> => {
-    const { locale = "en-CA", scheme = "light", type = 1, worker = stack.worker, chosen } = options;
+    const { locale = "en-CA", scheme = "light", type = 1, face, worker = stack.worker, chosen } = options;
     const browser = await browserFor(worker);
     const context = await browser.newContext({
       ...{ viewport: SCREEN, isMobile: true, hasTouch: true, locale, colorScheme: scheme },
@@ -73,12 +75,13 @@ export function usePhone(stack: Stack) {
     if (person) await become(context, person);
     if (chosen) await context.addInitScript((locale) => localStorage.setItem("aidar.language", locale), chosen);
     await context.addInitScript(
-      ([top, bottom, factor]) => {
+      ([top, bottom, factor, sans]) => {
         const dress = () => {
           const { style } = document.documentElement;
           style.setProperty("--safe-top", `${top}px`);
           style.setProperty("--safe-bottom", `${bottom}px`);
           if (factor !== 1) style.fontSize = `${(factor as number) * 100}%`;
+          if (sans) style.setProperty("--sans", `"${sans}", sans-serif`);
         };
         // The script runs before the page has an element.
         const watch = new MutationObserver(() => {
@@ -88,7 +91,7 @@ export function usePhone(stack: Stack) {
         });
         watch.observe(document, { childList: true });
       },
-      [SAFE.top, SAFE.bottom, type],
+      [SAFE.top, SAFE.bottom, type, face],
     );
     const page = await context.newPage();
     page.on("pageerror", (error) => problems.push(`${error}`));
@@ -106,7 +109,12 @@ export function usePhone(stack: Stack) {
         const location = stack.providers.google.approve(route.request().url(), { subject });
         return route.fulfill({ status: 302, headers: { location } });
       });
+      // A route sees the start of a redirect and never its next address, which ends at a host that does not exist here.
+      const left = page.waitForEvent("requestfailed", (request) => request.url().startsWith("https://accounts.google.com/"));
       await page.getByRole("link", { name: "Continue with Google" }).tap();
+      const asked = (await left).url();
+      await page.waitForURL(/^chrome-error:/, { waitUntil: "commit" });
+      await page.goto(asked);
       await page.locator("nav.tabs, .panel[role=alert], .line").first().waitFor();
       await settled(page);
     };

@@ -396,8 +396,10 @@ describe("accessibility", () => {
       ["double", 2, "en-CA"],
       ["double", 2, "zh-CN"],
     ])("passes at the %s type size (%f, %s)", async (_name, type, locale) => {
-      const { page, open } = await phone(a, { scheme, type, locale, chosen: locale === "zh-CN" ? locale : "en" });
-      const signedOut = await phone(null, { scheme, type, locale });
+      // The large sizes are drawn in a face that is wider than the one of the phone, so that every device has room.
+      const look = { scheme, type, locale, ...(type > 1 && { face: "DejaVu Sans" }) };
+      const { page, open } = await phone(a, { ...look, chosen: locale === "zh-CN" ? locale : "en" });
+      const signedOut = await phone(null, look);
       for (const path of await screens()) {
         await open(path);
         expect([path, await accessibility(page), await overflow(page)]).toEqual([path, [], []]);
