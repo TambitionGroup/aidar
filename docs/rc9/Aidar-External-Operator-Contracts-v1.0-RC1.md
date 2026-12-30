@@ -103,7 +103,7 @@ On a timeout the operator calls get_receipt with the same key before anything el
 5. A check that a person asked for is a read only. The operator looks for the intended state and reports absent, present, different or unavailable. It writes nothing, also when the change is absent. A new attempt comes only from a person (Data Design 09).
 6. An approved list arrives as one operation per item. Each item is written and reported alone, and a failure or a withdrawal of one does not stop the others. A receipt that says ended means that the person withdrew the change meanwhile: the operator writes nothing more for it and undoes nothing. An item whose intended state is already there is reported with no attempted action.
 7. An update reuses the bound provider object. One active target exists per event, purpose and provider target.
-8. Complete sets one task, or one occurrence of a repeating task, to completed and reads it back. A task that is completed already is reported with no attempted action.
+8. Complete sets one task, or one occurrence of a repeating task, to completed and reads it back. The operation names the date of the occurrence. The operator writes only while the open occurrence has that date, and not when it is a later one, because the provider has moved on to the next. It then reports present with no attempted action when the provider's own record shows the completion of that occurrence, otherwise different. The same test decides a check, and absent is reported only while that occurrence is open (Data Design 09, A calendar or task change).
 9. A change of an object that came from the provider and not from Aidar carries the values that were read before the approval. The operator compares them first. When one differs it writes nothing and reports different with the readback.
 
 ### Urgent marks in R1, R5 and R7
@@ -116,7 +116,7 @@ When the source itself marks a result as critical or an instruction as urgent, t
 2. The operator reads the file with its own Drive connector and returns typed findings with the expected revision and the page coverage.
 3. A revision that changed since the claim returns STALE_VERSION. Partial page coverage returns HELD.
 4. Filing or moving the file is an effect under R4.
-5. When the person asks for one named original, claim_intake takes its reference or its name (API 07, One named original). The rest is the same.
+5. When the person asks for one named original, claim_intake takes its reference or its name (API 07, One named original). It gives no lease while it is not known whose the item is or whether it concerns health, or while the item is on hold. The operator then tells the person that the question waits in Aidar, and reads nothing. The rest is the same.
 
 ### R6 Meeting notes
 

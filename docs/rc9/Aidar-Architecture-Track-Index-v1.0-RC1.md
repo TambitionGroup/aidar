@@ -128,6 +128,8 @@ Round 2 of the scope A-42 to A-46 passed at 8cf4b18, and rows A-47 and A-48 pass
 
 Rows A-49 to A-56 are a new scope with its own count of rounds, at most three. It starts from e95bd16. The requirements track made one complete pass over both present systems for functions that still had no way in, on the screen or from a chat, and four rules that were not clear. All of them are answered here. Every one that writes a record starts as a proposal that the person confirms in Aidar. Its review is an entry condition in the Development Plan: A-49 and A-53 to A-55 before that part of PA-02 and before KD-09, A-50 before OP-01, A-50 and A-51 before OP-03, A-52 before OP-07, A-55 before XO-05, A-56 before PA-01 and XO-07. No W step is touched. N133 and N134 are settled by A-52. The author compared the kinds and reasons of the two documents by script and ran a small text model of the item states, the two family decisions and the pair of item and task. It is not acceptance evidence.
 
+Round 1 of that scope at 5cade84 passed A-49 to A-54 and found three blocking points B1 to B3 in A-55 and A-56, which rows AZ-01 to AZ-03 fix. Its items L83 to L89 are N137 to N143. No W step is touched.
+
 The fixes were tried on a local PostgreSQL 16 instance by the author. That is a self-check, not acceptance evidence, and every status stays NOT_RUN. Step F-03 repeats the checks on PostgreSQL 18.
 
 | ID | Source | Finding | Class | Fix | Files |
@@ -230,6 +232,9 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | A-54 | The same, U3 and the last part of L5 | No route completed or cancelled an open item or set its priority, and it was not said what an approved memory_propose writes | Gap | State of an open item, and one function for each thing that memory_propose can name | Data Design 09, 17. API 04, 05C, 07. Plan PA-02, KD-09. |
 | A-55 | The same, U1 and U2 | Not clear for something that Aidar does not hold, and no way to complete a provider task | Gap | The record ID may be empty. The approval then writes the event first. A provider entry is changed only with its reference and the values that were read. Action complete, for one occurrence, together with the item of Aidar. | Data Design 09, 17. API 07. Operator Contracts 02, R4. Plan PA-02, XO-05. |
 | A-56 | The same, U4 | Filing one named file on request had no stated rule | Gap | claim_intake with a reference or a name, inside the allowed roots only | API 07, 09. Operator Contracts R5. Plan PA-01, XO-07. |
+| AZ-01 | Review of A-49 to A-56, round 1, B1 | A completion did not name its occurrence, so a repeated or late one could complete the next occurrence of a repeating task | Blocking | The revision holds the date of the occurrence. The operator writes only while that occurrence is open, and a check says absent only then. | Data Design 09, 17. API 05C, 07. Operator Contracts R4. |
+| AZ-02 | Same round, B2 | A change with the reference of the provider always made a new event, and the decision route took no similar_seen and no link_to | Blocking | The event that holds the reference is used, otherwise the similar ones are shown. The event, its reminder and its item follow the change. | Data Design 09, 17. API 05C. |
+| AZ-03 | Same round, B3 | A named file was leased without a person, a marker or regard to a hold | Blocking | Both come from the destination. Without one the item waits on hold with owner_needed until a person answers. A hold is not lifted by a name, and what the client may not see is not found. | Data Design 08. API 04, 05C, 07, 09. Operator Contracts R5. |
 
 ## 09 / Logged for the next version
 
@@ -371,3 +376,10 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N134 | L80. The data design has no place for what a member excluded, and the answer for a special topic without an express yes has no name. | An exclusion cannot be checked | Settled by A-52, with the exclusions in the private record of the member and not in the family space |
 | N135 | L81. It is not said where said_waiting leads. | The screen decides alone | OP-01, OP-03: the waiting list of the account, no person in the address, and the safety text on the first screen |
 | N136 | L82. Rule 6 of A symptom (the line on Home) is not named for a correction of a symptom. | A waiting correction shows no line | OP-03: rules 1 to 4 and 6 hold for it |
+| N137 | L83. Done needs the ID and the version of an item, and the conversation role has no read that gives them. | The assistant cannot name the item | KD-09: name the read |
+| N138 | L84. resume needs the ID of a paused rule, and get_context leaves paused rules out. | A paused rule cannot be resumed from a chat | KD-09 |
+| N139 | L85. Only an item of the type compliance is rolled forward at done, while DATE-01 rolls every verified recurrence. What reopen does with the successor is not said. | A recurring date can end | PA-02 |
+| N140 | L86. The values that must have been read before a change are not named, and the reference is not said to lie in an approved calendar or list. | An empty comparison could pass | XO-05: at least the start or due date and the title, and only an approved target |
+| N141 | L87. A file that Aidar cannot read without the open read grant (OD-A5) answers as not found. A filed item with a new revision, archives and generated files are not in the table. | A wrong reason is shown | PA-01 |
+| N142 | L88. It is not said that the relationships and the account link of a marked row count on the remaining one, nor that an exclusion needs no space and no editor role. | The screen decides alone | OP-07 |
+| N143 | L89. A text of an assistant stays as it is when the value of a record that it names is corrected. | The text can repeat the old value | OP-03: mark the text itself |
