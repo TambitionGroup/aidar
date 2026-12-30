@@ -373,7 +373,21 @@ All values are invented. The JSON file is the binding definition. EXACT fixtures
 | FX-EXAM | Two same-day examinations, four panels, preliminary, final and corrected revisions, limit, missing, qualitative and text results, second laboratory, another person | EXACT | AT-78, AT-17, AT-49 |
 | FX-FIRST-SLICE | Which fixtures the first build loads together | EXACT | Launch slice |
 | FX-WIDGET | Widget payload rules | EXACT | AT-33, AT-34 |
-| Reserved | FX-MEETING, FX-WIKI, FX-TWO-CLOCK-CONFLICT, FX-OPH-INTAKE, FX-HEALTH-CALC, FX-FAMILY, FX-AHL, FX-MAIL, FX-DUPLICATE, FX-FINVEH, FX-DATES, FX-SCOPE, FX-SEARCH-SET, FX-AMI, FX-PAA-PARITY | RESERVED | Published in the next commit of this track |
+| FX-MEETING | One authorized Granola folder with a window and an epoch. Two eligible notes, one of them with three revisions and four claims, one note in a restricted folder, one note before the window, a manual summary, and the four failure modes | OUTLINE | AT-70 to AT-72, AT-87 to AT-89 |
+| FX-WIKI | Wiki views of one project at the two clocks, two people who share a name, an authored section with two revisions, aliases, a pin and a withheld source | OUTLINE | AT-76, AT-77, AT-86 |
+| FX-TWO-CLOCK-CONFLICT | Two corrections of one single-valued fact against the same version. One commits, the other is refused as a stale version and is committed after a new review. Versions and five queries with expected answers | EXACT | AT-36, AT-84, AT-85 |
+| FX-OPH-INTAKE | Ten intake files, one per inherited outcome, with the expected status, ledger result and open issues | EXACT | AT-16, AT-25, AT-30, BPC-OPH-01 to BPC-OPH-05, BPC-OPH-20 to BPC-OPH-23 |
+| FX-HEALTH-CALC | Medicine run-out estimates, the health invoice balance and the current-row rule, with expected values | EXACT | AT-17, BPC-OPH-06, BPC-OPH-08, BPC-OPH-10, BPC-OPH-17 |
+| FX-FAMILY | One shared family space of five invented member rows with directed relationships, a confirmed merge, a correction, a withdrawn row and a revoked row | OUTLINE | AT-18, AT-27, AT-43, AT-60, BPC-OPH-18, BPC-OPH-19 |
+| FX-AHL | One device binding with two daily slots, one week with a missed slot, the slot table across both clock changes of 2027, and nine batches: first upload, replay, correction, phone and watch overlap, empty read, measured zero, recovery, a held sample and a revoked pairing | OUTLINE | AT-66, AT-68, AT-69 |
+| FX-MAIL | One synthetic mail day of twelve messages across inbox, junk and sent with one disposition each, Gmail notifications that repeat, reorder and go missing, and the fifteen Outlook slots across a clock change | OUTLINE | AT-12, AT-21 to AT-24, BPC-PAA-02, BPC-PAA-03, BPC-PAA-33 |
+| FX-DUPLICATE | Eight duplicate and conflict pairs across mail, uploads, drives, households and people, and one interrupted run, with the expected link, revision or question | OUTLINE | AT-06 to AT-08, AT-28, BPC-PAA-06 |
+| FX-FINVEH | One month of vehicle and money evidence with a hold, a transfer, a linked fee and rebate, a partial receipt, a quote and an unverified row. Expected totals | EXACT | AT-14, BPC-PAA-26 to BPC-PAA-29 |
+| FX-DATES | Twelve dated rows and seven derived checks, one per inherited date type, with the expected reminder dates, lead windows and flags | EXACT | AT-13, AT-14, BPC-OPH-15, BPC-PAA-14, BPC-PAA-18 to BPC-PAA-23 |
+| FX-SCOPE | Four drive accounts with selected folders, exclusions, an Inbox with indexing off and a new connection, and ten items that test denial, moves, disconnection and restore | OUTLINE | AT-52 to AT-56, BPC-PAA-32 |
+| FX-SEARCH-SET | Sixteen invented records in two households and two languages with an answer key for nine queries, two of them time-qualified | OUTLINE | AT-35 to AT-37, AT-57 |
+| FX-AMI | One medical review request over FX-EXAM with the twelve sections, three modes of which one is denied, the review states and four events | OUTLINE | AT-39 to AT-44 |
+| FX-PAA-PARITY | Small sets for the parity checks no other fixture carries: records index, masking, run stages and end states, effects, the review calendar of 2027, live rules, monitors and expected statistics | OUTLINE | AT-20, AT-29, BPC-PAA-04, BPC-PAA-07 to BPC-PAA-10, BPC-PAA-13, BPC-PAA-16, BPC-PAA-24, BPC-PAA-25, BPC-PAA-30, BPC-PAA-31 |
 
 ### The two-clock fixture in one table
 

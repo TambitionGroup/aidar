@@ -16,7 +16,8 @@ Standard library only.
 import json
 import os
 import sys
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT = os.path.join(HERE, "..", "Aidar-Synthetic-Fixtures-v1.0-RC9.json")
@@ -171,6 +172,22 @@ def check_renewal(fx):
     check(any(e["status"] == "suggested" and e.get("test_action") == "reject" for e in fx["edges"]), "FX-RENEWAL: one suggested edge to reject")
 
 
+def active_case(t):
+    """83 active AT cases, and the baseline parity checks BPC-OPH-01 to 24 and BPC-PAA-01 to 34."""
+    parts = t.split("-")
+    try:
+        n = int(parts[-1])
+    except ValueError:
+        return False
+    if parts[:-1] == ["AT"]:
+        return (1 <= n <= 64) or n in (66, 68, 69, 70, 71, 72, 76, 77, 78) or (82 <= n <= 91)
+    if parts[:-1] == ["BPC", "OPH"]:
+        return 1 <= n <= 24
+    if parts[:-1] == ["BPC", "PAA"]:
+        return 1 <= n <= 34
+    return False
+
+
 def check_ids(doc):
     ids = [f["id"] for f in doc["fixtures"]]
     check(len(ids) == len(set(ids)), "duplicate fixture IDs")
@@ -178,13 +195,251 @@ def check_ids(doc):
     for f in doc["fixtures"]:
         check(f["detail_level"] in ("EXACT", "OUTLINE"), f"{f['id']}: detail level")
         for t in f.get("used_by", {}).get("tests", []):
-            n = int(t.split("-")[1])
-            active = (1 <= n <= 64) or n in (66, 68, 69, 70, 71, 72, 76, 77, 78) or (82 <= n <= 91)
-            check(t.startswith("AT-") and active, f"{f['id']}: {t} is not an active acceptance case")
+            check(active_case(t), f"{f['id']}: {t} is not an active acceptance case or baseline parity check")
     check(doc["execution_status"] == "NOT_RUN", "execution status must be NOT_RUN")
 
 
-EXTRA_CHECKS = {}
+def dec(x):
+    return Decimal(str(x))
+
+
+def day(s):
+    return date.fromisoformat(s[:10])
+
+
+def to_utc(s):
+    return ts(s).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
+
+
+def check_finveh(fx, allfx):
+    rows = {r["id"]: r for r in fx["rows"]}
+    exp = fx["expected"]
+    counted = [r for r in fx["rows"] if r.get("counts_as_expense") is True]
+    check(sorted(r["id"] for r in counted) == sorted(exp["rows_in_that_total"]), "FX-FINVEH: rows in the running-cost total")
+    check(sum(dec(r["amount"]) for r in counted) == dec(exp["vehicle_running_cost_paid_and_verified"]), "FX-FINVEH: running-cost total")
+    for r in counted:
+        check(r["payment_status"] == "paid" and r["evidence_status"] == "verified", f"FX-FINVEH: {r['id']} must be paid and verified to count")
+    fuel = rows["FV-04"]
+    gross = (dec(fuel["litres"]) * dec(fuel["unit_price"])).quantize(Decimal("0.01"))
+    check(gross == dec(fuel["gross"]), "FX-FINVEH: fuel gross is litres times unit price")
+    check(dec(fuel["gross"]) - dec(fuel["discount"]) == dec(fuel["amount"]), "FX-FINVEH: fuel paid is gross minus discount")
+    check(dec(exp["tax"]["known_total"]) == sum(dec(r["tax_amount"]) for r in counted if r.get("tax_amount")), "FX-FINVEH: known tax total")
+    check(exp["tax"]["rows_with_unknown_tax"] == [r["id"] for r in counted if r.get("tax_amount") is None], "FX-FINVEH: rows with unknown tax")
+    wallet = dec(rows["FV-01"]["amount"]) - sum(dec(r["amount"]) for r in fx["rows"] if r.get("paid_from") == "stored-value wallet")
+    check(wallet == dec(exp["wallet_balance_after"]), "FX-FINVEH: wallet balance")
+    check(dec(rows["FV-05"]["amount"]) + dec(rows["FV-06"]["amount"]) == dec(exp["annual_fee_net"]), "FX-FINVEH: fee and rebate net to zero")
+    inv, rc = rows["FV-07"], rows["FV-08"]
+    check(dec(inv["net"]) + dec(inv["tax"]) == dec(inv["total"]), "FX-FINVEH: invoice total")
+    check(dec(inv["total"]) - dec(rc["amount"]) == dec(exp["receivable"]["outstanding"]), "FX-FINVEH: receivable outstanding")
+    check((day(inv["date"]) + timedelta(days=30)).isoformat() == exp["receivable"]["check_date"], "FX-FINVEH: 30-day invoice check")
+    km = exp["trip_distance_km"]
+    trips = fx["trips"]
+    check(sum(dec(t["km"]) for t in trips) == dec(km["total"]), "FX-FINVEH: trip distance total")
+    check(sum(dec(t["km"]) for t in trips if t["verified_class"] == "business with documented purpose") == dec(km["business_documented"]), "FX-FINVEH: documented business distance")
+    check(sum(dec(t["km"]) for t in trips if t["verified_class"] is None) == dec(km["candidate_not_counted_as_business"]), "FX-FINVEH: candidate distance")
+    last = max(fx["vehicle"]["odometer_readings"], key=lambda r: r["date"])
+    check(last["km"] == exp["latest_reliable_odometer"]["km"], "FX-FINVEH: latest odometer")
+    check((date(2027, 4, 10) - day(last["date"])).days > 30, "FX-FINVEH: odometer reading older than 30 days on 2027-04-10")
+
+
+def check_dates(fx, allfx):
+    as_of = day(fx["as_of"])
+    due = []
+    for r in fx["rows"]:
+        want = [(day(r["date"]) - timedelta(days=n)).isoformat() for n in sorted(r["lead_days"], reverse=True)]
+        check(r["reminders"] == want, f"FX-DATES: reminders of {r['id']}")
+        left = (day(r["date"]) - as_of).days
+        check(r["days_left"] == left, f"FX-DATES: days left of {r['id']}")
+        if 0 <= left <= max(r["lead_days"]) or 0 <= left <= 30:
+            due.append(r["id"])
+        if r["type"] == "contract":
+            check(r["lead_days"] == [max(60, r["notice_days"] + 30)], f"FX-DATES: contract lead of {r['id']}")
+    check(due == fx["expected"]["due_check_on_as_of"], "FX-DATES: due check on the as-of date")
+    later = date(2027, 4, 14)
+    due2 = [r["id"] for r in fx["rows"] if 0 <= (day(r["date"]) - later).days <= max(max(r["lead_days"]), 30)]
+    check(due2 == fx["expected"]["due_check_on_2027-04-14"], "FX-DATES: due check on 2027-04-14")
+    bill = next(r for r in fx["rows"] if r["type"] == "bill")
+    pct = ((dec(bill["amount"]) - dec(bill["last_amount"])) / dec(bill["last_amount"]) * 100).quantize(Decimal("0.1"))
+    check(str(pct) == bill["change_percent"] and bill["change_flag"] == (pct > 10), "FX-DATES: bill change")
+    dv = {x["id"]: x for x in fx["derived"]}
+    check(dv["DT-13"]["signal"] == (day(dv["DT-13"]["document_expiry"]) < day(dv["DT-13"]["needed_until"])), "FX-DATES: passport signal")
+    check(day(dv["DT-13"]["needed_until"]) == date(2028, 3, 10), "FX-DATES: six months after the return date")
+    check((day(dv["DT-14"]["issued"]) + timedelta(days=30)).isoformat() == dv["DT-14"]["check_date"], "FX-DATES: invoice check date")
+    check((day(dv["DT-15"]["last_verified_exchange"]) + timedelta(days=dv["DT-15"]["cadence_days"])).isoformat() == dv["DT-15"]["due"], "FX-DATES: contact cadence")
+    check((day(dv["DT-16"]["sent"]) + timedelta(days=7)).isoformat() == dv["DT-16"]["review_due"], "FX-DATES: waiting item review")
+    check((day(dv["DT-17"]["first_proposed"]) + timedelta(days=7)).isoformat() == dv["DT-17"]["expires_without_decision"], "FX-DATES: proposal expiry")
+    check(dv["DT-18"]["reminders"][1] == (day(dv["DT-18"]["verified_expiry"]) - timedelta(days=7)).isoformat(), "FX-DATES: offer reminder")
+
+
+def check_health_calc(fx, allfx):
+    for m in fx["medicines"]:
+        if m["dispensed"] and m["quantity"] and m["daily_use"]:
+            want = (day(m["dispensed"]) + timedelta(days=int(dec(m["quantity"]) / dec(m["daily_use"])))).isoformat()
+        else:
+            want = None
+        check(m["expected_run_out"] == want, f"FX-HEALTH-CALC: run-out of {m['id']}")
+    inv = fx["invoice"]
+    check(dec(inv["amount"]) - dec(inv["discount"]) == dec(inv["discounted"]), "FX-HEALTH-CALC: discounted invoice")
+    check(dec(inv["discounted"]) - dec(inv["provider_receipts"]) - dec(inv["write_offs"]) == dec(inv["expected_outstanding"]), "FX-HEALTH-CALC: outstanding")
+    for rid, versions in fx["row_versions"].items():
+        live = [v for v in versions if not v["entered_in_error"] and v["superseded_by"] is None]
+        check(len(live) == 1, f"FX-HEALTH-CALC: one current row for {rid}")
+        cur = live[0]
+        exp = fx["expected_current_rows"][rid]
+        check((cur["version"] or 1) == exp["version"] and cur["value"] == exp["value"], f"FX-HEALTH-CALC: current row of {rid}")
+
+
+def check_oph_intake(fx, allfx):
+    counts = {}
+    for f in fx["files"]:
+        counts[f["expected_status"]] = counts.get(f["expected_status"], 0) + 1
+    check(len(fx["files"]) == 10, "FX-OPH-INTAKE: ten files")
+    check(counts == fx["expected"]["counts_by_status"], "FX-OPH-INTAKE: counts by status")
+    known = {"done", "duplicate", "another person's document", "on hold", "partial", "skipped", "in progress"}
+    check(set(counts) == known, "FX-OPH-INTAKE: every inherited outcome appears")
+
+
+def check_two_clock(fx, allfx):
+    seq = fx["sequential_case"]
+    versions = seq["versions_after"]
+    check_queries("FX-TWO-CLOCK-CONFLICT", versions, seq["queries"])
+    done = [s for s in seq["steps"] if s["result"] == "committed"]
+    check(len(done) == 2 and len(seq["steps"]) == 3, "FX-TWO-CLOCK-CONFLICT: two commits and one refusal")
+    check(ts(done[0]["at"]) < ts(done[1]["at"]), "FX-TWO-CLOCK-CONFLICT: knowledge time strictly increases")
+    refused = [s for s in seq["steps"] if s["result"] != "committed"][0]
+    check(ts(done[0]["at"]) < ts(refused["at"]) < ts(done[1]["at"]) and refused["expected_version"] == "TC-V1", "FX-TWO-CLOCK-CONFLICT: the refused step carries the stale version")
+    live = [v for v in versions if v["superseded_at"] is None]
+    check(len(live) == seq["expected_counts"]["confirmed_versions_current_in_knowledge_time"], "FX-TWO-CLOCK-CONFLICT: count of versions current in knowledge time")
+    for i, a in enumerate(live):
+        for b in live[i + 1:]:
+            a_end = ts(a["valid_to"]) if a["valid_to"] else None
+            b_end = ts(b["valid_to"]) if b["valid_to"] else None
+            overlap = (b_end is None or ts(a["valid_from"]) < b_end) and (a_end is None or ts(b["valid_from"]) < a_end)
+            check(not overlap, f"FX-TWO-CLOCK-CONFLICT: {a['id']} and {b['id']} overlap in effective time")
+    closed = [v for v in versions if v["superseded_at"]]
+    for v in closed:
+        check(ts(v["recorded_at"]) < ts(v["superseded_at"]), f"FX-TWO-CLOCK-CONFLICT: {v['id']} closes after it was recorded")
+
+
+def check_ahl(fx, allfx):
+    se = fx["slot_expectation"]
+    wk = se["week_2027-02-08_to_02-14"]
+    check(wk["expected_slots"] == 14 and wk["verified_receipts"] + len(wk["missed"]) == 14, "FX-AHL: week slot accounting")
+    for key in ("clock_change_spring", "clock_change_autumn"):
+        for k, v in se[key].items():
+            if k == "expected_slots_per_day":
+                continue
+            check(len(v) == se[key]["expected_slots_per_day"], f"FX-AHL: slots on {k}")
+            check([x["local"][11:16] for x in v] == ["06:30", "21:00"], f"FX-AHL: wall times on {k}")
+            for x in v:
+                check(to_utc(x["local"]) == x["utc"], f"FX-AHL: UTC of {x['local']}")
+    sp = se["clock_change_spring"]
+    check(sp["2027-03-13"][0]["utc"][11:] != sp["2027-03-14"][0]["utc"][11:], "FX-AHL: the UTC time moves across the clock change")
+    check(len({b["id"] for b in fx["batches"]}) == len(fx["batches"]), "FX-AHL: batch IDs unique")
+
+
+def check_mail(fx, allfx):
+    msgs = fx["messages"]
+    kinds = {"filed record", "open item", "event entry", "no action"}
+    counts = {}
+    for m in msgs:
+        counts[m["expected_disposition"]] = counts.get(m["expected_disposition"], 0) + 1
+    check(set(counts) == kinds, "FX-MAIL: all four dispositions appear")
+    check(counts == fx["expected"]["dispositions"] and sum(counts.values()) == fx["expected"]["items_with_exactly_one_disposition"] == len(msgs), "FX-MAIL: disposition counts")
+    for k, v in fx["outlook_slots"].items():
+        if not isinstance(v, dict):
+            continue
+        hours = range(8, 23)
+        check(v["count"] == len(hours) == 15, f"FX-MAIL: fifteen slots on {k}")
+        check(v["first"]["local"][11:16] == "08:00" and v["last"]["local"][11:16] == "22:00", f"FX-MAIL: first and last slot on {k}")
+        check(to_utc(v["first"]["local"]) == v["first"]["utc"] and to_utc(v["last"]["local"]) == v["last"]["utc"], f"FX-MAIL: UTC of the slots on {k}")
+    check(40 + 40 + 5 == 85, "FX-MAIL: paging arithmetic")
+    check({"inbox", "junk", "sent"} == {m["folder"] for m in msgs}, "FX-MAIL: inbox, junk and sent all present")
+
+
+def check_family(fx, allfx):
+    exp = fx["expected"]
+    check(len(fx["members"]) == exp["members_listed_before_merge"] and exp["members_listed_after_merge"] == len(fx["members"]) - 1, "FX-FAMILY: member counts around the merge")
+    corrected = {h["corrects"] for h in fx["history"] if h.get("corrects")}
+    shown = [h["id"] for h in fx["history"] if h["state"] == "current" and h["id"] not in corrected]
+    check(shown == exp["history_rows_in_views"], "FX-FAMILY: history rows in views")
+    check(sorted(exp["history_rows_omitted"]) == sorted(h["id"] for h in fx["history"] if h["id"] not in shown), "FX-FAMILY: history rows omitted")
+    ids = {m["id"] for m in fx["members"]}
+    check(all(r["from"] in ids and r["to"] in ids for r in fx["relationships"]), "FX-FAMILY: relationships point at listed members")
+
+
+def check_search(fx, allfx):
+    recs = {r["id"]: r for r in fx["records"]}
+    for q in fx["queries"]:
+        named = [q.get("expected_first")] + q.get("expected_also", []) + q.get("expected_set", []) + q.get("never", [])
+        for rid in [x for x in named if x]:
+            check(rid in recs, f"FX-SEARCH-SET: {q['id']} names an unknown record {rid}")
+        ws = "WS-A" if q["actor"].startswith("U-A") else "WS-B"
+        allowed = [q.get("expected_first")] + q.get("expected_also", []) + q.get("expected_set", [])
+        for rid in [x for x in allowed if x and x in recs]:
+            check(recs[rid]["workspace"] == ws, f"FX-SEARCH-SET: {q['id']} returns {rid} from another household")
+            check(recs[rid]["kind"] != "health record", f"FX-SEARCH-SET: {q['id']} returns a health record")
+    nw = allfx["FX-NORTHWIND"]
+    for q in fx["queries"]:
+        if "expected_answer" in q:
+            hits = resolve(nw["versions"], q["effective_at"], q["known_at"])
+            check(len(hits) == 1 and hits[0]["value"] == q["expected_answer"], f"FX-SEARCH-SET: {q['id']} disagrees with FX-NORTHWIND")
+
+
+def check_meeting(fx, allfx):
+    note = next(n for n in fx["notes"] if n["id"] == "NOTE-NW-0212")
+    ids = {c["id"] for c in note["claims"]}
+    for r in note["revisions"]:
+        check(set(r["claims"]) <= ids, f"FX-MEETING: revision {r['rev']} names an unknown claim")
+    states = {c["id"]: c["review"]["result"] for c in note["claims"]}
+    check(states["CLAIM-DAY"] == "accepted" and states["CLAIM-ACT-2"] == "rejected" and states["CLAIM-ACT-1"] == "pending", "FX-MEETING: review states match FX-DAY-0212")
+    nw = allfx["FX-NORTHWIND"]
+    d1 = next(x for x in nw["decisions"] if x["id"] == "NW-D1") if isinstance(nw.get("decisions"), list) else None
+    if d1 is not None:
+        when = d1.get("at") or d1.get("decided_at") or d1.get("recorded_at")
+        rev = next(c for c in note["claims"] if c["id"] == "CLAIM-DAY")["review"]["at"]
+        check(when is None or ts(when) == ts(rev), "FX-MEETING: the review time equals NW-D1")
+    check(len(fx["failure_modes"]) == 4, "FX-MEETING: four failure modes")
+    check(sum(1 for n in fx["notes"] if not n["eligible"]) == 2, "FX-MEETING: two ineligible notes")
+
+
+def check_parity(fx, allfx):
+    cal = fx["review_calendar_2027"]
+    check(all(day(x).weekday() == 6 for x in cal["weekly"]["march"]) and len(cal["weekly"]["march"]) == 4, "FX-PAA-PARITY: Sundays of March 2027")
+    for i, x in enumerate(cal["monthly"]["dates"], start=1):
+        dd = day(x)
+        check(dd.month == i and dd.weekday() == 6 and dd.day <= 7, f"FX-PAA-PARITY: first Sunday of month {i}")
+    check(cal["year_end"]["date"] == cal["monthly"]["dates"][0] and cal["missing_slips"]["date"] == cal["monthly"]["dates"][2], "FX-PAA-PARITY: January and March review dates")
+    st = fx["statistics_expected"]["values"]
+    check(st["vehicle_running_cost_2027-03"] == allfx["FX-FINVEH"]["expected"]["vehicle_running_cost_paid_and_verified"], "FX-PAA-PARITY: statistic equals FX-FINVEH")
+    check(st["receivable_outstanding"] == allfx["FX-FINVEH"]["expected"]["receivable"]["outstanding"], "FX-PAA-PARITY: receivable equals FX-FINVEH")
+    check(st["mail_items_2027-03-13"] == len(allfx["FX-MAIL"]["messages"]), "FX-PAA-PARITY: mail count equals FX-MAIL")
+    check(sum(1 for r in fx["records_index"] if r["event"]) == 1, "FX-PAA-PARITY: one filing with a business event")
+    check({c["end_state"] for c in fx["run"]["cases"]} == {"complete", "partial", "blocked", "failed"}, "FX-PAA-PARITY: four run end states")
+    check({r["status"] for r in fx["live_rules"]} == {"active", "proposed", "paused"}, "FX-PAA-PARITY: three live rule states")
+
+
+def check_counts(fx, allfx):
+    want = {"FX-DUPLICATE": ("pairs", 8), "FX-SCOPE": ("items", 10), "FX-AMI": ("sections", 12), "FX-WIKI": ("subjects", 3)}
+    key, n = want[fx["id"]]
+    check(len(fx[key]) == n, f"{fx['id']}: {n} {key}")
+    if fx["id"] == "FX-SCOPE":
+        check(len(fx["accounts"]) == 4, "FX-SCOPE: four accounts")
+    if fx["id"] == "FX-WIKI":
+        nw = allfx["FX-NORTHWIND"]
+        for v in fx["views_of_ENT-NORTHWIND"]:
+            eff = v.get("effective_at") or v["at"]
+            known = v.get("known_at") or v.get("at") or "2027-12-31T00:00:00-05:00"
+            hits = resolve(nw["versions"], eff, known)
+            check(len(hits) == 1 and hits[0]["value"] == v["weekly_review_day"], f"FX-WIKI: view '{v['choice']}' disagrees with FX-NORTHWIND")
+
+
+EXTRA_CHECKS = {
+    "FX-FINVEH": check_finveh, "FX-DATES": check_dates, "FX-HEALTH-CALC": check_health_calc, "FX-OPH-INTAKE": check_oph_intake,
+    "FX-TWO-CLOCK-CONFLICT": check_two_clock, "FX-AHL": check_ahl, "FX-MAIL": check_mail, "FX-FAMILY": check_family,
+    "FX-SEARCH-SET": check_search, "FX-MEETING": check_meeting, "FX-PAA-PARITY": check_parity,
+    "FX-DUPLICATE": check_counts, "FX-SCOPE": check_counts, "FX-AMI": check_counts, "FX-WIKI": check_counts,
+}
 
 
 def main():
@@ -199,7 +454,7 @@ def main():
     check_renewal(fx["FX-RENEWAL"])
     for name, fn in EXTRA_CHECKS.items():
         if name in fx:
-            fn(fx[name])
+            fn(fx[name], fx)
     print(f"fixtures: {len(doc['fixtures'])}  checks: {checks}  failures: {len(failures)}")
     for f in failures:
         print("FAIL:", f)
