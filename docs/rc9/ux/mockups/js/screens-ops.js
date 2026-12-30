@@ -176,6 +176,10 @@
             ['Utility bill for March', 'Copy of an original', '12 Mar'], ['Receipt attachment', 'Copy of an original', '13 Mar']
           ] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Approve revision 3, 2 items', { small: true, kind: 'primary' }) + U.btn('Leave one out', { small: true }) + U.btn('Reject all', { small: true }) + '</div>' +
           '<p class="tiny muted" style="margin-top: 4px">You approve exactly this list. Leaving one out, or a new item, makes revision 4. After your approval, new items wait for the next list.</p>') +
+        U.sec('Items after the approval', '<span>design reference</span>', U.tbl({ cls: 'tbl-last', caption: 'Result of each item of an approved list and what you can do', cols: [{ h: 'Result', w: 32 }, { h: 'Meaning', w: 42 }, { h: 'You can', w: 26 }], rows: [
+          [U.st('waiting', 'Waiting', P1), 'Approved, not written yet', 'Withdraw'], [U.st('ok', 'Written', P1), 'Read back at the provider', dash], [U.st('ok', 'Already done', P1), 'It was there before', dash], [U.st('approval', 'Needs approval', P1), 'The target changed. It moves into the next list.', dash], [U.st('failed', 'Blocked', P1), 'It failed, or was stopped before the write. With the reason.', 'Check, close' + sub('Stopped: withdraw, close')], [U.st('unknown', 'Outcome unknown', P1), 'No read back', 'Check'],
+          [U.st('unavailable', 'Withdrawn', P1), 'You ended it, or you corrected its record', dash], [U.st('unavailable', 'Closed', P1), 'Ended after a failure', dash], [U.st('failed', 'Written late', P1), 'Ended here, but the provider reported it as written', 'Check, close']
+        ] }) + U.asof('Each button names its items. “Try again” and, for an unknown outcome, “Close” come after a check that found nothing written. When the record has changed since, the item says “This carries the old value” and cannot be tried again. The next list has the new value.')) +
         U.note('info', '<b>An answer in another chat</b> counts only after you confirm the exact proposal and revision here.')
     };
   };

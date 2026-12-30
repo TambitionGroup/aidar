@@ -86,6 +86,7 @@
           U.li({ first: true, href: 'wiki', icon: 'pin', t: 'Northwind project', s: 'Review day corrected today · 1 open obligation', r: U.st('ok', 'Confirmed', { plain: true }) }) +
           U.li({ href: 'renewal', icon: 'pin', t: 'Home insurance renewal 2027', s: 'Quote revision 2 · decision due 12 Apr', r: U.st('ok', 'Confirmed', { plain: true }) }) +
           U.li({ href: 'knowledge', icon: 'pin', t: 'Harbourline Insurance', s: '2 policies on 2 drives · 1 suggested link', r: U.st('proposed', 'Review', { plain: true }) })) +
+        U.sec('Graph', U.more('Open the graph', '#/graph'), '<p class="small">Records of all sources with the links between them, as a map and as a list.</p>') +
         U.sec('Changed today', '<span>Fri 12 Feb</span>', U.tbl({ cls: 'tbl-last', caption: 'Wiki pages changed today', cols: [{ h: 'Page', w: 36 }, { h: 'What changed', w: 40 }, { h: 'Learned', w: 24, a: 'r' }], rows: [
           ['<a href="#/wiki">Northwind project</a>', 'Review day: Friday corrected to Monday from 8 Feb', num('16:20')],
           ['<a href="#/renewal">Home insurance renewal 2027</a>', 'Quote revision 2: 1,460.00 CAD', num('06:41')],
@@ -202,11 +203,11 @@
         U.sec('Health records', '', U.tbl({ cls: 'tbl-last', caption: 'Health record areas', cols: [{ h: 'Area', w: 40 }, { h: 'Records', w: 18, a: 'r' }, { h: 'Latest', w: 42 }], rows: [
           ['<a href="#/profile">Profile</a>', num('1'), '11 parts, 5 not recorded'],
           ['<a href="#/card">Emergency card</a>', num('1'), 'English and Chinese'],
-          ['Timeline', num('7'), 'Visit, Fri 12 Feb'],
+          ['<a href="#/timeline">Timeline</a>', num('7'), 'Visit, Fri 12 Feb'],
           ['<a href="#/exam">Examinations</a>', num('3'), 'Wed 10 Feb, 2 laboratories'],
           ['<a href="#/meds">Medicines</a>', num('1'), 'Prescribed only'],
           ['<a href="#/due">Due and follow-up</a>', num('1'), 'Repeat lipid panel, about May'],
-          ['Expenses', num('0'), '<span class="muted">Verified, none this year</span>'],
+          ['<a href="#/expenses">Expenses</a>', num('0'), '<span class="muted">Verified, none this year</span>'],
           ['<a href="#/intake">Intake</a>', num('1'), 'Partially read'],
           ['<a href="#/summaries">Summaries</a>', num('4'), 'Topic, question sheet, lists'],
           ['<a href="#/visit">Visit Brief</a>', num('1'), 'Facts only'],
@@ -425,6 +426,9 @@
     attention: { title: 'Needs attention', h: 'Nothing is tracked yet', p: 'Items appear here when a record has a date, a person you are waiting on, or a decision for you. Aidar shows no count until it can read a source or you add a record.', a: [['Add a record', 'inbox'], ['Choose sources', 'sources']] },
     agenda: { title: 'Agenda', tab: 'agenda', h: 'No calendar is connected', p: 'Events appear after you connect a calendar. Until then Aidar shows no events and no zero. You can still add a date by hand.', a: [['Connect a calendar', 'sources'], ['Add a date', 'inbox']] },
     knowledge: { title: 'Knowledge', tab: 'knowledge', h: 'No pages yet', p: 'Wiki pages are built from your records and their evidence. The first page appears with your first record.', a: [['Add a record', 'inbox']] },
+    graph: { title: 'Graph', tab: 'knowledge', back: 'knowledge', h: 'No link yet', p: 'Links appear when two of your records share evidence, for example a policy and its renewal notice.', a: [['Add a record', 'inbox'], ['Choose sources', 'sources']] },
+    timeline: { title: 'Health timeline', tab: 'health', back: 'health', h: 'No event yet', p: 'Visits, tests and prescriptions appear here by date, from reports you upload and from what you enter.', a: [['Upload a report', 'inbox']] },
+    expenses: { title: 'Health expenses', tab: 'health', back: 'health', h: 'No invoice is recorded', p: 'Upload an invoice, a receipt or a letter from an insurer. Aidar shows no total until there is one.', a: [['Upload an invoice', 'inbox']] },
     health: { title: 'Health', tab: 'health', h: 'No health record yet', p: 'Upload a report or add a record by hand. Health records are private to the person they belong to and never appear on Home, in notifications or in the widget.', a: [['Upload a report', 'inbox']] },
     inbox: { title: 'Inbox', tab: 'inbox', h: 'The Inbox is empty', p: 'Upload a file or add a record. Drive Inbox folders appear after you connect a drive and choose the folders.', a: [['Add a record', 'inbox'], ['Connect a drive', 'sources']] },
     search: { title: 'Search', h: 'Nothing to search yet', p: 'Search covers your records and the sources you connect. It never searches another household.', a: [['Choose sources', 'sources']] },
@@ -456,7 +460,7 @@
   /* The screen to draw for this context. Every viewport goes through here. */
   A.screenFor = function (ctx) {
     var sc = A.scen(ctx), f = S[ctx.screen] || S.home, d;
-    if (!sc.first || ['signin', 'allow', 'allow-more'].indexOf(ctx.screen) >= 0 || ctx.screen === 'home' || ctx.screen === 'states' || ctx.screen === 'settings') return f(ctx);
+    if (!sc.first || ['signin', 'allow', 'allow-more', 'client'].indexOf(ctx.screen) >= 0 || ctx.screen === 'home' || ctx.screen === 'states' || ctx.screen === 'settings') return f(ctx);
     if (ctx.screen === 'services') {
       return { hdr: { title: 'All of Aidar', sub: '13 services · nothing set up yet' }, tab: 'home',
         body: '<section class="panel" style="padding-top: 2px; padding-bottom: 2px">' + D.services.map(function (s, i) {

@@ -4,7 +4,7 @@
 | --- | --- |
 | Document ID | AIDAR-UX-SCR-1.0-RC1 |
 | Date | 2026-12-30 |
-| Status | The versions at `72a5137` and `03007bc` passed their independent review. This revision adds SCR-ALLOW and draws SCR-SIGNIN. It is not reviewed yet. |
+| Status | The versions at `72a5137`, `03007bc` and `46421f0` passed their independent review. This revision draws the last four screens: SCR-GRAPH, SCR-HEALTH-TIMELINE, SCR-HEALTH-EXPENSES and SCR-CLIENT. It is not reviewed yet. |
 | Purpose | Publishes the screen IDs of the UX track and maps each one to the surface keys of Shared IDs section 08. Closes GAP-016. |
 | Read with | UX Specification V1.0 RC1, Screen Data Contract V1.0 RC1 (CSV), the mockups in `mockups/` |
 | Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `780d474`, draft pull request 1 |
@@ -73,24 +73,21 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 | SCR-SIGNIN | Sign-in | `#/signin` | SUR-SIGNIN | 21.3 | 58, 61 |
 | SCR-ALLOW | Allow an AI client | `#/allow` | SUR-CLIENT, SUR-SOURCES | 21.8 | 59 |
 | SCR-ALLOW/more | Allow an AI client, one that has access asks for more | `#/allow-more` | SUR-CLIENT, SUR-SOURCES | 21.8 | 60 |
+| SCR-GRAPH | Cross-drive graph and its list | `#/graph` | SUR-GRAPH | 18.4 | 62 |
+| SCR-HEALTH-TIMELINE | Health timeline | `#/timeline` | SUR-HEALTH-TIMELINE | 20.5 | 63 |
+| SCR-HEALTH-EXPENSES | Health expenses | `#/expenses` | SUR-HEALTH-EXPENSES | 20.5 | 64 |
+| SCR-CLIENT | The same records in ChatGPT or Claude. A picture of an AI client, not a screen of the web app. | `#/client` | SUR-CLIENT | 21.3 | 65 |
 | SCR-EMPTY | First use, nothing connected | any route with `scenario=first` | SUR-HOME and every other surface in its first-use state | 06.3, 21.3 | 06 |
 | SCR-NOT-FOUND | A link outside the person's scope | `scenario=first#/item` | Every surface in its denied state | 02.3, 21.3 | 38 |
 | SCR-STATES | Status vocabulary and state designs. A design reference, not a product screen. | `#/states` | None | 06, 07 | 33 |
 
 ## 03 / Screens that are specified and not drawn
 
-| Screen ID | Name | Surface keys | Specification | Reached from |
-| --- | --- | --- | --- | --- |
-| SCR-GRAPH | Cross-drive graph | SUR-GRAPH | 18.4 | Knowledge tab, evidence sheet |
-| SCR-HEALTH-TIMELINE | Health timeline | SUR-HEALTH-TIMELINE | 20.5 | Health home |
-| SCR-HEALTH-EXPENSES | Health expenses | SUR-HEALTH-EXPENSES | 20.5 | Health home |
-| SCR-CLIENT | The same records in ChatGPT or Claude | SUR-CLIENT | 21.3 | The Dot and Duet links |
+None. All 47 screens have a drawing. Parts of a screen that are not drawn are listed in section 05 and in Specification 22.5.
 
-SCR-CLIENT is not a screen of the web app. It is listed so that the surface key has an owner in this catalogue. Its content is fixed by the shared contracts of the architecture track.
+SCR-CLIENT is not a screen of the web app. It is listed so that the surface key has an owner in this catalogue. The drawing shows what an AI client may say and how it leads back to Aidar. Its content is fixed by the shared contracts of the architecture track.
 
-SCR-ALLOW has no surface key of its own. Specification 22.2, wish Q10, asks for one.
-
-SCR-MONITORS has no surface key of its own. The Traceability Matrix routes its requirement DOM-10 to SUR-BRIEF, and HOME-04 puts monitors on Today. Specification 22.2, wish Q8, asks for one.
+SCR-ALLOW and SCR-MONITORS have no surface key of their own at `780d474`. Draft pull request 1 at `4e870ab` adds SUR-ALLOW-CLIENT and SUR-MONITORS for them. That commit is not reviewed yet, so sections 02 and 04 still map SCR-ALLOW to SUR-CLIENT and SUR-SOURCES, and SCR-MONITORS to SUR-HOME and SUR-BRIEF.
 
 ## 04 / Surface key to screen
 
@@ -122,7 +119,7 @@ Every surface key of Shared IDs section 08 appears once in this table.
 | SUR-SVC-11 | SCR-SERVICE, link card | SPECIFIED, card DRAWN on SCR-HOME |
 | SUR-SVC-12 | SCR-SERVICE, link card | SPECIFIED, card DRAWN on SCR-HOME |
 | SUR-SVC-13 | SCR-SERVICE | SPECIFIED, card DRAWN on SCR-HOME |
-| SUR-GRAPH | SCR-GRAPH; local map on SCR-EVIDENCE | SPECIFIED, local map DRAWN |
+| SUR-GRAPH | SCR-GRAPH; local map on SCR-EVIDENCE | DRAWN |
 | SUR-KNOW-HEALTH | SCR-KNOWLEDGE | DRAWN |
 | SUR-WIKI | SCR-WIKI | DRAWN |
 | SUR-WIKI-INDEX | SCR-KNOWLEDGE | DRAWN |
@@ -131,14 +128,14 @@ Every surface key of Shared IDs section 08 appears once in this table.
 | SUR-MEETING-REVIEW | SCR-MEETING-REVIEW | DRAWN |
 | SUR-HEALTH-HOME | SCR-HEALTH | DRAWN |
 | SUR-HEALTH-PROFILE | SCR-HEALTH-PROFILE | DRAWN |
-| SUR-HEALTH-TIMELINE | SCR-HEALTH-TIMELINE | SPECIFIED |
+| SUR-HEALTH-TIMELINE | SCR-HEALTH-TIMELINE | DRAWN |
 | SUR-HEALTH-TRENDS | SCR-RESULT-HISTORY | DRAWN |
 | SUR-HEALTH-EXAM | SCR-EXAM | DRAWN |
 | SUR-HEALTH-RESULT-HISTORY | SCR-RESULT-HISTORY | DRAWN |
 | SUR-HEALTH-MEDS | SCR-HEALTH-MEDS | DRAWN |
 | SUR-HEALTH-DUE | SCR-HEALTH-DUE | DRAWN |
 | SUR-HEALTH-CARD | SCR-HEALTH-CARD | DRAWN |
-| SUR-HEALTH-EXPENSES | SCR-HEALTH-EXPENSES | SPECIFIED |
+| SUR-HEALTH-EXPENSES | SCR-HEALTH-EXPENSES | DRAWN |
 | SUR-HEALTH-INTAKE | SCR-HEALTH-INTAKE | DRAWN |
 | SUR-HEALTH-SUMMARIES | SCR-HEALTH-SUMMARIES | DRAWN |
 | SUR-VISIT-BRIEF | SCR-VISIT-BRIEF | DRAWN |
@@ -151,9 +148,9 @@ Every surface key of Shared IDs section 08 appears once in this table.
 | SUR-ACTIVITY | SCR-ACTIVITY | DRAWN |
 | SUR-SETTINGS | SCR-SETTINGS; appearance controls on SCR-STATES | DRAWN |
 | SUR-WIDGET | SCR-WIDGET | DRAWN |
-| SUR-CLIENT | SCR-CLIENT; access is given on SCR-ALLOW | SPECIFIED, SCR-ALLOW DRAWN |
+| SUR-CLIENT | SCR-CLIENT; access is given on SCR-ALLOW | DRAWN |
 
-Count: 54 surface keys (41 single keys and the 13 service keys). 40 are drawn in full. 14 are specified, and 12 of those 14 have a part drawn. Ten of the 14 are service keys: they share the one workspace design of SCR-SERVICE, and Specification 14 gives the content of each.
+Count: 54 surface keys (41 single keys and the 13 service keys). 44 are drawn in full. The other 10 are specified, each with its card drawn. All 10 are service keys: they share the one workspace design of SCR-SERVICE, and Specification 14 gives the content of each.
 
 ## 05 / States drawn for each screen
 
@@ -179,11 +176,11 @@ Count: 54 surface keys (41 single keys and the 13 service keys). 40 are drawn in
 | SCR-LOG | Completed, waiting, failed, deferred, pending, approval; counts at three times of the day | Correction linked to its predecessor |
 | SCR-SEARCH | Strongest match with one gap; one source excluded by settings | No results; delayed indexing; health redirect |
 | SCR-SIGNIN | First visit and return, in English and Chinese; the six cases as a reference | None |
-| SCR-ALLOW | First request with health asked for and off; one that has access asks for more; health switched on and the seven cases as a reference | Health not asked for; medical review asked for |
+| SCR-ALLOW | First request with health asked for and off; one that has access asks for more; health switched on, a client that Aidar cannot recognize, and the cases after the answer as a reference | Health not asked for; medical review asked for |
 | SCR-SOURCES | One disconnected source; connected and never read; state per folder class; two AI clients, one with health | Paused; cleanup in progress |
 | SCR-WIDGET | Fresh, stale | Private start tile; partial with a dash |
 | SCR-TASKS | Open, waiting, no date; 14 dated items; changed bill; planning checks; vehicle estimate | Overdue item; lapsed and retired dates; Todoist not available |
-| SCR-PROPOSALS | Awaits you; approved and failed at the provider; found in mail; list approved as one revision; a correction that waits beside the approved appointment | Superseded revision; expired after seven days; duplicate found before the write |
+| SCR-PROPOSALS | Awaits you; approved and failed at the provider; found in mail; list approved as one revision; a correction that waits beside the approved appointment; what each item of a list allows after the approval, as a reference | Superseded revision; expired after seven days; duplicate found before the write |
 | SCR-MONITORS | Clear, close, reached, no limit, several limits on one product, market closed, derived rate | Value missing or not verified; limit not verified; close check switched off. The words are fixed in Specification 15.3 and the 16 fixture cases are checked in code. |
 | SCR-ACTIVITY | Complete, partial, blocked, failed; verified, uncertain and prepared effects; open exceptions; refused request | No runs yet; filter by effect, receipt |
 | SCR-STATS | Total with its rows; rows not counted; not comparable; summary schedule | Partial refresh with the last verified snapshot; period without data |
@@ -198,6 +195,10 @@ Count: 54 surface keys (41 single keys and the 13 service keys). 40 are drawn in
 | SCR-HEALTH-SUMMARIES | Ready, newer data, not made; one topic; one question sheet | Failed; merged topic |
 | SCR-HEALTH-SYNC | Verified, missed, not yet due; empty read; corrected day; paired | Upload refused; not paired; pairing steps |
 | SCR-FAMILY | Tree, history, merge confirmed, rights | Merge waiting; access ended |
+| SCR-GRAPH | One record with confirmed links and one suggestion; one link opened; the way between two records; seven states as a reference | More than eight neighbours; refused decision after a newer version |
+| SCR-HEALTH-TIMELINE | Two years; kinds without an entry named; states corrected, incomplete, prescribed only, ordered | Event with a month or a year only; event without a date |
+| SCR-HEALTH-EXPENSES | One invoice with an amount outstanding; approved apart from paid; one benefit with a limit and one not known; two currencies as a reference | No invoice |
+| SCR-CLIENT | Answer with sources; a decision that it cannot take; a call recorded and read back; health that it may not read; the sentences per result as a reference | Health allowed for this client |
 | SCR-STATES | One card in five states | None |
 
 ## 06 / Scenarios and controls of the mockup
@@ -287,3 +288,7 @@ Files are in `mockups/screenshots/`. They are produced by `mockups/tools/shots.j
 | 59-allow-ai-client | SCR-ALLOW | seeded, first request of Assistant C |
 | 60-ai-client-asks-for-more | SCR-ALLOW/more | seeded, Assistant B |
 | 61-sign-in-zh | SCR-SIGNIN | Simplified Chinese |
+| 62-graph | SCR-GRAPH | Mon 12 Apr 2027, fixture FX-RENEWAL |
+| 63-health-timeline | SCR-HEALTH-TIMELINE | Fri 12 Feb 2027, fixture FX-EXAM |
+| 64-health-expenses | SCR-HEALTH-EXPENSES | fixture FX-HEALTH-CALC, invoice HI-1 |
+| 65-ai-client | SCR-CLIENT | Mon 12 Apr 2027, fixture FX-RENEWAL |

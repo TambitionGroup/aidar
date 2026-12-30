@@ -29,7 +29,7 @@
         U.sec(L('Language', '语言'), '', U.seg(['English', '简体中文'], zh ? 1 : 0) + '<div class="rowx wrap" style="margin-top: 4px">' + U.more(L('Privacy', '隐私说明'), '#/signin') + '</div>') +
         U.sec('What this page can say', '<span>design reference</span>', U.tbl({ cls: 'tbl-last', caption: 'States of the sign-in page', cols: [{ h: 'Case', w: 36 }, { h: 'Shown above the buttons', w: 64 }], rows: [
           ['Stopped at the provider', 'Sign-in was not finished. Nothing was created.'], ['Provider does not answer', 'Microsoft does not answer now. Try again in a few minutes.' + sub('The hint names no second account.')],
-          ['Session ended', 'You were signed out. Sign in to go on.' + sub('Then the page that was open returns.')], ['An AI client sent you', 'Assistant C asks for access to your Aidar. Sign in first. You decide on the next page.'], ['No connection', 'You are offline. Aidar needs a connection to sign in.'], ['A link was opened', 'Sign in to open this link.' + sub('Nothing says what it leads to.')]
+          ['Session ended', 'You were signed out. Sign in to go on.' + sub('Then the page that was open returns.')], ['An AI client sent you', 'An AI client asks for access to your Aidar. Sign in first. You decide on the next page.' + sub('No name stands here. Only a client that Aidar has registered itself is named before the sign-in.')], ['No connection', 'You are offline. Aidar needs a connection to sign in.'], ['A link was opened', 'Sign in to open this link.' + sub('Nothing says what it leads to.')]
         ] }))
     };
   };
@@ -40,63 +40,83 @@
     ['aidar.context', 'Basics', 'One record that you name, and its own receipts', 1, 0, 1, 1],
     ['aidar.search', 'Search and history', 'Records, knowledge, meetings, earlier decisions', 1, 0, 1, 1],
     ['aidar.events.write', 'New records', 'Adds events with their source. Suggests facts for you to decide.', 0, 1, 1, 1],
-    ['aidar.intake', 'Inbox files', 'Takes one waiting file, returns what it found', 1, 1, 1, 1],
+    ['aidar.intake', 'Inbox files', 'Takes one waiting file, returns what it found. A file that is not sorted yet may be about health.', 1, 1, 1, 1],
     ['aidar.effects', 'Approved changes', 'Sees what you approved, reports the result', 1, 1, 0, 0],
     ['aidar.brief.write', 'Morning Brief', 'Hands in the brief of the day', 0, 1, 0, 0],
     ['aidar.meetings.write', 'Meeting notes', 'Adds claims for your review', 0, 1, 1, 0]
   ];
   var join = function (list) { return list.length ? list.join(', ') : 'Nothing'; };
+  var endOf = function (sc) { return sc.time.replace(/(\d+):(\d+)/, function (m, h, n) { var t = +h * 60 + +n + 10; return ('0' + Math.floor(t / 60) % 24).slice(-2) + ':' + ('0' + t % 60).slice(-2); }); };
+  /* The service sends the mark of a client: verified, device_only or not_checked. It stands at the address and never at the name. */
+  A.clientMark = function (addressChecked, onlyThisDevice) { return onlyThisDevice ? 'device_only' : addressChecked ? 'verified' : 'not_checked'; };
+  var markCell = { verified: function () { return U.st('ok', 'Verified', P1); }, device_only: function () { return U.st('partial', 'A program on this device', P1); }, not_checked: function () { return U.st('partial', 'Not checked', P1); } };
+  var who = function (name, host, until, note, mark) {
+    return U.tbl({ cls: 'tbl-last', caption: 'Who is asking', cols: [{ h: 'Who is asking', w: 28 }, { h: 'What it says', w: 42 }, { h: 'Checked', w: 30 }], rows: [
+      ['Name', name, mut('Its own word')], ['Address', host, markCell[mark]()], ['Your answer goes to', host, mut('Same address')], ['Access until now', until, mut(note)]
+    ] });
+  };
+  /* one column per right that the client asked for, and only people for whom this account may give it */
+  var healthTable = function (people, ask) {
+    var cols = [{ h: 'Person', w: ask.read && ask.add ? 44 : 64 }].concat(ask.read ? [{ h: 'Read', w: ask.add ? 28 : 36 }] : [], ask.add ? [{ h: 'Add', w: ask.read ? 28 : 36 }] : []);
+    return U.tbl({ cls: 'tbl-last', caption: 'Health access per person', cols: cols, rows: people.map(function (p) {
+      return [p[0] + sub(p[1])].concat(ask.read ? [sw(0, 'Read the health records of ' + p[0])] : [], ask.add ? [sw(0, 'Add health records for ' + p[0])] : []);
+    }) }) + '<dl class="kv" style="margin-top: 8px">' + (ask.read ? '<dt>Read</dt><dd>Results, medicines, conditions, visits and reviews of that person</dd>' : '') + (ask.add ? '<dt>Add</dt><dd>Hands in new records. It sees its receipt, never a stored value.</dd>' : '') + '<dt>' + (ask.read && ask.add ? 'Both off' : 'Off') + '</dt><dd>It finds no health record and is told of none.</dd></dl>';
+  };
   var never = function () {
     return U.sec('What it can never do', '', U.tbl({ cls: 'tbl-last', caption: 'What no AI client can do in Aidar', cols: [{ h: 'Not possible', w: 44 }, { h: 'Who can', w: 56 }], rows: [
       ['Approve a change', 'Only you, signed in to Aidar'], ['Change who sees what', 'Only you, in Sources and Settings'], ['Delete a record', 'No client. A correction keeps the earlier version.'], ['See another member’s private records', 'Only that member can allow it']
-    ] }) + U.asof('What it reads leaves Aidar and is kept under the terms of that AI service. Taking the access away stops new reads. It does not call back what was read.'));
+    ] })) + U.note('info', '<b>What it reads leaves Aidar and is kept under the terms of that AI service.</b> Taking the access away stops new reads. It does not call back what was read.');
   };
 
   S.allow = function (ctx) {
-    var sc = A.scen(ctx), me = sc.person, first = !!sc.first, end = sc.time.replace(/(\d+):(\d+)/, function (m, h, n) { var t = +h * 60 + +n + 10; return ('0' + Math.floor(t / 60)).slice(-2) + ':' + ('0' + t % 60).slice(-2); });
+    var sc = A.scen(ctx), me = sc.person, first = !!sc.first, end = endOf(sc);
     var asked = A.accessAreas.filter(function (a) { return a[5]; }), on = asked.filter(function (a) { return a[6]; });
     var people = first ? [[me, 'you']] : [[me, 'you'], ['Riley Chen', 'you look after these records']];
     return {
       bare: true, hdr: { title: 'Allow an AI client', sub: 'Signed in as ' + me + ' · Google' },
       body:
         U.sec('Assistant C asks for access to your Aidar', '', '<p class="small">Nothing is open to it yet. Go on only if you started this in the assistant yourself, a moment ago.</p>' +
-          U.tbl({ cls: 'tbl-last', caption: 'Who is asking', cols: [{ h: 'Who is asking', w: 28 }, { h: 'What it says', w: 42 }, { h: 'Checked', w: 30 }], rows: [
-            ['Name', 'Assistant C', U.st('unknown', 'Its own word', P1)], ['Address', 'assistant-c.example', U.st('ok', 'Verified', P1)], ['Your answer goes to', 'assistant-c.example', U.st('ok', 'Same address', P1)], ['Access until now', 'None', U.st('info', 'First request', P1)]
-          ] }) + '<div class="rowx wrap">' + U.btn('Not ' + me.split(' ')[0] + '? Change account', { small: true, kind: 'quiet' }) + '</div>') +
+          who('Assistant C', 'assistant-c.example', 'None', 'First request', A.clientMark(true, false)) + '<div class="rowx wrap">' + U.btn('Not ' + me.split(' ')[0] + '? Change account', { small: true, kind: 'quiet' }) + '</div>') +
         U.sec('What it may read and write', '<span>' + on.length + ' of ' + asked.length + ' on</span>', U.tbl({ cls: 'tbl-last', caption: 'Areas that the client asked for', cols: [{ h: 'Area', w: 42 }, { h: 'Reads', w: 18 }, { h: 'Writes', w: 18 }, { h: 'Allow', w: 22 }], rows: asked.map(function (a) {
           return [a[1] + sub(a[2]), a[3] ? yes() : dash, a[4] ? yes() : dash, a[0] === 'aidar.context' ? mut('Always') : sw(a[6], 'Allow ' + a[1])];
         }) }) + U.asof('Only what it asked for is listed. Your choice of the assistant that does the daily mail and calendar work does not change.')) +
         U.sec('Health', U.st('unavailable', 'Not included', P1), '<p class="small">Assistant C also asked for health. It is off for every person until you switch it on here.</p>' +
-          U.tbl({ cls: 'tbl-last', caption: 'Health access per person', cols: [{ h: 'Person', w: 44 }, { h: 'Read', w: 28 }, { h: 'Add', w: 28 }], rows: people.map(function (p) { return [p[0] + sub(p[1]), sw(0, 'Read the health records of ' + p[0]), sw(0, 'Add health records for ' + p[0])]; }) }) +
-          '<dl class="kv" style="margin-top: 8px"><dt>Read</dt><dd>Results, medicines, conditions, visits and reviews of that person</dd><dt>Add</dt><dd>Hands in new records. It sees its receipt, never a stored value.</dd><dt>Both off</dt><dd>It finds no health record and is told of none.</dd></dl>') +
+          healthTable(people, { read: 1, add: 1 })) +
         never() +
         U.sec('Your answer', '<span>ends ' + end + '</span>', '<dl class="kv"><dt>Reads</dt><dd>' + join(on.filter(function (a) { return a[3]; }).map(function (a) { return a[1]; })) + '</dd><dt>Writes</dt><dd>' + join(on.filter(function (a) { return a[4]; }).map(function (a) { return a[1]; })) + '</dd><dt>Health</dt><dd><b class="b">Not included</b></dd><dt>Lasts</dt><dd>Until you take it away in Sources</dd></dl>' +
           '<div class="figs figs2" style="margin-top: 12px">' + wide('Refuse') + wide('Allow this') + '</div>' + U.asof('Both answers take you back to assistant-c.example.')) +
         U.sec('Health switched on', '<span>design reference</span>', '<p class="small">When Read is on for ' + me.split(' ')[0] + ', the mark in the Health card and the line in “Your answer” change together, and the button names it.</p><dl class="kv" style="margin-top: 6px"><dt>Card</dt><dd>' + U.st('partial', 'Read: ' + me, P1) + '</dd><dt>Your answer</dt><dd><b class="b">Reads the health records of ' + me + '</b></dd></dl><div style="margin-top: 8px">' + wide('Allow this, with health') + '</div>') +
         U.sec('What this page can say', '<span>design reference</span>', U.tbl({ cls: 'tbl-last', caption: 'States of the request', cols: [{ h: 'Case', w: 34 }, { h: 'Shown', w: 66 }], rows: [
           ['Allowed', 'Back to the client. Aidar lists it in Sources and writes it to Activity.'], ['Refused', 'Back to the client, which is told only that you refused.'],
-          ['Too late', 'This request has ended. Nothing was allowed. Start again in the assistant.'], ['Name not checked', U.st('partial', 'Aidar cannot check who this is', P1) + sub('The address stands first, the name after it.')],
-          ['Answer goes to this device', U.st('partial', 'A program on this device gets the answer', P1) + sub('Any program here could use this name. Go on only if you started it.')], ['Address does not match', 'This request cannot be trusted. Nothing was allowed, and Aidar does not send you back to it.' + sub('No button to allow.')], ['Not saved', 'Your answer was not saved. Nothing was allowed. Try again.']
+          ['Answered already', 'You answered this request at 07:12. Nothing changes now.' + sub('Only for the account that answered. Another account reads that the request has ended.')], ['Too late', 'This request has ended. Nothing was allowed. Start again in the assistant.'], ['Name not checked', U.st('partial', 'Aidar cannot check who this is', P1) + sub('The address stands first, the name after it. No check mark anywhere.')],
+          ['Answer goes to this device', U.st('partial', 'A program on this device gets the answer', P1) + sub('Any program here could use this name. Go on only if you started it.')], ['Address does not match, or is of a form that Aidar does not accept', 'This request cannot be trusted. Nothing was allowed, and Aidar does not send you back to it.' + sub('No button to allow and no link.')], ['Not saved', 'Your answer was not saved. Nothing was allowed. Try again.']
         ] }))
     };
   };
 
-  /* ---------- the same client asks for more: now beside then ---------- */
+  /* ---------- a client that has access asks for more: now beside then ----------
+     The present access may be kept only for a client that Aidar can recognize again (may_carry_over). The answer states the whole access. */
+  A.moreAreas = [['Basics', '', 1, 0, 1, 0], ['Search and history', '', 1, 0, 1, 0], ['Meeting notes', 'Adds claims for your review', 0, 0, 0, 1]]; /* name, words, reads now, writes now, reads then, writes then */
   S['allow-more'] = function (ctx) {
     var sc = A.scen(ctx), me = sc.person;
     if (sc.first) return S.allow(ctx); /* no client has access yet, so every request is a first one */
     var both = function (r, w) { return r && w ? 'Reads, writes' : r ? 'Reads' : w ? 'Writes' : 'Off'; };
+    var then = function (k) { return join(A.moreAreas.filter(function (a) { return a[k]; }).map(function (a) { return a[0]; })); };
     return {
       bare: true, hdr: { title: 'Allow an AI client', sub: 'Signed in as ' + me + ' · Google' },
       body:
-        U.sec('Assistant B asks for more', '<span>2 new</span>', '<p class="small">It has had access since Mon 8 Feb. If you refuse, that stays as it is.</p>' +
-          U.tbl({ cls: 'tbl-last', caption: 'Access now and what is asked for', cols: [{ h: 'Area', w: 34 }, { h: 'Now', w: 22 }, { h: 'Asked for', w: 22 }, { h: 'Allow', w: 22 }], rows: [
-            ['Basics', both(1, 0), both(1, 0), mut('No change')], ['Search and history', both(1, 0), both(1, 0), mut('No change')], ['Meeting notes' + sub('Adds claims for your review'), 'Off', '<b class="b">' + both(0, 1) + '</b>', sw(1, 'Allow Meeting notes')], ['Health, ' + me + sub('Results, medicines, visits'), 'Off', '<b class="b">' + both(1, 0) + '</b>', sw(0, 'Allow reading the health records of ' + me)]
-          ] }) + U.asof('To take away something it has now, open Sources.')) +
-        U.sec('Who is asking', '', U.tbl({ cls: 'tbl-last', caption: 'Who is asking', cols: [{ h: 'Item', w: 28 }, { h: 'Now', w: 42 }, { h: 'Checked', w: 30 }], rows: [
-          ['Name', 'Assistant B', U.st('ok', 'Known since 8 Feb', P1)], ['Address', 'assistant-b.example', U.st('ok', 'Unchanged', P1)], ['Your answer goes to', 'assistant-b.example', U.st('ok', 'Same address', P1)]
-        ] })) +
-        U.sec('Your answer', '', '<dl class="kv"><dt>New</dt><dd>Writes Meeting notes</dd><dt>Health</dt><dd><b class="b">Not included</b></dd><dt>Lasts</dt><dd>Until you take it away in Sources</dd></dl><div class="figs figs2" style="margin-top: 12px">' + wide('Keep as it is') + wide('Allow the change') + '</div>' + U.asof('Both answers take you back to assistant-b.example.'))
+        U.sec('Assistant B asks for more', '<span>2 new</span>', '<p class="small">It has access already. If you refuse, that stays as it is. Go on only if you started this in the assistant yourself, a moment ago.</p>' +
+          who('Assistant B', 'assistant-b.example', 'Since Mon 8 Feb', 'Used Thu 18:20', A.clientMark(true, false))) +
+        U.sec('What it may read and write', '<span>1 new</span>', U.tbl({ cls: 'tbl-last', caption: 'Access now and what is asked for', cols: [{ h: 'Area', w: 34 }, { h: 'Now', w: 22 }, { h: 'Asked for', w: 22 }, { h: 'Allow', w: 22 }], rows: A.moreAreas.map(function (a) {
+          var same = a[2] === a[4] && a[3] === a[5];
+          return [a[0] + (a[1] ? sub(a[1]) : ''), both(a[2], a[3]), same ? both(a[4], a[5]) : '<b class="b">' + both(a[4], a[5]) + '</b>', same ? mut('Kept') : sw(1, 'Allow ' + a[0])];
+        }) }) + U.asof('There is no switch for what it has now. For less, end its access in Sources and allow it again.')) +
+        U.sec('Health', U.st('unavailable', 'Not included', P1), '<p class="small">Assistant B also asks to read health. It is off for every person until you switch it on here.</p>' + healthTable([[me, 'you'], ['Riley Chen', 'you look after these records']], { read: 1, add: 0 })) +
+        never() +
+        U.sec('Your answer', '<span>ends ' + endOf(sc) + '</span>', '<p class="small">All that Assistant B may do afterwards, with what it has now:</p><dl class="kv" style="margin-top: 6px"><dt>Reads</dt><dd>' + then(4) + '</dd><dt>Writes</dt><dd>' + then(5) + ' <span class="muted">(new)</span></dd><dt>Health</dt><dd><b class="b">Not included</b></dd><dt>Lasts</dt><dd>Until you take it away in Sources</dd></dl><div class="figs figs2" style="margin-top: 12px">' + wide('Keep as it is') + wide('Allow the change') + '</div>' + U.asof('Both answers take you back to assistant-b.example.')) +
+        U.sec('When Aidar cannot recognize the client', '<span>design reference</span>', '<p class="small">A program on this device, or a client that registered itself, can use the name of any other one. Then the page is a first request.</p>' + U.tbl({ cls: 'tbl-last', caption: 'A client that Aidar cannot recognize again', cols: [{ h: 'Item', w: 34 }, { h: 'Shown', w: 66 }], rows: [
+          ['Checked', markCell.device_only() + sub('Any program here could use this name.') + markCell.not_checked() + sub('Aidar cannot check who this is.')], ['Access of the same name', 'Listed for information only, with its date. Not kept, not added to.'], ['Health', 'Every switch starts off, also for a person it reads today.'], ['After “Allow this”', 'A second client in Sources, beside the first one. End the one you no longer use.']
+        ] }))
     };
   };
 
@@ -104,7 +124,7 @@
   A.clientsBlock = function (ctx) {
     if (ctx && A.scen(ctx).first) return U.sec('External AI clients', '', '<p class="small">None. A client appears here after it asked and you allowed it.</p>');
     return U.sec('External AI clients', '<span>2 have access</span>', U.tbl({ cls: 'tbl-last', caption: 'AI clients that have access', cols: [{ h: 'Client', w: 34 }, { h: 'Access', w: 40 }, { h: 'Health', w: 26 }], rows: [
-      ['Assistant A' + sub('used today 06:58'), 'Reads 4 areas, writes 5' + sub('since 3 Feb'), U.st('partial', 'Adds', P1) + sub('Avery. No reading.')], ['Assistant B' + sub('used Thu 18:20'), 'Reads 2 areas' + sub('since 8 Feb'), U.st('unavailable', 'Not included', P1)]
-    ] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Take away: Assistant A', { small: true }) + U.btn('Take away: Assistant B', { small: true }) + '</div>' + U.asof('Taking access away works from the next request of the client. A new one asks on a page of its own.'));
+      ['Assistant A' + sub('assistant-a.example') + sub('used today 06:58'), 'Reads 4 areas, writes 5' + sub('since 3 Feb'), U.st('partial', 'Adds', P1) + sub('Avery. No reading.')], ['Assistant B' + sub('assistant-b.example') + sub('used Thu 18:20'), 'Reads 2 areas' + sub('since 8 Feb'), U.st('unavailable', 'Not included', P1)]
+    ] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Take away: Assistant A', { small: true }) + U.btn('Take away: Assistant B', { small: true }) + '</div>' + U.asof('Access ends as a whole, from the next request of the client. For less, take it away and allow the client again. A new one asks on a page of its own.'));
   };
 })(typeof window !== 'undefined' ? (window.AidarMock = window.AidarMock || {}) : (globalThis.AidarMock = globalThis.AidarMock || {}));

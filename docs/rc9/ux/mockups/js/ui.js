@@ -191,7 +191,7 @@
       x += sw + 2;
     });
     out += '</svg><ul class="legend">' + segs.map(function (s) {
-      return '<li><span class="sw" style="background: ' + s.c + '"></span>' + (s.icon ? U.ico(s.icon, 12) : '') + '<span>' + U.esc(s.l) + '</span><b>' + s.n + '</b></li>';
+      return '<li><span class="sw" style="background: ' + s.c + '"></span>' + (s.icon ? U.ico(s.icon, 12) : '') + '<span>' + U.esc(s.l) + '</span><b>' + (s.t || s.n) + '</b></li>';
     }).join('') + '</ul>';
     return out;
   };

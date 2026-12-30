@@ -384,6 +384,7 @@
         { x: 171, y: 116, t: 'Renewal 2027', s: 'Case · policy ending 417', focus: true, w: 132 }, { x: 60, y: 28, t: 'Renewal notice', s: 'Gmail · 11 Feb', w: 112 }, { x: 282, y: 28, t: 'Quote 2027', s: 'Google Drive · rev 2', w: 112 }, { x: 282, y: 204, t: 'Policy 2026', s: 'OneDrive · rev 1', w: 112 }, { x: 60, y: 204, t: 'Tenant policy', s: 'Suggested only', w: 112 }
       ], edges: [[0, 1, 'supported by'], [2, 0, 'supports'], [0, 3, 'renews'], [0, 4, 'related?', 1]] }) +
       U.legend([['background: var(--line2)', 'Supported link'], ['border: 1.500px dashed var(--line2)', 'Suggestion, unconfirmed']]) +
+      '<div class="rowx wrap">' + U.more('Open the full graph', '#/graph') + '</div>' +
       U.tbl({ cls: 'tbl-last', caption: 'Evidence list', cols: [{ h: 'Source', w: 38 }, { h: 'Where', w: 34 }, { h: 'Why linked', w: 28 }], rows: [
         ['Renewal notice', 'Gmail • Personal<span class="cell-s">11 Feb 16:42</span>', 'Explicit source reference'],
         ['Renewal quote 2027.pdf', 'Google Drive • Household<span class="cell-s">rev 2 · 12 Feb 06:40</span>', 'Verified policy reference'],

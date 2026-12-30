@@ -16,7 +16,7 @@ Open `index.html` in any current browser, from the file system.
 | `lang` | `en`, `zh` |
 | `view` | `phone` 390 x 844 · `tablet` 820 x 1180 · `desktop` 1440 x 900 · `full` whole page at 390 wide |
 | `chrome=0` | Hides the prototype controls |
-| Route after `#/` | `home`, `attention`, `item`, `evidence`, `renewal`, `agenda`, `meeting`, `review`, `knowledge`, `wiki`, `history`, `health`, `exam`, `trend`, `visit`, `inbox`, `services`, `service`, `brief`, `log`, `search`, `sources`, `states`, `widget`, `trip`, `notice`, `monitors`, `tasks`, `proposals`, `activity`, `stats`, `rules`, `settings`, `profile`, `intake`, `meds`, `due`, `ami`, `card`, `summaries`, `sync`, `family` |
+| Route after `#/` | `home`, `attention`, `item`, `evidence`, `renewal`, `agenda`, `meeting`, `review`, `knowledge`, `wiki`, `history`, `health`, `exam`, `trend`, `visit`, `inbox`, `services`, `service`, `brief`, `log`, `search`, `sources`, `states`, `widget`, `trip`, `notice`, `monitors`, `tasks`, `proposals`, `activity`, `stats`, `rules`, `settings`, `profile`, `intake`, `meds`, `due`, `ami`, `card`, `summaries`, `sync`, `family`, `signin`, `allow`, `allow-more`, `graph`, `timeline`, `expenses`, `client` |
 
 Example: `index.html?scenario=day02&theme=winter&density=compact#/home`
 
@@ -36,12 +36,13 @@ The Screen Catalogue, sections 02, 06 and 07, maps each route and screenshot to 
 | `js/screens-ops.js` | Monitors, tasks, proposals, activity, statistics, rules, settings |
 | `js/screens-care.js` | The health screens from the profile to the family space |
 | `js/screens-access.js` | Sign-in, the page that allows an AI client, and the list of clients in Sources |
+| `js/screens-links.js` | The cross-drive graph, the health timeline, the health expenses, and a picture of an AI client |
 | `js/app.js` | Router, phone, tablet and desktop shells |
 | `tools/smoke.js` | Renders every screen in every scenario and viewport and checks the markup. Needs Node only. |
 | `tools/shots.js` | Layout checks in Chromium and the screenshots. Needs Playwright. |
 | `tools/compress.py` | Reduces the screenshots to 256-colour PNG files. Needs Pillow. |
-| `tools/canvas.js` | Exports 61 views as static artboards for the Owner's private design canvas. Run it again after a change to the mock. Needs Playwright. |
-| `screenshots/` | 61 PNG files, 780 px wide for the phone |
+| `tools/canvas.js` | Exports 65 views as static artboards for the Owner's private design canvas. Run it again after a change to the mock. Needs Playwright. |
+| `screenshots/` | 65 PNG files, 780 px wide for the phone |
 
 The screenshots are reduced to a 256-colour palette to keep the repository small. Read them for layout and wording. Take colour and contrast values from `js/tokens.js`.
 
@@ -57,9 +58,9 @@ Results on 2026-12-30. These are checks by the builder. They are not an independ
 
 | Check | What it covers | Result |
 | --- | --- | --- |
-| `smoke.js` | 45 screens x 8 scenarios x 4 viewports x 3 combinations of theme, density and language = 4320 renders. No exception, no `undefined`, no class without a style rule, tables and chart labels well formed, token variables complete. Privacy: no health value, meeting text or name of the other household on Today, the widget or the attention list. Offline copy keeps its gap. Urgent notice first. Visit Brief complete. The 16 monitor cases of FX-PAA-PARITY give the change, distance and state of the fixture. The line for an unfiled urgent item gives no hint of its content. A missing mark never closes a notice. On the page that allows an AI client, health starts off and the answer repeats the switches. | All checks pass |
+| `smoke.js` | 49 screens x 8 scenarios x 4 viewports x 3 combinations of theme, density and language = 4704 renders. No exception, no `undefined`, no class without a style rule, tables and chart labels well formed, token variables complete. Privacy: no health value, meeting text or name of the other household on Today, the widget or the attention list. Offline copy keeps its gap. Urgent notice first. Visit Brief complete. The 16 monitor cases of FX-PAA-PARITY give the change, distance and state of the fixture. The line for an unfiled urgent item gives no hint of its content. A missing mark never closes a notice. On the page that allows an AI client, health starts off, the answer repeats the switches, the notice that data leaves Aidar is shown, and the mark of a client stands at its address only. The map and the list of the graph hold the same links. The outstanding amount of the invoice is that of the fixture. | All checks pass |
 | `shots.js`, first viewport | Today at 390 x 844 in 8 scenarios x 3 themes x 3 densities x 2 languages: the next-appointment row ends above the tab bar. With an urgent notice this is required in compact density only. | All checks pass |
-| `shots.js`, layout | 45 screens x 2 densities: tap targets of 44 px or more, no horizontal overflow at 390 px, no text under 12 px, no word cut inside a table cell | 234 checks pass, 0 script errors |
+| `shots.js`, layout | 49 screens x 2 densities: tap targets of 44 px or more, no horizontal overflow at 390 px, no text under 12 px, no word cut inside a table cell | 242 checks pass, 0 script errors |
 
 Not checked: a real iPhone or iPad, Safari, VoiceOver, text at 200 percent, landscape, the Scriptable widget on a device.
 
@@ -107,6 +108,16 @@ The automated checks passed before each of these was found. Each has been fixed,
 | The notice screen let a newer report without the mark close the notice | The notice stays first and says so. The person decides. | Yes, in `smoke.js` |
 | Intake said that no source marked anything as urgent while files were unread | The sentence is limited to the pages read and counts the unread files | Yes, in `smoke.js`: the numbers are compared with the file list |
 | "Recorded" on the emergency card and the profile hid entries without a current value and unavailable sources | The gap stands beside the entries | Yes, in `smoke.js` |
+
+## Faults found while the last four screens were added, and fixed
+
+| Fault | Fix | Check added |
+| --- | --- | --- |
+| A list item that needs a new approval was shown with Withdraw and Close, although it moves into the next list | The table of items follows the Data Design | No. Compared by reading. |
+| The notice that data leaves Aidar was a grey line below the table | A note of its own before the answer, also when a client asks for more | Yes, in `smoke.js` |
+| A date of earlier access carried a green mark at the name of the client | Plain text. The mark stands at the address only. | Yes, in `smoke.js` |
+| The AI client promised sentences that no contract names | The text says that Aidar asks for them. Logged as A27. | No |
+| The emergency card showed the year of birth only | The date of birth as it is recorded | Yes, in `smoke.js` |
 
 ## Privacy
 

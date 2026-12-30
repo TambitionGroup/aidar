@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
-['tokens', 'ui', 'data', 'i18n', 'screens-home', 'screens-more', 'screens-ops', 'screens-care', 'screens-access', 'app'].forEach((f) => require(path.join(root, 'js', f + '.js')));
+['tokens', 'ui', 'data', 'i18n', 'screens-home', 'screens-more', 'screens-ops', 'screens-care', 'screens-access', 'screens-links', 'app'].forEach((f) => require(path.join(root, 'js', f + '.js')));
 const A = globalThis.AidarMock;
 const css = fs.readFileSync(path.join(root, 'css', 'aidar.css'), 'utf8');
 const known = new Set((css.match(/\.[a-zA-Z][\w-]*/g) || []).map((c) => c.slice(1)));
@@ -81,7 +81,7 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
     if (['monitors', 'states', 'home', 'brief', 'rules'].includes(screen) && /\b(buy|sell|hedge|recommend(ed)? to|you should trade)\b/i.test(html)) note(where, 'wording that suggests a trade');
     /* emergency card: all ten fields in two languages; an empty field says "Not recorded", never "None" without a dated statement */
     if (screen === 'card' && scenario !== 'first') {
-      ['Name and year of birth', '过敏及反应', 'Allergies and reactions', 'Medicines in use', 'Prescribed, use not recorded', 'Conditions', 'Implants and devices', 'Emergency contact', 'Doctor', 'Record reference', 'Last refreshed', '未记录不代表没有'].forEach((t) => { if (!html.includes(t)) note(where, 'card lacks "' + t + '"'); });
+      ['Name and date of birth', '17 May 1980', '过敏及反应', 'Allergies and reactions', 'Medicines in use', 'Prescribed, use not recorded', 'Conditions', 'Implants and devices', 'Emergency contact', 'Doctor', 'Record reference', 'Last refreshed', '未记录不代表没有'].forEach((t) => { if (!html.includes(t)) note(where, 'card lacks "' + t + '"'); });
       if ((html.match(/<span>Not recorded<\/span>/g) || []).length < 3 || />\s*(None|No known allergies|无)\s*</.test(html)) note(where, 'card turns an empty field into "none"');
       if (/health.card number: |version code/i.test(html)) note(where, 'card shows a health-card number');
     }
@@ -121,12 +121,50 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       const part = (h) => { const i = html.indexOf('<h2>' + h); return i < 0 ? '' : html.slice(i, html.indexOf('</section>', i)); };
       const areas = part('What it may read and write'), health = part('Health<'), answer = part('Your answer');
       const names = (cls) => (areas.match(/<tr><th scope="row"[\s\S]*?<\/tr>/g) || []).filter((r) => !/aria-checked="false"/.test(r) && /<span>Yes<\/span>/.test(r.match(/<td[\s\S]*?<\/td>/g)[cls])).map((r) => r.match(/>([^<]+)<span class="cell-s"/)[1]).join(', ');
-      if (!/Not included/.test(health) || !/Not included/.test(answer) || /aria-checked="true"/.test(health) || /[Hh]ealth/.test(areas)) note(where, 'health is on, or mixed with the other areas, before the person chose it');
+      if (!/Not included/.test(health) || !/Not included/.test(answer) || /aria-checked="true"/.test(health) || /[Hh]ealth/.test(areas.replace('A file that is not sorted yet may be about health.', ''))) note(where, 'health is on, or mixed with the other areas, before the person chose it');
       if (!answer.includes('<dt>Reads</dt><dd>' + names(0) + '</dd>') || !answer.includes('<dt>Writes</dt><dd>' + names(1) + '</dd>')) note(where, 'the answer does not repeat the switches: ' + names(0) + ' | ' + names(1));
+      if (!/A file that is not sorted yet may be about health/.test(areas)) note(where, 'does not say that an unsorted Inbox file may be about health');
       if (!/assistant-c\.example/.test(part('Assistant C asks')) || !/<span>Refuse<\/span>/.test(answer) || !/<span>Allow this<\/span>/.test(answer)) note(where, 'the address or one of the two answers is missing');
       if (/Morgan/.test(html)) note(where, 'offers or names a person whose health this account cannot give');
     }
-    if (screen === 'allow-more' && !/Keep as it is/.test(html) && !/First request/.test(html)) note(where, 'no way to keep the present access');
+    /* the mark of a client stands at its address, never at its name (Specification 21.8) */
+    if (screen === 'signin' && /Assistant [A-Z]/.test(html)) note(where, 'sign-in names an AI client');
+    if (['allow', 'allow-more'].includes(screen)) {
+      const row = (n) => (html.match(new RegExp('<tr><th scope="row"[^>]*>' + n + '<[\\s\\S]*?</tr>')) || [''])[0];
+      if (!row('Name') || /class="st /.test(row('Name')) || !/Its own word/.test(row('Name'))) note(where, 'a mark or a word of trust stands at the name of a client');
+      if (!/<span>Verified<\/span>/.test(row('Address')) || /class="st /.test(row('Your answer goes to') + row('Access until now'))) note(where, 'the mark of a client is not at its address only');
+      if (!/leaves Aidar and is kept under the terms/.test(html) || !/What it can never do/.test(html) || !/<span>ends \d\d:\d\d<\/span>/.test(html)) note(where, 'no notice that the data leaves Aidar, no list of what is never possible, or no end of the request');
+      if (html.indexOf('leaves Aidar and is kept') > html.indexOf('<h2>Your answer')) note(where, 'the notice stands after the answer');
+    }
+    if (screen === 'allow-more' && scenario !== 'first') {
+      const part = (h) => { const i = html.indexOf('<h2>' + h); return i < 0 ? '' : html.slice(i, html.indexOf('</section>', i)); };
+      const answer = part('Your answer'), health = part('Health<');
+      if (!/Keep as it is/.test(answer)) note(where, 'no way to keep the present access');
+      if (!/Basics, Search and history/.test(answer) || !/Meeting notes/.test(answer)) note(where, 'the answer does not state the whole access');
+      if (/aria-checked="true"/.test(health) || !/Not included/.test(health) || !/Not included/.test(answer)) note(where, 'health is on before the person chose it');
+      if (/>Add<|Add health records/.test(health)) note(where, 'offers a health right that the client did not ask for');
+    }
+    /* the four screens added last: every number follows from the rows */
+    if (screen === 'graph' && scenario !== 'first') {
+      const L = A.graphLinks, list = html.slice(html.indexOf('The same links as a list'), html.indexOf('Links by source'));
+      L.forEach((l) => { if (!list.includes(l[0]) || !list.includes(l[5])) note(where, 'the list lacks the link to ' + l[0]); });
+      if ((list.match(/<tr><th scope="row"/g) || []).length !== L.length || !list.includes('<span>' + L.length + ' links</span>')) note(where, 'map and list do not hold the same links');
+    }
+    if (screen === 'timeline' && scenario !== 'first') {
+      const R = A.timelineRows, count = (y) => (html.match(new RegExp('<h2>' + y + '</h2><div class="panel-r"><span>(\\d+) event')) || [])[1];
+      ['2027', '2026'].forEach((y) => { if (+count(y) !== R.filter((r) => r[0] === y).length) note(where, 'wrong number of events for ' + y + ': ' + count(y)); });
+      if (!html.includes('All <b>' + R.length + '</b>')) note(where, 'the filter does not count all events');
+    }
+    if (screen === 'expenses' && scenario !== 'first') {
+      const o = A.outstanding(A.healthInvoice);
+      if (o !== 15000 || (html.match(/150\.00/g) || []).length < 3) note(where, 'outstanding is not the 150.00 of fixture FX-HEALTH-CALC: ' + o);
+    }
+    if (screen === 'client') {
+      if (/class="tabbar|class="side"/.test(html)) note(where, 'the picture of an AI client has the shell of the web app');
+      if (/<span>(Approve|Confirm|Accept)/.test(html)) note(where, 'an AI client offers an approval');
+      const talk = html.split('design reference')[0];
+      if (/cholesterol|LDL|Maple|Lakeside|health scope|not allowed to read health/i.test(talk)) note(where, 'a client without health access hints at a health record');
+    }
     /* tenant isolation: household B never appears beside household A */
     if (scenario !== 'first' && /Avery Chan|Sam Chan/.test(html)) note(where, 'household B name in a household A screen');
     if (scenario === 'first' && /Avery Chen|Morgan|Riley|Northwind|Harbourline|Dana Lopez|Jordan Patel|Maple Diagnostics|Lakeside/.test(html)) note(where, 'household A detail shown to the household B user');

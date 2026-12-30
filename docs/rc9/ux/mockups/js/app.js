@@ -8,12 +8,12 @@
 
   A.screenList = [
     ['home', 'Today (Home)'], ['attention', 'Attention list'], ['item', 'Item detail'], ['evidence', 'Evidence sheet'], ['renewal', 'Renewal case, 12 Feb'], ['trip', 'Trip, 12 Feb'],
-    ['agenda', 'Agenda'], ['meeting', 'Meeting Brief'], ['review', 'Meeting claim review'], ['knowledge', 'Knowledge'], ['wiki', 'Wiki page'], ['history', 'Two-clock history'],
-    ['health', 'Health'], ['exam', 'One examination'], ['trend', 'Result history'], ['visit', 'Visit Brief'], ['notice', 'Urgent notice'], ['inbox', 'Inbox'],
+    ['agenda', 'Agenda'], ['meeting', 'Meeting Brief'], ['review', 'Meeting claim review'], ['knowledge', 'Knowledge'], ['wiki', 'Wiki page'], ['graph', 'Cross-drive graph'], ['history', 'Two-clock history'],
+    ['health', 'Health'], ['exam', 'One examination'], ['trend', 'Result history'], ['timeline', 'Health timeline'], ['expenses', 'Health expenses'], ['visit', 'Visit Brief'], ['notice', 'Urgent notice'], ['inbox', 'Inbox'],
     ['services', 'All of Aidar'], ['service', 'Service workspace'], ['brief', 'Morning Brief'], ['log', 'Daily Log'], ['search', 'Search'], ['sources', 'Sources'], ['states', 'State designs'], ['widget', 'Widget'],
     ['tasks', 'Tasks and dates'], ['proposals', 'Proposals'], ['monitors', 'Product and market monitors'], ['activity', 'Activity and Run Log'], ['stats', 'Statistics'], ['rules', 'Rules and approvals'], ['settings', 'Settings'],
     ['profile', 'Health profile'], ['intake', 'Health intake'], ['meds', 'Medicines'], ['due', 'Due and follow-up'], ['ami', 'Medical review'], ['card', 'Emergency card'], ['summaries', 'Health summaries'], ['sync', 'Apple Health sync'], ['family', 'Family space'],
-    ['signin', 'Sign-in'], ['allow', 'Allow an AI client'], ['allow-more', 'AI client asks for more']
+    ['signin', 'Sign-in'], ['allow', 'Allow an AI client'], ['allow-more', 'AI client asks for more'], ['client', 'The same records in an AI client']
   ];
   A.scenarioList = [['seeded', 'Fri 12 Feb 07:10 · seeded morning'], ['day02', 'Fri 12 Feb 09:20 · during work'], ['next', 'Sat 13 Feb 07:30 · next morning'], ['s05', 'Mon 12 Apr 08:35 · five items'], ['quiet', 'Sun 14 Feb 08:00 · verified quiet'], ['first', 'First use · nothing connected'], ['offline', 'Offline · stale copy'], ['urgent', 'Urgent notice · during work']];
 
