@@ -1,0 +1,34 @@
+# Local and CI database stack. Synthetic data only. No password, no cloud resource.
+# PostgreSQL 18 with pgvector 0.8.7: the versions step CP-02 reported for the Neon test project.
+# trust authentication is acceptable here only because the ports bind to 127.0.0.1 and the data is thrown away.
+x-postgres: &postgres
+  image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
+  environment:
+    POSTGRES_HOST_AUTH_METHOD: trust
+  command:
+    [
+      "postgres",
+      "-c",
+      "fsync=off",
+      "-c",
+      "synchronous_commit=off",
+      "-c",
+      "full_page_writes=off",
+      "-c",
+      "max_connections=200",
+    ]
+  tmpfs: ["/var/lib/postgresql"]
+  healthcheck:
+    test: ["CMD-SHELL", "psql -h 127.0.0.1 -U postgres -Atc 'select 1'"]
+    interval: 1s
+    timeout: 3s
+    retries: 60
+
+services:
+  db:
+    <<: *postgres
+    ports: ["127.0.0.1:54318:5432"]
+  # Roles belong to a whole cluster, so the bootstrap failure tests need a cluster of their own.
+  db-bootstrap:
+    <<: *postgres
+    ports: ["127.0.0.1:54319:5432"]

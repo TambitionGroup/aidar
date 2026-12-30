@@ -1,0 +1,235 @@
+// The Worker bundle with a database of its own and simulated identity providers. Synthetic people only.
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { cloneDatabase, dropDatabase } from "@aidar/db/testing";
+import { createIdentityProvider, type IdentityProvider, type Tamper } from "@aidar/simulators/identity";
+import { createNeonHttp, type NeonHttp } from "@aidar/simulators/neon-http";
+import { Response as MfResponse } from "miniflare";
+import pg from "pg";
+import { afterAll, beforeAll } from "vitest";
+import { connection } from "../../../ops/db/src/connect.ts";
+import { ORIGIN, startWorker, type TestWorker } from "./worker.ts";
+
+export const RESOURCE = `${ORIGIN}/mcp`;
+export const CLIENT = { id: "sim-client", name: "Simulated client", redirect: "https://client.test/callback" };
+export type ProviderName = "google" | "microsoft";
+
+export type Stack = {
+  worker: TestWorker;
+  neon: NeonHttp;
+  admin: pg.Client;
+  providers: Record<ProviderName, IdentityProvider>;
+  bindings: Record<string, string>;
+  /** Starts a second Worker on the same database with other settings. */
+  another(bindings: Record<string, string>): Promise<TestWorker>;
+  /** Runs the work and returns how many requests reached the database. */
+  databaseRequests(work: () => Promise<unknown>): Promise<number>;
+};
+
+export function useStack(label: string): Stack {
+  const stack = {} as Stack;
+  const workers: TestWorker[] = [];
+  let database = "";
+  beforeAll(async () => {
+    database = await cloneDatabase(label);
+    stack.admin = new pg.Client(connection("postgres", database));
+    await stack.admin.connect();
+    stack.neon = createNeonHttp((url) => ({ ...connection(url.username, url.pathname.slice(1)), max: 5 }));
+    const google = { id: "sim-google", secret: randomUUID() };
+    const microsoft = { id: "sim-microsoft", secret: randomUUID() };
+    stack.providers = {
+      google: await createIdentityProvider("google", google),
+      microsoft: await createIdentityProvider("microsoft", microsoft),
+    };
+    const url = new URL("postgresql://db.aidar.test");
+    url.username = "aidar_app";
+    url.password = randomUUID();
+    url.pathname = database;
+    stack.bindings = {
+      AIDAR_ORIGIN: ORIGIN,
+      AIDAR_DATABASE_URL: url.href,
+      AIDAR_CREDENTIAL_KEY: randomBytes(32).toString("base64url"),
+      AIDAR_ACCOUNT_LIMIT: "1000",
+      AIDAR_MCP_CLIENTS: JSON.stringify([{ id: CLIENT.id, name: CLIENT.name, redirect_uris: [CLIENT.redirect] }]),
+      GOOGLE_CLIENT_ID: google.id,
+      GOOGLE_CLIENT_SECRET: google.secret,
+      MICROSOFT_CLIENT_ID: microsoft.id,
+      MICROSOFT_CLIENT_SECRET: microsoft.secret,
+    };
+    stack.another = async (bindings) => {
+      const worker = await startWorker({ ...stack.bindings, ...bindings }, async (request) => {
+        const { url: address, method } = request;
+        const headers = new Headers([...request.headers]);
+        const body = await request.text();
+        if (new URL(address).hostname === "api.aidar.test") {
+          const answer = await stack.neon.handle(headers, body);
+          return new MfResponse(answer.body, {
+            status: answer.status,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        const provider = Object.values(stack.providers).find((candidate) => candidate.serves(address));
+        if (!provider) return null;
+        const answer = await provider.handle({ method, url: address, headers, body });
+        return new MfResponse(answer.body, { status: answer.status, headers: answer.headers });
+      });
+      workers.push(worker);
+      return worker;
+    };
+    stack.worker = await stack.another({});
+    stack.databaseRequests = async (work) => {
+      const before = stack.neon.requests();
+      await work();
+      return stack.neon.requests() - before;
+    };
+  });
+  afterAll(async () => {
+    await Promise.all(workers.map((worker) => worker.stop()));
+    await stack.neon?.close();
+    await stack.admin?.end();
+    if (database) await dropDatabase(database);
+  });
+  return stack;
+}
+
+type Init = { method?: string; body?: unknown; headers?: Record<string, string> };
+
+/** A browser with a cookie jar for one origin. */
+export class Browser {
+  readonly cookies = new Map<string, string>();
+  readonly worker: TestWorker;
+  constructor(worker: TestWorker) {
+    this.worker = worker;
+  }
+
+  async fetch(path: string, { method = "GET", body, headers = {} }: Init = {}) {
+    const own: Record<string, string> =
+      method === "GET" ? {} : { origin: ORIGIN, "x-aidar-request": "1", "idempotency-key": randomUUID() };
+    if (body !== undefined) own["content-type"] = "application/json";
+    if (this.cookies.size) own.cookie = [...this.cookies].map(([name, value]) => `${name}=${value}`).join("; ");
+    const response = await this.worker.fetch(path, {
+      method,
+      headers: { ...own, ...headers },
+      ...(body !== undefined && { body: typeof body === "string" ? body : JSON.stringify(body) }),
+    });
+    for (const line of response.headers.getSetCookie()) {
+      const [pair = "", ...attributes] = line.split("; ");
+      const [name = "", value = ""] = pair.split("=");
+      if (attributes.includes("Max-Age=0")) this.cookies.delete(name);
+      else this.cookies.set(name, value);
+    }
+    return response;
+  }
+
+  post = (path: string, body?: unknown, headers: Record<string, string> = {}) =>
+    this.fetch(path, { method: "POST", ...(body !== undefined && { body }), headers });
+
+  /** Leaves for the provider and returns the address of the callback, not yet opened. */
+  async leaveFor(
+    stack: Stack,
+    provider: ProviderName,
+    person: { subject: string; tenant?: string },
+    tamper?: Tamper,
+    query = "",
+  ): Promise<string> {
+    const start = await this.fetch(`/api/v1/auth/${provider}/start${query}`);
+    if (start.status !== 302) throw new Error(`start answered ${start.status}`);
+    const callback = stack.providers[provider].approve(start.headers.get("location") ?? "", person, tamper);
+    return callback.slice(ORIGIN.length);
+  }
+
+  async signIn(stack: Stack, provider: ProviderName = "google", person = { subject: randomUUID() }) {
+    return this.fetch(await this.leaveFor(stack, provider, person));
+  }
+
+  async session() {
+    const response = await this.fetch("/api/v1/session");
+    return (await response.json()) as { data: { account_id: string; subjects: { id: string }[] } };
+  }
+}
+
+export const pkce = () => {
+  const verifier = randomBytes(32).toString("base64url");
+  return { verifier, challenge: createHash("sha256").update(verifier).digest("base64url") };
+};
+
+/** An external AI client: it asks for authorization, and exchanges and refreshes its tokens. */
+export class AiClient {
+  readonly worker: TestWorker;
+  readonly proof = pkce();
+  constructor(worker: TestWorker) {
+    this.worker = worker;
+  }
+
+  authorizePath(change: Record<string, string | null> = {}): string {
+    const query = new URLSearchParams({
+      response_type: "code",
+      client_id: CLIENT.id,
+      redirect_uri: CLIENT.redirect,
+      scope: "aidar.context aidar.events.write aidar.health.read",
+      state: "client-state",
+      code_challenge: this.proof.challenge,
+      code_challenge_method: "S256",
+      resource: RESOURCE,
+    });
+    for (const [name, value] of Object.entries(change)) value === null ? query.delete(name) : query.set(name, value);
+    return `/oauth/authorize?${query}`;
+  }
+
+  /** The signed request that /oauth/authorize hands over to the interface. */
+  async request(change: Record<string, string | null> = {}): Promise<string> {
+    const response = await this.worker.fetch(this.authorizePath(change));
+    const location = new URL(response.headers.get("location") ?? "", ORIGIN);
+    return location.searchParams.get("request") ?? "";
+  }
+
+  async approvedCode(browser: Browser, scopes = ["aidar.context"], health_subjects: string[] = []): Promise<string> {
+    const answer = await browser.post("/api/v1/connections", {
+      request: await this.request(),
+      decision: "approve",
+      scopes,
+      health_subjects,
+    });
+    if (answer.status !== 200) throw new Error(`the approval answered ${answer.status}`);
+    const { redirect_to } = (await answer.json()) as { redirect_to: string };
+    return new URL(redirect_to).searchParams.get("code") ?? "";
+  }
+
+  token(form: Record<string, string>) {
+    return this.worker.fetch("/oauth/token", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(form).toString(),
+    });
+  }
+
+  exchange(code: string, change: Record<string, string> = {}) {
+    return this.token({
+      grant_type: "authorization_code",
+      code,
+      client_id: CLIENT.id,
+      redirect_uri: CLIENT.redirect,
+      code_verifier: this.proof.verifier,
+      resource: RESOURCE,
+      ...change,
+    });
+  }
+
+  refresh(refresh_token: string, change: Record<string, string> = {}) {
+    return this.token({ grant_type: "refresh_token", refresh_token, client_id: CLIENT.id, ...change });
+  }
+
+  async connect(browser: Browser, scopes?: string[], subjects?: string[]): Promise<Tokens> {
+    const response = await this.exchange(await this.approvedCode(browser, scopes, subjects));
+    if (response.status !== 200) throw new Error(`the exchange answered ${response.status}`);
+    return (await response.json()) as Tokens;
+  }
+
+  mcp(token?: string) {
+    return this.worker.fetch("/mcp", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(token && { authorization: `Bearer ${token}` }) },
+      body: "{}",
+    });
+  }
+}
+export type Tokens = { access_token: string; refresh_token: string; expires_in: number; scope: string };

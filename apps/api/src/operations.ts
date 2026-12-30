@@ -1,0 +1,62 @@
+// Every database function that this Worker calls. A test compares the list with the migrated database.
+import type { ClientsData, ConnectionOfferData, SessionData } from "@aidar/contracts";
+import { anonymousOperation, principalOperation } from "@aidar/data-access";
+
+/** A read answers with its data and the clock values that belong to them. */
+export type Read<Data> = { as_of: string; change_seq: number; data: Data };
+/** The repetition key of a write, and the SHA-256 of what was asked, in hexadecimal. */
+export type Repeatable = { request_key: string; fingerprint: string };
+
+export type SignIn = {
+  issuer: string;
+  subject: string;
+  session: string;
+  previous: string | null;
+  account_limit: number;
+  zone: string;
+  locale: string;
+  currency: string;
+};
+export type Approval = Repeatable & {
+  client_ref: string;
+  client_name: string;
+  scopes: string[];
+  health_subjects: string[];
+  redirect_uri: string;
+  code_challenge: string;
+  resource: string;
+  code: string;
+};
+export type Issue = { outcome: "issued"; scopes: string[] } | { outcome: "invalid_grant" };
+
+export const OPERATIONS = {
+  completeSignIn: anonymousOperation<SignIn, { outcome: "signed_in" | "registration_closed" | "not_active" }>(
+    "access.complete_sign_in",
+    "write",
+  ),
+  exchangeCode: anonymousOperation<
+    Record<"code" | "client_ref" | "redirect_uri" | "code_challenge" | "resource" | "access" | "refresh", string>,
+    Issue
+  >("access.exchange_code", "write"),
+  rotateRefresh: anonymousOperation<Record<"refresh" | "client_ref" | "resource" | "access" | "next", string>, Issue>(
+    "access.rotate_refresh",
+    "write",
+  ),
+  revokeToken: anonymousOperation<Record<"token" | "client_ref", string>, unknown>("access.revoke_token", "write"),
+  getSession: principalOperation<object, Read<SessionData>>("api.get_session", "read"),
+  signOut: principalOperation<Repeatable, { receipt_id: string; revoked_at: string }>("api.sign_out", "write"),
+  listClients: principalOperation<object, Read<ClientsData>>("api.list_clients", "read"),
+  revokeClient: principalOperation<
+    Repeatable & { id: string },
+    { outcome: "revoked"; receipt_id: string; revoked_at: string } | { outcome: "not_found" | "conflict_key" }
+  >("api.revoke_client", "write"),
+  describeConnection: principalOperation<object, Read<Pick<ConnectionOfferData, "subjects">>>(
+    "api.describe_connection",
+    "read",
+  ),
+  approveConnection: principalOperation<Approval, { outcome: "approved" | "denied" | "invalid" | "conflict_key" }>(
+    "api.approve_connection",
+    "write",
+  ),
+  checkCredential: principalOperation<object, unknown>("api.check_credential", "read"),
+};

@@ -1,0 +1,625 @@
+// The one source of every wire shape (Development Plan F-02). OpenAPI, JSON Schema and MCP tool schemas are generated
+// from it. Every object is closed: an unknown property is refused.
+import * as z from "zod";
+import { type MessageKey, messageKeys } from "./messages.ts";
+import { errorCodes } from "./outcomes.ts";
+import { SCOPES } from "./tools.ts";
+
+export const CONTRACT = "aidar.v1";
+export const PAGE_SIZE = 50;
+export const BODY_LIMIT_BYTES = 64 * 1024;
+export const BATCH_ITEMS = 200;
+
+// The Workers runtime forbids code generation, so zod must not try it.
+z.config({ jitless: true });
+const object = z.strictObject;
+const contract = z.literal(CONTRACT);
+
+// Common values
+export const Id = z
+  .string()
+  .regex(/^[A-Za-z0-9_.:~-]{1,200}$/)
+  .describe("Opaque reference");
+export const RequestKey = z
+  .string()
+  .regex(/^[\x21-\x7e]{1,200}$/)
+  .describe("Idempotency key chosen by the caller");
+const Instant = z.iso.datetime({ offset: true });
+const LocalDate = z.iso.date();
+const LocalTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const Decimal = z
+  .string()
+  .regex(/^-?\d{1,18}(\.\d{1,9})?$/)
+  .describe("Decimal number as text");
+const Text = z.string().min(1).max(500);
+const Label = z.string().min(1).max(200);
+export const Zone = z
+  .string()
+  .regex(/^[A-Za-z0-9_+/-]{1,64}$/)
+  .describe("IANA time zone");
+export const Locale = z.string().regex(/^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?$/);
+const Version = z.int().min(1);
+const Total = z.int().min(0);
+const Money = object({ amount: Decimal, currency: z.string().regex(/^[A-Z]{3}$/) });
+const Cursor = z.string().min(1).max(2000);
+export const Provider = z.enum(["google", "microsoft"]);
+
+// Counts and coverage (section 05B, A2)
+const gapRefs = z.array(Id);
+export const Count = z.union([
+  object({ value: Total, verified: z.literal(true), gap_refs: gapRefs.max(0) }),
+  object({ value: z.null(), verified: z.literal(false), gap_refs: gapRefs.min(1) }),
+  object({
+    value: z.int().min(1),
+    verified: z.literal(false),
+    at_least: z.literal(true).describe("The value is a lower bound"),
+    gap_refs: gapRefs.min(1),
+  }),
+]);
+export const CoverageGap = object({
+  ref: Id,
+  source_alias: Label,
+  state: z.enum(["disconnected", "expired", "paused", "not_permitted", "delayed", "never_checked"]),
+  unverified_since: Instant.nullable(),
+  affects: z.array(z.string().regex(/^[a-z_]{1,64}$/)).min(1),
+});
+const sourceNumbers = {
+  sources_verified: Total.optional(),
+  sources_total: Total.optional().describe("Sources the caller may know of"),
+  event_only: z.array(object({ source_alias: Label, last_event_at: Instant.nullable() })).optional(),
+};
+export const Coverage = z.union([
+  object({ complete: z.literal(true), gaps: z.array(CoverageGap).max(0), ...sourceNumbers }),
+  object({ complete: z.literal(false), gaps: z.array(CoverageGap).min(1), ...sourceNumbers }),
+]);
+
+const FolderClass = z.enum([
+  "inbox",
+  "sent",
+  "junk",
+  "drafts",
+  "archive",
+  "other",
+  "calendar",
+  "drive_inbox",
+  "drive_knowledge",
+]);
+
+// Envelopes
+const envelope = <Data extends z.ZodType>(data: Data) =>
+  object({
+    contract,
+    code: z.literal("OK"),
+    as_of: Instant,
+    snapshot: Id.nullable(),
+    change_seq: Total,
+    valid_until: Instant.nullable(),
+    coverage: Coverage,
+    data,
+    next_cursor: Cursor.nullable(),
+  });
+export const Envelope = envelope(object({})).describe("The frame of every read, here without data");
+
+const Issue = object({
+  path: z.array(z.union([z.string().max(100), z.int().min(0)])).max(20),
+  reason: z.enum(messageKeys.filter((k) => k.startsWith("issue.")) as [MessageKey, ...MessageKey[]]),
+});
+const EventState = z.enum(["proposed", "awaiting_decision"]);
+const editable = {
+  due: LocalDate.nullable().optional(),
+  next_reminder: LocalDate.nullable().optional(),
+  state: EventState.optional(),
+};
+export const ErrorResult = z.union([
+  object({
+    contract,
+    code: z.enum(errorCodes.filter((c) => c !== "STALE_VERSION") as [string, ...string[]]),
+    message_key: z.enum(messageKeys as [MessageKey, ...MessageKey[]]),
+    issues: z.array(Issue).max(20).optional(),
+    retry_after_seconds: z.int().min(1).optional(),
+  }),
+  object({
+    contract,
+    code: z.literal("STALE_VERSION"),
+    message_key: z.literal("code.STALE_VERSION"),
+    current: object({ row_version: Version, fields: object(editable) }).describe(
+      "Present values of the refused fields, read under the caller's own rights",
+    ),
+  }),
+]);
+
+const Readback = z.union([
+  object({ tool: z.literal("get_event"), arguments: object({ event_id: Id }) }),
+  object({ tool: z.literal("get_receipt"), arguments: object({ lookup: object({ receipt_id: Id }) }) }),
+]);
+const written = <Data extends z.ZodType, R extends z.ZodType>(data: Data, readback: R) =>
+  object({ contract, code: z.enum(["COMMITTED", "REPLAY", "HELD"]), data, readback });
+
+// Session and identity
+const Person = object({
+  id: Id,
+  kind: z.enum(["self", "dependent", "relative"]),
+  name: Label,
+  health: object({ read: z.boolean(), write: z.boolean() }).describe(
+    "Two separate rights. Neither includes the other.",
+  ),
+});
+export const Session = object({
+  account_id: Id,
+  display_name: Label.nullable(),
+  workspace: object({ id: Id, role: z.enum(["owner", "editor", "viewer"]) }),
+  subjects: z.array(Person),
+  spaces: z.array(object({ id: Id, role: z.enum(["viewer", "editor"]) })),
+  locale: Locale,
+  zone: Zone,
+  capabilities: z.record(z.string().regex(/^[a-z_.]{1,64}$/), z.enum(["available", "paused", "blocked"])),
+}).describe("Carries no mail address");
+export const Clients = object({
+  clients: z.array(
+    object({
+      id: Id,
+      name: Label,
+      scopes: z.array(z.string()),
+      health_subjects: z.array(Id),
+      granted_at: Instant,
+      last_used_at: Instant.nullable(),
+    }),
+  ),
+});
+// Connecting an external AI client: the user step of the authorization profile (section 06)
+const ScopeName = z.enum(SCOPES);
+const SignedRequest = z.string().min(1).max(4000).describe("The signed request that /oauth/authorize handed over");
+export const ConnectionRequest = object({ request: SignedRequest });
+export const ConnectionOffer = object({
+  client: object({ name: Label, redirect_host: Label }),
+  scopes: z.array(object({ scope: ScopeName, health: z.boolean().describe("Off until the user ticks it") })),
+  subjects: z.array(Person),
+  expires_at: Instant,
+});
+export const ConnectionDecision = z.discriminatedUnion("decision", [
+  object({
+    request: SignedRequest,
+    decision: z.literal("approve"),
+    scopes: z.array(ScopeName).min(1).max(SCOPES.length),
+    health_subjects: z.array(z.uuid()).max(50),
+  }),
+  object({ request: SignedRequest, decision: z.literal("refuse") }),
+]);
+export const ConnectionAnswer = object({ redirect_to: z.string().min(1).max(6000) });
+export const Revoked = object({ receipt_id: Id, revoked_at: Instant });
+
+// Home and work
+export const BUCKETS = [
+  "needs_attention",
+  "overdue",
+  "due_today",
+  "waiting_on_others",
+  "approval_needed",
+  "active_reminders",
+  "agenda_today",
+  "pending_writeback",
+  "processing_failures",
+] as const;
+const Bucket = z.enum(BUCKETS);
+export const ListBucket = z.enum([...BUCKETS, "open_undated"]);
+const HomeCountsShape = {
+  counts: object(Object.fromEntries(BUCKETS.map((b) => [b, Count])) as Record<(typeof BUCKETS)[number], typeof Count>),
+  attention_rule: z.literal("distinct_union"),
+};
+export const HomeCounts = object(HomeCountsShape);
+const Phrase = object({
+  key: z.string().regex(/^[a-z_.]{1,100}$/),
+  params: z.record(z.string(), z.string()).optional(),
+});
+const Title = z.union([object({ text: Text }), object({ neutral_key: z.string().regex(/^[a-z_.]{1,100}$/) })]);
+const Service = z.string().regex(/^SVC-(0[1-9]|1[0-3])$/);
+const Action = object({ label_key: z.string().regex(/^[a-z_.]{1,100}$/), kind: z.string().regex(/^[a-z_]{1,64}$/) });
+const Item = object({
+  record_id: Id,
+  rank: z.int().min(1),
+  title: Title,
+  service: Service.nullable(),
+  buckets: z.array(Bucket),
+  status: z.string().regex(/^[a-z_]{1,64}$/),
+  deadline: z.union([LocalDate, Instant]).nullable(),
+  reason: Phrase,
+  next_action: Action.nullable(),
+  secondary_action: Action.nullable(),
+  evidence_count: Total,
+  waiting_party: Label.nullable(),
+}).describe("In the order the service computed. The screen sorts nothing.");
+export const Home = object({
+  header: object({ scope_key: z.string().regex(/^[a-z_.]{1,100}$/), local_date: LocalDate, zone: Zone }),
+  ...HomeCountsShape,
+  next_items: z.array(Item).max(PAGE_SIZE),
+});
+export const Attention = object({
+  bucket: ListBucket,
+  counted_in_attention: z.boolean(),
+  total: Total,
+  rows: z.array(Item).max(PAGE_SIZE),
+});
+
+// Evidence
+const Support = z.union([
+  object({
+    evidence: Id,
+    kind: z.enum(["item_revision", "mail_reference", "meeting_note_revision", "user_statement", "operator_readback"]),
+    locator: Id.nullable(),
+  }),
+  object({ decision: Id }),
+]);
+export const OpenOriginalFailure = object({
+  contract,
+  code: z.enum(["DENIED", "UNAVAILABLE"]),
+  message_key: z.enum(["original.disconnected", "original.moved", "original.no_permission"]),
+  reason: z.enum(["disconnected", "moved", "no_permission"]),
+});
+
+// Events
+const PolicyRenewal = object({
+  kind: z.literal("policy_renewal"),
+  instance_ref: Id.describe("The policy instance. Issuer, instance and term identify the event."),
+  term_end: LocalDate,
+  state: EventState,
+  quote: Money.optional().describe("A quote is not a payment"),
+});
+export const SubmitEventInput = object({
+  schema: z.literal("aidar.event.v1"),
+  request_key: RequestKey,
+  source: object({ binding: Id, message_ref: Id, revision: Id }),
+  event: z.discriminatedUnion("kind", [PolicyRenewal]),
+}).describe("Typed fields only. Mail text, document text and attachments are refused.");
+export const EventReceipt = object({
+  receipt_id: Id,
+  event_id: Id.nullable(),
+  row_version: Version.nullable(),
+  disposition: z.enum(["created", "revised", "unchanged", "held"]),
+  committed_at: Instant,
+});
+export const PatchEventInput = object({
+  reason: Text,
+  changes: object(editable)
+    .refine((c) => Object.keys(c).length > 0, "at least one field")
+    .meta({ minProperties: 1 }),
+});
+const Origin = z.enum(["original", "computed", "ai_inference", "user_correction", "decision", "verified_outcome"]);
+export const EventDetail = object({
+  event_id: Id,
+  row_version: Version,
+  kind: z.string().regex(/^[a-z_]{1,64}$/),
+  service: Service.nullable(),
+  title: Title,
+  state: z.string().regex(/^[a-z_]{1,64}$/),
+  due: LocalDate.nullable(),
+  next_reminder: LocalDate.nullable(),
+  facts: z.array(
+    object({
+      label_key: z.string().regex(/^[a-z_.]{1,100}$/),
+      value: Text.nullable(),
+      unit: Label.nullable(),
+      origin: Origin,
+      state: z.enum(["current", "replaced", "disputed", "missing"]),
+      evidence: z.array(Id),
+    }),
+  ),
+  comparison: z
+    .array(
+      object({
+        currency: z.string().regex(/^[A-Z]{3}$/),
+        lines: z.array(
+          object({
+            kind: z.enum(["term", "quote", "payment"]),
+            amount: Decimal,
+            document_date: LocalDate.nullable(),
+            revision: Version.nullable(),
+            evidence: Id.nullable(),
+            current: z.boolean(),
+          }),
+        ),
+        difference: object({ amount: Decimal, percent: Decimal }).nullable(),
+        payment_evidence: z.enum(["present", "missing"]),
+      }),
+    )
+    .describe("One set per currency. No difference across currencies."),
+  evidence: z.array(
+    object({
+      id: Id,
+      kind: z.string().regex(/^[a-z_]{1,64}$/),
+      name: Label.nullable(),
+      source_alias: Label,
+      revision: Version.nullable(),
+      available: z.boolean(),
+    }),
+  ),
+  history: z.array(
+    object({ row_version: Version, recorded_at: Instant, actor: z.enum(["user", "client", "job"]), change: Phrase }),
+  ),
+  receipt_id: Id.nullable(),
+});
+export const Receipt = object({
+  receipt_id: Id,
+  request_key: RequestKey,
+  operation: z.string().regex(/^[a-z_.]{1,64}$/),
+  code: z.enum(["COMMITTED", "HELD"]),
+  committed_at: Instant,
+  result: z
+    .record(z.string(), z.union([z.string(), z.number(), z.null()]))
+    .describe("Identifiers, version and disposition"),
+});
+
+// Two clocks (sections 05 and Data Design 10)
+export const HistoryRequest = object({
+  entity_id: Id,
+  predicate: z.string().regex(/^[a-z_]{1,64}$/),
+  effective_at: Instant.optional(),
+  known_at: Instant.optional(),
+  locale: Locale.optional(),
+  cursor: Cursor.optional(),
+});
+export const HistoryAnswer = object({
+  answer_state: z.enum(["resolved", "not_recorded", "indeterminate", "conflicting"]),
+  value: object({ text: Text, normalized: object({ weekday: z.int().min(1).max(7) }).nullable() }).nullable(),
+  version_id: Id.nullable(),
+  effective: object({
+    from: z.union([LocalDate, Instant]),
+    to: z.union([LocalDate, Instant]).nullable(),
+    precision: z.enum(["instant", "day", "month", "year"]),
+  }).nullable(),
+  known: object({ recorded_at: Instant, superseded_at: Instant.nullable() }).nullable(),
+  support: z.array(Support),
+  contrary: z.array(Support),
+  clocks_used: object({ effective_at: Instant, known_at: Instant }),
+});
+
+// Health
+export const Examination = object({
+  examination_id: Id,
+  facility: Label.nullable(),
+  collected_at: Instant.nullable(),
+  performed_on: LocalDate.nullable(),
+  visit_id: Id.nullable(),
+  report: object({
+    report_id: Id,
+    revision: Version,
+    status: z.enum(["preliminary", "final", "corrected", "amended", "cancelled", "entered_in_error"]),
+    revisions: z.array(
+      object({ revision: Version, status: z.string().regex(/^[a-z_]{1,64}$/), issued_on: LocalDate.nullable() }),
+    ),
+  }),
+  declared_row_count: Total.nullable(),
+  total_rows: Total,
+  rows: z
+    .array(
+      object({
+        row_id: Id,
+        order: z.int().min(1),
+        panel: Label.nullable(),
+        test: Label,
+        kind: z.enum(["numeric", "limit", "qualitative", "text", "missing"]),
+        value: z.string().max(4000).nullable().describe("As the laboratory printed it"),
+        comparator: z.enum(["<", "<=", ">", ">="]).nullable(),
+        unit: Label.nullable(),
+        reference: Label.nullable(),
+        source_flag: Label.nullable().describe("The flag of the laboratory. Aidar computes none."),
+        missing_reason: Text.nullable(),
+        corrected: z.boolean(),
+        locator: Id.nullable(),
+        previous: object({
+          value: z.string(),
+          comparator: z.string().nullable(),
+          source_flag: Label.nullable(),
+          collected_at: Instant,
+        }).nullable(),
+      }),
+    )
+    .max(PAGE_SIZE),
+});
+const Metric = z.string().regex(/^[a-z_]{1,64}$/);
+export const HealthBatch = object({
+  schema: z.literal("aidar.health_batch.v1"),
+  request_key: RequestKey,
+  window: object({ start: Instant, end: Instant, zone: Zone }),
+  slot: object({ local_date: LocalDate, local_time: LocalTime }).nullable(),
+  device: object({ time: Instant, lock_state: z.enum(["locked", "unlocked", "unknown"]) }),
+  periods: z
+    .array(
+      object({
+        metric: Metric,
+        grain: z.enum(["hour", "day"]),
+        start: z.union([LocalDate, Instant]),
+        value: Decimal,
+        unit: Label,
+        origin: Metric,
+      }),
+    )
+    .max(BATCH_ITEMS),
+  samples: z
+    .array(
+      object({
+        metric: Metric,
+        start: Instant,
+        end: Instant,
+        value: Decimal,
+        unit: Label,
+        origin: Metric,
+        sample_id: Id.nullable(),
+      }),
+    )
+    .max(BATCH_ITEMS),
+})
+  .refine((b) => b.periods.length + b.samples.length <= BATCH_ITEMS, "too many items")
+  .describe(
+    `At most ${BATCH_ITEMS} periods and samples together. Subject and grant come from the device, never from the body.`,
+  );
+export const HealthBatchReceipt = object({
+  receipt_id: Id,
+  batch_id: Id,
+  state: z.enum(["accepted", "duplicate", "held"]),
+  item_count: Total,
+  committed_at: Instant,
+});
+
+// Widget (section 05). Exactly these fields, without an envelope.
+export const WidgetSummary = object({
+  schema: z.literal(1),
+  as_of: Instant,
+  coverage: z.enum(["complete", "partial"]),
+  brief: z.enum(["available", "pending", "missing"]),
+  counts: object({
+    attention: Total,
+    waiting: Total,
+    agenda: Total.nullable(),
+    mail: Total.nullable().describe("Mail items that Aidar processed"),
+    inbox: Total.nullable(),
+    health_due: Total.optional().describe("Present only with the Health option on"),
+  }),
+  next_local_time: LocalTime.nullable(),
+  theme: z.enum(["classical", "grace", "winter"]),
+});
+
+// MCP inputs and results
+export const NoInput = object({});
+export const ReceiptQuery = z.union([object({ request_key: RequestKey }), object({ receipt_id: Id })]);
+export const GetReceiptInput = object({ lookup: ReceiptQuery });
+export const GetEventInput = object({ event_id: Id });
+export const Context = object({
+  contract,
+  actor_role: z.enum(["owner", "member"]),
+  scopes: z.array(z.string()),
+  subjects: z.array(Id),
+  policy_digest: z.string().max(200),
+  capabilities: Session.shape.capabilities,
+  writer_roles: z
+    .array(z.string().regex(/^[a-z_]{1,64}$/))
+    .describe("Functions this client is the designated writer for"),
+  expected_slots: z.array(object({ slot: Id, local_time: LocalTime, zone: Zone })),
+  boundaries: z
+    .array(
+      object({
+        source_alias: Label,
+        folder_class: FolderClass,
+        verified_through: Instant.nullable(),
+        position: Id.nullable(),
+      }),
+    )
+    .describe("Last verified boundary per source and folder class"),
+});
+const Outcome = z.enum(["completed", "partial", "held", "failed"]);
+export const ReportCoverageInput = object({
+  request_key: RequestKey,
+  source_alias: Label,
+  folder_class: FolderClass,
+  trigger: z.union([
+    object({ slot: object({ local_date: LocalDate, local_time: LocalTime }) }),
+    object({ event_ref: Id }),
+  ]),
+  read_at: Instant,
+  interval: object({ start: Instant, end: Instant }).nullable(),
+  report: z.discriminatedUnion("mode", [
+    object({ mode: z.literal("range"), start_position: Id.nullable(), end_position: Id }),
+    object({
+      mode: z.literal("message"),
+      message_ref: Id.nullable().describe("Null only when the notification could not be identified"),
+    }),
+  ]),
+  counts: object({ filed_record: Total, open_item: Total, event_entry: Total, no_action: Total }),
+  outcome: Outcome,
+}).describe("Mode message never advances the verified range");
+export const CoverageReceipt = object({
+  receipt_id: Id,
+  source_alias: Label,
+  folder_class: FolderClass,
+  verified_through: Instant.nullable(),
+  last_outcome: Outcome,
+  open_failures: Total,
+  committed_at: Instant,
+});
+export const CloseRunInput = object({
+  request_key: RequestKey,
+  run: object({
+    kind: z.enum(["mail_slot", "mail_event", "morning_brief"]),
+    local_date: LocalDate,
+    local_time: LocalTime.nullable(),
+  }),
+  evidence: object({
+    requested_at: Instant.nullable(),
+    accepted_at: Instant.nullable(),
+    delivered_at: Instant.nullable(),
+    archived_at: Instant.nullable(),
+    verified_at: Instant.nullable(),
+  }).describe("Each delivery state is separate evidence. A state without evidence is null."),
+});
+export const RunReceipt = object({
+  receipt_id: Id,
+  run_id: Id,
+  state: z.enum(["closed", "closed_with_gaps"]),
+  committed_at: Instant,
+});
+export const ToolResult = object({
+  structuredContent: written(object({ receipt_id: Id, event_id: Id, row_version: Version }), Readback),
+  isError: z.literal(false),
+}).describe("The published shape of a tool result");
+
+const schemaMap = {
+  Attention,
+  Clients,
+  CloseRunInput,
+  ConnectionAnswer,
+  ConnectionDecision,
+  ConnectionOffer,
+  ConnectionRequest,
+  Context,
+  Count,
+  Coverage,
+  CoverageGap,
+  CoverageReceipt,
+  Envelope,
+  ErrorResult,
+  EventDetail,
+  EventReceipt,
+  Examination,
+  GetEventInput,
+  GetReceiptInput,
+  HealthBatch,
+  HealthBatchReceipt,
+  HistoryAnswer,
+  HistoryRequest,
+  Home,
+  HomeCounts,
+  NoInput,
+  OpenOriginalFailure,
+  PatchEventInput,
+  Receipt,
+  ReportCoverageInput,
+  Revoked,
+  RunReceipt,
+  Session,
+  SubmitEventInput,
+  ToolResult,
+  WidgetSummary,
+};
+export type SchemaName = keyof typeof schemaMap;
+export const schemas: Record<SchemaName, z.ZodType> = schemaMap;
+
+/** The full body of a read: the envelope around one named shape. */
+export const readBody = (name: SchemaName) => envelope(schemas[name]);
+/** The full body of a write over REST: the receipt and where to read it back. */
+export const writeBody = (name: SchemaName) =>
+  written(schemas[name], object({ href: z.string().startsWith("/api/v1/") }));
+/** What a tool returns in structuredContent: the outcome, or an error with the same code as REST. */
+export const toolOutput = (name: SchemaName, write: boolean) =>
+  z.union([
+    write
+      ? written(schemas[name], Readback)
+      : object({ contract, code: z.literal("OK"), as_of: Instant, coverage: Coverage, data: schemas[name] }),
+    ErrorResult,
+  ]);
+
+export type SessionData = z.infer<typeof Session>;
+export type ClientsData = z.infer<typeof Clients>;
+export type ConnectionOfferData = z.infer<typeof ConnectionOffer>;
+export type ConnectionDecisionData = z.infer<typeof ConnectionDecision>;
+export type ErrorBody = z.infer<typeof ErrorResult>;
+export type Schema<Out = unknown> = z.ZodType<Out>;
+export type SchemaIssue = z.core.$ZodIssue;

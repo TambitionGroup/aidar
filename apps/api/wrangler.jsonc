@@ -1,0 +1,11 @@
+{
+  // Configuration template. It names no account, route, hostname, schedule or secret: those belong to a deployment,
+  // and every deployment needs the Owner's authorization.
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "aidar-local",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false }
+}
