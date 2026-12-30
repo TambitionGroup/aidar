@@ -88,8 +88,8 @@ The review found nothing that blocks and logged seven items ([review](https://gi
 
 | Item | Finding | Settle in |
 | --- | --- | --- |
-| N1 | Sign-out with a request key that was used before answers UNAVAILABLE and leaves the session open. The revocation must not depend on the receipt | W-02, with the write contract |
-| N2 | `ops.tenant_clock.change_seq` does not advance. Data Design 07 requires it in every committed write | W-02, before anything polls on it |
+| N1 | Sign-out with a request key that was used before answers UNAVAILABLE and leaves the session open. The revocation must not depend on the receipt | Done in migration 0007: the session is ended first, and the receipt key of a sign-out is the session |
+| N2 | `ops.tenant_clock.change_seq` does not advance. Data Design 07 requires it in every committed write | Done in migration 0007: every transaction that leaves an audit row moves the number by one at commit |
 | N3 | A repeated approval adds a code and leaves the earlier unused one valid until it expires | W-03 |
 | N4 | A queued job keeps its scope when an account is suspended or a right ends by date | Before the first step that creates a job |
 | N5 | Refusals and token events leave no audit line (TA SAFE-02) | W-03 |
