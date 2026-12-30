@@ -1,8 +1,8 @@
 // SCR-SIGNIN (UX 21.3). It names no person and links to nothing inside Aidar.
-import { Arches, Mark } from "../icons.tsx";
-import { Panel, Table, useApp } from "../parts.tsx";
+import { Mark } from "../icons.tsx";
+import { Header, Panel, Table, useApp } from "../parts.tsx";
 import type { TextKey } from "../text.ts";
-import { LanguageChoice } from "./plain.tsx";
+import { LanguageChoice } from "./settings.tsx";
 
 type Problem = { kind: "stopped" | "refused" | "unavailable"; provider: "google" | "microsoft" };
 /** The reason in the address, set by the service when the browser itself had opened a refused address. */
@@ -36,8 +36,7 @@ export function SignIn({ address }: { address: URL }) {
   if (linked) query.set("return_to", address.pathname + address.search);
   return (
     <>
-      <header className="header">
-        <Arches />
+      <Header>
         <div className="header-row">
           <Mark />
           <div className="header-title">
@@ -45,7 +44,7 @@ export function SignIn({ address }: { address: URL }) {
             <p>{t("tagline")}</p>
           </div>
         </div>
-      </header>
+      </Header>
       <main id="content" className="bare">
         {line && (
           <p className="line tone-unknown" role="status">

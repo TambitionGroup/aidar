@@ -374,7 +374,7 @@ describe("the device", () => {
     await open("/");
     await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
     const { record_id } = (await json(a, "/api/v1/home")).data.next_items[1];
-    for (const path of ["/", "/attention", "/agenda", `/item/${record_id}/evidence`, "/sources", "/menu"])
+    for (const path of ["/", "/attention", "/agenda", `/item/${record_id}/evidence`, "/sources", "/menu", "/settings"])
       await open(path);
     expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
     const kept = await page.evaluate(async () => {
@@ -426,10 +426,11 @@ describe("accessibility", () => {
       "/original?reason=moved",
       "/sources",
       "/menu",
+      "/settings",
       "/health",
     ]);
   };
-  // The design has one theme so far, for both settings of the phone. Both are checked (Slice-Notes).
+  // The design has no dark theme, so the interface looks the same for both settings of the phone. Both are checked.
   describe.each(["light", "dark"] as const)("with the %s setting", (scheme) => {
     it.each([
       ["default", 1, "en-CA"],
@@ -437,9 +438,12 @@ describe("accessibility", () => {
       ["larger", 1.5, "en-CA"],
       ["double", 2, "en-CA"],
       ["double", 2, "zh-CN"],
+      ["largest", 3.1, "en-CA"],
+      ["largest", 3.1, "zh-CN"],
     ])("passes at the %s type size (%f, %s)", async (_name, type, locale) => {
       // The large sizes are drawn in a face that is wider than the one of the phone, so that every device has room.
-      const look = { scheme, type, locale, ...(type > 1 && { face: "DejaVu Sans" }) };
+      // The largest size of iOS is not: there a long word fills the line of the phone itself.
+      const look = { scheme, type, locale, ...(type > 1 && type < 3 && { face: "DejaVu Sans" }) };
       const { page, open } = await phone(a, { ...look, chosen: locale === "zh-CN" ? locale : "en" });
       const signedOut = await phone(null, look);
       for (const path of await screens()) {
@@ -464,7 +468,7 @@ describe("accessibility", () => {
     expect(await language(nobody.page)).toBe("zh-Hans");
     expect(await textOf(nobody.page)).toContain("使用 Google 继续");
     const { page, open } = await phone(a, { locale: "zh-CN" });
-    await open("/menu");
+    await open("/settings");
     expect(await language(page)).toBe("en"); // the account was opened in English
     await page.getByRole("button", { name: "简体中文" }).tap();
     expect(await language(page)).toBe("zh-Hans");

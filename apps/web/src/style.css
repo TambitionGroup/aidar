@@ -1,4 +1,4 @@
-/* The look of UX sections 07 and 08: the theme Classical Heritage in standard density.
+/* The look of UX sections 07 and 08. The first block is the theme Classical Heritage in standard density.
    One unit is one CSS pixel at the default text size. Every size follows the text size that the person has set. */
 :root {
   --u: calc(1rem / 16);
@@ -38,15 +38,79 @@
   --gray-line: #a9a69e;
   --radius: 14px;
   --radius-small: 8px;
+  --heading: 600;
+  --row: 48px;
+  --gap: 10px;
+  --pad: 12px;
+  --cell: 54px;
+  --page: 744px; /* the widest column of text and tables */
+  --rail: 0px;
   --serif: ui-serif, "New York", "Iowan Old Style", "Palatino Linotype", Palatino, Charter, Georgia, serif;
   --sans:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
     "Noto Sans CJK SC", system-ui, sans-serif;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --bar: calc(56 * var(--u) + var(--safe-bottom)); /* the tab bar */
   color-scheme: light;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  /* What has the focus never stands under the clock of the phone or behind the tab bar. */
+  scroll-padding: calc(var(--safe-top) + 8px) 0 calc(var(--bar) + 8px);
+}
+:root[data-theme="grace"] {
+  --brand: #263d63;
+  --brand2: #34507f;
+  --on-brand: #fff9eb;
+  --on-brand2: #cbd5e6;
+  --accent: #e6c17a;
+  --bg: #fff9eb;
+  --panel: #fffdf6;
+  --panel2: #f3ead3;
+  --ink: #1e2a40;
+  --ink2: #4f5b73;
+  --accent-ink: #76560f;
+  --line: #e6dabd;
+  --line2: #957f45;
+  --radius: 18px;
+  --radius-small: 10px;
+}
+:root[data-theme="winter"] {
+  --brand: #244963;
+  --brand2: #2f5d7d;
+  --on-brand: #f2f8fd;
+  --on-brand2: #c6d9e6;
+  --accent: #a5cee6;
+  --bg: #f2f8fd;
+  --panel: #ffffff;
+  --panel2: #e1edf6;
+  --ink: #16293a;
+  --ink2: #465b6d;
+  --accent-ink: #1f5a82;
+  --line: #cadce9;
+  --line2: #5f89a4;
+  --radius: 12px;
+  --radius-small: 6px;
+  --serif: var(--sans);
+  --heading: 650;
+}
+/* A density moves space and second lines. Sizes of type and numbers never change with it (UX 07.3). */
+:root[data-density="compact"] {
+  --row: 44px;
+  --gap: 8px;
+  --pad: 10px;
+  --cell: 50px;
+}
+:root[data-density="comfortable"] {
+  --row: 52px;
+  --gap: 12px;
+  --pad: 14px;
+  --cell: 58px;
+}
+:root[data-density="compact"] .sub {
+  display: none;
 }
 /* Chinese headings use the Chinese face of the device, never a Latin serif (UX 07.4). */
 :root:lang(zh) {
@@ -74,6 +138,7 @@ body {
 }
 h1,
 h2,
+h3,
 p,
 ul,
 ol,
@@ -163,6 +228,14 @@ h1:focus,
   height: calc(22 * var(--u));
 }
 
+/* The edges of the text are the same in the header and below it, clear of the notch of a phone on its side. */
+.header,
+main {
+  --edge-room: calc(max(0px, (100% - var(--rail) - var(--page)) / 2) + 12px);
+  --left: calc(var(--edge-room) + var(--safe-left));
+  --right: calc(var(--edge-room) + var(--safe-right));
+}
+
 /* Header band. The status band keeps the clock of the phone readable while the page scrolls under it. */
 .status-band {
   position: fixed;
@@ -174,20 +247,16 @@ h1:focus,
 .header {
   position: relative;
   overflow: hidden;
-  padding: var(--safe-top) max(12px, calc(50vw - 360px)) 12px;
+  padding: var(--safe-top) var(--right) 12px var(--left);
   background: var(--brand);
   color: var(--on-brand);
 }
-.arches {
+.art {
   position: absolute;
   top: 0;
   right: 0;
   width: 210px;
   height: 100%;
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 0.7;
-  opacity: 0.42;
   pointer-events: none;
 }
 .header-row {
@@ -230,7 +299,7 @@ h1:focus,
   min-width: 0;
 }
 .header h1 {
-  font: 600 calc(17 * var(--u)) / 1.2 var(--serif);
+  font: var(--heading) calc(17 * var(--u)) / 1.2 var(--serif);
 }
 .header p {
   font-size: calc(12 * var(--u));
@@ -283,10 +352,8 @@ h1:focus,
 main {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  max-width: 744px;
-  margin: 0 auto;
-  padding: 10px 12px calc(16px + 56 * var(--u) + var(--safe-bottom));
+  gap: var(--gap);
+  padding: 10px var(--right) calc(16px + var(--bar)) var(--left);
 }
 main.bare {
   padding-bottom: calc(24px + var(--safe-bottom));
@@ -296,12 +363,14 @@ main.bare {
   inset: auto 0 0;
   z-index: 3;
   display: flex;
-  padding: 0 max(0px, calc(50vw - 372px)) var(--safe-bottom);
+  padding: 0 calc(max(0px, (100% - 744px) / 2) + var(--safe-right)) var(--safe-bottom)
+    calc(max(0px, (100% - 744px) / 2) + var(--safe-left));
   border-top: 1px solid var(--line);
   background: var(--panel);
 }
 .tabs a {
   flex: 1;
+  position: relative;
   min-width: 0;
   min-height: calc(56 * var(--u));
   display: flex;
@@ -323,8 +392,27 @@ main.bare {
 .tabs :focus-visible {
   outline-offset: -3px;
 }
+.badge {
+  position: absolute;
+  top: calc(4 * var(--u));
+  left: calc(50% + 5 * var(--u));
+  min-width: calc(18 * var(--u));
+  padding: 0 calc(4 * var(--u));
+  border-radius: calc(9 * var(--u));
+  outline: 2px solid var(--panel);
+  background: var(--red);
+  color: #fff;
+  font-size: calc(12 * var(--u));
+  font-weight: 600;
+  line-height: calc(18 * var(--u));
+  text-align: center;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.badge.old {
+  background: var(--gray);
+}
 .panel {
-  padding: 12px;
+  padding: var(--pad);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--panel);
@@ -339,7 +427,7 @@ main.bare {
 }
 .panel h2,
 .sheet h2 {
-  font: 600 calc(17 * var(--u)) / 1.25 var(--serif);
+  font: var(--heading) calc(17 * var(--u)) / 1.25 var(--serif);
 }
 .panel-aside {
   font-size: calc(12 * var(--u));
@@ -349,6 +437,12 @@ main.bare {
   position: relative; /* above the first line of what follows */
   z-index: 1;
   margin: -11px 0;
+}
+.panel h3 {
+  margin: 12px 0 4px;
+  font-size: calc(13 * var(--u));
+  font-weight: 600;
+  color: var(--ink2);
 }
 .panel > p {
   margin-top: 6px;
@@ -436,11 +530,11 @@ main.bare {
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 48px;
-  padding: 6px 12px;
+  min-height: var(--row);
+  padding: 6px var(--pad);
 }
 .union-figure {
-  font: 600 calc(32 * var(--u)) / 1 var(--serif);
+  font: var(--heading) calc(32 * var(--u)) / 1 var(--serif);
   font-variant-numeric: tabular-nums lining-nums;
 }
 .quiet {
@@ -448,13 +542,13 @@ main.bare {
 }
 .counters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(max(25%, calc(72 * var(--u))), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(25%, calc(78 * var(--u))), 1fr));
   border-top: 1px solid var(--line);
   overflow: hidden;
 }
 .counter {
   min-width: 0;
-  min-height: 54px;
+  min-height: var(--cell);
   padding: 5px 4px 5px 10px;
   display: flex;
   flex-direction: column;
@@ -469,7 +563,7 @@ main.bare {
   display: flex;
   align-items: center;
   gap: 5px;
-  font: 600 calc(22 * var(--u)) / 1.15 var(--serif);
+  font: var(--heading) calc(22 * var(--u)) / 1.15 var(--serif);
   font-variant-numeric: tabular-nums lining-nums;
 }
 .counter-label {
@@ -480,7 +574,7 @@ main.bare {
 
 /* First decision */
 .lead {
-  padding: 14px;
+  padding: calc(var(--pad) + 2px);
   border-color: var(--line2);
   box-shadow:
     inset 0 0 0 3px var(--panel),
@@ -565,11 +659,19 @@ main.bare {
   flex-wrap: wrap; /* at a large text size the state goes under the words, so that no word breaks */
   align-items: flex-start;
   gap: 4px 10px;
-  min-height: 48px;
+  min-height: var(--row);
   padding: 7px 0;
 }
 .list {
   padding-block: 2px;
+}
+.row.middle {
+  align-items: center;
+}
+.soon {
+  flex: none;
+  font-size: calc(12 * var(--u));
+  color: var(--ink2);
 }
 li + li > .row,
 li.row + li.row {
@@ -610,7 +712,7 @@ li.row + li.row {
 .rank {
   flex: none;
   min-width: calc(20 * var(--u));
-  font: 600 calc(18 * var(--u)) / 1.2 var(--serif);
+  font: var(--heading) calc(18 * var(--u)) / 1.2 var(--serif);
   font-variant-numeric: tabular-nums lining-nums;
   text-align: center;
   color: var(--accent-ink);
@@ -623,7 +725,7 @@ li.row + li.row {
 }
 .appointment-time {
   flex: none;
-  font: 600 calc(22 * var(--u)) / 1 var(--serif);
+  font: var(--heading) calc(22 * var(--u)) / 1 var(--serif);
   font-variant-numeric: tabular-nums lining-nums;
 }
 .row-body > .with-icon {
@@ -846,7 +948,7 @@ li.row + li.row {
   background: repeating-linear-gradient(45deg, var(--series) 0 2px, var(--panel) 2px 6px);
 }
 .strip {
-  margin: 0 16px;
+  margin: 0 calc(16 * var(--u));
 }
 .strip-lanes {
   position: relative;
@@ -1060,7 +1162,7 @@ body:has(dialog[open]) {
 }
 .figures dd {
   margin: 0;
-  font: 600 calc(22 * var(--u)) / 1.15 var(--serif);
+  font: var(--heading) calc(22 * var(--u)) / 1.15 var(--serif);
   font-variant-numeric: tabular-nums lining-nums;
 }
 .small {
@@ -1244,6 +1346,187 @@ fieldset.choice {
 }
 .clocks-days .late {
   transform: translateX(-100%);
+}
+
+/* With the largest text sizes of the phone a line has no room for words beside its icons. The icons then stay on the
+   first line and the words take the next. The unit of the question is the text size of the box itself. */
+.header,
+.panel,
+.sheet-body {
+  container-type: inline-size;
+}
+@container (max-width: 12em) {
+  .header-row {
+    flex-wrap: wrap;
+  }
+  .header-title,
+  .row > .row-body,
+  .union > .row-body {
+    order: 1;
+    flex-basis: 100%;
+  }
+  .header .scope {
+    order: 2;
+    max-width: 100%;
+  }
+  .header-row > .search {
+    flex-basis: 100%;
+  }
+  .header-title ~ .round,
+  .row > .icon:last-child,
+  .union > .icon:last-child {
+    margin-left: auto;
+  }
+  .union,
+  .appointment .row {
+    flex-wrap: wrap;
+  }
+  .bars {
+    display: block;
+  }
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .bar-track {
+    order: 1;
+    flex-basis: 100%;
+  }
+  /* The table below the map holds the same data (UX 08). */
+  .map {
+    display: none;
+  }
+  .strip-hours span:not(:first-child, :last-child) {
+    display: none;
+  }
+}
+
+@container (max-width: 16em) {
+  /* A row becomes a block with the name of the column at each value, so that no figure breaks. */
+  .table,
+  .table tbody,
+  .table tfoot,
+  .table tr {
+    display: block;
+  }
+  .table thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .table tr {
+    padding: 7px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .table tr:last-child {
+    border-bottom: 0;
+  }
+  .table tfoot {
+    border-top: 1px solid var(--line2);
+  }
+  .table tr > * {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .table .right {
+    text-align: left;
+  }
+  .table td::before {
+    content: attr(data-head);
+    display: block;
+    margin-top: 6px;
+    font-size: calc(12 * var(--u));
+    font-weight: 400;
+    color: var(--ink2);
+  }
+}
+
+/* Two parts side by side where each has room for its words, at any text size (UX 11). Never more than two. */
+:root:has(main.columns) {
+  --page: 1128px;
+}
+.column,
+.columns {
+  display: grid;
+  gap: var(--gap);
+  align-content: start;
+}
+.column {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(270 * var(--u), 50% - 7px)), 1fr));
+}
+.columns > :not(.column) {
+  grid-column: 1 / -1;
+}
+
+/* From this width on the areas stand on the left, and the band of the brand with them. */
+@media (min-width: 1024px) {
+  .rail {
+    --rail: calc(216px + var(--safe-left));
+    inset: 0 auto 0 0;
+    z-index: 5;
+    flex-direction: column;
+    gap: 4px;
+    width: var(--rail);
+    padding: calc(var(--safe-top) + 12px) 8px 12px calc(8px + var(--safe-left));
+    overflow-y: auto;
+    border: 0;
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+  .rail-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px 12px;
+    font: var(--heading) calc(20 * var(--u)) / 1.2 var(--serif);
+  }
+  .rail a {
+    flex: none;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 10px;
+    min-height: 48px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: var(--radius-small);
+    color: var(--on-brand);
+    font-size: min(calc(15 * var(--u)), 20px);
+  }
+  .rail a[aria-current] {
+    background: var(--brand2);
+    color: var(--on-brand);
+  }
+  .rail :focus-visible {
+    outline-color: var(--accent);
+  }
+  .rail .badge {
+    position: static;
+    margin-left: auto;
+    outline: 0;
+  }
+  .rail ~ * {
+    --rail: calc(216px + var(--safe-left));
+    --bar: 0px;
+    margin-left: var(--rail);
+  }
+  /* The top bar is light here. Its colours change their roles, so that every part of it follows. */
+  .rail ~ .header {
+    --brand: var(--panel);
+    --brand2: var(--panel2);
+    --on-brand: var(--ink);
+    --on-brand2: var(--ink2);
+    --accent: var(--line2);
+    border-bottom: 1px solid var(--line);
+  }
+  .rail ~ .header .art {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: no-preference) {

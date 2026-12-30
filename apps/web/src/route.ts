@@ -1,4 +1,6 @@
 // The addresses of the screens. An address never holds a search term, a title or a name (LAUNCH-01).
+import { SERVICE_ICONS, SURFACES, type SurfaceName } from "./surfaces.ts";
+
 export const BUCKETS = [
   "needs_attention",
   "overdue",
@@ -12,23 +14,27 @@ export const BUCKETS = [
   "open_undated",
 ] as const;
 export type Bucket = (typeof BUCKETS)[number];
-export const LATER = ["knowledge", "health", "inbox", "search", "connect"] as const;
-export type Later = (typeof LATER)[number];
+export type Hub = "knowledge" | "health";
+const ALONE = ["inbox", "search", "connect"] as const; // on no list: a tab, a field and a page that a client opens
+export type Later = SurfaceName | (typeof ALONE)[number];
 const REASONS = ["disconnected", "moved", "no_permission", "not_found", "unauthenticated"];
 
 export type Route =
-  | { screen: "today" | "sources" | "menu" | "notFound" }
+  | { screen: "today" | "sources" | "menu" | "settings" | "notFound" }
   | { screen: "attention"; bucket: Bucket }
   | { screen: "item"; id: string; evidence: boolean }
   | { screen: "brief" | "wiki"; id: string }
   | { screen: "claims"; by: "event" | "claim"; id: string }
   | { screen: "history"; id: string; predicate: string; on: string | null; known: string | null }
   | { screen: "original"; reason: string }
-  | { screen: "later"; area: Later };
+  | { screen: "hub"; hub: Hub }
+  | { screen: "service"; number: number }
+  | { screen: "later"; surface: Later };
 
 const ID = "([A-Za-z0-9_.:~-]{1,200})";
 const BRIEF = new RegExp(`^/meeting/${ID}(/claims)?$`);
 const CLAIM = new RegExp(`^/claim/${ID}$`);
+const SERVICE = /^\/service\/([1-9]\d?)$/;
 const WIKI = new RegExp(`^/wiki/${ID}(?:/history/([a-z_]{1,64}))?$`);
 const dayIn = (value: string | null): string | null =>
   value && /^\d{4}-\d\d-\d\d$/.test(value) && new Date(`${value}T00:00Z`).toJSON()?.startsWith(value) ? value : null;
@@ -47,6 +53,8 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
     const [on, known] = [dayIn(searchParams.get("on")), dayIn(searchParams.get("known"))];
     return { screen: "history", id: page, predicate, on, known };
   }
+  const service = Number(SERVICE.exec(pathname)?.[1]);
+  if (service) return service <= SERVICE_ICONS.length ? { screen: "service", number: service } : { screen: "notFound" };
   const name = pathname.slice(1);
   switch (name) {
     case "":
@@ -54,7 +62,11 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
       return { screen: "today" };
     case "sources":
     case "menu":
+    case "settings":
       return { screen: name };
+    case "knowledge":
+    case "health":
+      return { screen: "hub", hub: name };
     case "agenda":
       return { screen: "attention", bucket: "agenda_today" };
     case "attention": {
@@ -66,14 +78,16 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
       return { screen: "original", reason: REASONS.includes(reason) ? reason : "unavailable" };
     }
   }
-  const area = LATER.find((known) => known === name);
-  return area ? { screen: "later", area } : { screen: "notFound" };
+  const surface = (Object.keys(SURFACES) as SurfaceName[]).find((known) => SURFACES[known].path === pathname);
+  const later = surface ?? ALONE.find((known) => known === name);
+  return later ? { screen: "later", surface: later } : { screen: "notFound" };
 }
 
 export function attentionPath(bucket: Bucket): string {
   if (bucket === "needs_attention") return "/attention";
   return bucket === "agenda_today" ? "/agenda" : `/attention?bucket=${bucket}`;
 }
+export const servicePath = (number: number): string => `/service/${number}`;
 export const itemPath = (id: string, evidence = false): string => `/item/${id}${evidence ? "/evidence" : ""}`;
 export const originalAddress = (evidence: string): string => `/api/v1/evidence/${evidence}/open`;
 export const briefPath = (event: string): string => `/meeting/${event}`;

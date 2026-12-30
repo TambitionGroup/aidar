@@ -1,9 +1,9 @@
 // SCR-HOME: what matters now. Every number is the number of the service, and every number opens its list.
 import { type Count, countView, firstUse } from "../counts.ts";
 import { dayOf, formatDate, formatDay, formatTime, zoneName } from "../format.ts";
-import { Arches, Icon, type IconName, Mark } from "../icons.tsx";
+import { Icon, type IconName, Mark } from "../icons.tsx";
 import { Notices } from "../notices.tsx";
-import { Chip, Link, Outside, Screen, type Tone, toneOf, useApp } from "../parts.tsx";
+import { Chip, Header, Link, Outside, Screen, type Tone, toneOf, useApp, useWide } from "../parts.tsx";
 import { attentionPath, type Bucket, briefPath, itemPath } from "../route.ts";
 import { ShortRow, targetOf } from "../row.tsx";
 import type { Copy } from "../store.ts";
@@ -21,20 +21,22 @@ const COUNTERS: { bucket: Bucket & keyof Home["data"]["counts"]; icon: IconName;
   { bucket: "processing_failures", icon: "failed", tone: "failed" },
 ];
 
-function Header({ copy: { home } }: { copy: Copy }) {
+function Top({ copy: { home } }: { copy: Copy }) {
   const { text, state, place } = useApp();
   const { t } = text;
+  const rail = useWide();
   const { coverage } = home;
   const when = { time: formatTime(home.as_of, place.zone, place.locale), zone: zoneName(home.as_of, place.zone) };
   const { sources_total: total = 0, sources_verified: verified = 0 } = coverage;
   const state_of_all = coverage.complete ? t("coverage_full") : t("coverage_gaps", { count: total - verified });
   return (
-    <header className="header">
-      <Arches />
+    <Header>
       <div className="header-row">
-        <Link to="/menu" className="round" aria-label={t("menu_open")}>
-          <Mark />
-        </Link>
+        {!rail && (
+          <Link to="/menu" className="round" aria-label={t("menu_open")}>
+            <Mark />
+          </Link>
+        )}
         <div className="header-title">
           <h1 tabIndex={-1}>
             <span className="visually-hidden">{t("today")}, </span>
@@ -62,7 +64,7 @@ function Header({ copy: { home } }: { copy: Copy }) {
           <span className="visually-hidden">. {t("duet")}</span>
         </Outside>
       </div>
-    </header>
+    </Header>
   );
 }
 
@@ -215,17 +217,9 @@ export function Today({ copy }: { copy: Copy }) {
   const first = firstUse(coverage, data.counts) && data.next_items.length === 0;
   const [lead, ...following] = data.next_items;
   const all = data.counts.needs_attention;
-  return (
-    <Screen header={<Header copy={copy} />}>
-      <Notices copy={copy} />
-      <AttentionBlock copy={copy} first={first} />
-      {lead ? (
-        <Lead item={lead} />
-      ) : (
-        <NoLead
-          kind={first ? "first" : coverage.complete && all.verified && all.value === 0 ? "quiet" : "known_none"}
-        />
-      )}
+  // The union and the decision come first, also where the rest stands beside them.
+  const rest = (copy.home.data.next_appointment || following.length > 0) && (
+    <>
       <Appointment copy={copy} />
       {following.length > 0 && (
         <section className="panel list" aria-label={t("next_actions")}>
@@ -236,6 +230,21 @@ export function Today({ copy }: { copy: Copy }) {
           </ul>
         </section>
       )}
+    </>
+  );
+  return (
+    <Screen header={<Top copy={copy} />} aside={rest}>
+      <Notices copy={copy} />
+      <div className="column">
+        <AttentionBlock copy={copy} first={first} />
+        {lead ? (
+          <Lead item={lead} />
+        ) : (
+          <NoLead
+            kind={first ? "first" : coverage.complete && all.verified && all.value === 0 ? "quiet" : "known_none"}
+          />
+        )}
+      </div>
     </Screen>
   );
 }

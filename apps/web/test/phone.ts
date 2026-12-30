@@ -140,7 +140,10 @@ const open = new WeakMap<Page, Set<Request>>();
 function follow(page: Page): void {
   const requests = new Set<Request>();
   open.set(page, requests);
-  page.on("request", (request) => requests.add(request));
+  // The icon of the tab is asked for by the browser itself, and its end is not told when another page opens meanwhile.
+  page.on("request", (request) => {
+    if (!request.url().endsWith("/icon.svg")) requests.add(request);
+  });
   page.on("requestfinished", (request) => requests.delete(request));
   page.on("requestfailed", (request) => requests.delete(request));
 }
@@ -188,25 +191,26 @@ export async function accessibility(page: Page): Promise<Finding[]> {
   });
 }
 
-/** What runs over the edge of the screen, text that is cut off, and a word that breaks without a hyphen. */
+/** What runs over the edge of the screen, text that is cut off, a word that breaks without a hyphen, a broken figure. */
 export const overflow = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
     const wide = document.documentElement.clientWidth;
     const found: string[] = [];
     for (const element of document.querySelectorAll<HTMLElement>("body *")) {
-      if (element.closest(".visually-hidden, .skip, .arches, svg *")) continue;
+      if (element.closest(".visually-hidden, .skip, .art, svg *")) continue;
       const { left, right, width } = element.getBoundingClientRect();
       const name = `${element.tagName.toLowerCase()}.${element.className}: ${element.textContent?.slice(0, 40)}`;
       if (width > 0 && (left < -1 || right > wide + 1) && !element.closest(".filters")) found.push(`edge ${name}`);
-      if (getComputedStyle(element).hyphens !== "auto")
-        for (const node of element.childNodes)
-          for (const word of (node.nodeType === 3 && node.textContent?.matchAll(/[A-Za-z]{2,}/g)) || []) {
-            const range = document.createRange();
-            range.setStart(node, word.index);
-            range.setEnd(node, word.index + word[0].length);
-            if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1)
-              found.push(`broken ${word[0]} in ${name}`);
-          }
+      // A word may break with a hyphen where the element asks for it. A figure never breaks: its parts read as numbers.
+      const words = getComputedStyle(element).hyphens === "auto" ? /\d[\d.,:]*\d/g : /[A-Za-z]{2,}|\d[\d.,:]*\d/g;
+      for (const node of element.childNodes)
+        for (const word of (node.nodeType === 3 && node.textContent?.matchAll(words)) || []) {
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1)
+            found.push(`broken ${word[0]} in ${name}`);
+        }
       const own = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent?.trim());
       const { overflowX } = getComputedStyle(element);
       if (own && overflowX !== "visible" && element.scrollWidth > element.clientWidth + 1) found.push(`cut ${name}`);

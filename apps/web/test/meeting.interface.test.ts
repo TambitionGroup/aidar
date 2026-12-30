@@ -423,8 +423,10 @@ describe("the page and the history after the correction", () => {
     ["larger", 1.5, "en-CA"],
     ["double", 2, "en-CA"],
     ["double", 2, "zh-CN"],
+    ["largest", 3.1, "en-CA"],
+    ["largest", 3.1, "zh-CN"],
   ])("are accessible at the %s type size (%f, %s)", async (_name, type, locale) => {
-    const look = { type, locale, ...(type > 1 && { face: "DejaVu Sans" }) };
+    const look = { type, locale, ...(type > 1 && type < 3 && { face: "DejaVu Sans" }) };
     const { page, open } = await phone(a.browser, { ...look, chosen: locale === "zh-CN" ? locale : "en" });
     for (const path of screens()) {
       await open(path);
