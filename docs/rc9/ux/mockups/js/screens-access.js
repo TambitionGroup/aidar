@@ -40,8 +40,8 @@
     ['aidar.context', 'Basics', 'One record that you name, its own receipts, and your active rules', 1, 0, 1, 1],
     ['aidar.search', 'Search and history', 'Records, knowledge, meetings, earlier decisions', 1, 0, 1, 1],
     ['aidar.events.write', 'Mail and source events', 'Adds events with their source. Suggests facts for you to decide.', 0, 1, 1, 1],
-    ['aidar.statements.write', 'What you say', 'Writes what you tell it into your log, as reported. Suggests facts, entries, rules and calendar changes. Each waits until you confirm it.', 0, 1, 1, 1],
-    ['aidar.intake', 'Inbox files', 'Takes one waiting file, returns what it found. A file that is not sorted yet may be about health.', 1, 1, 1, 1],
+    ['aidar.statements.write', 'What you say', 'Writes what you tell it into your log, as reported. Suggests facts, entries, rules, and changes of records, of your calendar and of your tasks. Each waits until you confirm it.', 0, 1, 1, 1],
+    ['aidar.intake', 'Inbox files', 'Takes one waiting file, or one that you name, and returns what it found. A file that is not sorted yet may be about health.', 1, 1, 1, 1],
     ['aidar.effects', 'Approved changes', 'Sees what you approved, reports the result', 1, 1, 0, 0],
     ['aidar.brief.write', 'Morning Brief', 'Hands in the brief of the day', 0, 1, 0, 0],
     ['aidar.meetings.write', 'Meeting notes', 'Adds claims for your review', 0, 1, 1, 0]
@@ -61,7 +61,7 @@
     var cols = [{ h: 'Person', w: ask.read && ask.add ? 44 : 64 }].concat(ask.read ? [{ h: 'Read', w: ask.add ? 28 : 36 }] : [], ask.add ? [{ h: 'Add', w: ask.read ? 28 : 36 }] : []);
     return U.tbl({ cls: 'tbl-last', caption: 'Health access per person', cols: cols, rows: people.map(function (p) {
       return [p[0] + sub(p[1])].concat(ask.read ? [sw(0, 'Read the health records of ' + p[0])] : [], ask.add ? [sw(0, 'Add health records for ' + p[0])] : []);
-    }) }) + '<dl class="kv" style="margin-top: 8px">' + (ask.read ? '<dt>Read</dt><dd>Results, medicines, conditions, visits and reviews of that person</dd>' : '') + (ask.add ? '<dt>Add</dt><dd>Hands in new records. It sees its receipt, never a stored value.</dd>' : '') + (ask.read && ask.add ? '<dt>Both on</dt><dd>It can also bring what you say about that person’s health to Aidar, where you confirm it, and read the active rules about it.</dd>' : '') + '<dt>' + (ask.read && ask.add ? 'Both off' : 'Off') + '</dt><dd>It finds no health record and is told of none.</dd></dl>';
+    }) }) + '<dl class="kv" style="margin-top: 8px">' + (ask.read ? '<dt>Read</dt><dd>Results, medicines, conditions, visits and reviews of that person, and your active rules about that person’s health</dd>' : '') + (ask.add ? '<dt>Add</dt><dd>Hands in new records. It sees its receipt, never a stored value.</dd>' : '') + (ask.read && ask.add ? '<dt>Both on</dt><dd>It can also bring what you say about that person’s health to Aidar, where you confirm it.</dd>' : '') + '<dt>' + (ask.read && ask.add ? 'Both off' : 'Off') + '</dt><dd>It finds no health record and is told of none.</dd></dl>';
   };
   var never = function () {
     return U.sec('What it can never do', '', U.tbl({ cls: 'tbl-last', caption: 'What no AI client can do in Aidar', cols: [{ h: 'Not possible', w: 44 }, { h: 'Who can', w: 56 }], rows: [

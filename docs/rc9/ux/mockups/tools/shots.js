@@ -61,7 +61,7 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
   jobs = [];
 
   /* 2. Every screen: no horizontal overflow, no text under 12px, no undersized targets, at 390px. */
-  const screens = ['home', 'attention', 'item', 'evidence', 'renewal', 'trip', 'agenda', 'meeting', 'review', 'knowledge', 'wiki', 'history', 'health', 'exam', 'trend', 'visit', 'notice', 'inbox', 'services', 'service', 'brief', 'log', 'search', 'sources', 'states', 'widget', 'monitors', 'tasks', 'proposals', 'activity', 'stats', 'rules', 'settings', 'profile', 'intake', 'meds', 'due', 'ami', 'card', 'summaries', 'sync', 'family', 'signin', 'allow', 'allow-more', 'graph', 'timeline', 'expenses', 'client', 'said', 'said-health', 'urgent-entry'];
+  const screens = ['home', 'attention', 'item', 'evidence', 'renewal', 'trip', 'agenda', 'meeting', 'review', 'knowledge', 'wiki', 'history', 'health', 'exam', 'trend', 'visit', 'notice', 'inbox', 'services', 'service', 'brief', 'log', 'search', 'sources', 'states', 'widget', 'monitors', 'tasks', 'proposals', 'activity', 'stats', 'rules', 'settings', 'profile', 'intake', 'meds', 'due', 'ami', 'card', 'summaries', 'sync', 'family', 'signin', 'allow', 'allow-more', 'graph', 'timeline', 'expenses', 'client', 'said', 'said-health', 'urgent-entry', 'said-change', 'stated', 'task-item', 'own-health', 'topic', 'report', 'family-change'];
   for (const screen of screens) for (const density of ['compact', 'comfortable']) jobs.push(async () => {
     const o = { screen, density, view: 'full', theme: density === 'compact' ? 'grace' : 'winter' };
     const { ctx, page } = await open(o);
@@ -120,7 +120,9 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
       ['57-family-space', { screen: 'family', view: 'full' }],
       ['58-sign-in', { screen: 'signin' }], ['59-allow-ai-client', { screen: 'allow', view: 'full' }], ['60-ai-client-asks-for-more', { screen: 'allow-more', view: 'full' }], ['61-sign-in-zh', { screen: 'signin', lang: 'zh' }],
       ['62-graph', { screen: 'graph', view: 'full' }], ['63-health-timeline', { screen: 'timeline', view: 'full' }], ['64-health-expenses', { screen: 'expenses', view: 'full' }], ['65-ai-client', { screen: 'client', view: 'full' }],
-      ['66-said-in-an-ai-client', { screen: 'said', view: 'full' }], ['67-health-statements-waiting', { screen: 'said-health', view: 'full' }], ['68-record-something-urgent', { screen: 'urgent-entry', view: 'full' }]
+      ['66-said-in-an-ai-client', { screen: 'said', view: 'full' }], ['67-health-statements-waiting', { screen: 'said-health', view: 'full' }], ['68-record-something-urgent', { screen: 'urgent-entry', view: 'full' }],
+      ['69-changes-you-asked-for', { screen: 'said-change', view: 'full' }], ['70-said-by-you', { screen: 'stated', view: 'full' }], ['71-one-open-item', { screen: 'task-item', view: 'full' }], ['72-reported-by-you', { screen: 'own-health', view: 'full' }],
+      ['73-health-topic', { screen: 'topic', view: 'full' }], ['74-kept-health-reports', { screen: 'report', view: 'full' }], ['75-change-the-family-record', { screen: 'family-change', view: 'full' }]
     ];
     await pool(list.map(([name, o]) => async () => {
       const { ctx, page } = await open(o, 2);

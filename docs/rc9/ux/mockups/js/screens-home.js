@@ -573,6 +573,7 @@
             ['2026 to 2027', num('1,380.00'), '<span class="muted">Baseline</span>', 'Policy'], ['Quote rev 1', num('1,495.00'), num('+8.3%'), 'Replaced'], ['Quote rev 2', num('1,460.00'), num('+5.8%'), 'Current']
           ] })) +
         U.sec('Open in this service', '', U.li({ first: true, href: 'item', icon: 'home', t: 'Accept or decline the quote', s: 'Due today · your decision', r: U.st('due', null, { plain: true }) })) +
+        U.sec('Without a document', '', U.li({ first: true, href: 'stated', icon: 'ledger', t: 'Said by you', s: 'Balances, memberships, contacts, contracts, invoices and vehicles that you entered. In no verified total.' })) +
         '<div class="rowx wrap">' + U.btn('Open insurer site', { small: true, ext: true }) + '<span class="tiny muted grow">Opens the provider without your search or record.</span></div>'
     };
   };
@@ -646,7 +647,7 @@
           strip({}, 'overdue', '<b>A safety concern is listed for your vehicle.</b> Stop driving when it is safe, and get qualified help.', 'service') +
           strip({}, 'approval', '<b>Something you said waits for you.</b> Open it now.', 'said') +
           strip({}, 'failed', '<b>An item marked urgent could not be filed.</b> Open the original now.', 'attention') +
-          '</div><p class="small muted" style="margin-top: 6px">Shown only when a source marked a result or instruction as urgent, when a possibly life-threatening symptom was reported, or when a safety concern is listed for the vehicle. It stands above the counts, offline too. It names no value, test, clinic or condition. The third line stands directly after the urgent notices, when a symptom that you told an AI client is severe or its severity was not said. It names no topic and counts under Approvals. The fourth line counts as a processing failure, and names no person and no topic.</p>') +
+          '</div><p class="small muted" style="margin-top: 6px">Shown only when a source marked a result or instruction as urgent, when a possibly life-threatening symptom was reported, or when a safety concern is listed for the vehicle. It stands above the counts, offline too. It names no value, test, clinic or condition. The third line stands directly after the urgent notices, when a symptom that you told an AI client is severe or its severity was not said, or when a condition or a dose waits and you have not said that you do not feel it now. It names no topic and counts under Approvals. The fourth line counts as a processing failure, and names no person and no topic.</p>') +
         U.sec('One service card in five states', '', '<div class="stack">' +
           card('Empty, verified', '<div class="svc-h"><b style="color: var(--ink2)">0</b> expiries in 180 days</div><div class="tiny muted">Checked 06:00 across 2 sources. Next filing reminder 30 Apr.</div>') +
           card('Unavailable', '<div class="svc-h">' + st('unavailable', 'No answer') + ' TaxFinanceAI did not answer at 06:00</div><div class="rowx" style="margin-top: 6px"><span class="tiny muted grow">Last answer 10 Feb. Nothing is assumed.</span>' + U.btn('Retry', { small: true, icon: 'refresh' }) + '</div>') +

@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
-['tokens', 'ui', 'data', 'i18n', 'screens-home', 'screens-more', 'screens-ops', 'screens-care', 'screens-access', 'screens-links', 'screens-said', 'app'].forEach((f) => require(path.join(root, 'js', f + '.js')));
+['tokens', 'ui', 'data', 'i18n', 'screens-home', 'screens-more', 'screens-ops', 'screens-care', 'screens-access', 'screens-links', 'screens-said', 'screens-facts', 'app'].forEach((f) => require(path.join(root, 'js', f + '.js')));
 const A = globalThis.AidarMock;
 const css = fs.readFileSync(path.join(root, 'css', 'aidar.css'), 'utf8');
 const known = new Set((css.match(/\.[a-zA-Z][\w-]*/g) || []).map((c) => c.slice(1)));
@@ -48,7 +48,7 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
     /* every chart needs an accessible name */
     (html.match(/<svg class="chart"[^>]*>/g) || []).forEach((s) => { if (!/aria-label="[^"]{20,}"/.test(s)) note(where, 'chart without a description'); });
     /* privacy: Home, the widget and the attention list never show a health value, a clinic or a laboratory name */
-    if (['home', 'widget', 'attention', 'proposals', 'said'].includes(screen) && /Maple Diagnostics|Lakeside Clinic|mmol|mg\/dL|cholesterol|atorvastatin/i.test(html)) note(where, 'health detail outside Health');
+    if (['home', 'widget', 'attention', 'proposals', 'said', 'said-change', 'stated', 'tasks', 'task-item', 'inbox', 'rules'].includes(screen) && /Maple Diagnostics|Lakeside Clinic|mmol|mg\/dL|cholesterol|atorvastatin/i.test(html)) note(where, 'health detail outside Health');
     /* offline: the copy keeps its own coverage gap and never claims full coverage */
     if (screen === 'home' && scenario === 'offline') {
       const missing = lang === 'zh' ? ['您处于离线状态', '自周三 21:00 起断开', '9 个来源中的 8 个'] : ['You are offline', 'off since Wed 21:00', '8 of 9 sources'];
@@ -217,11 +217,41 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       if (/<span>Confirm<\/span>/.test(severe) || !/href="#\/urgent-entry"/.test(severe)) note(where, 'a severe symptom can be confirmed like any other');
       if (!/disabled aria-label="Confirm\. Available after you answer the question"/.test(html)) note(where, 'a symptom without an answer can be confirmed');
       A.said.filter((x) => x.health).forEach((x) => { if (!html.includes(x.t)) note(where, 'a waiting health statement is not shown: ' + x.k); });
+      /* a condition or a dose that may be felt now stands with the symptoms (Data Design 05, rule 8) */
+      const felt = A.saidOrder(A.said).filter((x) => x.felt);
+      if (!felt.length || felt.some((x) => html.indexOf(x.t) > rest) || !/disabled aria-label="Confirm\. Available after you say that you do not feel it now"/.test(html)) note(where, 'a condition that may be felt now stands too low or can be confirmed without the answer');
     }
     if (screen === 'urgent-entry') {
       if (!(html.indexOf('Get medical help first') >= 0 && html.indexOf('Get medical help first') < html.indexOf('Whom is it about'))) note(where, 'the guidance does not stand before the entry');
       if (!/Aidar alerts nobody/.test(html)) note(where, 'does not say that Aidar alerts nobody');
-      if (scenario === 'first' && (/Tight chest/.test(html) || /aria-checked="true"/.test(html))) note(where, 'chooses a person or shows words before the person did');
+      const page = html.split('design reference')[0];
+      if (/Tight chest/.test(page) || /role="radio" aria-checked="true"/.test(page)) note(where, 'chooses a person or shows words before the person did');
+      if (!/<button[^>]* disabled[^>]*><span>Record as urgent<\/span>/.test(page)) note(where, 'can record before a person is chosen');
+      if (scenario === 'offline' && (!/You are offline\. Nothing can be recorded now\./.test(page) || /<button(?![^>]* disabled)[^>]*><span>(Record as urgent|It is not severe)<\/span>/.test(html))) note(where, 'offers to record without a connection');
+    }
+    /* facts, changes and reports that a person stated or asked for (contract rows A-49 to A-58) */
+    if (scenario !== 'first') {
+      const must = {
+        health: ['call 911', 'Said, not confirmed'],
+        stated: ['Not in any verified total', 'Said by you only', 'Two people are never merged'],
+        'said-change': ['Now and proposed', 'Not yet at the provider', 'What withdrawing puts back', 'issuer-b.example/terms', 'The one of Fri 12 Mar'],
+        'task-item': ['stays open there', 'Your word is not enough here', 'Never called done'],
+        'own-health': ['call 911', 'not confirmed by a laboratory', 'never a diagnosis', 'Do you feel it at this moment?', 'Never added to the values of Apple Health'],
+        topic: ['A tracking topic, not a diagnosis', 'Reading of an assistant', 'Public medical knowledge', 'Withheld'],
+        report: ['An edition is never changed', 'It is no source and no evidence', 'Combined review and medical review'],
+        'family-change': ['It stays unknown until you say it', 'learns nothing of your list', 'They cannot be merged'],
+        inbox: ['Whose is it?', 'Does it concern health?', 'Do not read it'],
+        trend: ['No result is linked to this name'],
+        rules: ['Ended', 'saved as not verified']
+      }[screen];
+      (must || []).forEach((t) => { if (!html.includes(t)) note(where, 'lacks "' + t + '"'); });
+      if (screen === 'health' && html.indexOf('call 911') > html.indexOf('statements wait for you')) note(where, 'the safety text does not stand above what waits');
+      if (screen === 'report') {
+        /* the number of added records follows from the rows of the table */
+        const t = html.slice(html.indexOf('Changes between the two reports'), html.indexOf('Covered and missing'));
+        if (!/9 results/.test(t) || !/Laboratory, 3/.test(t) || !/: 13 added, 1 changed, 0 no longer current\./.test(html)) note(where, 'the figure of changes does not follow from its rows');
+      }
+      if (screen === 'own-health' && !new RegExp('<span>' + (html.match(/aria-label="Health facts that the person reported"[\s\S]*?<\/table>/) || [''])[0].split('<tr><th scope="row"').slice(1).length + ' facts</span>').test(html)) note(where, 'the number of reported facts does not follow from the rows');
     }
     if (screen === 'client' && scenario !== 'first') {
       const safe = html.indexOf('get medical help now or call your local emergency number'), refuse = html.indexOf('I cannot do that here. Nothing has changed.');

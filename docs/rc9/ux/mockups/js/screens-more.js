@@ -187,6 +187,9 @@
         U.chips([U.ico('lock', 14) + ' Avery', 'Riley <span class="tiny">· delegate</span>'], 0) +
         (sc.urgent ? U.note('overdue', '<b>Urgent notice from a source.</b> Lakeside Clinic Laboratory marked one report urgent at 09:12. Contact the clinic or your doctor now. <a href="#/notice">Open the notice</a>') : '') +
         U.note('partial', '<b>Apple Health • iPhone Shortcut.</b> Last verified upload today 06:31. One slot was missed, Thu 21:00. Its readings arrived with the 06:31 upload and the missed slot stays on record. <a href="#/sync">Sync status</a>') +
+        U.sec('Said, not confirmed', '<span>design reference</span>', U.note('overdue', '<b>If this is severe, sudden or getting worse, call 911 or go to the nearest emergency department now.</b> Aidar alerts nobody.') +
+          U.li({ first: true, href: 'said-health', icon: 'heart', t: A.said.filter(function (x) { return x.health; }).length + ' statements wait for you', s: 'One may be severe. Nothing is recorded before you confirm it.', r: U.st('approval', 'Awaits you', { plain: true }) }) +
+          U.asof('This block is here only while something waits, and only for the account that said it. The first lines stand while a symptom waits that is severe or whose severity was not said, or a condition or a dose that you may feel now.')) +
         U.sec('New since yesterday', '<span>4 records</span>',
           U.li({ first: true, href: 'exam', icon: 'doc', t: 'Blood tests, Wed 10 Feb', tag: 'Corrected', s: 'Maple Diagnostics · revision 3 registered today 13:30 · 1 result outside reference', r: U.st('due', 'Changed', { plain: true }) }) +
           U.li({ href: 'profile', icon: 'people', t: 'Visit, Fri 12 Feb', s: 'Assessment and plan are not recorded', r: U.st('partial', 'Incomplete', { plain: true }) }) +
@@ -209,7 +212,7 @@
           ['<a href="#/due">Due and follow-up</a>', num('1'), 'Repeat lipid panel, about May'],
           ['<a href="#/expenses">Expenses</a>', num('2'), 'Walk-in clinic, Mon 18 Jan'],
           ['<a href="#/intake">Intake</a>', num('1'), 'Partially read'],
-          ['<a href="#/summaries">Summaries</a>', num('4'), 'Topic, question sheet, lists'],
+          ['<a href="#/summaries">Summaries</a>', num('6'), 'Topic, reports, lists'],
           ['<a href="#/visit">Visit Brief</a>', num('1'), 'Facts only'],
           ['<a href="#/family">Family space</a>', num('4'), 'People, shared summaries only']
         ] })) +
@@ -261,6 +264,12 @@
             ['<a href="#/exam">10 Feb 2027</a>', val('3.60', true), 'Maple Diagnostics, revision 3<span class="cell-s">Corrected from 3.10</span>']
           ], foot: ['Change', num('−0.30'), '−7.7% on the previous result'] }) +
           U.asof('As of Fri 12 Feb 15:00. The change is arithmetic on two results, not a clinical opinion. Tap a point to open its report.')) +
+        U.sec('Tests you follow', '<span>design reference</span>', U.tbl({ cls: 'tbl-last', caption: 'Tests that are followed and tests to choose from', cols: [{ h: 'Test', w: 40 }, { h: 'Results', w: 24 }, { h: 'Followed', w: 36 }], rows: [
+          ['LDL cholesterol', num('2'), U.st('ok', 'Always', { plain: true }) + '<span class="cell-s">part of the standard set</span>'],
+          ['Vitamin D (invented)', num('1'), U.st('ok', 'Added by you', { plain: true }) + '<div class="rowx wrap" style="margin-top: 6px">' + U.btn('End', { small: true, aria: 'End following Vitamin D' }) + '</div>'],
+          ['“Iron test”', '<span class="muted">–</span>', U.st('ok', 'Added by you', { plain: true }) + '<span class="cell-s">No result is linked to this name.</span>'],
+          ['Ferritin (invented)', num('1'), '<span class="muted">No</span><div class="rowx wrap" style="margin-top: 6px">' + U.btn('Follow', { small: true, aria: 'Follow Ferritin' }) + '</div>']
+        ] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Follow a test by its name', { small: true, icon: 'plus' }) + '</div>' + U.asof('Choose from the standard set and from every test that has a result here. A name that Aidar does not know is kept as you wrote it and is never matched by itself.')) +
         U.sec('Glucose on Wed 10 Feb: two units', '', U.tbl({ cls: 'tbl-last', caption: 'Glucose results on the same day', cols: [{ h: 'Laboratory and time', w: 40 }, { h: 'Result', w: 22, a: 'r' }, { h: 'In the trend', w: 38 }], rows: [
           ['Maple Diagnostics, 08:10<span class="cell-s">Fasting</span>', val('5.4') + '<span class="cell-s">mmol/L</span>', U.st('ok', 'Yes', { plain: true })],
           ['Lakeside Clinic Laboratory, 15:40', val('97') + '<span class="cell-s">mg/dL</span>', U.st('unavailable', 'No, other unit', { plain: true })],
@@ -375,6 +384,15 @@
           U.li({ href: 'inbox', icon: 'car', t: 'Estimate photo.jpg', tag: 'Vehicle', s: 'One amount was read. Confirm the amount and the shop.', r: U.st('pending', 'Review', { plain: true }) }) +
           U.li({ href: 'inbox', icon: 'heart', t: 'Report scan.pdf', tag: 'Health (Avery)', s: '2 of 3 pages read. Page 3 is unreadable, so its values are missing, not zero.', r: U.st('partial', 'Partial', { plain: true }) }) +
           U.li({ href: 'inbox', icon: 'doc', t: 'Receipt 0212.pdf', tag: 'Personal', s: 'Received 12:02. Reading the file.', r: '<span class="st st-plain" style="color: var(--ink2)">' + U.ico('refresh', 14) + '<span>Processing</span></span>' })) +
+        U.sec('A question about a file', '<span>design reference</span>', '<div class="rowx wrap">' + U.st('approval', 'Needs your answer') + '<span class="tag">Private item</span></div><div class="svc-h" style="margin-top: 6px">Whose is “Scan 0313.pdf”, and does it concern health?</div><p class="small muted" style="margin-top: 4px">You named it in a chat with Assistant A on Sat 13 Mar, 08:50. It lies in no folder that has a destination. Nobody reads it before you answer.</p>' +
+          '<h3>Whose is it?</h3><div class="seg" role="radiogroup" aria-label="Whose is it?">' + ['Mine', 'Riley’s'].map(function (t) { return '<button type="button" role="radio" aria-checked="false" class="seg-b">' + t + '</button>'; }).join('') + '</div>' +
+          '<h3>Does it concern health?</h3><div class="seg" role="radiogroup" aria-label="Does it concern health?">' + ['Yes', 'No'].map(function (t) { return '<button type="button" role="radio" aria-checked="false" class="seg-b">' + t + '</button>'; }).join('') + '</div>' +
+          '<div class="rowx wrap" style="margin-top: 10px">' + U.btn('Let it be read', { kind: 'primary', small: true, disabled: true, aria: 'Let it be read. Available after both answers' }) + U.btn('Do not read it', { small: true }) + U.btn('Open the original', { small: true, kind: 'quiet', ext: true }) + '</div>' +
+          U.asof('Both answers are needed. “Yes” puts it into the health records of that person and out of every other view. No assistant can answer this. The file stays where it is.')) +
+        U.sec('Add a record', '<span>design reference</span>', U.tbl({ cls: 'tbl-last', caption: 'Kinds of record that a person can add', cols: [{ h: 'What you add', w: 56 }, { h: 'Where it stands', w: 44 }], rows: [
+          ['Event, decision, review, case, experience', '<a href="#/log">Daily Log</a>'], ['Date, deadline, open item', '<a href="#/tasks">Tasks and dates</a>'], ['Expense, odometer reading', 'Its service'],
+          ['Points balance, membership, contact, contract, invoice you issued, vehicle, purpose of a trip', '<a href="#/stated">Said by you</a>'], ['A rule', '<a href="#/rules">Rules and approvals</a>'], ['About someone’s health', '<a href="#/health">Health</a>, on the page of that person']
+        ] })) +
         U.sec('What each state means', '', U.tbl({ cls: 'tbl-last', caption: 'Inbox states', cols: [{ h: 'State', w: 34 }, { h: 'Meaning', w: 66 }], rows: [
           [U.st('info', 'Received', { plain: true }), 'The file arrived and is kept unchanged.'],
           ['<span class="st st-plain" style="color: var(--ink2)">' + U.ico('refresh', 14) + '<span>Processing</span></span>', 'Aidar is reading it. Nothing is filed yet.'],
@@ -437,6 +455,13 @@
     widget: { title: 'Home Screen widget', back: 'services', h: 'The widget shows dashes until a source answers', p: 'A widget never shows zero for a source that is not connected. Set it up after your first source is verified.', a: [['Choose sources', 'sources']] },
     tasks: { title: 'Tasks and dates', tab: 'agenda', back: 'agenda', h: 'No dates and no tasks yet', p: 'Add a date by hand or connect a task list. A date you add gets a reminder before it is due.', a: [['Add a date', 'inbox'], ['Connect a task list', 'sources']] },
     proposals: { title: 'Proposals', tab: 'agenda', back: 'agenda', h: 'Nothing waits for your approval', p: 'When a source suggests a change to a calendar, a task or a drive, it appears here first. Nothing is written without you.' },
+    'said-change': { title: 'Changes you asked for', tab: 'agenda', back: 'said', h: 'No change waits for you', p: 'When you ask an assistant to change a date, an item, a calendar entry or a rule, the change waits here beside the present value.' },
+    stated: { title: 'Said by you', back: 'services', h: 'No fact without a document', p: 'A points balance, a membership, a contact, a contract, an invoice or a vehicle that you enter by hand is listed here until a document supports it.', a: [['Add a record', 'inbox']] },
+    'task-item': { title: 'Open item', tab: 'agenda', back: 'tasks', h: 'No open item yet', p: 'Each open item has a page with its state, its priority, who it waits for and its history.', a: [['Add a date', 'inbox']] },
+    'own-health': { title: 'Reported by you', tab: 'health', back: 'profile', h: 'Nothing is reported yet', p: 'A condition, a procedure, an implant, a blood type, a doctor or cover that you enter is listed here with the words “reported by you”. If you feel seriously ill, call 911 or go to an emergency department now.', a: [['Report a fact', 'inbox'], ['Record something urgent', 'urgent-entry']] },
+    topic: { title: 'Topic', tab: 'health', back: 'summaries', h: 'You follow no topic', p: 'A topic gathers the records of one subject on one page. It is a tracking topic and not a diagnosis.' },
+    report: { title: 'Health report', tab: 'health', back: 'summaries', h: 'No report is kept', p: 'A report keeps the records of one day as they were. It is written only when you keep one.' },
+    'family-change': { title: 'Change the family record', tab: 'health', back: 'family', h: 'You are in no family space', p: 'Relatives and relationships are changed in a family space in which you can edit.' },
     said: { title: 'Said in an AI client', tab: 'agenda', back: 'proposals', h: 'Nothing waits for you', p: 'When you ask an assistant to keep a deadline, an expense, a case or a rule, it waits here until you confirm it.' },
     'said-health': { title: 'Said, not confirmed', tab: 'health', back: 'health', h: 'Nothing waits for you', p: 'What you tell an assistant about your health waits here until you confirm it. Aidar alerts nobody. If you feel seriously ill, call 911 or go to an emergency department now.', a: [['Record something urgent', 'urgent-entry']] },
     monitors: { title: 'Product and market monitors', back: 'services', h: 'No monitor is set', p: 'Choose exchange rates, indices or a product to watch. A product limit is checked only after you verified it against the issuer’s terms.', a: [['Add a monitor', 'rules']] },

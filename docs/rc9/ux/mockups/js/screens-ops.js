@@ -180,7 +180,7 @@
           [U.st('waiting', 'Waiting', P1), 'Approved, not written yet', 'Withdraw'], [U.st('ok', 'Written', P1), 'Read back at the provider', dash], [U.st('ok', 'Already done', P1), 'It was there before', dash], [U.st('approval', 'Needs approval', P1), 'The target changed. It moves into the next list.', dash], [U.st('failed', 'Blocked', P1), 'It failed, or was stopped before the write. With the reason.', 'Check, close' + sub('Stopped: withdraw, close')], [U.st('unknown', 'Outcome unknown', P1), 'No read back', 'Check'],
           [U.st('unavailable', 'Withdrawn', P1), 'You ended it, or you corrected its record', dash], [U.st('unavailable', 'Closed', P1), 'Ended after a failure', dash], [U.st('failed', 'Written late', P1), 'Ended here, but the provider reported it as written', 'Check, close']
         ] }) + U.asof('Each button names its items. “Try again” and, for an unknown outcome, “Close” come after a check that found nothing written. When the record has changed since, the item says “This carries the old value” and cannot be tried again. The next list has the new value.')) +
-        U.sec('Said in an AI client', '<span>design reference</span>', '<p class="small">A deadline, an expense, a case or a rule that you asked for in a chat waits on a page of its own. A symptom that may be severe stands first there and on Today.</p><div class="rowx wrap" style="margin-top: 4px">' + U.more('What you said and have not confirmed', '#/said') + '</div>') +
+        U.sec('Said in an AI client', '<span>design reference</span>', '<p class="small">A deadline, an expense, a case or a rule that you asked for in a chat waits on a page of its own. A symptom that may be severe stands first there and on Today.</p><div class="rowx wrap" style="margin-top: 4px">' + U.more('What you said and have not confirmed', '#/said') + U.more('Changes you asked for', '#/said-change') + '</div>') +
         U.note('info', '<b>An answer in another chat</b> counts only after you confirm the exact proposal and revision here.')
     };
   };
@@ -191,14 +191,14 @@
     return {
       hdr: { title: 'Tasks and dates', sub: 'Personal · Mon 15 Mar 2027 08:00', back: 'agenda' }, tab: 'agenda',
       body:
-        U.chips(['All dates <b>14</b>', 'Due in 30 days <b>1</b>', 'Overdue <b>0</b>', 'Waiting <b>1</b>', 'Settled'], 0) +
+        U.chips(['All dates <b>14</b>', 'Due in 30 days <b>1</b>', 'Overdue <b>0</b>', 'Waiting <b>1</b>', 'Closed'], 0) +
         U.sec('Open items', '<span>4 open</span>', U.tbl({ cls: 'tbl-last', caption: 'Open items', cols: [{ h: 'Item', w: 40 }, { h: 'State', w: 28 }, { h: 'Next', w: 32 }], rows: [
           ['Pending write-backs' + sub('2 items, oldest 12 Mar'), U.st('pending', 'Open', P1) + sub('normal priority'), '<a href="#/proposals">Approve the list</a>'],
           ['Invoice check' + sub('3,650.00 CAD outstanding'), U.st('info', 'Open', P1) + sub('high priority'), 'Check Wed 17 Mar'],
-          ['Request to an outside party' + sub('you sent it 13 Mar'), U.st('waiting', null, P1) + sub('named party'), 'Review Sat 20 Mar'],
+          ['<a href="#/task-item">Request to an outside party</a>' + sub('you sent it 13 Mar'), U.st('waiting', null, P1) + sub('named party'), 'Review Sat 20 Mar'],
           ['Scope summary' + sub('no due date recorded'), U.st('unknown', 'No date', P1) + sub('cannot be overdue'), 'Set a date']
-        ] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Complete', { small: true }) + U.btn('Defer reminder', { small: true }) + U.btn('Set a date', { small: true }) + '</div>' +
-          U.asof('Todoist snapshot 07:55. One open item per obligation. All write-backs share one item. It becomes high priority when the oldest is more than 7 days old.')) +
+        ] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Done', { small: true }) + U.btn('Waiting', { small: true }) + U.btn('Cancel the item', { small: true }) + U.btn('Defer reminder', { small: true }) + U.btn('Set a date', { small: true }) + '</div>' +
+          U.asof('Todoist snapshot 07:55. One open item per obligation. All write-backs share one item. It becomes high priority when the oldest is more than 7 days old. Open an item for its states, its priority and the closed items.')) +
         U.sec('Days left', '<span>from 15 March</span>', U.hbars({ label: 'Days left to each watched date from 15 March 2027. ' + rows.map(function (r) { return r[0] + ' ' + r[3]; }).join(', ') + '.', max: 311, items: rows.map(function (r) { return { l: r[0], v: r[3], t: r[3] + ' d', c: r[3] <= 30 ? 'var(--s2)' : 'var(--s1)' }; }) }) +
           U.legend([['background: var(--s2)', 'Due within 30 days'], ['background: var(--s1)', 'Later']])) +
         U.sec('Dated items', '', U.tbl({ cls: 'tbl-last', caption: 'Watched dates', cols: [{ h: 'Item', w: 40 }, { h: 'Due', w: 22 }, { h: 'Days', w: 14, a: 'r' }, { h: 'Reminder', w: 24 }], rows: rows.map(function (r) { return [r[0] + sub(r[1]), r[2], num(String(r[3])), r[4]]; }) }) +
@@ -277,19 +277,23 @@
           ['Standing instruction (invented)' + sub('rule, every run'), U.st('ok', 'Active', P1), '1 Mar 2027' + sub('your message')],
           ['Product B limit' + sub('monitor, 06:00 daily'), U.st('ok', 'Active', P1), '1 Mar 2027' + sub('issuer’s terms')],
           ['Weekly receipt check' + sub('rule, Sundays'), U.st('proposed', null, P1), 'Not approved' + sub('no effect')],
-          ['Candidate function (invented)' + sub('rule'), U.st('unavailable', 'Paused', P1), 'Candidate only' + sub('waits for your decision')]
-        ] }) + U.asof('Each rule keeps its number, scope, revisions and the rule that replaced it.')) +
+          ['Candidate function (invented)' + sub('rule'), U.st('unavailable', 'Paused', P1), 'Candidate only' + sub('waits for your decision')],
+          ['Old file-name rule (invented)' + sub('rule, version 3'), U.st('unavailable', 'Ended', P1) + sub('Mon 1 Mar'), '8 Feb 2027' + sub('ended by you. It cannot be started again.')]
+        ] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Change', { small: true }) + U.btn('Pause', { small: true }) + U.btn('End', { small: true }) + '</div>' + U.asof('Each rule keeps its number, scope, revisions and the rule that replaced it. A paused rule can be started again. An ended one cannot. You write a new one.')) +
         U.sec('Write a new rule', '', '<div class="field" style="min-height: 66px; align-items: flex-start; padding-top: 10px"><span>From now on, put the amount first when you tell me about a bill.</span></div><p class="tiny muted" style="margin-top: 4px">64 of 500 characters</p><h3>Applies to</h3>' + U.seg(['Everything', 'One service', 'One source'], 0) +
           '<dl class="kv" style="margin-top: 10px"><dt>About someone’s health</dt><dd>No</dd><dt>After you save</dt><dd>Proposed. No effect yet.</dd></dl><div class="rowx" style="margin-top: 8px"><button type="button" role="switch" aria-checked="false" aria-label="Make this rule active as well" class="chip">Off</button><span class="small grow">Make this rule active as well. Your assistants then follow it.</span></div>' +
           '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Save the rule', { small: true, kind: 'primary' }) + U.btn('Cancel', { small: true, kind: 'quiet' }) + '</div>' +
           U.asof('A rule says how you want the work done. It never gives an assistant a right, approves nothing and switches no check off. The same rule said in an AI client waits under <a href="#/said">Said in an AI client</a>.')) +
+        U.sec('Change the words of a rule', '<span>Standing instruction</span>', U.tbl({ cls: 'tbl-last', caption: 'Words of a rule, now and new', cols: [{ h: 'Version', w: 30 }, { h: 'Words, in full', w: 70 }], rows: [
+          ['Now, version 2', '“Put bills before invoices in the brief.”'], ['New, version 3', '“Put bills before invoices in the brief, <b>and leave out bills that are paid</b>.”']
+        ] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Save as version 3', { small: true, kind: 'primary' }) + U.btn('Cancel', { small: true, kind: 'quiet' }) + '</div>' + U.asof('The rule stays active, and the new words apply from then on. A change that you asked for in a chat waits under <a href="#/said-change">Changes you asked for</a>.')) +
         U.sec('Who can do what with a rule', '<span>design reference</span>', U.tbl({ cls: 'tbl-last', caption: 'Who may write and activate a rule', cols: [{ h: 'Rule', w: 34 }, { h: 'Written by', w: 32 }, { h: 'Made active by', w: 34 }], rows: [
           ['Of the workspace', 'Every member', 'The owner'], ['About one person’s health', 'Who may read and add for that person', 'The same people' + sub('It stands in the Health tab of this page.')], ['Needs a function that Aidar does not have', 'Every member', U.st('proposed', 'Stays proposed', P1) + sub('Also after the owner accepted it.')]
         ] })) +
         U.sec('Change a monitor limit', '<span>Product B</span>', U.tbl({ cls: 'tbl-last', caption: 'Monitor rule, now and new', cols: [{ h: 'Field', w: 34 }, { h: 'Now', w: 30 }, { h: 'New', w: 36 }], rows: [
           ['Side', 'Lower', 'Lower'], ['Limit', num('70.00') + sub('points'), num('70.00') + sub('points')], ['Close band', num('5.00') + sub('points'), '<b class="num">4.00</b>' + sub('points')], ['Source of the limit', 'Issuer’s terms', 'Issuer’s terms'], ['You checked the source', '1 Mar 2027', '13 Mar 2027']
         ] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Save as version 15', { small: true, kind: 'primary' }) + U.btn('Cancel', { small: true, kind: 'quiet' }) + '</div>' +
-          '<p class="tiny muted" style="margin-top: 4px">It applies from the next edition, Sun 14 Mar 06:00. Earlier editions keep their result. The limit and the band need the unit of the value. Leave the band empty to switch the close check off.</p>') +
+          '<p class="tiny muted" style="margin-top: 4px">Without the day of your check the limit is saved as not verified, and the monitor says “Unknown”. It applies from the next edition, Sun 14 Mar 06:00. Earlier editions keep their result. The limit and the band need the unit of the value. Leave the band empty to switch the close check off.</p>') +
         U.sec('Facts Aidar learned from your answers', '', U.tbl({ cls: 'tbl-last', caption: 'Reference facts', cols: [{ h: 'Fact', w: 40 }, { h: 'Your answer', w: 34 }, { h: 'Learned', w: 26 }], rows: [
           ['Primary calendar', 'Calendar • Personal', '8 Feb 2027'], ['File name of a receipt', U.st('pending', 'Asked today', P1), dash]
         ] }) + U.asof('At most one question is open at a time.')) +

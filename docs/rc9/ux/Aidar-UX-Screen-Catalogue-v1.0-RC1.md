@@ -4,7 +4,7 @@
 | --- | --- |
 | Document ID | AIDAR-UX-SCR-1.0-RC1 |
 | Date | 2026-12-30 |
-| Status | The versions at `72a5137`, `03007bc`, `46421f0`, `877028f`, `c5e3bcc` and `fd33731` passed their independent review. This revision adds three views and is not reviewed yet. |
+| Status | The versions at `72a5137`, `03007bc`, `46421f0`, `877028f`, `c5e3bcc`, `fd33731` and `1310a2f` passed their independent review. This revision adds seven views and is not reviewed yet. |
 | Purpose | Publishes the screen IDs of the UX track and maps each one to the surface keys of Shared IDs section 08. Closes GAP-016. |
 | Read with | UX Specification V1.0 RC1, Screen Data Contract V1.0 RC1 (CSV), the mockups in `mockups/` |
 | Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `6af9165`, draft pull request 1, which passed its review |
@@ -51,28 +51,35 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 | SCR-INBOX | Inbox and upload | `#/inbox` | SUR-INBOX | 21.1 | 26 |
 | SCR-MENU | All of Aidar | `#/services` | Entry to SUR-SVC-01 to SUR-SVC-13, SUR-BRIEF, SUR-LOG, SUR-SOURCES, SUR-RULES, SUR-ACTIVITY, SUR-SETTINGS, SUR-WIDGET | 02.1 | 27 |
 | SCR-SERVICE | Service workspace, shown for SVC-04 | `#/service` | SUR-SVC-01 to SUR-SVC-13 | 14 | 28 |
+| SCR-SERVICE/stated | Said by you: facts without a document | `#/stated` | SUR-SVC-02 to SUR-SVC-12 | 14.1 | 70 |
 | SCR-BRIEF | Morning Brief | `#/brief` | SUR-BRIEF | 15.1 | 29 |
 | SCR-LOG | Daily Log | `#/log` | SUR-LOG | 15.2 | 30 |
 | SCR-SEARCH | Search and workspace | `#/search` | SUR-WORKSPACE | 19 | 31 |
 | SCR-SOURCES | Sources and coverage | `#/sources` | SUR-SOURCES | 21.2 | 32 |
 | SCR-WIDGET | Home Screen widget, three sizes | `#/widget` | SUR-WIDGET | 12 | 34 |
 | SCR-TASKS | Tasks and dates | `#/tasks` | SUR-TASKS | 16.3 | 43 |
+| SCR-TASKS/item | One open item, its states, and the closed items | `#/task-item` | SUR-TASKS | 16.3 | 71 |
 | SCR-PROPOSALS | Proposals and approvals | `#/proposals` | SUR-PROPOSALS | 05.2, 16.2 | 44 |
 | SCR-PROPOSALS/said | Said in an AI client: entries, rules and changes that wait | `#/said` | SUR-PROPOSALS | 16.4 | 66 |
+| SCR-PROPOSALS/change | Changes you asked for: a record, a calendar entry, a task, a rule, a limit | `#/said-change` | SUR-PROPOSALS | 16.5 | 69 |
 | SCR-MONITORS | Product and market monitors | `#/monitors` | SUR-MONITORS | 15.3 | 42 |
 | SCR-ACTIVITY | Activity and Run Log | `#/activity` | SUR-ACTIVITY | 21.4 | 45 |
 | SCR-STATS | Statistics and periodic summaries | `#/stats` | SUR-STATS | 21.5 | 46 |
 | SCR-RULES | Rules and approvals | `#/rules` | SUR-RULES | 21.6 | 47 |
 | SCR-SETTINGS | Settings | `#/settings` | SUR-SETTINGS | 21.7 | 48 |
 | SCR-HEALTH-PROFILE | Health profile | `#/profile` | SUR-HEALTH-PROFILE | 20.7, 20.8 | 49 |
+| SCR-HEALTH-PROFILE/reported | Reported by you: health facts without a source document | `#/own-health` | SUR-HEALTH-PROFILE, SUR-HEALTH-MEDS | 20.17 | 72 |
 | SCR-HEALTH-INTAKE | Health intake | `#/intake` | SUR-HEALTH-INTAKE | 20.9 | 50 |
 | SCR-HEALTH-MEDS | Medicines | `#/meds` | SUR-HEALTH-MEDS | 20.10 | 51 |
 | SCR-HEALTH-DUE | Due and follow-up | `#/due` | SUR-HEALTH-DUE | 20.11 | 52 |
 | SCR-AMI | Medical review | `#/ami` | SUR-AMI | 20.12 | 53 |
 | SCR-HEALTH-CARD | Emergency card | `#/card` | SUR-HEALTH-CARD | 20.6, 20.7 | 54 |
 | SCR-HEALTH-SUMMARIES | Summaries, topics and question sheet | `#/summaries` | SUR-HEALTH-SUMMARIES | 20.13 | 55 |
+| SCR-HEALTH-SUMMARIES/topic | The page of one topic | `#/topic` | SUR-HEALTH-SUMMARIES | 20.13 | 73 |
+| SCR-HEALTH-SUMMARIES/report | Kept health reports | `#/report` | SUR-HEALTH-SUMMARIES | 20.13 | 74 |
 | SCR-HEALTH-SYNC | Apple Health sync | `#/sync` | SUR-HEALTH-SYNC | 20.14 | 56 |
 | SCR-FAMILY | Family health space | `#/family` | SUR-FAMILY | 20.15 | 57 |
+| SCR-FAMILY/change | Change the family record | `#/family-change` | SUR-FAMILY | 20.15 | 75 |
 | SCR-SIGNIN | Sign-in | `#/signin` | SUR-SIGNIN | 21.3 | 58, 61 |
 | SCR-ALLOW | Allow an AI client | `#/allow` | SUR-ALLOW-CLIENT | 21.8 | 59 |
 | SCR-ALLOW/more | Allow an AI client, one that has access asks for more | `#/allow-more` | SUR-ALLOW-CLIENT | 21.8 | 60 |
@@ -171,12 +178,12 @@ Count: 56 surface keys (43 single keys and the 13 service keys). 46 are drawn in
 | SCR-KNOWLEDGE | Open items in Knowledge Health | Disputed fact |
 | SCR-WIKI | Corrected fact, pinned line, authored section | Withheld fact (nothing is shown, by rule) |
 | SCR-HISTORY | Current, with three answered questions | Not recorded only; stale-version refusal |
-| SCR-HEALTH | New result, one missed sync slot, critical first (scenario `urgent`); statements that wait: severe, without an answer, a choice of record, a current list, a family condition; the urgent entry from a statement and on first use | Sync unavailable; no current value |
+| SCR-HEALTH | New result, one missed sync slot, critical first (scenario `urgent`); statements that wait: severe, without an answer, a choice of record, a current list, a family condition, a condition that may be felt now; the safety text on the page itself while one of them waits, as a reference; the urgent entry from an AI client, after the choice, on first use and without a connection | Sync unavailable; no current value |
 | SCR-EXAM | Corrected report, missing value, limit value, second laboratory | Preliminary only |
-| SCR-RESULT-HISTORY | Two points with reference band; second unit kept apart | One point (table only) |
+| SCR-RESULT-HISTORY | Two points with reference band; second unit kept apart; tests to follow, as a reference | One point (table only) |
 | SCR-VISIT-BRIEF | Sections recorded, not recorded and left out; missing row; corrected and final reports | No prior visit known; source not available; recorded as none; no current value |
-| SCR-INBOX | Received, pending review, partially read, failed, complete | Upload interrupted and resumed |
-| SCR-SERVICE | Verified with a missing payment record | No source connected |
+| SCR-INBOX | Received, pending review, partially read, failed, complete; the question about a file that was named in a chat, and the kinds of record to add, as a reference | Upload interrupted and resumed |
+| SCR-SERVICE | Verified with a missing payment record; seven facts without a document, a document that arrives, and one that is not clear | No source connected |
 | SCR-BRIEF | Delivered, with one unverified source | Withheld item notice; partial later edition |
 | SCR-LOG | Completed, waiting, failed, deferred, pending, approval; counts at three times of the day; an entry that an AI client reported, with and without a named time, confirmed, corrected and withdrawn, as a reference | Correction linked to its predecessor |
 | SCR-SEARCH | Strongest match with one gap; one source excluded by settings | No results; delayed indexing; health redirect |
@@ -184,22 +191,22 @@ Count: 56 surface keys (43 single keys and the 13 service keys). 46 are drawn in
 | SCR-ALLOW | First request with health asked for and off; one that has access asks for more; health switched on, a client that Aidar cannot recognize, and the cases after the answer as a reference | Health not asked for; medical review asked for |
 | SCR-SOURCES | One disconnected source; connected and never read; state per folder class; two AI clients, one with health; who does each kind of daily work, and what stands there when nobody does | Daily work left open by the person; paused; cleanup in progress |
 | SCR-WIDGET | Fresh, stale | Private start tile; partial with a dash |
-| SCR-TASKS | Open, waiting, no date; 14 dated items; changed bill; planning checks; vehicle estimate | Overdue item; lapsed and retired dates; Todoist not available |
-| SCR-PROPOSALS | Awaits you; approved and failed at the provider; found in mail; list approved as one revision; a correction that waits beside the approved appointment; what each item of a list allows after the approval, as a reference; what was said in an AI client: nothing missing, a field missing, a similar record, a rule, a calendar change | Superseded revision; expired after seven days; duplicate found before the write |
+| SCR-TASKS | Open, waiting, no date; 14 dated items; changed bill; planning checks; vehicle estimate; one item that waits, the closed items, and an item where the word of the person is not enough | Overdue item; lapsed and retired dates; Todoist not available |
+| SCR-PROPOSALS | Awaits you; approved and failed at the provider; found in mail; list approved as one revision; a correction that waits beside the approved appointment; what each item of a list allows after the approval, as a reference; what was said in an AI client: nothing missing, a field missing, a similar record, a rule, a calendar change; a change beside the present value, a record that changed meanwhile, not yet at the provider, what a withdrawal puts back, written late | Superseded revision; expired after seven days; duplicate found before the write |
 | SCR-MONITORS | Clear, close, reached, no limit, several limits on one product, market closed, derived rate | Value missing or not verified; limit not verified; close check switched off. The words are fixed in Specification 15.3 and the 16 fixture cases are checked in code. |
 | SCR-ACTIVITY | Complete, partial, blocked, failed; verified, uncertain and prepared effects; open exceptions; refused request; two log entries of an AI client | No runs yet; filter by effect, receipt |
 | SCR-STATS | Total with its rows; rows not counted; not comparable; summary schedule | Partial refresh with the last verified snapshot; period without data |
-| SCR-RULES | Active, proposed, paused; open decision; change of a limit before saving; a new rule before saving; who may write and activate a rule, as a reference; limited test not run | Refused change after a newer version; retired and replaced rule |
+| SCR-RULES | Active, proposed, paused, ended; open decision; change of the words; change of a limit before saving; a new rule before saving; who may write and activate a rule, as a reference; limited test not run | Refused change after a newer version; replaced rule |
 | SCR-SETTINGS | Appearance, card order, connections, widget access, offline rule, data actions | Export ready, expired, failed; closure confirmed with the last day to cancel |
-| SCR-HEALTH-PROFILE | Recorded and not recorded parts; open question; record without a current value; a current entry beside a gap, as a reference | Refresh needed |
+| SCR-HEALTH-PROFILE | Recorded and not recorded parts; nine facts that the person reported, two blood types in conflict; open question; record without a current value; a current entry beside a gap, as a reference | Refresh needed |
 | SCR-HEALTH-INTAKE | Seven outcomes; two questions; record check; no urgent mark in the pages read, with the unread files counted | Error; urgent finding first; every file read in full |
-| SCR-HEALTH-MEDS | Prescribed, dispensed and in use apart; run-out date and its absence; not checked | Stopped medicine; medicine without a current value |
+| SCR-HEALTH-MEDS | Prescribed, dispensed and in use apart; run-out date and its absence; not checked; single doses that the person reported | Stopped medicine; medicine without a current value |
 | SCR-HEALTH-DUE | Due with source, approximate date, changed appointment, order without booking | Passed date |
 | SCR-AMI | Facts only, prepared; modes not available with their reason; list of review states | One and two assistants; superseded; blocked |
 | SCR-HEALTH-CARD | Recorded, not recorded, stated as none; every field state as a reference, also a recorded entry beside a gap | Source not available on the card itself |
-| SCR-HEALTH-SUMMARIES | Ready, newer data, not made; one topic; one question sheet | Failed; merged topic |
+| SCR-HEALTH-SUMMARIES | Ready, newer data, not made; one topic with its page, a withheld text and an edition that waits; four kept reports; one question sheet | Failed; merged topic |
 | SCR-HEALTH-SYNC | Verified, missed, not yet due; empty read; corrected day; paired | Upload refused; not paired; pairing steps |
-| SCR-FAMILY | Tree, history, merge confirmed, rights | Merge waiting; access ended |
+| SCR-FAMILY | Tree, history, merge confirmed, rights; a new relative, a relationship, two rows of one person, topics kept out | Access ended |
 | SCR-GRAPH | One record with confirmed links and one suggestion; one link opened; the way between two records; eleven states as a reference, also disputed, confirmed with evidence against it, rejected and no way found | More than eight neighbours; refused decision after a newer version |
 | SCR-HEALTH-TIMELINE | Two years; kinds without an entry named; states corrected, incomplete, prescribed only, ordered; text written by an AI, not known, and the region filter as a reference | Event with a month or a year only; event without a date |
 | SCR-HEALTH-EXPENSES | Three invoices in two currencies; one opened with its calculation; claims not fully paid, paid and waiting for a decision; money paid back to the patient; benefits with and without a limit and a stated use; tax choice made and not made | No invoice; an amount that is missing; the other four states of a claim, which are checked in code |
@@ -299,4 +306,11 @@ Files are in `mockups/screenshots/`. They are produced by `mockups/tools/shots.j
 | 65-ai-client | SCR-CLIENT | Mon 12 Apr 2027, fixture FX-RENEWAL |
 | 66-said-in-an-ai-client | SCR-PROPOSALS/said | Sat 13 Mar 2027, UX-derived (U25) |
 | 67-health-statements-waiting | SCR-HEALTH/said | Sat 13 Mar 2027, UX-derived (U25) |
-| 68-record-something-urgent | SCR-HEALTH/urgent-entry | Sat 13 Mar 2027, UX-derived (U25) |
+| 68-record-something-urgent | SCR-HEALTH/urgent-entry | Sat 13 Mar 2027, opened from an AI client, UX-derived (U25) |
+| 69-changes-you-asked-for | SCR-PROPOSALS/change | Sat 13 Mar 2027, UX-derived (U26) |
+| 70-said-by-you | SCR-SERVICE/stated | Sat 13 Mar 2027, UX-derived (U26) |
+| 71-one-open-item | SCR-TASKS/item | Sat 13 Mar 2027, UX-derived (U26) |
+| 72-reported-by-you | SCR-HEALTH-PROFILE/reported | Sat 13 Mar 2027, UX-derived (U26) |
+| 73-health-topic | SCR-HEALTH-SUMMARIES/topic | Sat 13 Mar 2027, UX-derived (U26) |
+| 74-kept-health-reports | SCR-HEALTH-SUMMARIES/report | Sat 13 Mar 2027, UX-derived (U26) |
+| 75-change-the-family-record | SCR-FAMILY/change | Sat 13 Mar 2027, UX-derived (U26) |

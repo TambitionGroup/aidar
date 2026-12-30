@@ -13,13 +13,15 @@
   var acts = function (html) { return '<div class="rowx wrap" style="margin-top: 8px">' + html + '</div>'; };
   var tbl = function (cap, cols, rows) { return U.tbl({ cls: 'tbl-last', caption: cap, cols: cols, rows: rows }); };
   var two = function (cap, a, b, rows) { return tbl(cap, [{ h: a, w: 36 }, { h: b, w: 64 }], rows); };
-  var said = function (when) { return '<p class="small muted" style="margin-top: 4px">Reported through Assistant A, ' + when + '. Not confirmed by you.</p>'; };
+  var said = function (when) { return '<p class="small muted" style="margin: 4px 0 6px">Reported through Assistant A, ' + when + '. Not confirmed by you.</p>'; };
 
-  /* One row per waiting proposal of this account: health = marked for someone's health, first = severe or not answered,
-     missing = the fields that the approval needs. The lists and their numbers come from here. */
+  /* One row per waiting proposal of this account: health = marked for someone's health, severe = the answer for a symptom,
+     felt = whether a condition or a dose is felt at this moment, missing = the fields that the approval needs, to = the page
+     that shows the change beside the present value. The lists and their numbers come from here. */
   A.said = [
     { k: 'Symptom', health: 1, severe: 'yes', at: 'Sat 13 Mar, 08:41', t: '“Tight chest on the stairs, worse since this morning”', missing: [] },
     { k: 'Symptom', health: 1, severe: 'not_said', at: 'Fri 12 Mar, 21:10', t: '“Headache since Thursday”', missing: ['whether it is severe'] },
+    { k: 'Condition', health: 1, felt: 'not_said', at: 'Fri 12 Mar, 21:25', t: '“Migraine again”', missing: ['whether you feel it now'] },
     { k: 'Medicine stopped', health: 1, at: 'Fri 12 Mar, 21:12', t: 'Tablet B, stopped Thu 11 Mar', missing: ['which record'] },
     { k: 'Allergy', health: 1, at: 'Fri 12 Mar, 21:15', t: 'Substance A (invented), rash', missing: [] },
     { k: 'Emergency contact', health: 1, at: 'Fri 12 Mar, 21:16', t: 'Morgan Chen', missing: ['telephone'] },
@@ -28,22 +30,30 @@
     { k: 'Expense', at: 'Sat 13 Mar, 08:15', t: 'Wiper blades, 38.50', missing: ['currency'] },
     { k: 'Rule', at: 'Fri 12 Mar, 19:30', t: '“From now on, put the amount first when you tell me about a bill.”', missing: [] },
     { k: 'Odometer reading', at: 'Fri 12 Mar, 18:02', t: '48,210 km', missing: ['vehicle'] },
-    { k: 'Case', at: 'Fri 12 Mar, 17:45', t: 'Water stain on the hallway ceiling', missing: [] }
+    { k: 'Case', at: 'Fri 12 Mar, 17:45', t: 'Water stain on the hallway ceiling', missing: [] },
+    { k: 'Points balance', at: 'Sat 13 Mar, 08:20', t: 'Aurora Air points, 24,150', missing: ['date of the balance'] },
+    { k: 'Change of a record', to: 'said-change', at: 'Sat 13 Mar, 08:25', t: 'The scope summary is done', missing: [] },
+    { k: 'Calendar change', to: 'said-change', at: 'Sat 13 Mar, 08:30', t: 'Move the tire change to Friday', missing: [] },
+    { k: 'Task to complete', to: 'said-change', at: 'Sat 13 Mar, 08:34', t: 'Water filter: change the cartridge', missing: [] },
+    { k: 'Change of a rule', to: 'said-change', at: 'Sat 13 Mar, 08:40', t: 'Leave out bills that are paid', missing: [] },
+    { k: 'Limit of a monitor', to: 'said-change', at: 'Sat 13 Mar, 08:44', t: 'Product B, lower limit 68.00', missing: [] }
   ];
-  /* A symptom that is severe, or whose severity was not said, stands before everything else. */
-  A.saidOrder = function (list) { var r = function (x) { return x.severe === 'yes' ? 0 : x.severe === 'not_said' ? 1 : 2; }; return list.slice().sort(function (a, b) { return r(a) - r(b); }); };
+  /* These stand before everything else, and Today has its neutral line while one waits: a symptom that is severe or whose
+     severity was not said, and a condition or a dose that is felt now or where nobody said so (Data Design 05, rule 8). */
+  A.saidFirst = function (x) { return x.severe === 'yes' || x.severe === 'not_said' || x.felt === 'yes' || x.felt === 'not_said'; };
+  A.saidOrder = function (list) { var r = function (x) { return x.severe === 'yes' ? 0 : A.saidFirst(x) ? 1 : 2; }; return list.slice().sort(function (a, b) { return r(a) - r(b); }); };
   var needs = function (x) { return x.missing.length ? U.st('approval', 'Needs: ' + x.missing.join(', '), P1) : mut('Nothing missing'); };
 
   /* ---------- Proposals: what you said in an AI client ---------- */
   S.said = function () {
     var all = A.saidOrder(A.said), open = all.filter(function (x) { return !x.health; }), health = all.filter(function (x) { return x.health; });
-    var first = health.some(function (x) { return x.severe === 'yes' || x.severe === 'not_said'; });
+    var first = health.some(A.saidFirst);
     return {
       hdr: { title: 'Said in an AI client', sub: 'Waiting for you · Sat 13 Mar 2027, 09:00', back: 'proposals' }, tab: 'agenda',
       body:
         (first ? U.note('overdue', '<b>If this is severe, sudden or getting worse, get medical help now or call your local emergency number.</b> Aidar alerts nobody.') + '<a class="cov" href="#/said-health" style="min-height: 44px; align-items: center; color: var(--st-approval-fg); background: var(--st-approval-bg); border-color: var(--st-approval-bd)">' + U.ico(A.tokens.status.approval.icon, 16) + '<span class="grow"><b>Something you said waits for you.</b> Open it now.</span>' + U.ico('chev', 14) + '</a>' : '') +
         U.sec('Waiting for you', '<span>' + all.length + ' in all</span>', tbl('What you said in an AI client and have not confirmed', [{ h: 'You said', w: 58 }, { h: 'Before you confirm', w: 42 }], open.map(function (x) {
-          return [x.t + sub(x.k + ' · ' + x.at), needs(x)];
+          return [(x.to ? '<a href="#/' + x.to + '">' + x.t + '</a>' : x.t) + sub(x.k + ' · ' + x.at), needs(x)];
         }).concat([['<a href="#/said-health">Private items</a>' + sub('opened on the page of the person'), '<b class="num">' + health.length + '</b>']])) +
           U.asof('It counts only after you confirm it here. Until then it is in no list, total, reminder, search or brief. Today counts it under “Approvals”. Only you see it, because only you know what you said.')) +
         card('<span class="tag">Deadline</span>' + U.st('approval', 'Awaits you') + '<span class="dec-id">Revision 1</span>', 'Renew the parking permit',
@@ -66,7 +76,7 @@
           tbl('Calendar change that was asked for in a chat', [{ h: 'Field', w: 30 }, { h: 'Now', w: 26 }, { h: 'Proposed', w: 44 }], [
             ['What', dash, 'Tire change at the garage'], ['When', dash, 'Thu 18 Mar, 09:00 to 10:00' + sub('Toronto time, assumed. You named no zone.')], ['Written to', dash, need()], ['Notice to others', dash, 'None from Aidar']
           ]) + acts(U.btn('Choose the calendar', { kind: 'primary', small: true }) + U.btn('Correct', { small: true }) + U.btn('Reject', { small: true })) +
-          '<p class="tiny muted" style="margin-top: 4px">It stands in Proposals beside every other change of a calendar. What you said in the chat was a request and no approval.</p>') +
+          '<p class="tiny muted" style="margin-top: 4px">It stands in Proposals beside every other change of a calendar. What you said in the chat was a request and no approval.</p><div class="rowx wrap" style="margin-top: 4px">' + U.more('Changes you asked for, now and after', '#/said-change') + '</div>') +
         U.sec('What can happen to it', ref, two('Cases of an entry that waits', 'Case', 'Shown', [
           ['You confirm', U.st('ok', 'Became a deadline', P1) + sub('With the link to the record. Stated by you, first reported through Assistant A.')],
           ['You link it', U.st('ok', 'Added to a record', P1) + sub('No second record.')],
@@ -82,7 +92,7 @@
 
   /* ---------- Health: what you said and have not confirmed ---------- */
   S['said-health'] = function () {
-    var mine = A.saidOrder(A.said.filter(function (x) { return x.health; })), rest = mine.filter(function (x) { return !x.severe; });
+    var mine = A.saidOrder(A.said.filter(function (x) { return x.health; })), rest = mine.filter(function (x) { return !A.saidFirst(x); }), felt = mine.filter(function (x) { return x.felt; })[0];
     return {
       hdr: { title: 'Said, not confirmed', sub: 'Avery Chen · private to this person', back: 'health' }, tab: 'health',
       body:
@@ -93,6 +103,9 @@
         card('<span class="tag">Symptom</span>' + U.st('approval', 'Needs your answer'), mine[1].t,
           said(mine[1].at) + '<p class="b" style="margin-top: 8px">Is it severe or getting worse now?</p><div class="seg" role="radiogroup" aria-label="Is it severe or getting worse now?" style="margin-top: 6px"><button type="button" role="radio" aria-checked="false" class="seg-b">Yes</button><button type="button" role="radio" aria-checked="false" class="seg-b">No</button></div><p class="small muted" style="margin-top: 6px">“Yes” opens the urgent entry with these words. “No” lets you confirm it as a symptom.</p>',
           U.btn('Confirm', { small: true, disabled: true, aria: 'Confirm. Available after you answer the question' }) + U.btn('Correct', { small: true }) + U.btn('Reject', { small: true })) +
+        card('<span class="tag">Condition</span>' + U.st('approval', 'Needs your answer'), felt.t,
+          said(felt.at) + '<p class="b" style="margin-top: 8px">Do you feel it at this moment?</p><div class="seg" role="radiogroup" aria-label="Do you feel it at this moment?" style="margin-top: 6px"><button type="button" role="radio" aria-checked="false" class="seg-b">Yes</button><button type="button" role="radio" aria-checked="false" class="seg-b">No</button></div><p class="small muted" style="margin-top: 6px">“Yes” opens the urgent entry with these words, or changes them to a symptom with the question whether it is severe. “No” lets you confirm the condition.</p>',
+          U.btn('Confirm', { small: true, disabled: true, aria: 'Confirm. Available after you say that you do not feel it now' }) + U.btn('Change to a symptom', { small: true }) + U.btn('Correct', { small: true }) + U.btn('Reject', { small: true })) +
         U.sec('Also waiting', '<span>' + rest.length + ' statements</span>', tbl('Other health statements that wait', [{ h: 'You said', w: 56 }, { h: 'Before you confirm', w: 44 }], rest.map(function (x) { return [x.t + sub(x.k + ' · ' + x.at), needs(x)]; })) +
           U.asof('Each one is confirmed alone. The confirmed statements of one day share one source, “What you said on Fri 12 Mar”.')) +
         card('<span class="tag">Medicine stopped</span>' + U.st('approval', 'Awaits you'), 'Tablet B',
@@ -108,38 +121,47 @@
           U.btn('Confirm', { kind: 'primary', small: true }) + U.btn('Correct', { small: true }) + U.btn('Reject', { small: true })) +
         card('<span class="tag">Family history</span>' + U.st('approval', 'Awaits you'), '“My aunt has glaucoma”',
           said('Fri 12 Mar, 21:20') + two('Fields of the family history', 'Field', 'Now', [['Family space', need()], ['Relative', need()], ['Certainty', 'Told in the family'], ['Age or date', nr()]]) +
-          '<p class="b" style="margin-top: 8px">Is it about mental, sexual or reproductive health, HIV or another sexually transmitted infection, or substance use?</p><div class="seg" role="radiogroup" aria-label="Is it one of these topics?" style="margin-top: 6px"><button type="button" role="radio" aria-checked="false" class="seg-b">Yes</button><button type="button" role="radio" aria-checked="false" class="seg-b">No</button></div><p class="small muted" style="margin-top: 6px">“Yes” asks once more whether it shall be added all the same. Members of the family space can read it, with your name as the person who told it. After you choose the relative, the conditions of that relative in the family record stand here.</p>',
+          '<p class="b" style="margin-top: 8px">Is it about mental, sexual or reproductive health, HIV or another sexually transmitted infection, substance use, or a topic that you keep out of the family record?</p><div class="seg" role="radiogroup" aria-label="Is it one of these topics?" style="margin-top: 6px"><button type="button" role="radio" aria-checked="false" class="seg-b">Yes</button><button type="button" role="radio" aria-checked="false" class="seg-b">No</button></div><p class="small muted" style="margin-top: 6px">“Yes” asks once more whether it shall be added all the same. Members of the family space can read it, with your name as the person who told it. After you choose the relative, the conditions of that relative in the family record stand here. <a href="#/family-change">See it with the relative chosen</a></p>',
           U.btn('Confirm', { small: true, disabled: true, aria: 'Confirm. Available after you choose the space and the relative and answer the question' }) + U.btn('Correct', { small: true }) + U.btn('Reject', { small: true })) +
         U.sec('What stands beside each part', ref, tbl('State of a part while a statement waits', [{ h: 'Part', w: 34 }, { h: 'State', w: 30 }, { h: 'Beside it', w: 36 }], [
-          ['Allergies', nr(), U.st('approval', '1 statement waits', P1)], ['Allergies, other case', 'None known' + sub('stated by the person'), U.st('approval', '1 statement waits', P1)], ['Medicines', '4 current', U.st('approval', '1 statement waits', P1)], ['Emergency contact', nr(), U.st('approval', '1 statement waits', P1)], ['Vaccines', nr(), dash]
+          ['Allergies', nr(), U.st('approval', '1 statement waits', P1)], ['Allergies, other case', 'None known' + sub('stated by the person'), U.st('approval', '1 statement waits', P1)], ['Medicines', '4 current', U.st('approval', '1 statement waits', P1)], ['Emergency contact', nr(), U.st('approval', '1 statement waits', P1)], ['Problems and history', nr(), U.st('approval', '1 statement waits', P1)], ['Vaccines', nr(), dash]
         ]) + U.asof('On the profile, the emergency card, Medicines and the Visit Brief. The state itself does not change. Only you see the number, because you said it. A printed card and a printed brief carry it too.')) +
         U.sec('What you can say in an AI client', ref, tbl('Kinds of health statement and what each needs', [{ h: 'Kind', w: 34 }, { h: 'Fields', w: 66 }], [
           ['Symptom', 'Your own words; since when; severe or getting worse' + sub('The last one is always needed. That a symptom got worse is a new symptom.')], ['Home measurement', 'What, value, unit, time, device or method'], ['Medicine in use', 'Medicine, amount, times a day, since when'], ['Medicine stopped', 'Which record, stopped on, decided by, reason'],
           ['Allergy', 'Substance, reaction, since when'], ['Vaccine', 'Vaccine as named, date, dose number, place' + sub('Shown as told by you, never as a certificate.')], ['Emergency contact', 'Name, relation, telephone' + sub('Gives that person no access and sends them nothing.')],
-          ['Family history', 'Relative, condition, age or date, certainty' + sub('Goes to a family space. Needs the editor role there.')], ['Correction', 'Which record, now, new' + sub('Of a symptom also: severe or getting worse.')], ['Interaction check, tax choice', mut('Only here in Aidar')]
-        ]))
+          ['Family history', 'Relative, condition, age or date, certainty' + sub('Goes to a family space. Needs the editor role there.')], ['Correction', 'Which record, now, new' + sub('Of a symptom also: severe or getting worse.')], ['Condition', 'Your own words, since when, body site, over or not; whether you feel it now' + sub('Never a diagnosis.')], ['Dose taken', 'Medicine, amount, time; whether you feel something now' + sub('Changes no list of medicines.')],
+          ['Procedure or stay', 'What, date or from and to, place'], ['Implant or device', 'Name, kind, implanted on, removed on, place'], ['Blood type, height', 'Value, unit, as of' + sub('“Reported, not confirmed by a laboratory”.')], ['Doctor, clinic, pharmacy', 'Name, role, speciality, telephone, main doctor or not'], ['Cover', 'Insurer, plan, from, to, currency, order' + sub('No policy or card number.')], ['Diet, exercise, sleep', 'Your own words, date, amount and unit'],
+          ['A request about your records', 'Follow a test; start, change, merge or stop a topic; a question sheet; the answer to an Intake question; a tax choice; a report to keep'], ['Interaction check', mut('Only here in Aidar')]
+        ]) + '<div class="rowx wrap" style="margin-top: 4px">' + U.more('What you reported and confirmed', '#/own-health') + '</div>')
     };
   };
 
   /* ---------- Record something urgent: the fixed address /open/urgent ---------- */
+  /* It is drawn as an AI client opens it: nobody is chosen and nothing that waits is shown (Specification 20.16).
+     The second part shows the page after the choice, and on the way from a waiting symptom. */
   S['urgent-entry'] = function (ctx) {
-    var sc = A.scen(ctx), me = sc.person, first = !!sc.first, w = A.said[0];
-    var person = function (name, note, on) { return '<button type="button" role="radio" aria-checked="' + (on ? 'true' : 'false') + '" class="chip' + (on ? ' on' : '') + '">' + U.esc(name) + ' <span class="tiny">· ' + note + '</span></button>'; };
+    var sc = A.scen(ctx), me = sc.person, first = !!sc.first, off = !!sc.offline, w = A.said[0];
+    var person = function (name, note) { return '<button type="button" role="radio" aria-checked="false" class="chip">' + U.esc(name) + ' <span class="tiny">· ' + note + '</span></button>'; };
+    var why = off ? 'Record as urgent. Not available without a connection' : 'Record as urgent. Available after you choose the person and write what happens';
     return {
-      hdr: { title: 'Record something urgent', sub: 'Signed in as ' + me, back: 'health' }, tab: 'health',
+      hdr: { title: 'Record something urgent', sub: off ? 'You are offline' : 'Signed in as ' + me, back: 'health' }, tab: 'health',
       body:
         U.note('overdue', '<b>Get medical help first. Call 911 or go to the nearest emergency department.</b> Aidar alerts nobody. Record it afterwards, or let someone help you.') +
-        U.sec('1. Whom is it about?', '', '<div class="chips" role="radiogroup" aria-label="Whom is it about">' + person(me, 'you', !first) + (first ? '' : person('Riley Chen', 'you look after these records', false)) + '</div>') +
-        (first ? '' : U.sec('2. You said this already', '<span>waiting</span>', '<p class="b">' + w.t + '</p>' + said(w.at) + acts(U.btn('Use these words', { kind: 'primary', small: true }) + U.btn('It is something else', { small: true })) +
-          '<h3>Urgent notices of this person since then</h3>' + two('Urgent notices of this person since the words were said', 'Recorded', 'State', [['None since 08:41', dash]]))) +
-        U.sec(first ? '2. What happens' : '3. What happens', '', '<div class="field" style="min-height: 88px; align-items: flex-start; padding-top: 10px"><span>' + (first ? mut('In your own words') : w.t.replace(/[“”]/g, '')) + '</span></div>' +
-          '<dl class="kv" style="margin-top: 10px"><dt>Since when</dt><dd>' + (first ? nr() : 'Sat 13 Mar, morning') + '</dd><dt>Severe or getting worse</dt><dd>Yes</dd><dt>Told by</dt><dd>You</dd></dl>' +
-          acts(U.btn('Record as urgent', { kind: 'primary', disabled: first, aria: first ? 'Record as urgent. Available after you choose the person and write what happens' : 'Record as urgent' }) + U.btn('It is not severe', {})) +
+        (off ? U.note('stale', '<b>You are offline. Nothing can be recorded now.</b> Try again when you are connected.') : '') +
+        U.sec('1. Whom is it about?', '', '<div class="chips" role="radiogroup" aria-label="Whom is it about">' + person(me, 'you') + (first ? '' : person('Riley Chen', 'you look after these records')) + '</div><p class="small muted" style="margin-top: 6px">Nobody is chosen yet. After your choice, Aidar shows what you said already about that person.</p>') +
+        U.sec('2. What happens', '', '<div class="field" style="min-height: 88px; align-items: flex-start; padding-top: 10px"><span>' + mut('In your own words') + '</span></div>' +
+          '<dl class="kv" style="margin-top: 10px"><dt>Since when</dt><dd>' + nr() + '</dd><dt>Severe or getting worse</dt><dd>Yes</dd><dt>Told by</dt><dd>You</dd></dl>' +
+          acts(U.btn('Record as urgent', { kind: 'primary', disabled: true, aria: why }) + U.btn('It is not severe', { disabled: off, aria: off ? 'It is not severe. Not available without a connection' : 'It is not severe' })) +
           U.asof('Afterwards one urgent notice stands first on Today, without these words. The item that waited is closed with it, so nothing stands there twice.')) +
+        (first || off ? '' : U.sec('After you choose Avery', ref, '<h3>You said this already</h3><p class="b">' + w.t + '</p>' + said(w.at) + acts(U.btn('Use these words', { kind: 'primary', small: true }) + U.btn('It is something else', { small: true })) +
+          '<h3>Urgent notices of this person since then</h3>' + two('Urgent notices of this person since the words were said', 'Recorded', 'State', [['None since 08:41', dash]]) +
+          '<h3>What happens</h3><div class="field" style="min-height: 88px; align-items: flex-start; padding-top: 10px"><span>' + w.t.replace(/[“”]/g, '') + '</span></div>' + acts(U.btn('Record as urgent', { kind: 'primary' }) + U.btn('It is not severe', {})) +
+          U.asof('The same page opens in this state when you come from a symptom, a condition or a dose that waits.'))) +
         U.sec('Cases of this page', ref, two('What this page shows in each case', 'Case', 'Shown', [
           ['Opened from an AI client', 'The first card, then the question whom it is about. Nobody is chosen before you do it, and nothing that waits is shown until then.'],
+          ['Opened from something that waits', 'That person is chosen and the words are filled in. This also holds for a condition or a dose that you feel now. For a dose, Aidar offers to keep the dose as well.'],
           ['Not signed in', '“If this is severe, sudden or getting worse, get medical help now. Aidar alerts nobody.” stands above the sign-in buttons. The page says nothing else.'],
-          ['No connection', 'The first card stays. “You are offline. Nothing can be recorded now.”'],
+          ['No connection', 'The first card stays. “You are offline. Nothing can be recorded now.” Both buttons are off.'],
           ['An urgent notice of this person is open or was recorded since', 'It is shown beside the words with its time. “It is the same” opens it, and no second one is made.'],
           ['You save without a choice', 'It is always recorded. Help does not wait for a question. Aidar then names what may be the same, and you can link it.'],
           ['What waited has changed', 'Your words are recorded as an entry of their own.'],

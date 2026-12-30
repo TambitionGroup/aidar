@@ -3,11 +3,11 @@
 | Field | Value |
 | --- | --- |
 | Track | iPhone-first UX and functional design, one of three parallel design tracks |
-| Status | The versions at `72a5137` and `03007bc` passed their independent review, each in round 2, the changes up to `46421f0` and then `877028f` in round 1, and those up to `c5e3bcc` and then `fd33731` in round 2. The changes after it are not reviewed yet: the entries, rules and health statements that start in an AI client and wait for the person, the page that records something urgent, a new rule, and L42. Nothing here is acceptance evidence. All acceptance cases stay NOT_RUN. |
+| Status | The versions at `72a5137` and `03007bc` passed their independent review, each in round 2, the changes up to `46421f0` and then `877028f` in round 1, and those up to `c5e3bcc` and then `fd33731` in round 2, and those up to `1310a2f` in round 1. The changes after it are not reviewed yet: seven new views and the parts of the existing screens that follow the contract rows A-49 to A-58, and L44 to L46. Nothing here is acceptance evidence. All acceptance cases stay NOT_RUN. |
 | Date | 2026-12-30 |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4` |
 | Requirements read | Draft PR 1, branch `claude/project-thread-ja0v5k` at `6af9165039227f19f5cf4c341f48bf4ae0268441`, which passed its review: BRD RC9 (247 requirements), Acceptance Register RC9 (141 rows), Shared IDs and Fixtures RC9 (27 fixtures), Service Catalogue RC9 (13 services) |
-| Architecture read | Draft PR 2, branch `claude/project-thread-oyeucc` at `bb7c4c34f0b82c5f50f511c4c25519ace94c835d`: API and MCP Contracts, Data Design and Development Plan RC1. This commit passed its review, and the data contract is measured against it. |
+| Architecture read | Draft PR 2, branch `claude/project-thread-oyeucc` at `82e2e1672d9ee36e782d5dd759f5fa0a5090f16b`: API and MCP Contracts, Data Design and Development Plan RC1. This commit passed its review, and the data contract is measured against it. |
 | Data | Synthetic only. Every name, amount, date and result comes from the shared fixtures or is marked as UX-derived. |
 
 ## Files
@@ -16,10 +16,10 @@
 | --- | --- | --- |
 | `Aidar-UX-Specification-v1.0-RC1.md` | The design: principles, navigation, Today at 390 x 844, states, themes, densities, tables and charts, two languages, accessibility, iPad and desktop, widget, notifications, the 13 services, brief, log and product monitors, agenda, proposals and tasks, meetings, knowledge, search, Health, Inbox, Sources, Activity, Statistics, Rules and Settings. Section 00.1 gives the build order. | Every rule with its requirement |
 | `Aidar-UX-Screen-Catalogue-v1.0-RC1.md` | The screen IDs (`SCR-*`), their mock routes, and the mapping to all 56 surface keys (`SUR-*`) of the Shared IDs, section 08. Closes gap GAP-016. | Which screen serves which surface, and which are drawn |
-| `Aidar-UX-Screen-Data-Contract-v1.0-RC1.csv` | 176 rows: per screen and block, the surface keys, requirements, the route of the architecture draft, the fields the screen needs, the fixture, and what the contract does not yet name | Matching screens to data and API |
+| `Aidar-UX-Screen-Data-Contract-v1.0-RC1.csv` | 191 rows: per screen and block, the surface keys, requirements, the route of the architecture draft, the fields the screen needs, the fixture, and what the contract does not yet name | Matching screens to data and API |
 | `Aidar-UX-Owner-Day-Walkthrough-v1.0-RC1.md` | The seven scenes of fixture FX-DAY-0212 and the trip step DAY-T1, from Friday morning to Saturday morning, with path, taps, what is read, the fixture answer and the journeys PWA-01 to PWA-09 | The Owner's day, and the script for the day simulation |
 | `Aidar-UX-Research-Notes-2026-12-30.md` | Platform facts R1 to R4 with source, date and what was read word for word | Why a rule about install, push, badge, widget or accessibility is what it is |
-| `mockups/` | Viewable mockups in plain HTML, CSS and JavaScript, with 68 screenshots | Seeing the design |
+| `mockups/` | Viewable mockups in plain HTML, CSS and JavaScript, with 75 screenshots | Seeing the design |
 
 ## How to view the mockups
 
@@ -37,6 +37,7 @@ Open `mockups/index.html` in a browser. There is no build step, no server and no
 | One path everywhere: count, list, detail, evidence. A count always opens the exact records that were counted. | Specification 04 and 05 |
 | A person allows an AI client on one page: who asks, what it reads and writes, and health apart and off until switched on per person. | Specification 21.8 |
 | What a person says in an AI client waits in Aidar and counts only after the person confirms it. A severe symptom stands first, with the way to help before anything else. | Specification 16.4 and 20.16 |
+| A fact without a document says "Said by you", a health fact "Reported by you". No verified total counts it, and a change stands beside the present value until the person confirms it. | Specification 14.1, 16.5 and 20.17 |
 | Zero only when verified. Partial, stale, unknown and unavailable are words with their own shape. | Specification 06 |
 | Tables, charts and comparisons carry the data. Every chart has its table. | Specification 08 |
 | Three themes and three densities change appearance only. | Specification 07 |
@@ -45,12 +46,12 @@ Open `mockups/index.html` in a browser. There is no build step, no server and no
 
 | Item | Count | Where |
 | --- | --- | --- |
-| Values the fixtures do not give and the mockups had to choose | 21 | Specification 22.1, U4 to U19 and U21 to U25 |
+| Values the fixtures do not give and the mockups had to choose | 22 | Specification 22.1, U4 to U19 and U21 to U26 |
 | Wishes for the requirements track | 0 | Specification 22.2. Q1 to Q11 are answered. |
 | Points for the architecture track | 3 | Specification 22.3, A32 and A34 before CP-05, A33 before KD-09. A1 to A31 and A35 are answered. |
 | Review points still open, each with the step it is due before | 3 | Specification 22.4: L31, L32, L34. L11 to L19 are logged in the review record of PR 4. |
-| Data blocks the contracts name only in part | 4 of 176 | Data Contract, column `In_Arch_Contract` = PARTLY |
-| Data blocks the contracts do not name | 0 of 176 | Data Contract, column `In_Arch_Contract` = NO |
+| Data blocks the contracts name only in part | 3 of 191 | Data Contract, column `In_Arch_Contract` = PARTLY |
+| Data blocks the contracts do not name | 0 of 191 | Data Contract, column `In_Arch_Contract` = NO |
 | Screens specified and not drawn | 0 of 47 | Screen Catalogue 03. Parts that are not drawn: Specification 22.5. |
 | The close band of each real product | Owner setting | Until it is set the screen shows the distance and says that the close check is not set |
 | Tests that need the Owner's devices | 5 | Research Notes 05 |
@@ -61,8 +62,8 @@ Checks by the builder on 2026-12-30. They are not an independent review.
 
 | Check | Result |
 | --- | --- |
-| `node mockups/tools/smoke.js` | 4992 renders and the 16 monitor cases of FX-PAA-PARITY, all checks pass |
-| `node mockups/tools/shots.js shots` | 248 layout checks pass, 0 script errors, 68 screenshots |
+| `node mockups/tools/smoke.js` | 5664 renders and the 16 monitor cases of FX-PAA-PARITY, all checks pass |
+| `node mockups/tools/shots.js shots` | 262 layout checks pass, 0 script errors, 75 screenshots |
 | Requirement IDs cited in the four documents and the CSV against BRD RC9 | All found |
 | Screen IDs in the CSV against the Screen Catalogue, surface keys against the Shared IDs, fixture IDs against the fixtures file | All match |
 
