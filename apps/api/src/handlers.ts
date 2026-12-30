@@ -135,6 +135,24 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
       result.outcome === "held" || !event_id ? "/api/v1/home" : `/api/v1/events/${event_id}`,
     );
   },
+  async getHistory({ app, person, body }) {
+    const { result } = await app.data.call(person, OPERATIONS.getHistory, body as Record<string, unknown>);
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async listClaims({ app, person, query }) {
+    const { result } = await app.data.call(person, OPERATIONS.listClaims, query);
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async reviewClaim({ app, person, body, repeatable }) {
+    const input = body as Record<string, unknown>;
+    const { result } = await app.data.call(person, OPERATIONS.reviewClaim, { ...input, ...repeatable });
+    return written(
+      result,
+      ({ note_revision_id }) => `/api/v1/meetings/claims?note_revision_id=${encodeURIComponent(note_revision_id)}`,
+    );
+  },
   async closeException({ app, person, params, body, repeatable }) {
     const input = body as { expected_version: number; reason: string; note?: string };
     const { result } = await app.data.call(person, OPERATIONS.closeException, {

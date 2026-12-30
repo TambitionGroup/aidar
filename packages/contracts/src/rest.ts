@@ -201,6 +201,32 @@ export const REST: readonly Operation[] = [
     errors: ["STALE_CURSOR", "INVALID"],
   },
   {
+    id: "listClaims",
+    method: "get",
+    path: "/api/v1/meetings/claims",
+    principal: "user",
+    summary: "Claims that wait for review. For one occurrence or one note revision, all its claims with their answers.",
+    params: [
+      { name: "event_id", in: "query", schema: "Id" },
+      { name: "note_revision_id", in: "query", schema: "Id" },
+      cursor,
+    ],
+    answer: { kind: "read", schema: "Claims" },
+    errors: ["STALE_CURSOR", "INVALID"],
+  },
+  {
+    id: "reviewClaim",
+    method: "post",
+    path: "/api/v1/meetings/claims/review",
+    principal: "user",
+    summary:
+      "One answer of a person to one claim. A confirmed decision corrects the fact it names and moves no calendar.",
+    write: true,
+    body: "ReviewClaimInput",
+    answer: { kind: "write", schema: "ClaimReceipt" },
+    errors: ["DENIED", "NOT_FOUND", "CONFLICT_KEY", "STALE_VERSION", "INVALID"],
+  },
+  {
     id: "getExamination",
     method: "get",
     path: "/api/v1/health/{subject}/examinations/{id}",

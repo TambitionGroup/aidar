@@ -104,3 +104,30 @@ This file lists what the slice decided where a design left room, where it differ
 | 69 | The tests of the service now run with the static files and the routing of the release, over HTTPS | The rule for which address the Worker answers is part of what is tested |
 | 70 | The fast workflow runs the interface tests when apps/web or a shared file changed. The full workflow always runs them | They need a browser and about a minute |
 | 71 | Physical iPhone, installation to the Home Screen and VoiceOver are NOT_RUN. The interface tests are Chromium with the measures of the phone | Separate evidence class |
+| 72 | A row of a list wraps between words also in a wider face, and the build does not depend on an installed font | Found on the GitHub runner, which has no Inter |
+| 73 | The test of the size limit reads the answer of a small refused body | The first form closed the connection of the next test. The limit itself is unchanged |
+
+## W-06, the two clocks
+
+| No | What was chosen | Why |
+| --- | --- | --- |
+| 74 | recorded_at and superseded_at come from the decision, one instant for all rows of one correction | The knowledge clock has no gap and no overlap inside a transaction |
+| 75 | Every answer comes from the replay of the usable assertions. The stored remainder rows are never read for an answer, and a test compares both | Data Design 10. A withdrawn source must leave no trace |
+| 76 | The assertion index holds valid_from as well, and an assertion that was replaced at the instant at which it became known is left out | One row per instant also for two decisions at the same moment |
+| 77 | The correction takes a list of assertions. A relation with two target nodes is not built | KD-07 owns relations |
+| 78 | The expected version is compared with the visible rows that overlap the corrected days. A correction of a claim has no end, so it also replaces a value that was planned for later when the person saw a matching version | To settle with KD-07: show the later value before the answer |
+| 79 | Which facts have one value is fixed in knowledge.single_valued. The slice knows weekly_review_day | KD-01 brings the vocabulary |
+| 80 | A day of a fact begins at midnight in the zone of the workspace, and its instant is stored | A later change of the zone of a workspace must recompute these days. Not possible in the interface yet |
+| 81 | Evidence with a health marker cannot support a fact without one. The answer is NOT_FOUND | A fact would otherwise tell a reader without the right that the document exists |
+| 82 | A note and its claims take the health marker from the binding of the folder, by trigger. Notes, claims and nodes are roots of the access rules, not children | Settles for XO-06 where the marker comes from |
+| 83 | A confirmed review day moves no calendar. It creates one proposal for the series, measured against the weekday that the calendar has now, and replaces an unapproved earlier one of the same series. When the calendar already has the day, there is no proposal | FX-NORTHWIND, side effects |
+| 84 | A proposal that nobody approved is withdrawn with its source, unless its decision has another available source | FX-NORTHWIND, PROP-NW-SERIES. The job of KD-03 that revokes needs the right to write there |
+| 85 | An accepted action becomes one open item. A named owner is somebody else, so the item waits for that person. Without a name it is open. An accepted question creates nothing | Nothing is invented |
+| 86 | A decision that names no fact is refused with an issue on the claim | It needs the relation editor of KD-07 |
+| 87 | A refusal or a deferral can be taken back until a newer revision of the note arrives | The newer claim replaces the old one |
+| 88 | An action that waits for an answer stands on Today under the open items without a date, and in no count of attention | FX-DAY-0212: one entry, no bucket |
+| 89 | Additions to the contract: expected_fact_version, corrected.value and note_revision_id in the review, fact_version and fact_value in STALE_VERSION, versions, effects and values in the history, a start of an interval that is not limited, and next_cursor in a tool result | Additive. For the architecture track to take over |
+| 90 | The tools of later steps answer CAPABILITY_BLOCKED from the list of pending tools, now that every tool of contract v0 is built | Same behaviour as before for a client |
+| 91 | The daily log keeps the line of a correction whose source was withdrawn. No route shows the log yet | The step that shows it must leave such a line out |
+| 92 | After a withdrawal two visible rows can carry the identifier of the same assertion. A person who confirms on the older of them is not stopped | Small window, next version |
+| 93 | POST /edges/{id}/decisions, the removal job, the suppression rules and the submission of claims by an operator are not built | KD-07, KD-03, KD-01, XO-06 |

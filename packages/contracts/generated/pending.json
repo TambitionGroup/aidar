@@ -95,10 +95,6 @@
       "reason": "Added by the step that builds it, with the other routes of its section"
     },
     {
-      "name": "get /api/v1/meetings/claims",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
       "name": "get /api/v1/health/sync-status",
       "reason": "Added by the step that builds it, with the other routes of its section"
     },
@@ -184,10 +180,6 @@
     },
     {
       "name": "post /api/v1/rules/{id}/decisions",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "post /api/v1/meetings/claims/review",
       "reason": "Added by the step that builds it, with the other routes of its section"
     },
     {

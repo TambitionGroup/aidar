@@ -92,6 +92,12 @@ export const OPERATIONS = {
     "api.submit_event",
     "write",
   ),
+  getHistory: principalOperation<Record<string, unknown>, Frame<object> | StaleCursor>("api.get_history", "read"),
+  listClaims: principalOperation<Record<string, string>, Frame<object> | StaleCursor>("api.list_claims", "read"),
+  reviewClaim: principalOperation<
+    Repeatable & Record<string, unknown>,
+    Stored<{ note_revision_id: string }> | Refused | { outcome: "stale_version"; current: Current }
+  >("api.review_claim", "write"),
   closeException: principalOperation<
     Repeatable & { id: string; expected_version: number; reason: string; note?: string },
     Stored<object> | Refused | { outcome: "stale_version"; current: Current }

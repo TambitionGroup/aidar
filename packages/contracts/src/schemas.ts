@@ -104,6 +104,7 @@ const Issue = object({
   path: z.array(z.union([z.string().max(100), z.int().min(0)])).max(20),
   reason: z.enum(messageKeys.filter((k) => k.startsWith("issue.")) as [MessageKey, ...MessageKey[]]),
 });
+const ClaimState = z.enum(["proposed", "confirmed", "disputed", "declined", "superseded"]);
 const EventState = z.enum(["proposed", "awaiting_decision"]);
 const editable = {
   due: LocalDate.nullable().optional(),
@@ -122,9 +123,15 @@ export const ErrorResult = z.union([
     contract,
     code: z.literal("STALE_VERSION"),
     message_key: z.literal("code.STALE_VERSION"),
-    current: object({ row_version: Version, fields: object(editable) }).describe(
-      "Present values of the refused fields, read under the caller's own rights",
-    ),
+    current: object({
+      row_version: Version,
+      fields: object({
+        ...editable,
+        state: z.union([EventState, ClaimState]).optional(),
+        fact_version: Id.nullable().optional(),
+        fact_value: Text.nullable().optional(),
+      }),
+    }).describe("Present values of the refused fields, read under the caller's own rights"),
   }),
 ]);
 
@@ -401,19 +408,125 @@ export const HistoryRequest = object({
   locale: Locale.optional(),
   cursor: Cursor.optional(),
 });
+const FactValue = object({ text: Text, normalized: object({ weekday: z.int().min(1).max(7) }).nullable() });
+const Effective = object({
+  from: z.union([LocalDate, Instant]).nullable().describe("Null when the start is not limited"),
+  to: z.union([LocalDate, Instant]).nullable(),
+  precision: z.enum(["instant", "day", "month", "year"]),
+});
+const Known = object({ recorded_at: Instant, superseded_at: Instant.nullable() });
+/** What one decision did, counted from the rows that carry its receipt. A zero is a counted zero. */
+const Effects = object({
+  decisions_recorded: Total,
+  knowledge_versions: Total,
+  proposals_created: Total,
+  tasks_created: Total,
+  calendar_occurrences_moved: Total,
+  earlier_briefs_changed: Total,
+});
 export const HistoryAnswer = object({
   answer_state: z.enum(["resolved", "not_recorded", "indeterminate", "conflicting"]),
-  value: object({ text: Text, normalized: object({ weekday: z.int().min(1).max(7) }).nullable() }).nullable(),
+  value: FactValue.nullable().describe("Null for a fact with several values, which are in values"),
   version_id: Id.nullable(),
-  effective: object({
-    from: z.union([LocalDate, Instant]),
-    to: z.union([LocalDate, Instant]).nullable(),
-    precision: z.enum(["instant", "day", "month", "year"]),
-  }).nullable(),
-  known: object({ recorded_at: Instant, superseded_at: Instant.nullable() }).nullable(),
+  effective: Effective.nullable(),
+  known: Known.nullable(),
   support: z.array(Support),
   contrary: z.array(Support),
   clocks_used: object({ effective_at: Instant, known_at: Instant }),
+  values: z
+    .array(FactValue.extend({ version_id: Id, effective: Effective, known: Known, support: z.array(Support) }).strict())
+    .optional()
+    .describe("Only for a fact that can have several values at one time"),
+  versions: z
+    .array(
+      object({
+        version_id: Id,
+        value: FactValue,
+        holds: z.boolean().describe("False when the version says that the value no longer holds"),
+        effective: Effective,
+        known: Known,
+        change: z.enum(["recorded", "retained", "correction", "later_change"]),
+        actor: Id.nullable(),
+      }),
+    )
+    .max(PAGE_SIZE)
+    .optional()
+    .describe("Every version the caller may see, newest first. A withdrawn source leaves no trace."),
+  effects: z
+    .array(object({ decision: Id, decided_at: Instant, counts: Effects }))
+    .optional()
+    .describe("For each decision among the versions of this page"),
+});
+
+// Claims of a meeting note (sections 05B and 05C, Data Design 09)
+const Disposition = z.enum(["accept", "correct", "defer", "reject", "undo"]);
+const CorrectedClaim = object({
+  value: Text.optional().describe("The value of a decision"),
+  statement: Text.optional(),
+  owner: Label.nullable().optional(),
+  due_on: LocalDate.nullable().optional(),
+});
+const Became = object({
+  kind: z.enum(["edge", "event", "deadline", "proposal"]),
+  id: Id,
+  version: z.union([Version, Id]),
+});
+export const Claims = object({
+  claims: z
+    .array(
+      object({
+        claim_id: Id,
+        kind: z.enum(["decision", "action", "question"]),
+        text: Text,
+        owner: Label.nullable(),
+        due_on: LocalDate.nullable(),
+        value: Text.nullable().describe("The value that a decision names"),
+        effective_on: LocalDate.nullable(),
+        state: ClaimState,
+        row_version: Version,
+        review_on: LocalDate.nullable(),
+        undo_available: z.boolean(),
+        latest: object({
+          disposition: Disposition,
+          decided_at: Instant,
+          corrected: CorrectedClaim.nullable(),
+        }).nullable(),
+        became: Became.nullable(),
+        confirmed: object({ version_id: Id, value: FactValue, effective: Effective })
+          .nullable()
+          .describe("The confirmed state beside a changed claim. Its version is the expected_fact_version."),
+        note: object({ revision_id: Id, revision_no: Version, observed_at: Instant, evidence: Id }),
+        locator: object({ id: Id, position: Label.nullable() }).nullable(),
+        meeting: object({ event_id: Id, title: Text, starts_at: Instant.nullable() }).nullable(),
+      }),
+    )
+    .max(PAGE_SIZE),
+});
+export const ReviewClaimInput = object({
+  claim_id: Id,
+  expected_version: Version,
+  disposition: Disposition,
+  corrected: CorrectedClaim.optional(),
+  change_kind: z
+    .enum(["correction", "later_change"])
+    .optional()
+    .describe("Required to confirm a decision: it was so before, or it changes from then on"),
+  effective_on: LocalDate.optional(),
+  expected_fact_version: Id.nullable().optional().describe("The confirmed version that the person saw, or null"),
+  review_on: LocalDate.optional(),
+  reason: Text.optional(),
+});
+export const ClaimReceipt = object({
+  receipt_id: Id,
+  committed_at: Instant,
+  claim_id: Id,
+  note_revision_id: Id,
+  state: ClaimState,
+  row_version: Version,
+  review_on: LocalDate.nullable(),
+  undo_available: z.boolean(),
+  became: Became.nullable(),
+  effects: Effects,
 });
 
 // Health
@@ -608,6 +721,8 @@ export const ToolResult = object({
 
 const schemaMap = {
   Attention,
+  ClaimReceipt,
+  Claims,
   Clients,
   CloseExceptionInput,
   CloseRunInput,
@@ -639,6 +754,7 @@ const schemaMap = {
   PatchEventInput,
   Receipt,
   ReportCoverageInput,
+  ReviewClaimInput,
   Revoked,
   RunReceipt,
   Session,
@@ -659,7 +775,10 @@ export const toolOutput = (name: SchemaName, write: boolean) =>
   z.union([
     write
       ? written(schemas[name], Readback)
-      : object({ contract, code: z.literal("OK"), as_of: Instant, coverage: Coverage, data: schemas[name] }),
+      : object({
+          ...{ contract, code: z.literal("OK"), as_of: Instant, coverage: Coverage, data: schemas[name] },
+          next_cursor: Cursor.optional().describe("Left out when there is no further page"),
+        }),
     ErrorResult,
   ]);
 

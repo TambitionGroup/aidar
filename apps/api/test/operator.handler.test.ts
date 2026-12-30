@@ -100,8 +100,7 @@ describe("a run of the simulated operator", () => {
     expect(operator.getServerVersion()?.name).toBe("aidar");
     expect(operator.getInstructions()).toContain("get_context");
     const { tools } = await operator.listTools();
-    // get_history arrives with step W-06.
-    expect(tools.map((tool) => tool.name)).toEqual(TOOLS.map((tool) => tool.name).filter((x) => x !== "get_history"));
+    expect(tools.map((tool) => tool.name)).toEqual(TOOLS.map((tool) => tool.name));
     for (const tool of tools) {
       const write = TOOLS.find((known) => known.name === tool.name)?.kind === "write";
       expect([tool.name, tool.annotations?.readOnlyHint ?? false]).toEqual([tool.name, !write]);
@@ -221,7 +220,7 @@ describe("a refusal", () => {
 
   it("says CAPABILITY_BLOCKED for a tool that a later step builds", async () => {
     const one = new AiClient(stack.worker);
-    const call = { name: "get_history", arguments: {} };
+    const call = { name: "search_records", arguments: {} };
     const response = await one.rpc(tokens.operator, { jsonrpc: "2.0", id: 7, method: "tools/call", params: call });
     const { result } = (await response.json()) as Any;
     expect(result).toMatchObject({ isError: true, structuredContent: { code: "CAPABILITY_BLOCKED" } });

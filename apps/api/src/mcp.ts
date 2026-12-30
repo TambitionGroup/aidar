@@ -1,6 +1,6 @@
 // The MCP endpoint for external AI clients (API contract 07): Streamable HTTP without a session and without a stream.
 // One message, one answer in JSON. The tools call the same database functions as the interface, with the same codes.
-import { CONTRACT, schemas, TOOLS, type Tool } from "@aidar/contracts";
+import { CONTRACT, PENDING, schemas, TOOLS, type Tool } from "@aidar/contracts";
 import CATALOGUE from "@aidar/contracts/mcp-tools.json" with { type: "json" };
 import type { Principal } from "@aidar/data-access";
 import { challenge } from "./authorization.ts";
@@ -26,8 +26,8 @@ type ToolCall = (app: App, client: Principal, args: Args, repeatable: Repeatable
 
 const read = (result: Frame<object> | RefusedOutcome) => {
   if (result.outcome) throw refused(result);
-  const { as_of, coverage, data } = result as Frame<object>;
-  return { contract: CONTRACT, code: "OK", as_of, coverage, data };
+  const { as_of, coverage, data, next_cursor } = result as Frame<object>;
+  return { contract: CONTRACT, code: "OK", as_of, coverage, data, ...(next_cursor && { next_cursor }) };
 };
 type Receipt = { receipt_id?: string; event_id?: string | null };
 const written = (result: Stored<Receipt> | Refused) => {
@@ -47,6 +47,7 @@ export const TOOL_CALLS: Record<string, ToolCall> = {
     read((await app.data.call(client, OPERATIONS.getReceipt, { lookup: args.lookup as object })).result),
   get_event: async (app, client, args) =>
     read((await app.data.call(client, OPERATIONS.getEvent, { id: args.event_id as string })).result),
+  get_history: async (app, client, args) => read((await app.data.call(client, OPERATIONS.getHistory, args)).result),
   submit_event: async (app, client, input, repeatable) =>
     written((await app.data.call(client, OPERATIONS.submitEvent, { ...repeatable, input })).result),
   report_coverage: async (app, client, input, repeatable) =>
@@ -71,11 +72,12 @@ const toolResult = (content: object, isError: boolean) => ({
 
 async function callTool(app: App, verifier: Uint8Array, params: Args): Promise<object> {
   const tool: Tool | undefined = TOOLS.find((candidate) => candidate.name === params.name);
-  if (!tool) throw new RpcError(-32602, "Unknown tool");
+  const later = PENDING.tools.some(({ name }) => name === params.name);
+  if (!tool && !later) throw new RpcError(-32602, "Unknown tool");
   const anyRoute: Principal = { kind: "client", verifier, route: "mcp:connect" };
   try {
-    const call = Object.hasOwn(TOOL_CALLS, tool.name) ? TOOL_CALLS[tool.name] : undefined;
-    if (!call) return await notBuilt(app, anyRoute);
+    const call = tool && Object.hasOwn(TOOL_CALLS, tool.name) ? TOOL_CALLS[tool.name] : undefined;
+    if (!tool || !call) return await notBuilt(app, anyRoute);
     const args = check(schemas[tool.input], params.arguments ?? {}) as Args;
     const repeatable =
       tool.kind === "write"
@@ -83,7 +85,7 @@ async function callTool(app: App, verifier: Uint8Array, params: Args): Promise<o
         : { request_key: "", fingerprint: "" };
     return toolResult(await call(app, { ...anyRoute, route: `mcp:${tool.name}` }, args, repeatable), false);
   } catch (error) {
-    await auditDenial(app, anyRoute, tool.name, error);
+    await auditDenial(app, anyRoute, String(params.name), error);
     const answer = toRefusal(error);
     if (answer.code === "UNAUTHENTICATED") throw answer;
     return toolResult(errorBody(answer), true);

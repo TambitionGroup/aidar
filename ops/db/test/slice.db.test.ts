@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { loadFixtures } from "@aidar/fixtures";
 import type pg from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
+import { seedAnswers, seedMeetings, seedReviewDay } from "./northwind-seed.ts";
 import { type Actor, idOf, seedTenants, verifierOf } from "./seed.ts";
 import { type ExamFixture, type Places, rowsOf, seedHome0412, seedSlice } from "./slice-seed.ts";
 import { asPrincipal, errorOf, useDatabase } from "./suite.ts";
@@ -34,7 +35,7 @@ beforeAll(async () => {
         exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 't_read') as root,
         exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'health_subject_id') as marked
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname in ('source', 'life', 'health', 'report') and c.relkind = 'r' order by 1`)
+      where n.nspname in ('source', 'life', 'health', 'report', 'knowledge') and c.relkind = 'r' order by 1`)
   ).rows;
   await seedSlice(db.admin, places());
   once = await contents();
@@ -48,9 +49,18 @@ describe("the seed of the slice", () => {
       "health.lab_results",
       "health.panel",
       "health.report_revision",
+      "knowledge.decision",
+      "knowledge.edge_basis",
+      "knowledge.edge_version",
+      "knowledge.node",
+      "knowledge.node_version",
+      "knowledge.suppression",
+      "knowledge.typed_edge",
+      "life.claim_decision",
       "life.event",
       "life.event_evidence",
       "life.event_version",
+      "life.meeting_claim",
       "life.obligation",
       "life.proposal",
       "life.proposal_revision",
@@ -63,6 +73,8 @@ describe("the seed of the slice", () => {
       "source.evidence",
       "source.item_revision",
       "source.locator",
+      "source.meeting_binding",
+      "source.meeting_revision",
       "source.scan_checkpoint",
       "source.source_event",
     ]);
@@ -115,7 +127,12 @@ describe("the seed of the slice", () => {
 
 describe("denial on every new table", () => {
   // The table names come from the catalog, so a new table of these schemas is tested without a change here.
-  beforeAll(() => seedHome0412(db.admin, places())); // adds proposals and reminders, so that no table is empty
+  beforeAll(async () => {
+    await seedHome0412(db.admin, places()); // adds proposals and reminders, so that no table is empty
+    await seedReviewDay(db.admin, who("U-A1"));
+    await seedMeetings(db.admin, who("U-A1"));
+    await seedAnswers(db.admin, who("U-A1"));
+  });
 
   it("another household, and a connection without a context, sees no row", async () => {
     const [a, b] = [who("U-A1").tenant, who("U-B1").tenant];
@@ -214,13 +231,18 @@ describe("denial on every new table", () => {
       );
       return ["client", verifier, "mcp:search"];
     };
+    const { rows: ids } = await db.admin.query(
+      "select evidence_id from source.evidence where tenant_id = $1 and health_subject_id is not null",
+      [actor.tenant],
+    );
+    const marked = ids.map((row) => `'${row.evidence_id}'`).join(", ");
     const seen = async (credential: [string, Buffer, string]) =>
       asPrincipal(db.app, credential, async () => ({
         results: await count(db.app, "health.lab_results_current"),
         states: await count(db.app, "health.lab_results_state"),
         markedItems: await count(db.app, "life.obligation where health_subject_id is not null"),
         marksInSources: await count(db.app, "source.evidence where health_subject_id is not null"),
-        locators: await count(db.app, "source.locator"),
+        locators: await count(db.app, `source.locator where evidence_id in (${marked})`),
         items: await count(db.app, "life.obligation"),
       }));
     expect(await seen(await client("{aidar.context,aidar.search}", []))).toEqual({
