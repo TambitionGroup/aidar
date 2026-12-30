@@ -56,7 +56,7 @@ Six names were registered as provisional (register item GAP-017). All six are co
 | Entity ID | Decision | Kind and key | Recovery export |
 | --- | --- | --- | --- |
 | life.vehicle_notice | CONFIRMED | Table. Unique on tenant and notice key. The notice key is vehicle, component or event, status, threshold and source revision, so the same notice is raised once. Columns: kind (VOC-24), check level model or vehicle, checked_at, vehicle_status (unverified until a dated confirmation), reason raised, evidence_id, duplicate_suppression verified or unverified. | exported |
-| report.monitor_result | CONFIRMED | Table, append-only. One dated observation of an active monitor or public web source: rule ID in ops.rules, observed_at, public source address, published value or status, raw count with a separate empty marker, coverage, evidence_only, lead_only. The level is stored only when the source published one. | exported, because a past observation cannot be read again |
+| report.monitor_result | CONFIRMED | Table, append-only. One dated observation of an active monitor or public web source: rule ID in ops.rules, observed_at, public source address, published value or status, raw count with a separate empty marker, coverage, evidence_only, lead_only. The level is stored only when the source published one. For a financial product it also holds the result of the limit check in section 14. | exported, because a past observation cannot be read again |
 | report.period_summary | CONFIRMED | Table. Unique on tenant, subject, period kind (week, month, year, march_review), period start and edition. Sections and the daily originals cited. A new edition is a new row. A summary never changes a daily original and is never evidence for a fact. | exported |
 | report.notes_export | CONFIRMED | Register of generated linked notes: note kind, note key, generation, digest, built_at, match status against the authority. It holds no note text. The text is rendered on request from permitted facts and carries the label derived copy. | rebuilt |
 | report.trip_summary | CONFIRMED | View over life.trip, per vehicle and period, security_invoker | rebuilt |
@@ -917,6 +917,37 @@ Register item DIS-014. No inherited run field is dropped.
 
 A value that does not parse into its target type stays as text in legacy_fields of ops.run, or in ops.run_log for an OPH row, and the load reports it. counts and outputs are JSON objects with the keys above. A missing count is absent, never zero.
 
+### Product monitors and the limit check
+
+BRD DOM-10 and PAR-38. A financial-product monitor is a row of ops.rules with type monitor. Aidar computes the change, the distance, the state and the flag in the transaction that stores the brief. The operator reports only what the source published.
+
+| Record | Fields |
+| --- | --- |
+| ops.rules, monitor rule | Product name, unit, source address, and a list of limits. Each limit has a key, the side (lower or upper), the limit value, the close band, and for each of these two values its unit, its dated source and the date the Owner verified it. A missing value is stored as missing and never as zero. A change is a new rule version. |
+| report.monitor_result, observation | Rule ID and rule version, brief edition, observed_at, published_at, value (numeric, nullable), unit, value_verified, source address, missing_reason. The published reference figure and the published valuation, each with its own verified mark, where the product has them. previous_result_id and change. |
+| report.monitor_result, one entry per limit | Limit key, the side, the limit and the band as used, distance, state (clear, close, reached, unknown, close check not set) and flag (close, reached or none) |
+
+The rows apply in this order. The first row that matches decides.
+
+| Condition | Distance | State | Flag |
+| --- | --- | --- | --- |
+| The value is missing or unverified | none | unknown | none |
+| The limit is missing or unverified, or its unit differs from the unit of the value | none | unknown | none |
+| The distance is zero or below | computed | reached | reached |
+| The band is missing or unverified, or its unit differs | computed | close check not set | none |
+| The distance is at most the band | computed | close | close |
+| Any other case | computed | clear | none |
+
+1. The distance to a lower limit is the value minus the limit. The distance to an upper limit is the limit minus the value, so that a positive distance always means that the limit is not reached. The published cases cover only a lower limit.
+2. The arithmetic uses numeric values without rounding.
+3. A value counts as verified only when the operator reports it as read from the product's published source, with the source address and the unit of the rule. A social-media signal or a figure from another site is stored as unverified.
+4. The change is the value minus the latest earlier verified value of the same monitor and unit that an earlier brief showed. It is absent when either value is missing or unverified.
+5. When the source gives no value, the row keeps the time of the check and the reason. The last verified value may stand beside it with its own date. It never takes the place of today's value.
+6. Every active monitor has a row in each edition. When the author reports nothing for one, Aidar adds a row with missing_reason not_checked and state unknown.
+7. A product without a limit has an empty limit list and no state. That differs from a limit that is known to exist and has no value, which is unknown.
+8. The stored result does not change when the rule changes later. The next edition uses the new version.
+9. A flag stays in every edition while its condition holds. It is information. It creates no obligation, proposal, reminder or effect and does not change a Home count.
+
 ### Source numbers
 
 Register item DIS-018. A health source number is allocated inside the database transaction that registers the source, never by a client.
@@ -1092,6 +1123,7 @@ All rows are NOT_RUN. Simulation, real provider, unattended and physical-device 
 | Attention union 5 from 7 memberships, and the drill-down returns the counted set | FX-HOME-0412 | W-02 |
 | Widget attention total equals the Home total of the grantor with the Health option on and off, also for a grantor without health access. The runtime role reads no row in a widget context. | FX-WIDGET, FX-HOME-0412 | UX-05 |
 | Source numbers: two concurrent intakes get two consecutive numbers, a rolled back intake uses none, a replay returns the first number, and the inherited sequence continues | FX-OPH-INTAKE, generated | XO-07, MG-03 |
+| Limit check: each of the eleven published cases gives the expected change, distance, state and flag. Also an upper limit, two limits on one product, a limit in another unit, a product without a limit, a monitor that the author left out, and a rule change after the edition. | FX-PAA-PARITY product_monitor_cases PM-V1 to PM-V11, generated for the others | PA-03 |
 | A refused write leaves one exception per request key and changes no fact. The standing obligation shows the count and the oldest date of the open effects. | generated | W-03, XO-05 |
 | Ten history queries, exclusion constraint rejects an overlapping confirmed version, both published revocation variants, and stored rows equal the replay | FX-NORTHWIND | W-06 |
 | Chain of two corrections with the first correction's only source revoked: one row per query, no Monday answer. Then each other source revoked in turn. | FX-NORTHWIND variant chained_correction_first_source_revoked | W-06 |

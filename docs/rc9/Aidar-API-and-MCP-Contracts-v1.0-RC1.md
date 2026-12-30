@@ -334,7 +334,7 @@ The Baseline Traceability Matrix RC9 routes 101 baseline functions to a route of
 | --- | --- | --- | --- |
 | brief identity | Local date, subject, edition, attempt, revision, author client, cutoff, source reference. Proposals and write-back lists carry date, attempt and revision in their identifiers. | report.brief, life.proposal | BF-PAA-078 |
 | sections | MB-01 to MB-12 with item marks (VOC-11) and delivery states | report.brief_section, report.delivery | none of the 101 |
-| monitors | Monitor ID, latest published value or status, observed_at, public source address, change since the previous brief, coverage, raw count with a separate empty marker, evidence_only, lead_only for a social-media signal. No level that the source did not publish. | report.monitor_result, ops.rules | BF-PAA-027, BF-PAA-161, BF-PAA-162 |
+| monitors | Monitor ID, latest published value or status, observed_at, public source address, change since the previous brief, coverage, raw count with a separate empty marker, evidence_only, lead_only for a social-media signal. No level that the source did not publish. For a financial product also value_verified, unit, published_at, missing_reason, last verified value with its date, published reference figure, published valuation, and per limit: key, side, limit, close_band, distance, state (clear, close, reached, unknown, close_check_not_set) and flag (close, reached or null). An unknown limit or band is null and has the word unknown on screen. Rules in Data Design 14. | report.monitor_result, ops.rules | BF-PAA-027, BF-PAA-161, BF-PAA-162 |
 | due_checks | Date rows inside their lead window, due or overdue, and every row due within 30 days. Rows written during the run are checked again. | life.reminder | BF-PAA-101 |
 | weekly_review | On the Sunday edition, the handle of the weekly period summary | report.period_summary | BF-PAA-131 |
 | log entries | Kind (VOC-09), domain, what happened, linked record or open item, case links, last-reviewed date, memory-candidate tag. The three inherited operational kinds are shown from run history with their run reference. | report.daily_log, knowledge.case_link, ops.run, ops.exception | BF-PAA-058, BF-PAA-128, BF-PAA-130 |
@@ -475,7 +475,7 @@ state is disconnected, expired, paused, not_permitted, delayed or event_only (TA
 | inbox_counts | Open, pending review, failed, latest activity, destinations | Inbox counts |
 | knowledge_counts | New connections, unresolved suggestions, conflicts, unavailable references, pages changed since the last visit | Knowledge counts |
 | log_summary | Entries today, unfinished items by outcome, state of the closing Watch | Daily Log and Watch |
-| monitors | Name, value, unit, as_of with zone, public source address, market_closed, missing reason. From report.monitor_result. | News, FX and monitors |
+| monitors | Name, value, unit, as_of with zone, public source address, market_closed, missing reason. For a financial product also change and the limit entries of section 05A. From report.monitor_result. | News, FX and monitors |
 
 The last visit is one marker per account and device class in ops.config. PATCH /settings with last_seen moves it to the snapshot that the screen showed. GET /home never moves it, because a read changes nothing. The PWA sends it once per visit, in the time window in which the database is already awake.
 
@@ -586,7 +586,7 @@ Tool names use letters, digits and underscores only, because not every client ac
 
 | Tool | Source | Kind | Input | Result |
 | --- | --- | --- | --- | --- |
-| get_context | TA 07 | Read | none | Contract version, actor role, permitted scope, policy digest, allowed capabilities, effective writer role, expected slots |
+| get_context | TA 07 | Read | none | Contract version, actor role, permitted scope, policy digest, allowed capabilities, effective writer role, expected slots. For the brief author also the active monitors with rule ID, source address and unit. |
 | search_records | TA 07 | Read | Query, filters, effective_at, known_at, limit | Redacted structured facts with evidence references and coverage |
 | knowledge_search | TA 07B knowledge.search | Read | Query, resource filters, as-of time, maximum size | Permitted matches, reasons, coverage, references |
 | knowledge_expand | TA 07B knowledge.expand | Read | Node, relation filter, cursor | One hop with evidence type, confidence class and provenance |
@@ -603,7 +603,7 @@ Tool names use letters, digits and underscores only, because not every client ac
 | submit_health_revision | TA 07 | Write | Subject, source locator, prior version, reason, typed fields, request_key | Appended version or an opened issue on conflict |
 | list_pending_actions | TA 07 | Read | Operator role | Exact approved operations with target, intended version and effect ID |
 | report_effect | TA 07 | Write | Effect ID, before state, attempted action, provider readback, request_key | Effect receipt. A missing readback leaves the effect unverified. |
-| publish_brief | TA 07 | Write | Local date, scope, edition, 12 ordered sections, actual coverage, request_key | Edition receipt. A second original for the date returns CONFLICT_KEY. |
+| publish_brief | TA 07 | Write | Local date, scope, edition, 12 ordered sections, actual coverage, optional monitor_results, request_key. A monitor result carries rule ID, observed_at, published_at, value, unit, source address, verified mark, missing_reason, reference figure and valuation. A change, distance, state or flag in the input is rejected with INVALID. | Edition receipt with the computed monitor states. A second original for the date returns CONFLICT_KEY. |
 | close_run | TA 07 | Write | Run identity, closing evidence, request_key | Run closure receipt, separate from the frozen content |
 | submit_meeting_claims | TA 08B | Write | Binding, note reference, revision digest, meeting time and zone, typed claims with locators, request_key | HELD claims for review. Full text is rejected with INVALID. |
 | claim_review | TA 13B | Write | Review ID, reviewer role | Short lease bound to review, actor, role, purpose and manifest |
@@ -666,6 +666,7 @@ All rows are NOT_RUN.
 | Two units or two methods give two series, and a value never gets a previous value from another series | FX-EXAM | OP-02, OP-03 |
 | Every field group of section 05B is returned by its route | the fixture that the Screen Data Contract names for the block | The step that builds the surface |
 | Every field group of section 05A is returned by its route, and a group marked H is absent without a health scope | FX-PAA-PARITY and FX-OPH-INTAKE, FX-HOME-0412 | The PA, KD, OP and UX step that builds the surface |
+| Monitor states and flags are computed by Aidar, equal the published cases, and cannot be sent by an operator. Every active monitor appears in the edition. | FX-PAA-PARITY product_monitor_cases | PA-03 |
 | No route or tool submits, drafts, posts, approves, pays or files in a financial system | the published schemas | F-02, PA-02 |
 | Same event through REST and MCP yields one event and two receipts | FX-RENEWAL | W-03 |
 | History answers through REST and get_history are identical | FX-NORTHWIND, AT-83 | W-06 |

@@ -99,7 +99,7 @@ No account name, login, account or project identifier, credential, real personal
 
 The independent review started from commit 669bc3f. Round 1 ended on 30 December 2026 as not passed, with seven blocking findings B1 to B7 and fifteen further items N1 to N15, published as a comment on the pull request of this track. Rows R1-04 to R1-13 are the fixes, in commit 95a6b02. Round 2 ended the same day as not passed: B1, B2, B5, B6 and B7 are closed, and one narrow part each of B3 and B4 stayed open. Rows R2-01 to R2-04 are the fixes, in commit 72c3a47. Round 3, the last round, passed the same day at that commit with no blocking finding open. The multi-valued correction was closed by test. The restore procedure was closed by reading, because it has no SQL in the design, so drills D1 and D2 still have to cover family records, source bindings, settings and the suspension path. Section 09 logs what is left for the next version.
 
-Rows A-01 to A-06 came after commit 72c3a47 and are not covered by those three rounds.
+Rows A-01 to A-07 came after commit 72c3a47 and are not covered by those three rounds.
 
 The fixes were tried on a local PostgreSQL 16 instance by the author. That is a self-check, not acceptance evidence, and every status stays NOT_RUN. Step F-03 repeats the checks on PostgreSQL 18.
 
@@ -128,6 +128,7 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | A-04 | Requirements register, DIS-010, DIS-023 | Financial handoff pause as a rule, and eleven acceptance cases without a suite | Register item | LIFE-05 and a BLOCKED_POLICY row. AT-51 to AT-56, AT-70 to AT-72, AT-88 and AT-89 assigned to increments 2 and 3. | TA 12. Matrix 08. Approach 08. |
 | A-05 | iPhone design track, Screen Data Contract and points A1 to A7 | 58 of 113 screen blocks were named in part and 9 not at all. A partial count gave no reason, STALE_VERSION carried no current value, and two units could have shared a series. | Correctness for A2, A4 and A6, otherwise completeness | Section 05B covers the 67 blocks. A Home count is now an object with value, verified and gap references, under the key names of the fixture. | API 03, 04, 05, 05B, 09 |
 | A-06 | Steps CP-01 and CP-02 on the test environment, 30 December 2026 | First real-provider results, and the answer to DD-O5 | Information | Results listed apart from the document review, with their limits | Matrix 01 and 03. Data Design 18. |
+| A-07 | Requirements review, DOM-10 and PAR-38 | A monitor carried a value and no limit, distance, state or flag, so the inherited daily alert was missing | Baseline function | Limits and bands are verified configuration in ops.rules. Aidar computes the state inside publish_brief, and the operator cannot send one. The rule table gives the published result for all eleven cases of PM-V1 to PM-V11, checked by the author with a small script. | Data Design 02, 14, 17. API 05A, 05B, 07, 09. Operator Contracts 04. Plan PA-03. |
 
 ## 09 / Logged for the next version
 

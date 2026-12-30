@@ -87,7 +87,7 @@ On a timeout the operator calls get_receipt with the same key before anything el
 ### R3 Morning Brief and Watch
 
 1. At 06:00 local the author calls get_context for the reporting subject, the local date and the committed cutoff.
-2. It gathers verified facts with the read tools and composes the twelve sections MB-01 to MB-12. It does not read Outlook and does not wait for 08:00. The brief states the last verified Outlook boundary and the next slot.
+2. It gathers verified facts with the read tools and composes the twelve sections MB-01 to MB-12. It does not read Outlook and does not wait for 08:00. It reads each active monitor at its public source and sends what the source published, or the reason why nothing was read. It sends no change, distance, state or flag, because Aidar computes them (Data Design 14). The section text names no limit condition and never suggests a trade. The edition shows the computed state beside the text. The brief states the last verified Outlook boundary and the next slot.
 3. publish_brief stores one immutable original per workspace and local date. A second original returns CONFLICT_KEY. A changed fact after the cutoff appears in live views and in the Daily Log, never in the stored edition.
 4. Delivery states are reported as evidence, each separately: requested, accepted, delivered, archived, verified.
 5. close_run closes one Watch against that evidence. A missing author or an incomplete edition stays visible on Home. Aidar may record that no run arrived. It never writes a substitute edition.

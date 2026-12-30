@@ -133,7 +133,7 @@ Local and CI only. Two unrelated synthetic users, simulated providers, one work 
 | --- | --- | --- | --- |
 | PA-01 | One Inbox with two delivery paths, intake items and their processing states | DD-02 | Browser, direct placement and mail evidence of one occurrence converge on one event. |
 | PA-02 | Events, obligations, tasks, reminders, proposals, approvals and pending writeback | DD-02 | No effect leaves without an approval. A paused or failed effect is visible as pending and never repeated. |
-| PA-03 | Morning Brief with its sections, the 06:00 freeze and Watch | PA-02, XO-04 | A change after the cutoff does not alter the frozen brief. An empty or failed slot is shown as a gap. |
+| PA-03 | Morning Brief with its sections, the 06:00 freeze and Watch | PA-02, XO-04 | A change after the cutoff does not alter the frozen brief. An empty or failed slot is shown as a gap. Each active monitor appears with its computed limit state. |
 | PA-04 | Daily Log and Activity | DD-02 | One entry per business change. Corrections append and never rewrite. |
 | PA-05 | The thirteen services of the catalogue on their surfaces, with filing through source.filing | PA-01, PA-02, UX-02 | Each service answers its catalogue question from live records with a drill-down to evidence. |
 | PA-06 | Baseline parity checks for PAA | PA-01 to PA-05, parity fixtures from the requirements track | Every effective R10-C01 function has a passing case or a recorded gap. No candidate rule decides a result. |
