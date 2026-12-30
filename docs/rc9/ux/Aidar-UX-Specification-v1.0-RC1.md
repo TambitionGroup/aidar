@@ -741,7 +741,7 @@ A card for a service with no source says what is missing and offers the one step
 | Corrected | The new words, with the link to the entry before | The same |
 | Withdrawn | "Withdrawn" with the reason. The entry stays in the log. It is in no count, case timeline, search, answer of an assistant or brief. | Nothing |
 
-Withdraw asks for a reason. No client can confirm, correct or withdraw. When an event is withdrawn that a calendar already holds, the calendar keeps its entry, and the screen names it. An entry of a case that is marked for a person's health is visible only with health access for that person, also when the case is marked later (LOG-02, PUB-03).
+Withdraw asks for a reason. It does not hide the words: whoever may see the log can still read the entry there. A saved entry takes the mark of a person's health only when its case is marked, or when Correct moves it into a case that is marked. No action marks a single entry, and no screen promises one (A34). No client can confirm, correct or withdraw. When an event is withdrawn that a calendar already holds, the calendar keeps its entry, and the screen names it. An entry of a case that is marked for a person's health is visible only with health access for that person, also when the case is marked later (LOG-02, PUB-03).
 
 ### 15.3 Product and market monitors (SCR-MONITORS)
 
@@ -1132,8 +1132,8 @@ Both are reached from Health home.
 
 | Rule | Requirement |
 | --- | --- |
-| Outstanding is the discounted invoice minus provider receipts minus write-offs. An invoice is counted once, whatever number of papers mention it. When the amount is missing or a payment cannot be placed, it is a dash with the reason, never zero. The sentence that compares it with what is approved takes only the claims of that invoice. |
-| A refund of the provider lowers the provider receipts, also when it goes to the patient. So it raises the outstanding amount. | CARE-03 | CARE-03, NUM-02 |
+| Outstanding is the discounted invoice minus provider receipts minus write-offs. An invoice is counted once, whatever number of papers mention it. When the amount is missing or a payment cannot be placed, it is a dash with the reason, never zero. The sentence that compares it with what is approved takes only the claims of that invoice. | CARE-03, NUM-02 |
+| A refund of the provider lowers the provider receipts, also when it goes to the patient. So it raises the outstanding amount. | CARE-03, NUM-02 |
 | What the insurer pays to the patient stands apart from provider receipts, as "Paid back to you". It never lowers the outstanding amount. | CARE-03 |
 | Service year and payment year are two columns in the opened row. An approval is not a payment. | CARE-03 |
 | The state of a claim is one of seven, computed by Aidar, in the table below. The insurer's own words stand beside it and never take its place. | CARE-03, NUM-02 |
@@ -1681,7 +1681,7 @@ ChatGPT, Claude or another client sends the person here when it wants access. Th
 | Block | Content | Rule |
 | --- | --- | --- |
 | Who is asking | Table: name; address; where the answer goes; access until now. The third column says how each was checked. | The rules under "The mark of a client" below. The address of the client and the host that receives the answer are always shown. "Go on only if you started this in the assistant yourself, a moment ago." |
-| What it may read and write | Table: area in plain words, reads, writes, a switch. Only the areas that the client asked for. | One row per tool scope, table below. Basics cannot be switched off, because the client cannot read a receipt without it. An area that was asked for starts on, and the person can switch it off. The mockup shows Meeting notes after the person switched it off. Inbox files says on its row: "A file that is not sorted yet may be about health." Below the table stands what Aidar cannot detect in "What you say": words about health when no person, case or entry is named. They are visible without health access until the person marks or withdraws the entry. |
+| What it may read and write | Table: area in plain words, reads, writes, a switch. Only the areas that the client asked for. | One row per tool scope, table below. Basics cannot be switched off, because the client cannot read a receipt without it. An area that was asked for starts on, and the person can switch it off. The mockup shows Meeting notes after the person switched it off. Inbox files says on its row: "A file that is not sorted yet may be about health." Below the table stands what decides who can read an entry of "What you say". Aidar does not check the words. An entry needs access to health only when the assistant says whose health it concerns, or adds it to a case or an entry that is already marked for someone's health. A person named in the statement, or a case or an entry without that mark, does not have this effect. Otherwise everyone and every assistant that may see the records can read the entry. Withdrawing it does not hide its words, because it still stands in the log (section 15.2). |
 | Health | Mark "Not included". Table: person, and one column for each right that the client asked for: Read, Add, or both. | Every switch starts off, also when the client asked. Only people whose health rights this account holds are listed. A person for whom the account may give only one of the two has a dash in the other column. Another person is not named, not even as not available. Add never includes Read. A medical review by the client is a third row, "Medical review", and only with Read. When the client did not ask for health, the card says "Not asked for. Not included." |
 | What it can never do | Table: approve a change, change who sees what, delete a record, see another member's private records | These are no scopes. No switch exists for them. |
 | Notice | "What it reads leaves Aidar and is kept under the terms of that AI service. Taking the access away stops new reads. It does not call back what was read." | Always shown, before the answer, also when a client asks for more |
@@ -1835,7 +1835,7 @@ A12 to A25 come from the screens that were written in full after the first revie
 | A24 | Section and field state (05B) returns one state, chosen by an order. Needed beside it, for every state except left_out: the number of entries without a current value per reason, and the unavailable sources with since when. The number of current entries stays apart. This holds for the profile, the card, the Visit Brief, Medicines, the summaries and the review (section 20.7). |
 | A25 | `GET /health/{subject}/views/intake`: per run the number of files not fully read, the number not opened, and the folders that could not be read. The review: per report whether it was read in full, and the number of files in Intake that are not fully read or not opened. The service computes them, and the negative sentences of sections 20.9 and 20.12 depend on them. |
 
-A26 comes from section 21.8 and is needed before a real client is connected (CP-03, CP-04). It is answered in section 06 of the contracts at `060fa6c`, which passed its review. Section 21.8 follows that answer. A27 to A29 come from the four screens drawn last, and A30 from section 21.7. They are answered in sections 05D and 07 of the contracts at `9b1e055`, which passed its review, and sections 18.4, 20.5, 20.10, 21.3 and 21.7 follow those answers. A31 is answered in section 07 of the contracts and section 09 of the Data Design at `b6ac2d5`, which passed its review. Sections 15.2, 21.3, 21.4 and 21.8 follow that answer. A32 and A33 are new and small. Each names the step that needs it.
+A26 comes from section 21.8 and is needed before a real client is connected (CP-03, CP-04). It is answered in section 06 of the contracts at `060fa6c`, which passed its review. Section 21.8 follows that answer. A27 to A29 come from the four screens drawn last, and A30 from section 21.7. They are answered in sections 05D and 07 of the contracts at `9b1e055`, which passed its review, and sections 18.4, 20.5, 20.10, 21.3 and 21.7 follow those answers. A31 is answered in section 07 of the contracts and section 09 of the Data Design at `b6ac2d5`, which passed its review. Sections 15.2, 21.3, 21.4 and 21.8 follow that answer. A32 to A34 are new and small. Each names the step that needs it.
 
 | No. | Point |
 | --- | --- |
@@ -1847,6 +1847,7 @@ A26 comes from section 21.8 and is needed before a real client is connected (CP-
 | A31 | A statement that a person makes in an AI client, such as "I called the insurer at 08:30". No tool of the contracts commits it: `memory_propose` answers HELD, and `submit_event` needs a source binding and a message reference. So the picture of SCR-CLIENT shows it as saved for review and not as a fact. BPC-PAA-24 asks that a fact from a conversation is written once and read back. The contracts should name the way there, before a real client writes (CP-05). |
 | A32 | `POST /connections/describe` does not say which kind of daily work the client would take because nobody does it. So the page says it in general words and names no work (section 21.8). Due before CP-05. |
 | A33 | The entries that each client wrote into the log (section 21.4). `GET /daily-log` names the client per entry. Not named: a list over several days for one client, also for one whose access has ended. Due before KD-09. |
+| A34 | A single entry of the log that turns out to be about someone's health. Data Design 05 marks it when its case is marked, or when a correction moves it into a marked case. For an entry without a case no route is named: `PATCH /events/{id}` names no health field. Not named either: what a correction into a marked case does to the earlier versions, and whether a withdrawn entry can still be marked. Until then no screen promises it (sections 15.2 and 21.8). Due before CP-05. |
 
 The Screen Data Contract lists the fields per screen.
 
@@ -1912,6 +1913,7 @@ The others are open.
 | L31 | Before CP-03 | Section 21.8 describes one present access. A client can hold several, one per installation. List each one, and let the person choose which one the addition replaces, or add beside them. |
 | L32 | Before CP-03 | The medical review switch per person is specified and not drawn. |
 | L34 | Before the timeline is built | The visit of 12 February opens the Profile and not the visit. The row does not show its source, or which source stands first (MED-05). |
+| L42 | Before the log is built | The drawing of a reported entry shows the recording time only. Section 15.2 also asks for the time of the event when it was said. |
 
 ### 22.5 Not drawn in this release
 

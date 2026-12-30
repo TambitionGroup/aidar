@@ -46,8 +46,8 @@ Open `mockups/index.html` in a browser. There is no build step, no server and no
 | --- | --- | --- |
 | Values the fixtures do not give and the mockups had to choose | 20 | Specification 22.1, U4 to U19 and U21 to U24 |
 | Wishes for the requirements track | 0 | Specification 22.2. Q1 to Q11 are answered. |
-| Points for the architecture track | 2 | Specification 22.3, A32 before CP-05 and A33 before KD-09. A1 to A31 are answered. |
-| Review points still open, each with the step it is due before | 3 | Specification 22.4: L31, L32, L34. L11 to L19 are logged in the review record of PR 4. |
+| Points for the architecture track | 3 | Specification 22.3, A32 and A34 before CP-05, A33 before KD-09. A1 to A31 are answered. |
+| Review points still open, each with the step it is due before | 4 | Specification 22.4: L31, L32, L34, L42. L11 to L19 are logged in the review record of PR 4. |
 | Data blocks the contracts name only in part | 2 of 167 | Data Contract, column `In_Arch_Contract` = PARTLY |
 | Data blocks the contracts do not name | 0 of 167 | Data Contract, column `In_Arch_Contract` = NO |
 | Screens specified and not drawn | 0 of 47 | Screen Catalogue 03. Parts that are not drawn: Specification 22.5. |

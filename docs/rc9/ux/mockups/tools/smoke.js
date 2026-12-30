@@ -124,7 +124,8 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       if (!/Not included/.test(health) || !/Not included/.test(answer) || /aria-checked="true"/.test(health) || /[Hh]ealth/.test(areas.replace('A file that is not sorted yet may be about health.', '').replace(/“What you say” can hold words about health\.[^<]*/, ''))) note(where, 'health is on, or mixed with the other areas, before the person chose it');
       if (!answer.includes('<dt>Reads</dt><dd>' + names(0) + '</dd>') || !answer.includes('<dt>Writes</dt><dd>' + names(1) + '</dd>')) note(where, 'the answer does not repeat the switches: ' + names(0) + ' | ' + names(1));
       if (!/A file that is not sorted yet may be about health/.test(areas)) note(where, 'does not say that an unsorted Inbox file may be about health');
-      if (!/Aidar cannot detect them when no person, case or entry is named/.test(areas)) note(where, 'does not say that health words in a statement are not detected');
+      if (!/Aidar does not check the words\. An entry needs access to health only when the assistant says whose health it concerns, or adds it to a case or an entry that is already marked/.test(areas)) note(where, 'does not say what decides whether a statement needs access to health');
+      if (!/After you withdraw it, it still stands in your log/.test(areas) || /until you (mark|withdraw)/.test(areas)) note(where, 'suggests that withdrawing an entry hides its words');
       if (!/assistant-c\.example/.test(part('Assistant C asks')) || !/<span>Refuse<\/span>/.test(answer) || !/<span>Allow this<\/span>/.test(answer)) note(where, 'the address or one of the two answers is missing');
       if (/Morgan/.test(html)) note(where, 'offers or names a person whose health this account cannot give');
     }
