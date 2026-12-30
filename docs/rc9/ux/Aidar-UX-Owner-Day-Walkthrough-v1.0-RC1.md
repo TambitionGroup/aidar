@@ -6,8 +6,8 @@
 | Date | 2026-12-30 |
 | Status | Draft for independent review. A design walkthrough on mockups. It is not a test run. Every acceptance case stays NOT_RUN. |
 | Purpose | Shows how the person gets through one day and the next morning on an iPhone, screen by screen, and which journeys and acceptance cases each step serves |
-| Fixtures | FX-MORNING-SEED, FX-DAY-0212, FX-NORTHWIND, FX-MEETING, FX-WIKI, FX-RENEWAL, FX-EXAM, FX-AHL, FX-WIDGET at `780d474` |
-| Journeys and cases from | Shared IDs RC9 section 05 and the Acceptance Register RC9 at `780d474` |
+| Fixtures | FX-MORNING-SEED, FX-DAY-0212, FX-NORTHWIND, FX-MEETING, FX-WIKI, FX-RENEWAL, FX-EXAM, FX-AHL, FX-WIDGET at `780d474`, the same at `4e870ab` |
+| Journeys and cases from | Shared IDs RC9 section 05 and the Acceptance Register RC9 at `4e870ab` |
 | Read with | UX Specification V1.0 RC1, Screen Catalogue V1.0 RC1 |
 
 The person in the walkthrough is the invented user Avery Chen in Toronto. All names, amounts and results are invented.

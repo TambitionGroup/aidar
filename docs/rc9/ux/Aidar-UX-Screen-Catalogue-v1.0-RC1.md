@@ -7,7 +7,7 @@
 | Status | The versions at `72a5137`, `03007bc` and `46421f0` passed their independent review. This revision draws the last four screens: SCR-GRAPH, SCR-HEALTH-TIMELINE, SCR-HEALTH-EXPENSES and SCR-CLIENT. It is not reviewed yet. |
 | Purpose | Publishes the screen IDs of the UX track and maps each one to the surface keys of Shared IDs section 08. Closes GAP-016. |
 | Read with | UX Specification V1.0 RC1, Screen Data Contract V1.0 RC1 (CSV), the mockups in `mockups/` |
-| Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `780d474`, draft pull request 1 |
+| Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `4e870ab`, draft pull request 1, which passed its review |
 
 All data shown in the mockups is invented.
 
@@ -56,7 +56,7 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 | SCR-WIDGET | Home Screen widget, three sizes | `#/widget` | SUR-WIDGET | 12 | 34 |
 | SCR-TASKS | Tasks and dates | `#/tasks` | SUR-TASKS | 16.3 | 43 |
 | SCR-PROPOSALS | Proposals and approvals | `#/proposals` | SUR-PROPOSALS | 05.2, 16.2 | 44 |
-| SCR-MONITORS | Product and market monitors | `#/monitors` | SUR-HOME and SUR-BRIEF (their monitors section) | 15.3 | 42 |
+| SCR-MONITORS | Product and market monitors | `#/monitors` | SUR-MONITORS | 15.3 | 42 |
 | SCR-ACTIVITY | Activity and Run Log | `#/activity` | SUR-ACTIVITY | 21.4 | 45 |
 | SCR-STATS | Statistics and periodic summaries | `#/stats` | SUR-STATS | 21.5 | 46 |
 | SCR-RULES | Rules and approvals | `#/rules` | SUR-RULES | 21.6 | 47 |
@@ -71,8 +71,8 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 | SCR-HEALTH-SYNC | Apple Health sync | `#/sync` | SUR-HEALTH-SYNC | 20.14 | 56 |
 | SCR-FAMILY | Family health space | `#/family` | SUR-FAMILY | 20.15 | 57 |
 | SCR-SIGNIN | Sign-in | `#/signin` | SUR-SIGNIN | 21.3 | 58, 61 |
-| SCR-ALLOW | Allow an AI client | `#/allow` | SUR-CLIENT, SUR-SOURCES | 21.8 | 59 |
-| SCR-ALLOW/more | Allow an AI client, one that has access asks for more | `#/allow-more` | SUR-CLIENT, SUR-SOURCES | 21.8 | 60 |
+| SCR-ALLOW | Allow an AI client | `#/allow` | SUR-ALLOW-CLIENT | 21.8 | 59 |
+| SCR-ALLOW/more | Allow an AI client, one that has access asks for more | `#/allow-more` | SUR-ALLOW-CLIENT | 21.8 | 60 |
 | SCR-GRAPH | Cross-drive graph and its list | `#/graph` | SUR-GRAPH | 18.4 | 62 |
 | SCR-HEALTH-TIMELINE | Health timeline | `#/timeline` | SUR-HEALTH-TIMELINE | 20.5 | 63 |
 | SCR-HEALTH-EXPENSES | Health expenses | `#/expenses` | SUR-HEALTH-EXPENSES | 20.5 | 64 |
@@ -87,7 +87,7 @@ None. All 47 screens have a drawing. Parts of a screen that are not drawn are li
 
 SCR-CLIENT is not a screen of the web app. It is listed so that the surface key has an owner in this catalogue. The drawing shows what an AI client may say and how it leads back to Aidar. Its content is fixed by the shared contracts of the architecture track.
 
-SCR-ALLOW and SCR-MONITORS have no surface key of their own at `780d474`. Draft pull request 1 at `4e870ab` adds SUR-ALLOW-CLIENT and SUR-MONITORS for them. That commit is not reviewed yet, so sections 02 and 04 still map SCR-ALLOW to SUR-CLIENT and SUR-SOURCES, and SCR-MONITORS to SUR-HOME and SUR-BRIEF.
+SCR-ALLOW and SCR-MONITORS have surface keys of their own since `4e870ab`: SUR-ALLOW-CLIENT and SUR-MONITORS.
 
 ## 04 / Surface key to screen
 
@@ -101,6 +101,7 @@ Every surface key of Shared IDs section 08 appears once in this table.
 | SUR-WORKSPACE | SCR-SEARCH | DRAWN |
 | SUR-DETAIL | SCR-DETAIL, SCR-EVIDENCE | DRAWN |
 | SUR-BRIEF | SCR-BRIEF, and a section of SCR-HOME; the monitors section opens SCR-MONITORS | DRAWN |
+| SUR-MONITORS | SCR-MONITORS; a section of SCR-HOME and of SCR-BRIEF opens it | DRAWN |
 | SUR-LOG | SCR-LOG, and a section of SCR-HOME | DRAWN |
 | SUR-TASKS | SCR-TASKS; summary on SCR-AGENDA and SCR-HOME | DRAWN |
 | SUR-AGENDA | SCR-AGENDA, and a section of SCR-HOME | DRAWN |
@@ -149,8 +150,9 @@ Every surface key of Shared IDs section 08 appears once in this table.
 | SUR-SETTINGS | SCR-SETTINGS; appearance controls on SCR-STATES | DRAWN |
 | SUR-WIDGET | SCR-WIDGET | DRAWN |
 | SUR-CLIENT | SCR-CLIENT; access is given on SCR-ALLOW | DRAWN |
+| SUR-ALLOW-CLIENT | SCR-ALLOW, SCR-ALLOW/more | DRAWN |
 
-Count: 54 surface keys (41 single keys and the 13 service keys). 44 are drawn in full. The other 10 are specified, each with its card drawn. All 10 are service keys: they share the one workspace design of SCR-SERVICE, and Specification 14 gives the content of each.
+Count: 56 surface keys (43 single keys and the 13 service keys). 46 are drawn in full. The other 10 are specified, each with its card drawn. All 10 are service keys: they share the one workspace design of SCR-SERVICE, and Specification 14 gives the content of each.
 
 ## 05 / States drawn for each screen
 

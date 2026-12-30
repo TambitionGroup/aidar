@@ -6,7 +6,7 @@
 | Status | The versions at `72a5137` and `03007bc` passed their independent review, each in round 2, and the changes up to `46421f0` in round 1. Later changes are not reviewed yet: the closing of review points L20 to L28, the page that allows an AI client as PR 2 now answers it, the four screens drawn last, and the emergency card and account closure as PR 1 corrected them. Nothing here is acceptance evidence. All acceptance cases stay NOT_RUN. |
 | Date | 2026-12-30 |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4` |
-| Requirements read | Draft PR 1, branch `claude/project-thread-ja0v5k` at `780d474551f8c8c90971ff81456d510d7a1db8b0`: BRD RC9 (247 requirements), Acceptance Register RC9 (141 rows), Shared IDs and Fixtures RC9 (24 fixtures), Service Catalogue RC9 (13 services). The answers to Q7 to Q10 at `4e870ab` are read and not reviewed yet. |
+| Requirements read | Draft PR 1, branch `claude/project-thread-ja0v5k` at `4e870ab934d2c8a31c0df28d35fd938b73a72bbd`, which passed its review: BRD RC9 (247 requirements), Acceptance Register RC9 (141 rows), Shared IDs and Fixtures RC9 (27 fixtures), Service Catalogue RC9 (13 services) |
 | Architecture read | Draft PR 2, branch `claude/project-thread-oyeucc` at `060fa6c361b7f7a14ca84fb17a74c318456818ad`: API and MCP Contracts, Data Design and Development Plan RC1. This commit passed its review, and the data contract is measured against it. |
 | Data | Synthetic only. Every name, amount, date and result comes from the shared fixtures or is marked as UX-derived. |
 
@@ -15,7 +15,7 @@
 | File | What it is | Read it for |
 | --- | --- | --- |
 | `Aidar-UX-Specification-v1.0-RC1.md` | The design: principles, navigation, Today at 390 x 844, states, themes, densities, tables and charts, two languages, accessibility, iPad and desktop, widget, notifications, the 13 services, brief, log and product monitors, agenda, proposals and tasks, meetings, knowledge, search, Health, Inbox, Sources, Activity, Statistics, Rules and Settings. Section 00.1 gives the build order. | Every rule with its requirement |
-| `Aidar-UX-Screen-Catalogue-v1.0-RC1.md` | The screen IDs (`SCR-*`), their mock routes, and the mapping to all 54 surface keys (`SUR-*`) of the Shared IDs, section 08. Closes gap GAP-016. | Which screen serves which surface, and which are drawn |
+| `Aidar-UX-Screen-Catalogue-v1.0-RC1.md` | The screen IDs (`SCR-*`), their mock routes, and the mapping to all 56 surface keys (`SUR-*`) of the Shared IDs, section 08. Closes gap GAP-016. | Which screen serves which surface, and which are drawn |
 | `Aidar-UX-Screen-Data-Contract-v1.0-RC1.csv` | 163 rows: per screen and block, the surface keys, requirements, the route of the architecture draft, the fields the screen needs, the fixture, and what the contract does not yet name | Matching screens to data and API |
 | `Aidar-UX-Owner-Day-Walkthrough-v1.0-RC1.md` | The seven scenes of fixture FX-DAY-0212 and the trip step DAY-T1, from Friday morning to Saturday morning, with path, taps, what is read, the fixture answer and the journeys PWA-01 to PWA-09 | The Owner's day, and the script for the day simulation |
 | `Aidar-UX-Research-Notes-2026-12-30.md` | Platform facts R1 to R4 with source, date and what was read word for word | Why a rule about install, push, badge, widget or accessibility is what it is |
@@ -45,7 +45,7 @@ Open `mockups/index.html` in a browser. There is no build step, no server and no
 | Item | Count | Where |
 | --- | --- | --- |
 | Values the fixtures do not give and the mockups had to choose | 20 | Specification 22.1, U4 to U23 |
-| Wishes for the requirements track, none blocks the build | 1 | Specification 22.2, Q11. Q7 to Q10 are answered at `4e870ab`, in review. |
+| Wishes for the requirements track, none blocks the build | 1 | Specification 22.2, Q11. Q1 to Q10 are answered. |
 | Points for the architecture track | 4 | Specification 22.3, A27 to A30. A1 to A26 are answered. |
 | Review points of `72a5137` still open | 0 | Specification 22.4 |
 | Data blocks the contracts name only in part | 6 of 163 | Data Contract, column `In_Arch_Contract` = PARTLY |

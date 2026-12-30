@@ -7,8 +7,8 @@
 | Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The changes after it are not reviewed yet: the closing of review points L20 to L28, the rules of section 21.8 that follow the contracts at `060fa6c`, and the four screens drawn last (18.4, 20.5, 21.3), the date of birth on the emergency card (20.6) and the closing of an account without a second sign-in (21.7). Builder checks only. No acceptance case has been run. |
 | Track | iPhone-first UX and functional design |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4`, verified 2026-12-30 |
-| Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `780d474` (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9) |
-| Fixtures used | `Aidar-Synthetic-Fixtures-v1.0-RC9.json` at `780d474` (24 fixtures) |
+| Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `4e870ab`, which passed its review (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9) |
+| Fixtures used | `Aidar-Synthetic-Fixtures-v1.0-RC9.json` at `4e870ab` (27 fixtures). The mockups do not show FX-URGENT, FX-FIELD-STATE and FX-CLIENT-ALLOW, which are newer. They keep their own values (section 22.1: U8, U16, U19). |
 | Contracts read | API and MCP Contracts V1.0 RC1 of the architecture track, draft pull request 2 at `060fa6c`, with the Data Design and the Development Plan of the same commit. That commit passed its review. Its latest part covers the access of an AI client, the end of a change, and the closing of an unfiled urgent line. Sections 03.7, 05.2, 16.2, 20.12, 21.2, 21.3 and 21.8 follow them. |
 | Companion files | Screen Catalogue, Owner Day Walkthrough, Screen Data Contract (CSV), Research Notes, and the mockups in `mockups/` |
 
@@ -746,7 +746,7 @@ Opened from Today, from section 09 of the Morning Brief and from All of Aidar. F
 | 8 | Other monitors | Monitor, last observation, next check. Cloud capacity is evidence only and orders nothing. | DOM-06 |
 | 9 | Lines in the Morning Brief | The line per product as section 09 prints it, with its mark | DOM-10, BRIEF-01 |
 
-The state of one limit is found in this order. The first rule that applies decides. The service computes it; the screen never does.
+The state of one limit is found in this order. The first rule that applies decides. The service computes it; the screen never does. A product for which no limit was agreed has no state: its row shows the value and the change, then "No limit", with no distance and no flag. It is never shown as clear or as unknown.
 
 | Order | Condition | State on screen | Distance | Flag |
 | --- | --- | --- | --- | --- |
@@ -761,7 +761,7 @@ The state of one limit is found in this order. The first rule that applies decid
 | --- | --- |
 | For a lower limit the distance is the value minus the limit. For an upper limit it is the limit minus the value. A positive distance always means "not reached". Values are not rounded before the comparison. | DOM-10 |
 | Each limit is judged on its own instrument. An instrument that is clear never hides another one that is close, reached or unknown. | DOM-10 |
-| The change is against the latest earlier verified value of the same product or instrument and unit. Without one the change is a dash. An unverified figure is a lead: shown muted, with its source, and never used in arithmetic. | DOM-10, NUM-02 |
+| The change is against the latest earlier verified value of the same product or instrument and unit that an earlier brief showed. A morning without a verified value does not replace it. Without one the change is a dash. An unverified figure is a lead: shown muted, with its source, and never used in arithmetic. | DOM-10, NUM-02 |
 | A missing value is never zero and never the previous value. The row stays and gives the reason: nothing published, source not readable, not checked. | DOM-10, IN-08 |
 | A level that the source did not publish is never filled in. | DOM-10 |
 | The close band has no default. Until the person sets it, the screen shows the distance and says that the close check is not set. "Limit reached" works without a band. | DOM-10 |
@@ -1679,7 +1679,7 @@ These are illustrations. They are not fixture facts and no test may rely on them
 | U5 | Learned-on dates of the organizer and of the open obligation; the text of "My notes" | Wiki page | FX-WIKI requires both dates on each line but does not give these |
 | U6 | Travel figure of February, FX monitor values, heatmap counts, Inbox file names, knowledge counts, figures on service cards other than SVC-04 | Today, services, Knowledge, Inbox | No fixture for 12 Feb |
 | U7 | Outlook and Gmail states on 12 Feb | Mail and intake | FX-MAIL is dated 13 Mar |
-| U8 | Scenario `urgent`: a report of 12 Feb 09:12 marked urgent by its laboratory, its wording, and the counts that follow from it | Today, Health, Urgent notice | FX-AMI, event AM-9, has the rule and no text. No fixture puts one on Today. |
+| U8 | Scenario `urgent`: a report of 12 Feb 09:12 marked urgent by its laboratory, its wording, and the counts that follow from it | Today, Health, Urgent notice | FX-AMI, event AM-9, has the rule and no text. FX-URGENT has the counts and the order for 12 Apr, not for 12 Feb. |
 | U9 | Recording times in the Daily Log, the deferral at 12:35, the time 15:05 on the Visit Brief, and the choice to leave out Measurements | Daily Log, Visit Brief | Not in a fixture |
 | U10 | Monitors: all values, changes and dates of Product A; the values of Product B on Today on 12 Feb; reference figure 100.00 and valuation 96.35; the three exchange rates; the six index values; the term check of 1 Mar and the capacity check of 8 Mar | Monitors, Today | `product_monitor_cases` and `linked_product_cases` give values and limits for Products B and C only |
 | U11 | Proposals: the wording and the date 30 Mar of the found appointment, the changed follow-up visit from 22 to 23 Apr | Proposals, Due | FX-DATES has the rule and not the text |
@@ -1687,10 +1687,10 @@ These are illustrations. They are not fixture facts and no test may rely on them
 | U13 | Rules: version numbers 14 and 15, the learned facts, the paused functions shown, the oil-service rule | Rules | No fixture |
 | U14 | Settings: the dates of the grant, the export and the notes | Settings | No fixture |
 | U15 | Health profile: counts and dates per part. Medicines: tablet strengths and the statement "you, 1 Mar". Intake: page 120 of 300. Summaries: their dates and the five questions | Profile, Medicines, Intake, Summaries | FX-HEALTH-CALC, FX-EXAM and FX-OPH-INTAKE give the rules and outcomes only |
-| U16 | Emergency card: the date of birth 17 May 1980, contact, doctor, telephone numbers (reserved fictional 555-01 numbers), record ending 0000, implants "None known" with its statement | Emergency card | No fixture has a card |
+| U16 | Emergency card: the date of birth 17 May 1980, contact, doctor, telephone numbers (reserved fictional 555-01 numbers), record ending 0000, implants "None known" with its statement | Emergency card | FX-FIELD-STATE has one card with states and no such values |
 | U17 | Apple Health: walking distance, resting heart rate, body mass | Apple Health sync | FX-AHL gives steps and slots |
 | U18 | The folder classes shown per source and their times | Sources | FX-MAIL and FX-SCOPE have no folder classes |
-| U19 | The AI clients "Assistant A", "Assistant B" and "Assistant C", their addresses, areas and dates; a request that ends ten minutes after it was opened | Sources, Allow an AI client | FX-TENANTS has no AI client |
+| U19 | The AI clients "Assistant A", "Assistant B" and "Assistant C", their addresses, areas and dates; a request that ends ten minutes after it was opened | Sources, Allow an AI client | FX-CLIENT-ALLOW is newer than the mockup. Its request is of Assistant A on 12 Apr. |
 | U20 | Health expenses: the provider "Riverbend Dental", the dates, how the 200.00 received divide between patient and insurer, the approval of 200.00, the claim, the benefit limits, the letter of the insurer, the 35.00 USD, the open tax choice | Health expenses | FX-HEALTH-CALC gives amount, discount, provider receipts, write-off and outstanding of HI-1 only |
 | U21 | Graph: "Since Mon 12 Apr 08:05", the breadcrumb, the neighbour limit of eight | Graph | FX-RENEWAL gives the records and the links |
 | U22 | AI client: the conversation, the call at 08:30, versions 6 and 7 of the renewal | Conversational client | FX-RENEWAL gives the record and its amounts |
@@ -1698,7 +1698,7 @@ These are illustrations. They are not fixture facts and no test may rely on them
 
 ### 22.2 Points for the requirements track
 
-Q1 to Q6 are settled by the requirements track in `3f32257` and unchanged in `780d474`.
+Q1 to Q6 are settled by the requirements track in `3f32257` and unchanged since.
 
 | No. | Point | Answer | Where it is in the design |
 | --- | --- | --- | --- |
@@ -1709,14 +1709,14 @@ Q1 to Q6 are settled by the requirements track in `3f32257` and unchanged in `78
 | Q5 | No trip in the day | Scene DAY-T1 at 13:10, for AT-64 only | Section 05.5, Walkthrough 06A |
 | Q6 | GAP-016, screen IDs | Closed by the Screen Catalogue | Screen Catalogue 04 |
 
-Q7 to Q10 are answered in draft pull request 1 at `4e870ab`, which is not reviewed yet. The Screen Catalogue and the Data Contract keep to `780d474` until it has passed. Q11 is open. None blocks the build.
+Q7 to Q10 are answered in draft pull request 1 at `4e870ab`, which passed its review. The Screen Catalogue and the Data Contract follow it. Q11 is open. None blocks the build.
 
 | No. | Wish | Answer at `4e870ab` |
 | --- | --- | --- |
 | Q7 | A fixture with a source-marked urgent notice on Today and one item marked urgent that could not be filed, with their counts, would let a test check section 03.7. | FX-URGENT: a health notice, a vehicle notice and one line, with counts and order per viewer. The rules of section 03.7 agree with it. |
-| Q8 | A surface key for the monitors screen, for example SUR-MONITORS. Until then SCR-MONITORS is mapped to SUR-HOME and SUR-BRIEF, which carry DOM-10 today. | SUR-MONITORS |
+| Q8 | A surface key for the monitors screen, for example SUR-MONITORS | SUR-MONITORS |
 | Q9 | A fixture for the emergency card with one field in each state of section 20.6. | FX-FIELD-STATE. It has the date of birth on the card, and section 20.6 follows. |
-| Q10 | A surface key and a fixture for the page that allows an AI client (section 21.8). Until then SCR-ALLOW is mapped to SUR-CLIENT and SUR-SOURCES. | SUR-ALLOW-CLIENT and FX-CLIENT-ALLOW. The rules of section 21.8 agree with it. The mockup keeps its own request and time (U19). |
+| Q10 | A surface key and a fixture for the page that allows an AI client (section 21.8) | SUR-ALLOW-CLIENT and FX-CLIENT-ALLOW. The rules of section 21.8 agree with it. The mockup keeps its own request and time (U19). |
 | Q11 | Fixture values for health expenses beside invoice HI-1: receipts by patient and by insurer, one claim with an approval that is not fully paid, one benefit with a limit and one without, and a tax choice. Without them no test can check blocks 3 to 6 of section 20.5. | Open |
 
 ### 22.3 Points for the architecture track
