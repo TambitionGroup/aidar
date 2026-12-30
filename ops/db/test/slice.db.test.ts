@@ -69,11 +69,13 @@ describe("the seed of the slice", () => {
       "source.drive_binding",
       "source.drive_item",
       "source.evidence",
+      "source.folder_binding",
       "source.item_revision",
       "source.locator",
       "source.meeting_binding",
       "source.meeting_revision",
       "source.scan_checkpoint",
+      "source.scope_rule",
       "source.source_event",
     ]);
   });
@@ -98,7 +100,7 @@ describe("the seed of the slice", () => {
     expect({
       sourcesOfA: await count(db.admin, "source.connection where tenant_id = $1", [who("U-A1").tenant]),
       sourcesOfB: await count(db.admin, "source.connection where tenant_id = $1", [who("U-B1").tenant]),
-      files: await count(db.admin, "source.drive_item where health_subject_id is null"),
+      files: await count(db.admin, "source.drive_item where kind = 'file' and health_subject_id is null"),
       revisions: await count(
         db.admin,
         "source.item_revision r join source.drive_item i using (tenant_id, drive_item_id) where i.health_subject_id is null",

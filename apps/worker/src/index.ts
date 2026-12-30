@@ -28,13 +28,15 @@ function callsOf(data: DataAccess, { credential, drive }: SweepSettings): SweepC
       return (await data.call(service, JOB_OPERATIONS.claimJobs, { limit, lease_seconds: LEASE_SECONDS })).result.jobs;
     },
     begin: (job) => asJob(job, JOB_OPERATIONS.beginSweep, {}),
-    readPage: ({ provider, root_item_ref }, cursor) => {
+    open: ({ provider, connection_id }) => {
       // Only one reader is built, and only against a simulator. Any other drive stays visible as a gap.
       if (drive === null || provider !== "google_drive") throw new DriveError("not_connected");
-      return googleDrive((url, init) => fetch(url, init), drive, "simulated").readPage(root_item_ref, cursor);
+      return googleDrive((url, init) => fetch(url, init), drive, `simulated.${connection_id}`);
     },
     record: (job, page) => asJob(job, JOB_OPERATIONS.recordPage, page),
-    pause: async (job, error) => void (await asJob(job, JOB_OPERATIONS.pauseSweep, { error })),
+    stop: async (job, args) => void (await asJob(job, JOB_OPERATIONS.stopSweep, args)),
+    pause: async (job, error, untouched = false) =>
+      void (await asJob(job, JOB_OPERATIONS.pauseSweep, { error, untouched })),
   };
 }
 
@@ -43,7 +45,7 @@ export async function scheduled(event: { scheduledTime: number }, env: SweepEnv)
     const settings = readSettings(env);
     if (!settings || !isActive(new Date(event.scheduledTime), settings.zones)) return;
     const report = await sweep(callsOf(createNeonDataAccess(settings.database), settings));
-    if (report.failed) console.warn(JSON.stringify({ sweep: report }));
+    if (report.failed || report.stopped) console.warn(JSON.stringify({ sweep: report }));
   } catch (error) {
     const { kind, message } = error as Error & { kind?: string };
     console.error(

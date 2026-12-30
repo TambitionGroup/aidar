@@ -128,7 +128,7 @@ describe("the neutral title of a marked event", () => {
       const list = await user("listAttention", "list_attention", { snapshot: home.snapshot, bucket: "agenda_today" });
       titles[kind] = [
         list.data.rows.find((row) => row.record_id === event)?.title,
-        (home.data.next_appointment as { title: unknown }).title,
+        (home.data.next_appointment as { title: unknown } | undefined)?.title,
         (await user("getEvent", "get_event", { id: event })).data.title,
       ];
       await db.admin.query("update life.event set state = 'withdrawn' where event_id = $1", [event]);

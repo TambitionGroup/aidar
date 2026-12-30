@@ -99,13 +99,27 @@ export async function seedSources(admin: pg.ClientBase, places: Places, through:
         label,
         knowledge_enabled: knowledge,
       });
+      if (!knowledge) {
+        await put(admin, "source.folder_binding", {
+          tenant_id: place.tenant,
+          folder_binding_id: idOf(place.tenant, `${source.id}/${label}/personal`),
+          connection_id: connection,
+          drive_binding_id: idOf(place.tenant, `${source.id}/${label}`),
+          logical_destination: "personal",
+        });
+      }
     }
     for (const [folderClass, mode, slots] of COVERAGE[source.id] ?? []) {
       const read = mode === "slot" || mode === "event";
+      const key = { tenant_id: place.tenant, connection_id: connection, folder_class: folderClass };
+      // The selection of a folder made the row of its class. The fixture has other slots and a verified past.
+      await admin.query(
+        `delete from source.coverage where tenant_id = $1 and connection_id = $2 and folder_class = $3
+           and last_outcome is null`,
+        Object.values(key),
+      );
       await put(admin, "source.coverage", {
-        tenant_id: place.tenant,
-        connection_id: connection,
-        folder_class: folderClass,
+        ...key,
         mode,
         slot_times: slots,
         slots_from: mode === "slot" ? "2027-01-04T09:00:00-05:00" : null,
@@ -116,6 +130,18 @@ export async function seedSources(admin: pg.ClientBase, places: Places, through:
       });
     }
   }
+}
+
+/** Puts a source of the seed back as it was, after a test disconnected it. */
+export async function reconnect(admin: pg.Client, connection: string) {
+  for (const change of [
+    "source.connection set state = 'active'",
+    "source.folder_binding set state = 'active'",
+    `source.drive_binding b set state = 'active', knowledge_enabled = not exists (
+       select 1 from source.folder_binding f where f.drive_binding_id = b.drive_binding_id)`,
+    "source.evidence set availability = 'available'",
+  ])
+    await admin.query(`update ${change} where connection_id = $1`, [connection]);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------

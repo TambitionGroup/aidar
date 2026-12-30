@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Actor, idOf, put } from "./seed.ts";
-import { type Places, seedExaminations, seedHome0412 } from "./slice-seed.ts";
+import { type Places, reconnect, seedExaminations, seedHome0412 } from "./slice-seed.ts";
 import { callApi, connectClient, keepSessions, useDatabase } from "./suite.ts";
 
 const db = useDatabase("record");
@@ -200,6 +200,7 @@ describe("the original", () => {
       async () => expect(await open(id("evidence/DOC-QUOTE/2"))).toEqual({ outcome }),
       `update ${change.split(" set ")[0]} set ${back} where ${column} = $1`,
     );
+    if (outcome === "disconnected") await reconnect(db.admin, id(name));
   });
 });
 

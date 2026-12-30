@@ -54,7 +54,7 @@ beforeAll(async () => {
     [createHash("sha256").update(secret).digest()],
   );
   for (const root of ["Receipts", "Insurance", "Inbox"]) drive.addFolder(`SRC-A-GD1.${root}`);
-  drive.addFolder("SRC-A-GD2.Inbox");
+  drive.account(`simulated.${idOf(a.tenant, "SRC-A-GD2")}`).addFolder("SRC-A-GD2.Inbox");
   worker = await stack.another({
     ...{ AIDAR_JOB_CREDENTIAL: secret, AIDAR_ACTIVE_ZONES: "America/Toronto", AIDAR_SIMULATED_DRIVE: drive.origin },
   });
@@ -72,7 +72,7 @@ describe("the scheduled handler", () => {
     deposit(1);
     const evening = await run(EVENING);
     expect(evening.drive).toBeGreaterThan(0);
-    expect(evening.drive + evening.database).toBeLessThanOrEqual(50);
+    expect(evening.drive + evening.database).toBeLessThanOrEqual(40);
     deposit(2);
     await run(MORNING);
     await run("2027-02-13T08:04:00-05:00");
@@ -109,6 +109,65 @@ describe("the scheduled handler", () => {
       "select count(*)::int as receipts from ops.receipt where operation = 'register_revision'",
     );
     expect(rows).toEqual([{ receipts: 7 }]);
+  });
+
+  it("reads the folders below a selected one, and never asks for anything in an excluded one", async () => {
+    drive.limitPages(100);
+    const [insurance, connection] = [idOf(a.tenant, "SRC-A-GD1/Insurance"), idOf(a.tenant, "SRC-A-GD1")];
+    for (const [ref, parent] of [
+      ["OPEN", "SRC-A-GD1.Insurance"],
+      ["DEEP", "OPEN"],
+      ["DENIED", "OPEN"],
+      ["DENIED-BELOW", "DENIED"],
+    ] as const) {
+      drive.addFolder(ref, parent);
+      drive.put({
+        id: `IN-${ref}`,
+        parent: ref,
+        name: `${ref}.pdf`,
+        revision: "1",
+        modified: "2027-02-14T10:00:00-05:00",
+      });
+    }
+    await stack.admin.query(
+      `insert into source.scope_rule (tenant_id, connection_id, kind, drive_ref, target_ref, reason)
+       values ($1, $2, 'exclude', 'main', 'DENIED', 'private')`,
+      [a.tenant, connection],
+    );
+    await stack.admin.query("update ops.job set due_at = $2 where object_id = $1", [
+      insurance,
+      "2027-02-15T08:00:00-05:00",
+    ]);
+    const before = drive.trace().length;
+    await run("2027-02-15T08:04:00-05:00");
+    const { rows } = await stack.admin.query(
+      "select native_item_ref as ref from source.drive_item where native_item_ref like 'IN-%' order by 1",
+    );
+    expect(rows.map((row) => row.ref)).toEqual(["IN-DEEP", "IN-OPEN"]);
+    const trace = drive.trace().slice(before);
+    expect(trace.some((url) => url.includes("DEEP"))).toBe(true);
+    expect(trace.filter((url) => url.includes("DENIED"))).toEqual([]);
+  });
+
+  it("asks each account with its own token, so that an equal identity stays two folders", async () => {
+    drive.account(`simulated.${idOf(a.tenant, "SRC-A-GD2")}`).put({
+      ...{
+        id: "IN-OPEN",
+        parent: "SRC-A-GD2.Inbox",
+        name: "other.pdf",
+        revision: "1",
+        modified: "2027-02-14T10:00:00-05:00",
+      },
+    });
+    await stack.admin.query("update ops.job set due_at = $2 where object_id = $1", [
+      ...[idOf(a.tenant, "SRC-A-GD2/Inbox"), "2027-02-16T08:00:00-05:00"],
+    ]);
+    await run("2027-02-16T08:04:00-05:00");
+    const { rows } = await stack.admin.query(
+      `select r.name_label as name from source.drive_item i join source.item_revision r using (tenant_id, drive_item_id)
+       where i.native_item_ref = 'IN-OPEN' order by 1`,
+    );
+    expect(rows.map((row) => row.name)).toEqual(["OPEN.pdf", "other.pdf"]);
   });
 
   it("shows a drive for which no reader is built as a gap, never as read", async () => {

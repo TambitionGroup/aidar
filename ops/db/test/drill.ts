@@ -120,6 +120,7 @@ const NARROWER: Record<string, (restored: never, captured: never) => unknown> = 
   valid_to: first,
   expires_at: (restored: string | null) => restored, // a restriction that the copy still holds stays until a person lifts it
   lifted_at: (restored: string | null) => restored,
+  ended_at: (restored: string | null) => restored, // an exclusion stays, and an inclusion ends with its folder
   valid_from: (a: string, b: string) => (Date.parse(a) >= Date.parse(b) ? a : b),
   scopes: both,
   record_types: both,
@@ -160,8 +161,9 @@ export async function restrict(database: string, capture: Copy): Promise<string[
         }
       }
       // What was forbidden after the copy is added whole. What was allowed after it stays away.
-      if (name !== "knowledge.suppression") continue;
+      if (name !== "knowledge.suppression" && name !== "source.scope_rule") continue;
       for (const row of captured.values()) {
+        if (row.kind === "include" || row.kind === "selected" || row.ended_at) continue;
         await client.query(
           `insert into ${name} (${list(columns)}) select ${list(columns)} from jsonb_populate_record(null::${name}, $1::jsonb)`,
           [JSON.stringify(row)],
