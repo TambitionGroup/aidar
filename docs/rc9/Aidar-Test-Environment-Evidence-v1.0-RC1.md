@@ -19,14 +19,14 @@ This repository is public. Account names, logins, project and account identifier
 
 | Proof | Part | Status | Waiting for |
 | --- | --- | --- | --- |
-| CP-01 | Designated Cloudflare account hosts the Worker on workers.dev | BLOCKED | The Owner's test token for the designated account |
+| CP-01 | Designated Cloudflare account hosts the Worker on workers.dev | PASSED | |
 | CP-01 | Custom hostname | NOT_RUN | Not chosen and not authorized |
 | CP-02 | Project, plan, region, version | PASSED | |
 | CP-02 | Extensions | PASSED | |
-| CP-02 | Role model and row security | PASSED, with finding E-1 | |
+| CP-02 | Role model and row security | PASSED. Finding E-1 is fixed in Data Design section 04 | |
 | CP-02 | SQL-created role whose password is set by the Neon API | BLOCKED | A project-scoped Neon key |
-| CP-02 | Compute use per wake | NOT_RUN | Measurement in progress |
-| CP-02 | Handler CPU time | BLOCKED | CP-01, and the Neon key for the database handler |
+| CP-02 | Compute use per wake | PASSED | |
+| CP-02 | Handler CPU time | BLOCKED | Provider analytics for the plain handler. The Neon key for the database handler |
 | CP-02 | Neon adapter conformance suite (TEST-07) | NOT_RUN | The adapter and suite of step F-03 do not exist yet |
 
 ## 03 Environment
@@ -41,9 +41,9 @@ This repository is public. Account names, logins, project and account identifier
 | Restore history | 6 hours | 2026-12-30 06:12 |
 | Storage limit | 1 GB for each branch. Database size after the extensions: 8.5 MB | 2026-12-30 06:12 |
 | Native uuidv7() | Available | 2026-12-30 06:11 |
-| Cloudflare | Nothing created. The connection available to the builder shows an account of other products only | 2026-12-30 06:08 |
+| Cloudflare | One probe Worker and one workers.dev address in the designated account. No schedule, DNS record or custom hostname. The builder's shared connection shows an account of other products only, so a separate test token is used | 2026-12-30 06:20 |
 
-This settles DD-O4: PostgreSQL 18, with the extension versions below. Steps F-01 and F-03 should pin the same.
+Data Design records these versions under DD-O4. Steps F-01 and F-03 should pin the same.
 
 ## 04 Extensions
 
@@ -74,7 +74,41 @@ One transaction created probe roles, a schema, a table with three synthetic rows
 
 Limit of this evidence: roles were assumed with SET ROLE inside one session. A separate login as the runtime role is part of the blocked deployed check.
 
-## 06 Findings for the design
+## 06 CP-01: Worker in the designated account
+
+Run on GitHub at commit 228bc2f, 30 December 2026, 06:20 to 06:33 UTC, workflow run 52692982338, attempt 2.
+
+| Check | Observed | Status |
+| --- | --- | --- |
+| Token reaches exactly one account and its label matches this project | Yes | PASSED |
+| Workers of other products in that account | 0 | PASSED |
+| Plan | Workers Free. An upload with a custom CPU limit is rejected for the Free plan | PASSED |
+| Upload | 144 KiB minified, before compression, compatibility date 2026-12-01 | PASSED |
+| Schedules on the Worker | 0 | PASSED |
+| workers.dev address over HTTPS | HTTP 200. The new address took about two minutes to answer | PASSED |
+| Request without the probe key | HTTP 404, no database call | PASSED |
+| Wall time from the GitHub runner, 30 requests | First 121 ms, median 20 ms | Observation |
+
+## 07 CP-02: compute use per wake
+
+Read from the provider's operation log, without queries that would keep the compute awake.
+
+| Event | UTC | Result |
+| --- | --- | --- |
+| Last query of the first session | 06:11:45 | |
+| Suspend | 06:17:00 | 5 minutes 15 seconds after the last query |
+| Wake by one small query | 06:22:36 | Start operation 333 ms |
+| Suspend | 06:28:00 | 323 seconds awake for one query |
+
+| Figure | Calculation | Value |
+| --- | --- | --- |
+| Compute for one isolated wake | 323 s at 0.25 CU | 0.0224 CU-hours |
+| Isolated wakes in the monthly allowance of 100 CU-hours | 100 / 0.0224 | about 4,450 a month, or 148 a day |
+| Awake time in the monthly allowance | 100 / 0.25 | 400 hours a month, or about 13 hours a day |
+
+These are calculations from two observed suspends, not billing figures. The project counters still read zero when checked at 06:22 UTC.
+
+## 08 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
 | --- | --- | --- | --- |
@@ -82,8 +116,8 @@ Limit of this evidence: roles were assumed with SET ROLE inside one session. A s
 | E-2 | The default owner can give BYPASSRLS to a SQL-created role | The role check at creation is not enough | Keep the deployment check of Data Design section 04, item 5, and run it on every release |
 | E-3 | The default owner cannot SET ROLE to a role it just made until it grants that role to itself with the SET option | Bootstrap fails without the grant | Add the explicit grant to the bootstrap step of Data Design section 16 |
 
-E-1 affects data isolation. It should be settled before step F-03 starts.
+E-1 affects data isolation. The architecture track fixed it in Data Design section 04 at commit cc8aaa3: the schema owner is now aidar_ddl and the bootstrap fails closed. The probes above used neutral names and remain valid.
 
-## 07 Repeatable run
+## 09 Repeatable run
 
 ops/proofs/cp-01-02 holds the probe, and the workflow "Capability proof CP-01 and CP-02" runs it on GitHub. It stops before creating anything unless the token reaches exactly one account, the account matches this project, and it holds no Worker of another product. It then uploads with a setting that Workers Free rejects. If that upload is accepted, the plan is not Free and the run stops with an unpublished Worker and no address. It creates one Worker, one workers.dev address and no schedule. Without the token it reports BLOCKED.
