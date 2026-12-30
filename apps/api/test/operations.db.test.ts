@@ -34,10 +34,12 @@ it("names every function that the application role may call without a context", 
 
 it("knows every tool of the contract with the same scope, and says which are ready", async () => {
   const { rows } = await suite.admin.query("select * from access.tools()");
-  for (const { name, scope, kind } of TOOLS) {
+  for (const { name, scopes, kind } of TOOLS) {
     const ready = Object.hasOwn(TOOL_CALLS, name);
-    expect(rows.filter((row) => row.tool === name)).toEqual([{ tool: name, scope, writes: kind === "write", ready }]);
+    expect(rows.filter((row) => row.tool === name)).toEqual(
+      scopes.map((scope) => ({ tool: name, scope, writes: kind === "write", ready })),
+    );
   }
-  const ready = rows.filter((row) => row.ready).map((row) => row.tool);
-  expect(ready.sort()).toEqual(Object.keys(TOOL_CALLS).sort());
+  const ready = new Set(rows.filter((row) => row.ready).map((row) => row.tool));
+  expect([...ready].sort()).toEqual(Object.keys(TOOL_CALLS).sort());
 });

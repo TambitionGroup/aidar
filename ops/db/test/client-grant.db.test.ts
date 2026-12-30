@@ -471,7 +471,7 @@ describe("an access whose code was never used", () => {
     const writer = async () =>
       (
         await db.admin.query(
-          "select client_grant_id as id from access.writer_role where tenant_id = $1 and role = 'mail_event'",
+          "select client_grant_id as id from access.writer_role where tenant_id = $1 and function = 'mail_event'",
           [who("U-B1").tenant],
         )
       ).rows[0]?.id;

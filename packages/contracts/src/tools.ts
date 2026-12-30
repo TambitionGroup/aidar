@@ -20,7 +20,8 @@ export type Tool = {
   name: string;
   title: string;
   kind: "read" | "write";
-  scope: Scope;
+  /** Any one of them opens the tool. For a tool of two functions the writer rule then decides. */
+  scopes: readonly Scope[];
   description: string;
   input: SchemaName;
   output: SchemaName;
@@ -31,7 +32,7 @@ export const TOOLS: readonly Tool[] = [
     name: "get_context",
     title: "Get context",
     kind: "read",
-    scope: "aidar.context",
+    scopes: ["aidar.context"],
     description:
       "What this client may do now: scopes, capabilities, writer roles, expected slots and verified boundaries.",
     input: "NoInput",
@@ -41,7 +42,7 @@ export const TOOLS: readonly Tool[] = [
     name: "get_receipt",
     title: "Get receipt",
     kind: "read",
-    scope: "aidar.context",
+    scopes: ["aidar.context"],
     description: "The stored receipt of an earlier write, by request key or receipt. Use it first after a timeout.",
     input: "GetReceiptInput",
     output: "Receipt",
@@ -50,7 +51,7 @@ export const TOOLS: readonly Tool[] = [
     name: "get_event",
     title: "Get event",
     kind: "read",
-    scope: "aidar.context",
+    scopes: ["aidar.context"],
     description: "Current permitted fields and version of one event.",
     input: "GetEventInput",
     output: "EventDetail",
@@ -59,7 +60,7 @@ export const TOOLS: readonly Tool[] = [
     name: "get_history",
     title: "Get history",
     kind: "read",
-    scope: "aidar.search",
+    scopes: ["aidar.search"],
     description: "What was true at one time, as it was known at another time.",
     input: "HistoryRequest",
     output: "HistoryAnswer",
@@ -68,7 +69,7 @@ export const TOOLS: readonly Tool[] = [
     name: "submit_event",
     title: "Submit event",
     kind: "write",
-    scope: "aidar.events.write",
+    scopes: ["aidar.events.write"],
     description: "Submit one typed business event. No message text and no attachment.",
     input: "SubmitEventInput",
     output: "EventReceipt",
@@ -77,7 +78,7 @@ export const TOOLS: readonly Tool[] = [
     name: "report_coverage",
     title: "Report coverage",
     kind: "write",
-    scope: "aidar.events.write",
+    scopes: ["aidar.events.write"],
     description: "Report what was read in one folder class, also when the read failed.",
     input: "ReportCoverageInput",
     output: "CoverageReceipt",
@@ -86,8 +87,9 @@ export const TOOLS: readonly Tool[] = [
     name: "close_run",
     title: "Close run",
     kind: "write",
-    scope: "aidar.brief.write",
-    description: "Close one run against its delivery evidence.",
+    scopes: ["aidar.events.write", "aidar.brief.write"],
+    description:
+      "Close one run against its delivery evidence. A mail run needs the scope for events, a brief the scope for briefs.",
     input: "CloseRunInput",
     output: "RunReceipt",
   },

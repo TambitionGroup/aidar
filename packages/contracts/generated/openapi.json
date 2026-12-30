@@ -307,7 +307,7 @@
     "/api/v1/clients": {
       "get": {
         "operationId": "listClients",
-        "summary": "External AI clients with their scopes and last use.",
+        "summary": "External AI clients with their scopes and last use, and the writer of each function.",
         "security": [
           {
             "user": []
@@ -442,6 +442,176 @@
           },
           "409": {
             "description": "CONFLICT_KEY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clients/writers/{function}": {
+      "put": {
+        "operationId": "setWriter",
+        "summary": "Name the client that writes for one function of the own account, move it or leave it open.",
+        "security": [
+          {
+            "user": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "function",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "mail_event",
+                "mail_slot",
+                "morning_brief",
+                "effects"
+              ],
+              "description": "What one client at a time does for an account"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,200}$",
+              "description": "Idempotency key chosen by the caller"
+            },
+            "description": "The request key of this write"
+          },
+          {
+            "name": "X-Aidar-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            },
+            "description": "Refuses a cross-site form"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWriterInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "REPLAY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriterReceiptWrite"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "COMMITTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriterReceiptWrite"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "HELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriterReceiptWrite"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "DENIED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_KEY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "STALE_VERSION",
             "content": {
               "application/json": {
                 "schema": {
@@ -3527,10 +3697,160 @@
               ],
               "additionalProperties": false
             }
+          },
+          "writers": {
+            "minItems": 4,
+            "maxItems": 4,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "function": {
+                  "type": "string",
+                  "enum": [
+                    "mail_event",
+                    "mail_slot",
+                    "morning_brief",
+                    "effects"
+                  ],
+                  "description": "What one client at a time does for an account"
+                },
+                "client": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                      "description": "Opaque reference"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The one client that writes. Null: nothing arrives or is carried out"
+                },
+                "left_open": {
+                  "type": "boolean",
+                  "description": "The person emptied it, so no client that connects later takes it"
+                },
+                "since": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 9007199254740991,
+                  "description": "0 until the function had its first writer"
+                },
+                "can_write": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "Opaque reference"
+                  },
+                  "description": "The connected clients whose scopes cover the function"
+                }
+              },
+              "required": [
+                "function",
+                "client",
+                "left_open",
+                "since",
+                "version",
+                "can_write"
+              ],
+              "additionalProperties": false
+            }
           }
         },
         "required": [
-          "clients"
+          "clients",
+          "writers"
+        ],
+        "additionalProperties": false
+      },
+      "SetWriterInput": {
+        "type": "object",
+        "properties": {
+          "client": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null leaves the function open"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "client",
+          "expected_version"
+        ],
+        "additionalProperties": false
+      },
+      "WriterReceipt": {
+        "type": "object",
+        "properties": {
+          "receipt_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Opaque reference"
+          },
+          "function": {
+            "type": "string",
+            "enum": [
+              "mail_event",
+              "mail_slot",
+              "morning_brief",
+              "effects"
+            ],
+            "description": "What one client at a time does for an account"
+          },
+          "client": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "receipt_id",
+          "function",
+          "client",
+          "version",
+          "committed_at"
         ],
         "additionalProperties": false
       },
@@ -4764,6 +5084,7 @@
                   "issue.bad_format",
                   "issue.out_of_range",
                   "issue.not_json",
+                  "issue.scope_missing",
                   "issue.request_answered",
                   "issue.request_ended",
                   "issue.request_not_trusted",
@@ -4900,6 +5221,7 @@
                         "issue.bad_format",
                         "issue.out_of_range",
                         "issue.not_json",
+                        "issue.scope_missing",
                         "issue.request_answered",
                         "issue.request_ended",
                         "issue.request_not_trusted"
@@ -5013,6 +5335,18 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 500
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "client": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                            "description": "Opaque reference"
                           },
                           {
                             "type": "null"
@@ -10189,6 +10523,47 @@
           "coverage",
           "data",
           "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "WriterReceiptWrite": {
+        "type": "object",
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "aidar.v1"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "COMMITTED",
+              "REPLAY",
+              "HELD"
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/WriterReceipt"
+          },
+          "readback": {
+            "type": "object",
+            "properties": {
+              "href": {
+                "type": "string",
+                "format": "starts_with",
+                "pattern": "^\\/api\\/v1\\/.*"
+              }
+            },
+            "required": [
+              "href"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "contract",
+          "code",
+          "data",
+          "readback"
         ],
         "additionalProperties": false
       },

@@ -73,12 +73,19 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
       const { name_checked, mark } = identityOf(one.identified_by, one.only_this_device);
       return { ...one, name_checked, mark };
     });
-    return answer({ ...result, data: { clients } });
+    return answer({ ...result, data: { ...result.data, clients } });
   },
   async revokeClient({ app, person, repeatable, params }) {
     const { result } = await app.data.call(person, OPERATIONS.revokeClient, { ...repeatable, id: params.id as string });
     if (result.outcome !== "revoked") throw refused(result);
     return json({ receipt_id: result.receipt_id, revoked_at: result.revoked_at });
+  },
+  async setWriter({ app, person, params, body, repeatable }) {
+    const input = body as { client: string | null; expected_version: number };
+    const { result } = await app.data.call(person, OPERATIONS.setWriter, {
+      ...{ ...repeatable, ...input, function: params.function as string },
+    });
+    return written(result, () => "/api/v1/clients");
   },
   async describeConnection({ app, person, body }) {
     return answer(await describeRequest(app, person, (body as { request: string }).request));

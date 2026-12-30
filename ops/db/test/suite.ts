@@ -96,7 +96,7 @@ export async function callApi<Result = Answer>(
 export const keepSessions = (admin: pg.Client) =>
   admin.query("update access.session set idle_expires_at = '2030-01-01Z', absolute_expires_at = '2030-01-01Z'");
 
-type Holder = { tenant: string; account: string };
+export type Holder = { tenant: string; account: string };
 /** The people of a health scope: one list for reading and one for adding. */
 export type HealthPeople = { read?: unknown[]; add?: unknown[] };
 /** A connected grant of an AI client, written directly, with the verifier of its access token. */

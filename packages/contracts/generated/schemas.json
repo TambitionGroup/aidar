@@ -1150,10 +1150,160 @@
             ],
             "additionalProperties": false
           }
+        },
+        "writers": {
+          "minItems": 4,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "function": {
+                "type": "string",
+                "enum": [
+                  "mail_event",
+                  "mail_slot",
+                  "morning_brief",
+                  "effects"
+                ],
+                "description": "What one client at a time does for an account"
+              },
+              "client": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "Opaque reference"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The one client that writes. Null: nothing arrives or is carried out"
+              },
+              "left_open": {
+                "type": "boolean",
+                "description": "The person emptied it, so no client that connects later takes it"
+              },
+              "since": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "0 until the function had its first writer"
+              },
+              "can_write": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "Opaque reference"
+                },
+                "description": "The connected clients whose scopes cover the function"
+              }
+            },
+            "required": [
+              "function",
+              "client",
+              "left_open",
+              "since",
+              "version",
+              "can_write"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
-        "clients"
+        "clients",
+        "writers"
+      ],
+      "additionalProperties": false
+    },
+    "SetWriterInput": {
+      "type": "object",
+      "properties": {
+        "client": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null leaves the function open"
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "client",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "WriterReceipt": {
+      "type": "object",
+      "properties": {
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "function": {
+          "type": "string",
+          "enum": [
+            "mail_event",
+            "mail_slot",
+            "morning_brief",
+            "effects"
+          ],
+          "description": "What one client at a time does for an account"
+        },
+        "client": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "committed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "receipt_id",
+        "function",
+        "client",
+        "version",
+        "committed_at"
       ],
       "additionalProperties": false
     },
@@ -2387,6 +2537,7 @@
                 "issue.bad_format",
                 "issue.out_of_range",
                 "issue.not_json",
+                "issue.scope_missing",
                 "issue.request_answered",
                 "issue.request_ended",
                 "issue.request_not_trusted",
@@ -2523,6 +2674,7 @@
                       "issue.bad_format",
                       "issue.out_of_range",
                       "issue.not_json",
+                      "issue.scope_missing",
                       "issue.request_answered",
                       "issue.request_ended",
                       "issue.request_not_trusted"
@@ -2636,6 +2788,18 @@
                           "type": "string",
                           "minLength": 1,
                           "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "client": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                          "description": "Opaque reference"
                         },
                         {
                           "type": "null"

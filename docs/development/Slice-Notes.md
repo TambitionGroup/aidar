@@ -187,4 +187,18 @@ Migration `0018_F-04_client_grant.sql`. Built from the architecture track at 82e
 | 128 | Grants from before this step become registered ones, with the host of their last code as address. One that held a health scope without a person ends | Test databases only |
 | 129 | FX-CLIENT-ALLOW gives as client_address the origin of the assistant. The contract shows the address of the document. The tests take the origin as the host and name a document below it | For the requirements track |
 | 130 | CA-12 of the fixture names the outcome DENIED. A client token on a route of the session gets UNAUTHENTICATED with status 401, because it is no session at all. Nothing is allowed in both readings | For the requirements track |
-| 131 | Not built yet: the writers of the functions (rows A-38 and A-39), the page SCR-ALLOW with its text for problem=request_not_trusted, the list of clients in SCR-SOURCES, dynamic registration, a free port on the device for a program there | The next commits, before CP-03 and CP-04. Dynamic registration only if a required client supports nothing else |
+| 131 | Not built yet: the page SCR-ALLOW with its text for problem=request_not_trusted, the list of clients and of the four functions in SCR-SOURCES, dynamic registration, a free port on the device for a program there | Before CP-03 and CP-04, in the thread that owns the app. Dynamic registration only if a required client supports nothing else |
+
+The designated writer of a function (rows A-38 and A-39), migration `0019_F-04_designated_writer.sql`:
+
+| No | What was chosen | Why |
+| --- | --- | --- |
+| 132 | A trigger on the end of an access empties its functions, so revocation, replacement, reuse of a token, a drill and a restore all do it in the same transaction | A function never stays with an access that has ended |
+| 133 | Naming a writer locks the access and then the function. Ending an access takes the same order. A write takes the share lock of the function only | A move waits for a write that has begun, and no function goes to an access that ends at that moment |
+| 134 | A function that never had a writer is listed with version 0 and no row. The first answer of the person makes the row | A person can leave a function open before any client is connected |
+| 135 | A client reads and reports only the sources that its own account connected. A source of another member answers NOT_FOUND, also for submit_event | A function belongs to one account |
+| 136 | A run of an operator belongs to one client. After a move the new client has a run of its own for the same slot, and the earlier one stays without closure. close_run answers NOT_FOUND when only another client of the account began that run, and does so for a mail_event or morning_brief run too | Data Design 06, point 6. Runs from before this step name no client and stay as they are |
+| 137 | The published tool list gives scopes as a list, of which one is enough. close_run has two, and the writer rule then asks for the scope of the function | Row A-38 |
+| 138 | Only the assignment of the function effects exists. list_pending_actions and report_effect come with XO-05 | Plan |
+| 139 | Which function reads a source follows its coverage: any folder class in mode event belongs to mail_event, otherwise the source belongs to mail_slot. A calendar has no function of its own yet (N111) | Before CP-05 |
+| 140 | A migration that adds a foreign key to a table with rows lifts the forced row security of both tables for that change, because the check runs as their owner and otherwise sees no row. A migration that touches existing rows is tried once on a database with rows of the step before | Found at 0019: a new database accepted the migration and one with rows did not |

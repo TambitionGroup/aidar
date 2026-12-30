@@ -130,6 +130,7 @@ export const ErrorResult = z.union([
         state: z.union([EventState, ClaimState]).optional(),
         fact_version: Id.nullable().optional(),
         fact_value: Text.nullable().optional(),
+        client: Id.nullable().optional(),
       }),
     }).describe("Present values of the refused fields, read under the caller's own rights"),
   }),
@@ -175,6 +176,9 @@ const ClientIdentity = {
 const HealthAccess = object({ person: Id, read: z.boolean(), add: z.boolean() }).describe(
   "Reading and adding are two rights. Neither includes the other.",
 );
+export const WriterFunction = z
+  .enum(["mail_event", "mail_slot", "morning_brief", "effects"])
+  .describe("What one client at a time does for an account");
 export const Clients = object({
   clients: z.array(
     object({
@@ -187,6 +191,29 @@ export const Clients = object({
       last_used_at: Instant.nullable(),
     }),
   ),
+  writers: z
+    .array(
+      object({
+        function: WriterFunction,
+        client: Id.nullable().describe("The one client that writes. Null: nothing arrives or is carried out"),
+        left_open: z.boolean().describe("The person emptied it, so no client that connects later takes it"),
+        since: Instant.nullable(),
+        version: z.int().min(0).describe("0 until the function had its first writer"),
+        can_write: z.array(Id).describe("The connected clients whose scopes cover the function"),
+      }),
+    )
+    .length(4),
+});
+export const SetWriterInput = object({
+  client: Id.nullable().describe("Null leaves the function open"),
+  expected_version: z.int().min(0),
+});
+export const WriterReceipt = object({
+  receipt_id: Id,
+  function: WriterFunction,
+  client: Id.nullable(),
+  version: Version,
+  committed_at: Instant,
 });
 // Connecting an external AI client: the user step of the authorization profile (section 06)
 const ScopeName = z.enum(SCOPES);
@@ -890,6 +917,8 @@ const schemaMap = {
   ClaimReceipt,
   Claims,
   Clients,
+  SetWriterInput,
+  WriterReceipt,
   CloseExceptionInput,
   CloseRunInput,
   ConnectionAnswer,

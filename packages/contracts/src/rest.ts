@@ -7,11 +7,11 @@ export type Param = {
   name: string;
   in: "path" | "query";
   required?: boolean;
-  schema: "Id" | "Cursor" | "Bucket" | "Provider";
+  schema: "Id" | "Cursor" | "Bucket" | "Provider" | "WriterFunction";
 };
 export type Operation = {
   id: string;
-  method: "get" | "post" | "patch" | "delete";
+  method: "get" | "post" | "put" | "patch" | "delete";
   path: string;
   principal: Principal;
   summary: string;
@@ -75,7 +75,7 @@ export const REST: readonly Operation[] = [
     method: "get",
     path: "/api/v1/clients",
     principal: "user",
-    summary: "External AI clients with their scopes and last use.",
+    summary: "External AI clients with their scopes and last use, and the writer of each function.",
     answer: { kind: "read", schema: "Clients" },
     errors: [],
   },
@@ -89,6 +89,18 @@ export const REST: readonly Operation[] = [
     params: [id],
     answer: { kind: "bare", schema: "Revoked" },
     errors: ["NOT_FOUND", "CONFLICT_KEY", "INVALID"],
+  },
+  {
+    id: "setWriter",
+    method: "put",
+    path: "/api/v1/clients/writers/{function}",
+    principal: "user",
+    summary: "Name the client that writes for one function of the own account, move it or leave it open.",
+    write: true,
+    params: [{ name: "function", in: "path", required: true, schema: "WriterFunction" }],
+    body: "SetWriterInput",
+    answer: { kind: "write", schema: "WriterReceipt" },
+    errors: ["NOT_FOUND", "CONFLICT_KEY", "STALE_VERSION", "INVALID"],
   },
   {
     id: "describeConnection",

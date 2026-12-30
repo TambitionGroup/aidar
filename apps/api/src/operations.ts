@@ -77,7 +77,10 @@ export const OPERATIONS = {
   revokeToken: anonymousOperation<Record<"token" | "client_ref", string>, unknown>("access.revoke_token", "write"),
   getSession: principalOperation<object, Read<SessionData>>("api.get_session", "read"),
   signOut: principalOperation<Repeatable, { receipt_id: string; revoked_at: string }>("api.sign_out", "write"),
-  listClients: principalOperation<object, Read<{ clients: StoredClient[] }>>("api.list_clients", "read"),
+  listClients: principalOperation<object, Read<{ clients: StoredClient[]; writers: ClientsData["writers"] }>>(
+    "api.list_clients",
+    "read",
+  ),
   revokeClient: principalOperation<
     Repeatable & { id: string },
     { outcome: "revoked"; receipt_id: string; revoked_at: string } | { outcome: "not_found" | "conflict_key" }
@@ -124,6 +127,10 @@ export const OPERATIONS = {
     Repeatable & { id: string; expected_version: number; reason: string; note?: string },
     Stored<object> | Refused | { outcome: "stale_version"; current: Current }
   >("api.close_exception", "write"),
+  setWriter: principalOperation<
+    Repeatable & { function: string; client: string | null; expected_version: number },
+    Stored<object> | Refused | { outcome: "stale_version"; current: Current }
+  >("api.set_writer", "write"),
   getContext: principalOperation<object, Frame<object>>("api.get_context", "read"),
   getReceipt: principalOperation<{ lookup: object }, Frame<object> | NotFound>("api.get_receipt", "read"),
   reportCoverage: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>(
