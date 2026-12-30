@@ -3,8 +3,8 @@
 // Every query returns the violations it finds as (object, detail). An empty result is a pass.
 import type { ClientBase } from "pg";
 
-/** Objects that a role other than aidar_ddl or aidar_ctx may own. The one place to extend when a design step allows more. */
-export const CENSUS_FUNCTIONS = ["ops.export_census"];
+/** The two functions that only count. aidar_census owns nothing else (Data Design 04 and 05). UX-05 creates the second. */
+export const CENSUS_FUNCTIONS = ["ops.export_census", "api.widget_counts"];
 
 /** Registries of the schema itself. They hold no tenant data, so they carry no row security. */
 export const REGISTRIES = ["ops.export_object", "ops.schema_migration"];
@@ -95,12 +95,12 @@ const CHECKS: Check[] = [
         union
         select up.member, m.roleid from pg_auth_members m join up on m.member = up.roleid)
       select pg_get_userbyid(member) as object, 'member of ' || pg_get_userbyid(roleid) as detail from up
-      where not (pg_get_userbyid(member) = 'aidar_migrator' and pg_get_userbyid(roleid) in ('aidar_ddl', 'aidar_ctx'))
+      where not (pg_get_userbyid(member) = 'aidar_migrator' and pg_get_userbyid(roleid) in ('aidar_ddl', 'aidar_ctx', 'aidar_census'))
       union all
       select pg_get_userbyid(m.member), 'may act as ' || pg_get_userbyid(m.roleid) from pg_auth_members m
       where pg_get_userbyid(m.roleid) = any ($1) and (m.set_option or m.inherit_option)
         and not (pg_get_userbyid(m.member) = 'aidar_migrator' and not m.inherit_option
-                 and pg_get_userbyid(m.roleid) in ('aidar_ddl', 'aidar_ctx'))`,
+                 and pg_get_userbyid(m.roleid) in ('aidar_ddl', 'aidar_ctx', 'aidar_census'))`,
     values: () => [DESIGN_ROLES],
   },
   {

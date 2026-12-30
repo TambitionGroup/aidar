@@ -1,6 +1,15 @@
 -- Migration set 2, part 1: schemas, time source, signed request context, export register, change capture.
 -- The runner opens one transaction per file, sets the role aidar_ddl and runs the deployment check at the end.
 
+-- No function is ever executable by PUBLIC, whichever owner creates it.
+alter default privileges revoke execute on functions from public;
+set local role aidar_ctx;
+alter default privileges revoke execute on functions from public;
+set local role aidar_census;
+alter default privileges revoke execute on functions from public;
+set local role aidar_ddl;
+
+create schema ops;
 create schema access;
 create schema source;
 create schema life;
@@ -12,7 +21,7 @@ create schema api;
 
 grant usage on schema access, source, life, health, family, knowledge, report, ops to aidar_app, aidar_export, aidar_census;
 grant usage on schema api to aidar_app;
-grant usage on schema access to aidar_ctx, aidar_migrator;
+grant usage on schema access, ops to aidar_ctx, aidar_migrator;
 
 -- Time source (section 03). A test database replaces the body. The release check compares it with this one.
 create function ops.clock_now() returns timestamptz
@@ -258,3 +267,24 @@ select ops.register_table('ops.tombstone', 'exported');
 select ops.register_table('ops.revocation_journal', 'exported');
 
 revoke create on schema access, ops from aidar_ctx;
+
+-- The census: counts only, never a row. It runs with the rights of aidar_census, so the policy census_read decides.
+grant create on schema ops to aidar_census;
+set local role aidar_census;
+create function ops.export_census(p_from xid8)
+returns table (table_name text, row_count bigint, changed_count bigint)
+language plpgsql stable security definer set search_path = pg_catalog, ops, pg_temp as $$
+declare o record;
+begin
+  for o in select n.nspname, c.relname from ops.export_object eo
+             join pg_class c on c.oid = eo.table_name join pg_namespace n on n.oid = c.relnamespace
+           where eo.treatment = 'exported' order by 1, 2 loop
+    -- The name is written as in ops.tombstone: schema.table, whatever the search path is.
+    return query execute format(
+      'select %L::text, count(*), count(*) filter (where row_xid >= $1) from %I.%I',
+      o.nspname || '.' || o.relname, o.nspname, o.relname) using p_from;
+  end loop;
+end $$;
+grant execute on function ops.export_census(xid8) to aidar_export, aidar_migrator;
+set local role aidar_ddl;
+revoke create on schema ops from aidar_census;

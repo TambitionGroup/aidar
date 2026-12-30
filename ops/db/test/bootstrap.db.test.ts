@@ -66,7 +66,7 @@ describe("bootstrap", () => {
     expect(owned).toEqual([]);
   });
 
-  it("leaves nobody able to act as the census role, and only the migrator able to act as the two owners", async () => {
+  it("lets only the migrator act as the three roles without login, and nobody act as a login role", async () => {
     await owner(bootstrap);
     const { rows } = await admin((client) =>
       client.query(
@@ -76,6 +76,7 @@ describe("bootstrap", () => {
       ),
     );
     expect(rows).toEqual([
+      { holder: "aidar_migrator", role: "aidar_census" },
       { holder: "aidar_migrator", role: "aidar_ctx" },
       { holder: "aidar_migrator", role: "aidar_ddl" },
     ]);

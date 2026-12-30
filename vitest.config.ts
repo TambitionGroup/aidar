@@ -28,6 +28,19 @@ export default defineConfig({
           hookTimeout: 60_000,
         },
       },
+      // Real provider (step CP-02). Not part of any default run: it exists only when its environment is given.
+      ...(process.env.AIDAR_NEON_TEST_APP_URL
+        ? [
+            {
+              test: {
+                name: "PROVIDER",
+                include: ["packages/data-access/test/**/*.provider.test.ts"],
+                testTimeout: 60_000,
+                hookTimeout: 120_000,
+              },
+            },
+          ]
+        : []),
     ],
   },
 });
