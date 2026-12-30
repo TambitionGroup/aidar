@@ -65,6 +65,7 @@ The architecture track owns the physical design. An entity ID namespace.record o
 | report.kept_edition | A report of one service, vehicle or case, or an analysis from a conversation, that a person kept. Never about health. | BRD KNOW-07, STAT-01 |
 | knowledge.pin | A record that one account keeps at the top of its own lists | BRD MEM-04 |
 | health.family_exclusion | What a member keeps out of the shared family record. Private to that member. | BRD FAM-02 |
+| family.join_link | A link for one use with which one person enters a family space | BRD FAM-01 |
 | access.export_request, access.closure_request | State of a personal export and of an account closure | BRD PUB-02 |
 
 ### Names registered by the requirements track in RC9
@@ -155,8 +156,9 @@ Rules:
 | access.service_credential | SELECT by verifier | Resolve the scheduled handler, the export, the loader and the restore utility |
 | ops.exception | SELECT of tenant_id, kind, state and closed_reason, through one policy for aidar_ctx that is limited to rows of kind marked_urgent_unplaced in the tenant of the signed context | access.urgent_mark_unsettled() says yes or no and nothing else (section 12, What was read) |
 | ops.tombstone, ops.revocation_journal | INSERT only, through the two trigger functions of section 14 | Record a delete and a revocation without giving the runtime role a write on either table |
+| family.shared_space, family.visibility, family.join_link | SELECT, INSERT and UPDATE, through the functions of section 13 | Put the permitted spaces into the context, and create, join, hand over and leave a space. aidar_app reads the first two under class S and writes none of the three. |
 
-No other table grants anything to aidar_ctx. It cannot read life, health, family, knowledge, source or report rows.
+No other table grants anything to aidar_ctx. It cannot read life, health, knowledge, source or report rows, and of family only these three tables, which hold no relative and no condition.
 
 ### Other roles that reach more than one tenant
 
@@ -452,7 +454,7 @@ Health follow-ups, health appointments, filings of health documents, their file 
 | access.client_request | request_digest, tenant_id, account_id, answer (approved or refused), answered_at, client_grant_id. Unique on request_digest alone. Pending authorization state of section 14, never exported. | C |
 | access.writer_role | tenant_id, account_id, function (mail_event, mail_slot, morning_brief, effects), client_grant_id or null, left_open, row_version, set_by (person or connection), set_at. Unique on tenant, account and function. | C |
 
-The grant epoch is one integer per tenant, raised by every change to a grant, membership, connector scope, meeting binding or closure. A context older than the current epoch is rebuilt, never reused.
+The grant epoch is one integer per tenant, raised by every change to a grant, membership, connector scope, meeting binding, access to a family space or closure. A context older than the current epoch is rebuilt, never reused.
 
 Two helper records serve the settings screen. access.export_request holds request_id, account_id, tenant_id, areas, health_subject_ids, requested_at, ready_until, state (open, closed, failed) and the change number of the tenant at the request. access.closure_request holds request_id, tenant_id, requested_by, requested_at, cancel_until, state (requested, cancelled, running, done). Both are class C and reached through api functions of the account itself.
 
@@ -770,6 +772,32 @@ State of an open item. BRD ACT-01, ACT-02, VOC-12. An item can be entered, corre
 4. An item about someone's health needs both rights for that person.
 5. An item that waits is not done. The Home sets of this section read open obligations as those in state open or waiting, so a waiting item that is late is also overdue. A done or cancelled item is in none of them.
 
+### Closing a case and what it taught
+
+BRD KNOW-07, KNOW-06, LOG-02. knowledge.case has one row for each event of kind case, written in the same transaction, and its ID is the ID of that event: tenant_id, case_id, state (open or closed), opened_on, closed_on, result (reached, partly, not_reached or given_up), outcome in words, row_version. Its versions stand in life.record_version with the kind case. It is class T and carries the marker of the event. The outcome is what the person says. It is no fact of the knowledge model and no evidence for one.
+
+| Action | What it writes |
+| --- | --- |
+| close | closed_on, not in the future and not before opened_on when that is known, the result and the outcome. All three are needed. The case is closed. |
+| correct | Another closed_on, result or outcome of a closed case. The name, the person and the service of a case are corrected with PATCH /events/{id}, open or closed. |
+| reopen | The case is open again, with a reason when given. closed_on, result and outcome leave the present values and stay in the versions. |
+
+1. The function takes the lock, the expected version, the version row and the statement as a correction of a record does, and adds one report.daily_log row that is linked to the case. close needs an open case, correct and reopen a closed one. Anything else is INVALID with the reason case_open or case_closed, and for a withdrawn case with withdrawn. The rights are those for entering the case. A case with a marker needs both health rights for that person.
+2. Closing a case ends nothing else. An open item, a reminder, a deadline and a proposal of the case stay as they are, in their lists and counts. The screen shows before the closing each open or waiting item of the case that the caller may read. One that open_items_seen does not name returns STALE_VERSION with the present list, and nothing is saved. The person ends or keeps each item by its own route. The answer says nothing about an item that the caller may not read.
+3. Nobody but a person closes a case. A statement with record_statement that a matter is finished is a log entry. An assistant can propose close, correct and reopen with memory_propose, and the approval runs this function with open_items_seen. No client, operator or job closes a case, also not when its last item is done.
+4. A late letter or entry still joins a closed case by its link, and the case stays closed. The page shows the entry with its date, and offers to reopen. A new case with the name of a closed one is a new matter, because only open cases are similar (Records that a person enters, rule 2).
+5. Parts of a case. The fixed parts of BRD KNOW-07 are the column part of knowledge.case_link: timeline, decision, obstacle, fix or open_question. An entry of kind decision is a decision, every other one is timeline, unless the person says another part, on the sheet or later with a correction of the entry. record_statement and propose_entry take it as case_part. The part changes nothing but the place on the page. The evidence links are the documents of the case.
+
+What a closed case taught. knowledge.experience holds the reusable experience: tenant_id, experience_id, case_id, procedure, lead_times, lessons, warnings, triggers, re_verify_on, state (active or withdrawn), row_version, with its versions in life.record_version under the kind case_experience. It is another thing than a log entry of kind experience. It starts on the screen after the closing, or with propose_entry, kind case_experience, and then waits for the approval.
+
+1. It needs a closed case. For an open one it is INVALID with case_open, and for the result given_up with no_outcome, because such a case has no real outcome. A case has one active experience. A second one returns STALE_VERSION with the present one, which the person corrects instead.
+2. A part that was not said is null with not_recorded. At least one of procedure, lead_times, lessons and warnings is needed. Aidar shows the dates of the timeline beside lead_times and computes none into it.
+3. A trigger has words and a date, or no date. A date that has passed is INVALID with date_passed. One that is more than 30 days away (BRD PAR-20) gives a life.reminder on the event of the case, every other one an open item of the case, with the date of the trigger as its due date when there is one. The experience keeps the ID of what each trigger made. All of it is written in one transaction with one report.daily_log row.
+4. correct writes the next version. A changed trigger moves or ends only what it made and what is still open. withdraw needs a reason, and ends the open reminders and cancels the open items in the same way. What was done stays done.
+5. When the case is reopened or withdrawn, the experience stays and carries the mark case_reopened or case_withdrawn wherever it is shown, also in recall. When the case is closed again, the screen shows the experience for correction, and the mark ends with the next closing.
+6. It takes the marker of the case and the same rights. The monthly review lists each active experience whose re_verify_on has come or is not recorded.
+7. Forgetting a case empties knowledge.case, its links and the experience made from it, and the preview names them. What a trigger made is an entry of its own there.
+
 ### A statement that a person makes in an AI client
 
 BRD MEM-01, MEM-02, KNOW-06, LOG-02, ENTRY-01, ENTRY-03, BPC-PAA-24. A person says in a conversation "I called the insurer at 08:30". The tool record_statement (API 07) writes it once into the Daily Log. It is a dated statement and no confirmed fact.
@@ -778,6 +806,8 @@ BRD MEM-01, MEM-02, KNOW-06, LOG-02, ENTRY-01, ENTRY-03, BPC-PAA-24. A person sa
 | --- | --- |
 | Something happened, was decided or was reviewed | record_statement, kinds event, decision and review. Committed as a reported entry. |
 | A fact, a date or an amount that Aidar holds is different. An open item is done, cancelled or open again, or its priority or waiting state changes. | memory_propose with the record and its version. HELD until the person decides in Aidar (What the approval of memory_propose writes, below). |
+| A case is finished, goes on again, or its outcome was different | memory_propose with the case and its version, close, correct or reopen. HELD. (Closing a case and what it taught, above) |
+| What a closed case taught, for the next time | propose_entry, kind case_experience. HELD. |
 | A new deadline or open item, a new case, an expense, an odometer reading, an experience, a balance of points, a membership, a contact, a contract, an invoice, a vehicle, the purpose of a trip | propose_entry. HELD until the person confirms it in Aidar (next section). |
 | A home reading, a symptom, a medicine taken or stopped, an allergy, a vaccine, an emergency contact, a condition, a procedure or stay, an implant, a blood type or height, a doctor, clinic or cover, one dose taken, diet, exercise or sleep, a visit that took place, something else about one's own health, or a correction of one of them | propose_entry with both health rights for that person. HELD until the person confirms it in Aidar. No tool writes a health value by itself. |
 | A test to follow, a topic to start, update, merge, stop or start again, an answer to an intake question, a tax choice, the questions for a visit | propose_entry, kind health_request, with both health rights for that person. HELD. |
@@ -790,7 +820,7 @@ BRD MEM-01, MEM-02, KNOW-06, LOG-02, ENTRY-01, ENTRY-03, BPC-PAA-24. A person sa
 | The family record, an earlier Morning Brief or a kept report is asked for | search_records with the filter for it (API 07). A read, nothing waits. |
 | The system check or the full check | get_system_check, a read tool. It changes nothing. |
 | The linked notes are to be rebuilt | Nothing to send. A note is rendered from the present facts each time it is opened, so it is never out of date. The assistant names the screen. |
-| A decision on a proposal, a claim, a link or a notice, an interaction check, the start of a medical review, a connection, an export, a closure, forgetting something or a pin | Only in Aidar. The assistant names the screen and sends nothing. |
+| A decision on a proposal, a claim, a link or a notice, an interaction check, the start of a medical review, a connection, an export, a closure, forgetting something or a pin, and a family space to create, join, share, hand over or leave | Only in Aidar. The assistant names the screen and sends nothing. |
 | Something is to be sent, shared, booked or paid, or a permission is to be changed, outside Aidar | Aidar has no kind of proposal for it and starts none, and it does not forbid it. The assistant can do it with a connection of its own when the person asks for it there, under the confirmation of that product. What the person then says was done can be kept with record_statement, as reported. |
 
 1. One transaction writes the source.evidence row of kind user_statement, life.event with its first version, one report.daily_log row, the case link when a case was named, and the receipt. The evidence row holds the account of the grant as the actor, the server time, and in reported_through the client grant. reported_through is null for a statement made in Aidar itself.
@@ -812,7 +842,8 @@ BRD LOG-02, DATE-01, DOM-08, CARE-02, CARE-06, RULE-01, ACT-04, OPH-07, MED-07. 
 
 | What | Kind of life.proposal | What the approval writes |
 | --- | --- | --- |
-| deadline, case, expense, odometer, experience, and the kinds of Facts that a person states | entry | The record of the sheet (Records that a person enters). An experience is a log entry. The reusable experience of a closed case still follows KNOW-07. |
+| deadline, case, expense, odometer, experience, and the kinds of Facts that a person states | entry | The record of the sheet (Records that a person enters). An experience is a log entry. |
+| case_experience | entry | The reusable experience of a closed case, by the function of the screen (Closing a case and what it taught) |
 | kept_report: service_report, analysis | entry | One row of report.kept_edition |
 | health_statement: home_measurement, symptom, medicine_in_use, medicine_stopped, allergy, vaccine, emergency_contact, condition, procedure, device, attribute, care_contact, cover, dose_taken, habit, visit, other, correction | entry | The record of section 12, What a person writes in Health |
 | health_request: tracked_test, topic, question_sheet, intake_answer, tax_choice, report | entry | The record of the same table of section 12, through the function of its route |
@@ -915,6 +946,8 @@ What the approval of memory_propose writes. BRD MEM-04, DETAIL-05, ACT-01. memor
 | A link | Links between records, section 10. A person decides in the browser as for any suggestion. |
 | An event | PATCH /events/{id} |
 | An open item, a deadline, an expense, an odometer reading, a fact that a person stated | POST /records/{kind}/{id}/versions, also done, cancel and reopen |
+| A case | POST /records/case/{id}/versions: close, correct or reopen |
+| The experience of a closed case | POST /records/case_experience/{id}/versions |
 | A record of someone's health | None. INVALID with use_propose_entry, type correction. |
 | Nothing that Aidar holds | None. INVALID with use_propose_entry. |
 
@@ -952,7 +985,7 @@ BRD MEM-04, MEM-05, AT-59. Forgetting removes content that Aidar holds only beca
 
 | Place | What the act does |
 | --- | --- |
-| The record: life.event, life.event_version, life.record_version, life.obligation, life.reminder, the other tables of section 09 that hold it, the tables of section 12, the family rows with their change log, ops.version_history, life.external_target | Empties every value, the business key made of words, the typed reasons, the last reading and the answer to a difference |
+| The record: life.event, life.event_version, life.record_version, life.obligation, life.reminder, knowledge.case, knowledge.case_link, knowledge.experience, the other tables of section 09 that hold it, the tables of section 12, the family rows with their change log, ops.version_history, life.external_target | Empties every value, the business key made of words, the typed reasons, the last reading and the answer to a difference |
 | Its statement: source.evidence of kind user_statement, ops.source_ledger and ops.issues for the statements of a day | Empties the words of this record. Those of another record of the same day stay. |
 | Every proposal that names the record or the edition: one that made it, changed it or was to change it, of any kind, any member and any state, also rejected, declined, dropped, withdrawn or closed | Empties all revisions with their values before and after, the reported statement, the reasons typed at its decisions, and in its changes and checks the before state, attempted action and readback. Of a list only the items about this record. One that still waits is declined in the same transaction. |
 | A proposal that does not name it as its record and holds a text or a value that rests on it | Loses this text or value, and the rest stays |
@@ -1297,7 +1330,7 @@ Restore. A backup taken before a revocation still marks NW-S2 available. The res
 | knowledge.wiki_subject | tenant_id, wiki_subject_id, kind, canonical node_id, aliases, locale | Deterministic alias resolution where unique |
 | knowledge.wiki_authored_section | wiki_subject_id, section_id, author_account_id, revision_no, text, row_version | User prose only. Immutable revisions. Never used as evidence. |
 | knowledge.wiki_evidence | wiki_subject_id, edge_version_id or fact revision, relation, grant_epoch | Pointers. Dates come from the version row through the resolver. |
-| knowledge.case, knowledge.case_link | Case and ordered evidence IDs, relation, decision and version | Rejected links survive rebuilds |
+| knowledge.case, knowledge.case_link | Case with state, result and outcome (section 09). Ordered evidence IDs, relation, part, decision and version. | Rejected links survive rebuilds |
 | knowledge.important_memory, knowledge.experience, knowledge.memory_entry | Statement, conditions, validity interval, review date, retention class, state, generation | Recall entries are projections |
 | knowledge.issue | issue_key, kind, first_seen, last_seen, state, supporting event IDs | Knowledge Health |
 | knowledge.suppression | tenant_id, suppression_id, scope, key, reason, epoch, expiry, decision_id (for a link, otherwise null) | Minimal record of a rejection or forget. Applied before any rebuild and before any restore opens. |
@@ -1608,6 +1641,31 @@ End of a pairing. DELETE /health/devices/{id} revokes the binding in the transac
 
 Family rows are keyed by space, not by one tenant, because a space joins accounts with separate private workspaces. A family row never holds a foreign key into a private health table. The link from a member to a private subject is a reference that only the contributing tenant can resolve. A reader of the space sees the shared summary and nothing else, which is the expected result for user U-A2 in fixture FX-TENANTS.
 
+### Creating, joining and leaving a space
+
+BRD FAM-01, ID-02, ID-04, ID-05. One family has one shared record. In Aidar it is a space in this database. Creating one makes no folder, and nothing here shares, invites or changes a permission at a provider. The folder of the present system can stand behind a space as the shared folder reference, and is then one of two ways in.
+
+| Table | Columns that this part needs |
+| --- | --- |
+| family.shared_space | row_version, which rises with every change of this part, and dropped_at. The holder is the owner of owner_tenant_id. A folder stands behind one space at most: unique on provider and folder reference where dropped_at is null. |
+| family.visibility | way (created, link or folder), role_limit (the role that the holder set, or null), shown_as, checked_at for the way folder, ended_at, ended_as (left, ended_by_holder, folder_lost or workspace_closed). One row without an end per space and account. |
+| family.join_link | link_id, space_id, made_by_account_id, role, verifier, created_at, expires_at, used_at, used_by_account_id, ended_at. Only the SHA-256 verifier is stored. Class C, pending authorization state of section 14, never exported. |
+
+1. Looking first. The page Family lists the spaces of the caller, and the folders of a family record that a connection of the caller finds: in the own root, through a shortcut, or shared with the caller. It says what was looked at. Without a connection, or with one that may not search, it says that Aidar could not look, and the person can choose the folder in the picker of the provider. A folder counts only when the Worker has read it with the connection of the caller in this request. A folder that is typed as a name, an address or an ID counts for nothing.
+2. Create. The label, shown_as, and a folder that the caller can change, or none. The spaces that the caller already belongs to are shown before. One that spaces_seen does not name returns STALE_VERSION with the list, so a second record of one family does not arise unseen. A folder that already stands behind a space is INVALID with folder_has_space, and the person joins that one. The creator is holder and editor. A person creates a space in the own workspace only.
+3. Join with a link. The holder makes a link for the role editor, or viewer when they choose so. It holds a random value of 256 bits, works once, for 72 hours (architecture default, kept in ops.config), and at most five are open per space. Aidar shows it once and sends it to nobody. The holder passes it on. The value stands behind the # of the address, so that no server log holds it, and the page keeps it in its tab during the sign-in. The person opens it, signs in as always, sees the label, the role, who made it by their shown_as, and what the others will see, and presses Join. Opening uses nothing up. A link that is used, ended, expired or unknown gives one answer, NOT_FOUND. A link gives no account and is never a condition of one. Someone who already belongs to the space keeps their role, and the link stays unused.
+4. Join with the folder. When the caller can open the folder behind a space, they join it without a question to anybody: as editor when they can change the folder, as viewer when they can only read it. This is the rule of the present system. The access is valid for 60 minutes after each successful check. A request of the page or of a tool that finds an older checked_at makes the Worker ask the provider first, with the connection of that member. When the provider says no, the access ends as folder_lost. When it cannot be asked, this member sees the space as folder_not_checked with nothing of its content, and the other members are not touched. access.resolve_credential leaves a row with an older checked_at out of the context. The role is the lower one of what the provider allowed at the last check and role_limit.
+5. Who has access. Every member sees the list: shown_as, role, way and since when, and who is the holder. No mail address, account or workspace is shown. shown_as is typed by the person and can be changed. The page says before a person joins or adds something that every member can read it.
+6. This is me. After creating or joining, the page asks which relative the person is, and it can be left for later. The person chooses a row or adds one, and names the subject of the own workspace, for whom they need both health rights. Rows with a similar name or the same birth date are shown first, and nobody is matched by them. The function fills empty fields of the row with what the person confirms, as its next version with a row of the change log. A field with another value stays and is shown. It writes the reference to the subject, and the member reference in ops.config. A row that stands for another subject is INVALID with member_taken. Only the workspace that made a reference takes it back. Until then the contributor of a new row is shown_as.
+7. Changing. Only the holder makes and ends links, changes a role, ends the access of another member, and changes the label. The holder hands the space over to another editor, who becomes the holder at once, and the open links end with it. Every change names the expected version of the space and takes its lock, and so does Join. An access that the holder ended comes back only with a link made after that. For this account an older link is NOT_FOUND, and the way of rule 4 is INVALID with access_ended for that account.
+8. Leaving. A member leaves at any time. The page first lists the rows that they contributed and offers to withdraw each. What is not withdrawn stays with the family, and the page says so. The holder hands over first. A holder who is alone can drop a space that holds no relative but their own row and no condition, for example one that was made twice. Any other space stays.
+9. The end of an access, by any way, takes effect in the same transaction: the space leaves the context, every list, search and tool, also the grant of an AI client with aidar.family.read, and the grant epoch of their workspace rises. The row of the relative stays, also its reference to the subject, which only their own workspace can resolve. It serves again when they come back, and ends when that workspace is closed. Activity of that workspace says that the access ended, and when.
+10. Closing a workspace. At the closure of the workspace of a holder the space passes to the editor who has belonged to it longest. When only viewers remain, they go on reading and nobody writes. When nobody remains, the space goes with the workspace. The notice of the closure names each space that the person holds, so that they can hand it over themselves.
+11. After a restore no link works. With a capture the narrower side wins as for the other rows. Without one every access is suspended (section 14). The holder then opens the space again on its page, every access by a folder needs a new check, and every other one a new link.
+12. Migration loads the present record as one space with the Owner as holder. Nobody else gets access by it. The others join by rule 3 or 4.
+
+No AI client, operator, job or device does any of this. An assistant that is asked names the page. The way of rule 4 is offered only after the read of a shared folder is proven on a real connection. Until then it is UNPROVEN, and the link serves everybody.
+
 ## 14 / report and remaining ops records
 
 | Entity | Key and main columns | Notes |
@@ -1797,7 +1855,7 @@ Restricting state. A journal trigger sits on every table whose rows can lose aut
 | access.grant | State leaves active, the validity period shrinks, a record type is removed | A state other than active. The later start and the earlier end. Only the record types that both rows hold. |
 | access.membership, access.connector | State leaves active, role lowered, a scope is removed | A state other than active. The lower role. Only the scopes that both rows hold. |
 | access.account, access.tenant | Closure | Closed |
-| family.visibility | End set or moved earlier, role lowered | The earlier end, the lower role |
+| family.visibility | End set or moved earlier, role lowered, and the holder of family.shared_space changed or the space was dropped | The earlier end, the lower role. The holder of the capture. Dropped. |
 | family.family_members, family.family_relationships, family.family_medical_history | A record is marked revoked or withdrawn | The mark. When it came as a new version of the record, that version is added whole. |
 | source.connection, source.drive_binding, source.folder_binding, source.meeting_binding | State leaves active, knowledge use switched off | A state other than active. Knowledge use off. |
 | source.scope_rule | An exclusion is added, an inclusion is removed | The exclusion row is added whole. An inclusion that the faulty database no longer holds is ended. |
@@ -1931,6 +1989,9 @@ All rows are NOT_RUN. Simulation, real provider, unattended and physical-device 
 | A visit and something else about one's health: reported, no condition or order made, on no card, with the safety text and felt_now | FX-TENANTS with a second subject, generated | OP-03 |
 | A condition of a relative corrected or withdrawn from an AI client: not without the editor role, the chosen row and its present version. New words that are a special topic need the express yes. | FX-FAMILY, FX-TENANTS, generated | OP-07 |
 | Difference to the provider: every order of approve, approve again, withdraw and close with and without an answer, edit in Aidar, edit at the provider, write, failure, report in any order, check and answer, up to a fixed length, and random longer ones. No value of the event changes without a person. After the latest reading a different value is always shown as on the way, open or answered. An answer never hides another pair of values. While a time is open the reminder uses the earlier one. Fixed cases: withdraw after two approvals, a report after the withdrawal, a report of a first change after a second one was verified, a change made by hand and closed with aidar, and a time corrected in Aidar while a change waits. | generated | PA-02, XO-05 |
+| Case: close without a result, with a date before the opening, with an item that was not shown, twice at the same time, and of a withdrawn case. No item, reminder or proposal changes with it. Reopen and close again keep both outcomes in the versions. A marked case, and an item that the caller may not read, are never named. No client closes one. | FX-DAY-0212, FX-TENANTS, generated | PA-02 |
+| Experience of a case: refused for an open case and for given_up, triggers with 30 and 31 days and without a date, a correction and a withdrawal after one trigger was done, the mark after reopening | FX-DAY-0212, generated | KD-09 |
+| Family space: a link used twice, at the same time by two accounts, after its end and after 72 hours, with the same answer as an unknown one. A folder that only a typed ID names. A folder that was unshared, and one that cannot be checked: nothing of the space after 60 minutes, on the page and in a tool. An access that the holder ended does not come back by the folder or by a link made before. A role that the holder lowered stays lower after the next check of the folder. No member but the holder changes an access, also not by a direct write as aidar_app. The last holder, a hand-over, a closed workspace of a holder, and a restore with and without a capture. | FX-FAMILY, FX-TENANTS, generated | OP-07 |
 | Family changes: no write without the editor role. Two members with accounts of their own cannot be merged. A merge is taken back. An exclusion is in no answer, count or log that another member of the space gets. A condition that matches it needs the express yes. A condition that the relative already has is shown first, and a link writes nothing in the shared record. | FX-FAMILY, FX-TENANTS, generated | OP-07 |
 | A calendar or task change from an AI client: no effect before the approval, a missing target or time stops it, a cancellation is approved as one, and a health one carries the neutral word only | FX-DAY-0212, FX-TENANTS, generated | PA-02, XO-05 |
 | Links with evidence against them: a suggestion with a visible item against it reads disputed, and suggested for a caller who may not see that item, with the same lists, numbers and filters as if the item did not exist. A confirmed link stays confirmed and reads contradicted for the first caller only. The list of rejected links names the decision. | FX-NORTHWIND, FX-TENANTS, generated | KD-07 |
