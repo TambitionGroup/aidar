@@ -242,7 +242,7 @@ Test concurrent first submissions, crash before commit, crash after commit, diff
 | get_context, search_records | Return current authorized scope, compatible contract version, policy digest, allowed capabilities, evidence references and redacted structured facts only. |
 | report_coverage, submit_event | Accept an account alias, provider reference, occurrence, permitted evidence, structured disposition and request key. No raw email text. |
 | record_statement | RC7. Accept a short typed statement of the person from an interactive conversation. Write one reported log entry with its client named. It changes no fact, item, amount or approval. No transcript. |
-| propose_entry | RC7. Accept one typed entry that the person asks for in an interactive conversation: deadline, case, expense, odometer reading, health statement, rule, calendar or task change. Store it as a proposal only. A signed-in person confirms it in Aidar through the function of the entry sheet. Health needs both health scopes for that person. An answer about a symptom always carries a fixed safety text. |
+| propose_entry | RC7. Accept one typed entry that the person asks for in an interactive conversation: a new entry or stated fact, a health statement or request, a family change, a rule, a calendar or task change. The list is in API 07. Store it as a proposal only. A signed-in person confirms it in Aidar through the function of the entry sheet. Health needs both health scopes for that person. An answer about a symptom always carries a fixed safety text. |
 | claim_intake, submit_findings | Grant a bounded processing lease on one eligible item. Return authorized source reference only. Validate expected revision and page coverage on return. |
 | submit_health_revision | Require explicit subject access, source locator, prior version and reason. Append only. A conflict opens an issue. |
 | list_pending_actions, report_effect | Return exact approved operations to a qualified external operator. Record before state, attempted action and provider readback separately. |
@@ -296,7 +296,7 @@ HTTP statuses apply to REST. The MCP adapter returns corresponding structured re
 | knowledge.search | Query, resource filters, as-of time and maximum size. Return authorized matches, reasons, coverage and references. No direct drive search. |
 | knowledge.expand | Selected node, relation filter and cursor. Return one hop including evidence type, confidence class and provenance. |
 | memory.recall | Case or subject, date range and purpose. Resolve current grants before composing a small evidence bundle. |
-| memory.propose | Typed proposed fact or correction, evidence reference, event key and expected version. No free-form transcript. Route through existing decision gates. |
+| memory.propose | Typed proposed change of one fact or record that Aidar holds, evidence reference and expected version. No free-form transcript. The approval of a person runs the function that corrects the same thing on the screen (Data Design 09). |
 | receipt.read | Resolve a previous request within the same principal and tool scope. Never retry a possibly successful external effect without verification. |
 
 ### Continuation

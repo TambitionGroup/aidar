@@ -32,7 +32,7 @@ A role is a function, not a product. External setup assigns each role to one cli
 | R6 Meeting operator | Read an authorized meeting note and submit typed claims | submit_meeting_claims, get_receipt | aidar.meetings.write | Interactive after a meeting |
 | R7 Health intake operator | Append health facts from an authorized health document | submit_health_revision, claim_intake, submit_findings | aidar.intake, aidar.health.write | Interactive only until policy is confirmed |
 | R8 Medical review operator | Return review sections for one leased review | claim_review, get_review_evidence, submit_review_sections | aidar.review, aidar.health.read | Interactive, user-started |
-| R9 Conversation note | Write once what the person says in the conversation, propose a fact, and propose an entry, a health statement, a rule or a calendar change that the person confirms in Aidar | get_context, record_statement, propose_entry, memory_propose, get_receipt, get_event | aidar.context, aidar.statements.write | Interactive only, never in a scheduled run |
+| R9 Conversation note | Write once what the person says in the conversation, propose a change of something that Aidar holds, and propose a new entry, a health statement or request, a family change, a rule, or a calendar or task change that the person confirms in Aidar | get_context, record_statement, propose_entry, memory_propose, get_receipt, get_event | aidar.context, aidar.statements.write | Interactive only, never in a scheduled run |
 
 Two clients can hold read scopes at once. For each write role from R1 to R8 exactly one client is the designated writer. For R1 to R4 the person names it per account in Aidar, and a client that is connected takes a function that has none (Data Design 06). R5 and R8 work under a lease that one client holds. For R6 and R7 the person chooses by the scope that they give, and a second submission of the same revision is found by its key or its expected version. R9 is no reader of a source, so each assistant that the person allows may hold it. A repeated statement is found by its key and by the search for similar records (Data Design 09). Owner decision OD-A2 selects the unattended writer after the proofs of section 08.
 
@@ -103,6 +103,8 @@ On a timeout the operator calls get_receipt with the same key before anything el
 5. A check that a person asked for is a read only. The operator looks for the intended state and reports absent, present, different or unavailable. It writes nothing, also when the change is absent. A new attempt comes only from a person (Data Design 09).
 6. An approved list arrives as one operation per item. Each item is written and reported alone, and a failure or a withdrawal of one does not stop the others. A receipt that says ended means that the person withdrew the change meanwhile: the operator writes nothing more for it and undoes nothing. An item whose intended state is already there is reported with no attempted action.
 7. An update reuses the bound provider object. One active target exists per event, purpose and provider target.
+8. Complete sets one task, or one occurrence of a repeating task, to completed and reads it back. A task that is completed already is reported with no attempted action.
+9. A change of an object that came from the provider and not from Aidar carries the values that were read before the approval. The operator compares them first. When one differs it writes nothing and reports different with the readback.
 
 ### Urgent marks in R1, R5 and R7
 
@@ -114,6 +116,7 @@ When the source itself marks a result as critical or an instruction as urgent, t
 2. The operator reads the file with its own Drive connector and returns typed findings with the expected revision and the page coverage.
 3. A revision that changed since the claim returns STALE_VERSION. Partial page coverage returns HELD.
 4. Filing or moving the file is an effect under R4.
+5. When the person asks for one named original, claim_intake takes its reference or its name (API 07, One named original). The rest is the same.
 
 ### R6 Meeting notes
 
