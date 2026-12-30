@@ -161,6 +161,19 @@ An earlier attempt, run 52710915804, stopped after a successful bootstrap. The r
 
 Limits of this evidence: the suite ran in Node on a GitHub runner, not inside a Worker. The four extensions already existed in the parent branch, so the bootstrap did not create them here. The test for a database that does not answer uses a closed local address. The full database tests of step F-03 ran on local PostgreSQL only.
 
+### Repeat with the first working slice
+
+Run on GitHub at commit 76797aa, 30 December 2026, workflow run 52741257616. Code under test: commit 80086d9 of PR 7, with the new migrations 0007 to 0016. Its independent review has not finished. Two temporary branches, synthetic data only.
+
+| Part | Upgrade from 236a078 | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0006 with the old version, then 0007 to 0016 with the new one | PASSED, 0002 to 0016 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 25 of 25 before and after | PASSED, 25 of 25 |
+
+The upgrade kept the synthetic rows that the first suite had written: two users with their workspaces, sessions and a few exceptions. The test schema of the suite was removed before the new migrations, because the release check refuses it. The rows are few and touch only the tables of the old version, so this says nothing about migration time or locks on a large database. The functions of the slice itself were created and passed the release check, but were not called on Neon.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
@@ -175,4 +188,4 @@ E-1 affects data isolation. The architecture track fixed it in Data Design secti
 
 ops/proofs/cp-01-02 holds the probe, and the workflow "Capability proof CP-01 and CP-02" runs it on GitHub. It stops before creating anything unless the token reaches exactly one account, the account matches this project, and it holds no Worker of another product. It then uploads with a setting that Workers Free rejects. If that upload is accepted, the plan is not Free and the run stops with an unpublished Worker and no address. It creates one Worker, one workers.dev address and no schedule. It refuses a Neon key that is not limited to one project. Without the Cloudflare token or the Neon key it reports the affected parts as BLOCKED.
 
-ops/proofs/cp-02-conformance runs section 09 against one pinned commit. Child processes never receive the Neon key, and their output is redacted before it is printed.
+ops/proofs/cp-02-conformance runs section 09 against two pinned commits: an upgrade from the first to the second, and a fresh install of the second. Child processes never receive the Neon key, and their output is redacted before it is printed.
