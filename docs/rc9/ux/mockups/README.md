@@ -35,12 +35,13 @@ The Screen Catalogue, sections 02, 06 and 07, maps each route and screenshot to 
 | `js/screens-home.js`, `js/screens-more.js` | The screens of the first release of the mock |
 | `js/screens-ops.js` | Monitors, tasks, proposals, activity, statistics, rules, settings |
 | `js/screens-care.js` | The health screens from the profile to the family space |
+| `js/screens-access.js` | Sign-in, the page that allows an AI client, and the list of clients in Sources |
 | `js/app.js` | Router, phone, tablet and desktop shells |
 | `tools/smoke.js` | Renders every screen in every scenario and viewport and checks the markup. Needs Node only. |
 | `tools/shots.js` | Layout checks in Chromium and the screenshots. Needs Playwright. |
 | `tools/compress.py` | Reduces the screenshots to 256-colour PNG files. Needs Pillow. |
-| `tools/canvas.js` | Exports 57 views as static artboards for the Owner's private design canvas. Run it again after a change to the mock. Needs Playwright. |
-| `screenshots/` | 57 PNG files, 780 px wide for the phone |
+| `tools/canvas.js` | Exports 61 views as static artboards for the Owner's private design canvas. Run it again after a change to the mock. Needs Playwright. |
+| `screenshots/` | 61 PNG files, 780 px wide for the phone |
 
 The screenshots are reduced to a 256-colour palette to keep the repository small. Read them for layout and wording. Take colour and contrast values from `js/tokens.js`.
 
@@ -56,9 +57,9 @@ Results on 2026-12-30. These are checks by the builder. They are not an independ
 
 | Check | What it covers | Result |
 | --- | --- | --- |
-| `smoke.js` | 42 screens x 8 scenarios x 4 viewports x 3 combinations of theme, density and language = 4032 renders. No exception, no `undefined`, no class without a style rule, tables and chart labels well formed, token variables complete. Privacy: no health value, meeting text or name of the other household on Today, the widget or the attention list. Offline copy keeps its gap. Urgent notice first. Visit Brief complete. The 16 monitor cases of FX-PAA-PARITY give the change, distance and state of the fixture. The line for an unfiled urgent item gives no hint of its content. A missing mark never closes a notice. | All checks pass |
+| `smoke.js` | 45 screens x 8 scenarios x 4 viewports x 3 combinations of theme, density and language = 4320 renders. No exception, no `undefined`, no class without a style rule, tables and chart labels well formed, token variables complete. Privacy: no health value, meeting text or name of the other household on Today, the widget or the attention list. Offline copy keeps its gap. Urgent notice first. Visit Brief complete. The 16 monitor cases of FX-PAA-PARITY give the change, distance and state of the fixture. The line for an unfiled urgent item gives no hint of its content. A missing mark never closes a notice. On the page that allows an AI client, health starts off and the answer repeats the switches. | All checks pass |
 | `shots.js`, first viewport | Today at 390 x 844 in 8 scenarios x 3 themes x 3 densities x 2 languages: the next-appointment row ends above the tab bar. With an urgent notice this is required in compact density only. | All checks pass |
-| `shots.js`, layout | 42 screens x 2 densities: tap targets of 44 px or more, no horizontal overflow at 390 px, no text under 12 px, no word cut inside a table cell | 228 checks pass, 0 script errors |
+| `shots.js`, layout | 45 screens x 2 densities: tap targets of 44 px or more, no horizontal overflow at 390 px, no text under 12 px, no word cut inside a table cell | 234 checks pass, 0 script errors |
 
 Not checked: a real iPhone or iPad, Safari, VoiceOver, text at 200 percent, landscape, the Scriptable widget on a device.
 

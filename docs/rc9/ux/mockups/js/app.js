@@ -12,7 +12,8 @@
     ['health', 'Health'], ['exam', 'One examination'], ['trend', 'Result history'], ['visit', 'Visit Brief'], ['notice', 'Urgent notice'], ['inbox', 'Inbox'],
     ['services', 'All of Aidar'], ['service', 'Service workspace'], ['brief', 'Morning Brief'], ['log', 'Daily Log'], ['search', 'Search'], ['sources', 'Sources'], ['states', 'State designs'], ['widget', 'Widget'],
     ['tasks', 'Tasks and dates'], ['proposals', 'Proposals'], ['monitors', 'Product and market monitors'], ['activity', 'Activity and Run Log'], ['stats', 'Statistics'], ['rules', 'Rules and approvals'], ['settings', 'Settings'],
-    ['profile', 'Health profile'], ['intake', 'Health intake'], ['meds', 'Medicines'], ['due', 'Due and follow-up'], ['ami', 'Medical review'], ['card', 'Emergency card'], ['summaries', 'Health summaries'], ['sync', 'Apple Health sync'], ['family', 'Family space']
+    ['profile', 'Health profile'], ['intake', 'Health intake'], ['meds', 'Medicines'], ['due', 'Due and follow-up'], ['ami', 'Medical review'], ['card', 'Emergency card'], ['summaries', 'Health summaries'], ['sync', 'Apple Health sync'], ['family', 'Family space'],
+    ['signin', 'Sign-in'], ['allow', 'Allow an AI client'], ['allow-more', 'AI client asks for more']
   ];
   A.scenarioList = [['seeded', 'Fri 12 Feb 07:10 · seeded morning'], ['day02', 'Fri 12 Feb 09:20 · during work'], ['next', 'Sat 13 Feb 07:30 · next morning'], ['s05', 'Mon 12 Apr 08:35 · five items'], ['quiet', 'Sun 14 Feb 08:00 · verified quiet'], ['first', 'First use · nothing connected'], ['offline', 'Offline · stale copy'], ['urgent', 'Urgent notice · during work']];
 
@@ -60,7 +61,18 @@
     return appOpen(ctx, 'wide') + side + '<div class="wide-main">' + top + '<main class="main">' + body + '</main></div></div>';
   };
 
+  /* Pages without a session or beside it (sign-in, allow an AI client): no tab bar, no search, no person switch, one column. */
+  function bareShell(ctx, scr) {
+    var full = ctx.view === 'full', phone = ctx.view === 'phone' || !ctx.view;
+    var open = appOpen(ctx, phone || full ? '' : 'tablet');
+    if (full) open = open.replace(/">$/, '; height: auto; overflow: visible">');
+    return open + '<header class="hdr' + (phone ? '' : ' hdr-flat') + '">' + U.art(ctx.theme) + '<div class="hdr-row"><span class="mark">' + U.mark(34) + '</span><h1 class="hdr-title">' + e(scr.hdr.title) + (scr.hdr.sub ? '<small>' + e(scr.hdr.sub) + '</small>' : '') + '</h1></div></header>' +
+      '<main class="main' + (full ? ' main-full' : '') + '">' + (phone || full ? scr.body : '<div class="col readable">' + scr.body + '</div>') + '</main></div>';
+  }
+
   A.render = function (ctx) {
+    var bare = A.screenFor(ctx);
+    if (bare.bare) return bareShell(ctx, bare);
     if (ctx.view === 'tablet') return A.tabletShell(ctx);
     if (ctx.view === 'desktop') return A.desktopShell(ctx);
     if (ctx.view === 'full') return A.shell(ctx, { full: true });

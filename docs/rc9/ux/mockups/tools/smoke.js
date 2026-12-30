@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
-['tokens', 'ui', 'data', 'i18n', 'screens-home', 'screens-more', 'screens-ops', 'screens-care', 'app'].forEach((f) => require(path.join(root, 'js', f + '.js')));
+['tokens', 'ui', 'data', 'i18n', 'screens-home', 'screens-more', 'screens-ops', 'screens-care', 'screens-access', 'app'].forEach((f) => require(path.join(root, 'js', f + '.js')));
 const A = globalThis.AidarMock;
 const css = fs.readFileSync(path.join(root, 'css', 'aidar.css'), 'utf8');
 const known = new Set((css.match(/\.[a-zA-Z][\w-]*/g) || []).map((c) => c.slice(1)));
@@ -107,6 +107,22 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       if (heads !== 12) note(where, 'review shows ' + heads + ' of 12 sections');
       if (html.indexOf('call 911') < 0 || html.indexOf('call 911') > html.indexOf('Before you start')) note(where, 'emergency line is not first');
     }
+    /* sign-in and the pages that allow an AI client (Specification 21.3, 21.8) */
+    if (['signin', 'allow', 'allow-more'].includes(screen)) {
+      if (/class="tabbar|class="side"|href="#\/(?!signin)/.test(html)) note(where, 'a page outside the session leads into Aidar');
+      if (/<input|type="password"/.test(html)) note(where, 'asks for something to be typed');
+    }
+    if (screen === 'signin' && /Avery|Morgan|Riley/.test(html)) note(where, 'sign-in names a person');
+    if (screen === 'allow') {
+      const part = (h) => { const i = html.indexOf('<h2>' + h); return i < 0 ? '' : html.slice(i, html.indexOf('</section>', i)); };
+      const areas = part('What it may read and write'), health = part('Health<'), answer = part('Your answer');
+      const names = (cls) => (areas.match(/<tr><th scope="row"[\s\S]*?<\/tr>/g) || []).filter((r) => !/aria-checked="false"/.test(r) && /<span>Yes<\/span>/.test(r.match(/<td[\s\S]*?<\/td>/g)[cls])).map((r) => r.match(/>([^<]+)<span class="cell-s"/)[1]).join(', ');
+      if (!/Not included/.test(health) || !/Not included/.test(answer) || /aria-checked="true"/.test(health) || /[Hh]ealth/.test(areas)) note(where, 'health is on, or mixed with the other areas, before the person chose it');
+      if (!answer.includes('<dt>Reads</dt><dd>' + names(0) + '</dd>') || !answer.includes('<dt>Writes</dt><dd>' + names(1) + '</dd>')) note(where, 'the answer does not repeat the switches: ' + names(0) + ' | ' + names(1));
+      if (!/assistant-c\.example/.test(part('Assistant C asks')) || !/<span>Refuse<\/span>/.test(answer) || !/<span>Allow this<\/span>/.test(answer)) note(where, 'the address or one of the two answers is missing');
+      if (/Morgan/.test(html)) note(where, 'offers or names a person whose health this account cannot give');
+    }
+    if (screen === 'allow-more' && !/Keep as it is/.test(html) && !/First request/.test(html)) note(where, 'no way to keep the present access');
     /* tenant isolation: household B never appears beside household A */
     if (scenario !== 'first' && /Avery Chan|Sam Chan/.test(html)) note(where, 'household B name in a household A screen');
     if (scenario === 'first' && /Avery Chen|Morgan|Riley|Northwind|Harbourline|Dana Lopez|Jordan Patel|Maple Diagnostics|Lakeside/.test(html)) note(where, 'household A detail shown to the household B user');

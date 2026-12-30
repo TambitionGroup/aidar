@@ -16,10 +16,10 @@
 | --- | --- | --- |
 | `Aidar-UX-Specification-v1.0-RC1.md` | The design: principles, navigation, Today at 390 x 844, states, themes, densities, tables and charts, two languages, accessibility, iPad and desktop, widget, notifications, the 13 services, brief, log and product monitors, agenda, proposals and tasks, meetings, knowledge, search, Health, Inbox, Sources, Activity, Statistics, Rules and Settings. Section 00.1 gives the build order. | Every rule with its requirement |
 | `Aidar-UX-Screen-Catalogue-v1.0-RC1.md` | The screen IDs (`SCR-*`), their mock routes, and the mapping to all 54 surface keys (`SUR-*`) of the Shared IDs, section 08. Closes gap GAP-016. | Which screen serves which surface, and which are drawn |
-| `Aidar-UX-Screen-Data-Contract-v1.0-RC1.csv` | 154 rows: per screen and block, the surface keys, requirements, the route of the architecture draft, the fields the screen needs, the fixture, and what the contract does not yet name | Matching screens to data and API |
+| `Aidar-UX-Screen-Data-Contract-v1.0-RC1.csv` | 159 rows: per screen and block, the surface keys, requirements, the route of the architecture draft, the fields the screen needs, the fixture, and what the contract does not yet name | Matching screens to data and API |
 | `Aidar-UX-Owner-Day-Walkthrough-v1.0-RC1.md` | The seven scenes of fixture FX-DAY-0212 and the trip step DAY-T1, from Friday morning to Saturday morning, with path, taps, what is read, the fixture answer and the journeys PWA-01 to PWA-09 | The Owner's day, and the script for the day simulation |
 | `Aidar-UX-Research-Notes-2026-12-30.md` | Platform facts R1 to R4 with source, date and what was read word for word | Why a rule about install, push, badge, widget or accessibility is what it is |
-| `mockups/` | Viewable mockups in plain HTML, CSS and JavaScript, with 57 screenshots | Seeing the design |
+| `mockups/` | Viewable mockups in plain HTML, CSS and JavaScript, with 61 screenshots | Seeing the design |
 
 ## How to view the mockups
 
@@ -35,6 +35,7 @@ Open `mockups/index.html` in a browser. There is no build step, no server and no
 | An item marked urgent that could not be filed has its own neutral line and opens the original. | Specification 03.7 |
 | Every active product monitor is shown every morning with its state in words: clear, close, reached, unknown, or close check not set. Aidar gives no advice and never trades. | Specification 15.3 |
 | One path everywhere: count, list, detail, evidence. A count always opens the exact records that were counted. | Specification 04 and 05 |
+| A person allows an AI client on one page: who asks, what it reads and writes, and health apart and off until switched on per person. | Specification 21.8 |
 | Zero only when verified. Partial, stale, unknown and unavailable are words with their own shape. | Specification 06 |
 | Tables, charts and comparisons carry the data. Every chart has its table. | Specification 08 |
 | Three themes and three densities change appearance only. | Specification 07 |
@@ -43,13 +44,13 @@ Open `mockups/index.html` in a browser. There is no build step, no server and no
 
 | Item | Count | Where |
 | --- | --- | --- |
-| Values the fixtures do not give and the mockups had to choose | 15 | Specification 22.1, U4 to U18 |
-| Wishes for the requirements track, none blocks the build | 3 | Specification 22.2, Q7 to Q9 |
-| Points for the architecture track | 14 | Specification 22.3, A12 to A25. A1 to A11 are answered. |
+| Values the fixtures do not give and the mockups had to choose | 16 | Specification 22.1, U4 to U19 |
+| Wishes for the requirements track, none blocks the build | 4 | Specification 22.2, Q7 to Q10 |
+| Points for the architecture track | 15 | Specification 22.3, A12 to A26. A1 to A11 are answered. |
 | Review points of `72a5137` still open | 0 | Specification 22.4 |
-| Data blocks the contracts name only in part | 28 of 154 | Data Contract, column `In_Arch_Contract` = PARTLY |
-| Data blocks the contracts do not name | 4 of 154 | Data Contract, column `In_Arch_Contract` = NO |
-| Screens specified and not drawn | 5 of 46 | Screen Catalogue 03 |
+| Data blocks the contracts name only in part | 32 of 159 | Data Contract, column `In_Arch_Contract` = PARTLY |
+| Data blocks the contracts do not name | 5 of 159 | Data Contract, column `In_Arch_Contract` = NO |
+| Screens specified and not drawn | 4 of 47 | Screen Catalogue 03 |
 | The close band of each real product | Owner setting | Until it is set the screen shows the distance and says that the close check is not set |
 | Tests that need the Owner's devices | 5 | Research Notes 05 |
 
@@ -59,8 +60,8 @@ Checks by the builder on 2026-12-30. They are not an independent review.
 
 | Check | Result |
 | --- | --- |
-| `node mockups/tools/smoke.js` | 4032 renders and the 16 monitor cases of FX-PAA-PARITY, all checks pass |
-| `node mockups/tools/shots.js shots` | 228 layout checks pass, 0 script errors, 57 screenshots |
+| `node mockups/tools/smoke.js` | 4320 renders and the 16 monitor cases of FX-PAA-PARITY, all checks pass |
+| `node mockups/tools/shots.js shots` | 234 layout checks pass, 0 script errors, 61 screenshots |
 | Requirement IDs cited in the four documents and the CSV against BRD RC9 | All found |
 | Screen IDs in the CSV against the Screen Catalogue, surface keys against the Shared IDs, fixture IDs against the fixtures file | All match |
 

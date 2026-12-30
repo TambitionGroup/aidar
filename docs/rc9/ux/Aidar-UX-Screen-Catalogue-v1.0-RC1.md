@@ -4,7 +4,7 @@
 | --- | --- |
 | Document ID | AIDAR-UX-SCR-1.0-RC1 |
 | Date | 2026-12-30 |
-| Status | The version at `72a5137` passed its independent review. This revision adds SCR-MONITORS and draws 15 more screens. It is not reviewed yet. |
+| Status | The versions at `72a5137` and `03007bc` passed their independent review. This revision adds SCR-ALLOW and draws SCR-SIGNIN. It is not reviewed yet. |
 | Purpose | Publishes the screen IDs of the UX track and maps each one to the surface keys of Shared IDs section 08. Closes GAP-016. |
 | Read with | UX Specification V1.0 RC1, Screen Data Contract V1.0 RC1 (CSV), the mockups in `mockups/` |
 | Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `780d474`, draft pull request 1 |
@@ -70,6 +70,9 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 | SCR-HEALTH-SUMMARIES | Summaries, topics and question sheet | `#/summaries` | SUR-HEALTH-SUMMARIES | 20.13 | 55 |
 | SCR-HEALTH-SYNC | Apple Health sync | `#/sync` | SUR-HEALTH-SYNC | 20.14 | 56 |
 | SCR-FAMILY | Family health space | `#/family` | SUR-FAMILY | 20.15 | 57 |
+| SCR-SIGNIN | Sign-in | `#/signin` | SUR-SIGNIN | 21.3 | 58, 61 |
+| SCR-ALLOW | Allow an AI client | `#/allow` | SUR-CLIENT, SUR-SOURCES | 21.8 | 59 |
+| SCR-ALLOW/more | Allow an AI client, one that has access asks for more | `#/allow-more` | SUR-CLIENT, SUR-SOURCES | 21.8 | 60 |
 | SCR-EMPTY | First use, nothing connected | any route with `scenario=first` | SUR-HOME and every other surface in its first-use state | 06.3, 21.3 | 06 |
 | SCR-NOT-FOUND | A link outside the person's scope | `scenario=first#/item` | Every surface in its denied state | 02.3, 21.3 | 38 |
 | SCR-STATES | Status vocabulary and state designs. A design reference, not a product screen. | `#/states` | None | 06, 07 | 33 |
@@ -78,13 +81,14 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 
 | Screen ID | Name | Surface keys | Specification | Reached from |
 | --- | --- | --- | --- | --- |
-| SCR-SIGNIN | Sign-in | SUR-SIGNIN | 21.3 | Opening Aidar without a session |
 | SCR-GRAPH | Cross-drive graph | SUR-GRAPH | 18.4 | Knowledge tab, evidence sheet |
 | SCR-HEALTH-TIMELINE | Health timeline | SUR-HEALTH-TIMELINE | 20.5 | Health home |
 | SCR-HEALTH-EXPENSES | Health expenses | SUR-HEALTH-EXPENSES | 20.5 | Health home |
 | SCR-CLIENT | The same records in ChatGPT or Claude | SUR-CLIENT | 21.3 | The Dot and Duet links |
 
 SCR-CLIENT is not a screen of the web app. It is listed so that the surface key has an owner in this catalogue. Its content is fixed by the shared contracts of the architecture track.
+
+SCR-ALLOW has no surface key of its own. Specification 22.2, wish Q10, asks for one.
 
 SCR-MONITORS has no surface key of its own. The Traceability Matrix routes its requirement DOM-10 to SUR-BRIEF, and HOME-04 puts monitors on Today. Specification 22.2, wish Q8, asks for one.
 
@@ -94,7 +98,7 @@ Every surface key of Shared IDs section 08 appears once in this table.
 
 | Surface key | Screen ID | Status |
 | --- | --- | --- |
-| SUR-SIGNIN | SCR-SIGNIN | SPECIFIED |
+| SUR-SIGNIN | SCR-SIGNIN | DRAWN |
 | SUR-HOME | SCR-HOME, SCR-EMPTY; the monitors section opens SCR-MONITORS | DRAWN |
 | SUR-ATTENTION | SCR-ATTENTION | DRAWN |
 | SUR-WORKSPACE | SCR-SEARCH | DRAWN |
@@ -142,14 +146,14 @@ Every surface key of Shared IDs section 08 appears once in this table.
 | SUR-HEALTH-SYNC | SCR-HEALTH-SYNC; status line on SCR-HEALTH | DRAWN |
 | SUR-FAMILY | SCR-FAMILY | DRAWN |
 | SUR-STATS | SCR-STATS; charts on SCR-SERVICE and SCR-LOG | DRAWN |
-| SUR-SOURCES | SCR-SOURCES | DRAWN |
+| SUR-SOURCES | SCR-SOURCES; a new AI client is allowed on SCR-ALLOW | DRAWN |
 | SUR-RULES | SCR-RULES | DRAWN |
 | SUR-ACTIVITY | SCR-ACTIVITY | DRAWN |
 | SUR-SETTINGS | SCR-SETTINGS; appearance controls on SCR-STATES | DRAWN |
 | SUR-WIDGET | SCR-WIDGET | DRAWN |
-| SUR-CLIENT | SCR-CLIENT | SPECIFIED |
+| SUR-CLIENT | SCR-CLIENT; access is given on SCR-ALLOW | SPECIFIED, SCR-ALLOW DRAWN |
 
-Count: 54 surface keys (41 single keys and the 13 service keys). 39 are drawn in full. 15 are specified, and 11 of those 15 have a part drawn. Ten of the 15 are service keys: they share the one workspace design of SCR-SERVICE, and Specification 14 gives the content of each.
+Count: 54 surface keys (41 single keys and the 13 service keys). 40 are drawn in full. 14 are specified, and 12 of those 14 have a part drawn. Ten of the 14 are service keys: they share the one workspace design of SCR-SERVICE, and Specification 14 gives the content of each.
 
 ## 05 / States drawn for each screen
 
@@ -174,7 +178,9 @@ Count: 54 surface keys (41 single keys and the 13 service keys). 39 are drawn in
 | SCR-BRIEF | Delivered, with one unverified source | Withheld item notice; partial later edition |
 | SCR-LOG | Completed, waiting, failed, deferred, pending, approval; counts at three times of the day | Correction linked to its predecessor |
 | SCR-SEARCH | Strongest match with one gap; one source excluded by settings | No results; delayed indexing; health redirect |
-| SCR-SOURCES | One disconnected source; connected and never read; state per folder class | Paused; cleanup in progress |
+| SCR-SIGNIN | First visit and return, in English and Chinese; the six cases as a reference | None |
+| SCR-ALLOW | First request with health asked for and off; one that has access asks for more; health switched on and the seven cases as a reference | Health not asked for; medical review asked for |
+| SCR-SOURCES | One disconnected source; connected and never read; state per folder class; two AI clients, one with health | Paused; cleanup in progress |
 | SCR-WIDGET | Fresh, stale | Private start tile; partial with a dash |
 | SCR-TASKS | Open, waiting, no date; 14 dated items; changed bill; planning checks; vehicle estimate | Overdue item; lapsed and retired dates; Todoist not available |
 | SCR-PROPOSALS | Awaits you; approved and failed at the provider; found in mail; list approved as one revision | Superseded revision; expired after seven days; duplicate found before the write |
@@ -277,3 +283,7 @@ Files are in `mockups/screenshots/`. They are produced by `mockups/tools/shots.j
 | 55-health-summaries | SCR-HEALTH-SUMMARIES | scene DAY-05 |
 | 56-apple-health-sync | SCR-HEALTH-SYNC | seeded, fixture FX-AHL |
 | 57-family-space | SCR-FAMILY | fixture FX-FAMILY |
+| 58-sign-in | SCR-SIGNIN | no session |
+| 59-allow-ai-client | SCR-ALLOW | seeded, first request of Assistant C |
+| 60-ai-client-asks-for-more | SCR-ALLOW/more | seeded, Assistant B |
+| 61-sign-in-zh | SCR-SIGNIN | Simplified Chinese |

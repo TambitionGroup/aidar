@@ -456,7 +456,7 @@
   /* The screen to draw for this context. Every viewport goes through here. */
   A.screenFor = function (ctx) {
     var sc = A.scen(ctx), f = S[ctx.screen] || S.home, d;
-    if (!sc.first || ctx.screen === 'home' || ctx.screen === 'states' || ctx.screen === 'settings') return f(ctx);
+    if (!sc.first || ['signin', 'allow', 'allow-more'].indexOf(ctx.screen) >= 0 || ctx.screen === 'home' || ctx.screen === 'states' || ctx.screen === 'settings') return f(ctx);
     if (ctx.screen === 'services') {
       return { hdr: { title: 'All of Aidar', sub: '13 services · nothing set up yet' }, tab: 'home',
         body: '<section class="panel" style="padding-top: 2px; padding-bottom: 2px">' + D.services.map(function (s, i) {
@@ -467,7 +467,7 @@
       return { hdr: { title: 'Sources', sub: 'Nothing is connected' }, tab: 'home',
         body: U.note('unknown', '<b>Nothing is read until you choose it.</b> Each connection asks for the account, then the folders or calendars, and starts with indexing off.') +
           '<section class="panel" style="padding-top: 2px; padding-bottom: 2px">' + KINDS.map(function (k, i) { return U.li({ first: i === 0, href: 'sources', icon: k[0], t: k[1], s: k[2], r: U.st('unknown', 'Not connected', { plain: true }) }); }).join('') + '</section>' +
-          '<p class="tiny muted">You can skip this. Aidar works with records you add by hand, and both chat links stay available.</p>' };
+          A.clientsBlock(ctx) + '<p class="tiny muted">You can skip this. Aidar works with records you add by hand, and both chat links stay available.</p>' };
     }
     d = EMPTY[ctx.screen] || EMPTY.none;
     return { hdr: { title: d.title, sub: 'Avery Chan · Personal', back: d.back || 'home' }, tab: d.tab || 'home', body: emptyBody(d) };

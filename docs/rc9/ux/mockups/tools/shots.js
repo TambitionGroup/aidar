@@ -61,7 +61,7 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
   jobs = [];
 
   /* 2. Every screen: no horizontal overflow, no text under 12px, no undersized targets, at 390px. */
-  const screens = ['home', 'attention', 'item', 'evidence', 'renewal', 'trip', 'agenda', 'meeting', 'review', 'knowledge', 'wiki', 'history', 'health', 'exam', 'trend', 'visit', 'notice', 'inbox', 'services', 'service', 'brief', 'log', 'search', 'sources', 'states', 'widget', 'monitors', 'tasks', 'proposals', 'activity', 'stats', 'rules', 'settings', 'profile', 'intake', 'meds', 'due', 'ami', 'card', 'summaries', 'sync', 'family'];
+  const screens = ['home', 'attention', 'item', 'evidence', 'renewal', 'trip', 'agenda', 'meeting', 'review', 'knowledge', 'wiki', 'history', 'health', 'exam', 'trend', 'visit', 'notice', 'inbox', 'services', 'service', 'brief', 'log', 'search', 'sources', 'states', 'widget', 'monitors', 'tasks', 'proposals', 'activity', 'stats', 'rules', 'settings', 'profile', 'intake', 'meds', 'due', 'ami', 'card', 'summaries', 'sync', 'family', 'signin', 'allow', 'allow-more'];
   for (const screen of screens) for (const density of ['compact', 'comfortable']) jobs.push(async () => {
     const o = { screen, density, view: 'full', theme: density === 'compact' ? 'grace' : 'winter' };
     const { ctx, page } = await open(o);
@@ -117,7 +117,8 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
       ['54-emergency-card', { screen: 'card', view: 'full' }],
       ['55-health-summaries', { screen: 'summaries', view: 'full' }],
       ['56-apple-health-sync', { screen: 'sync', view: 'full' }],
-      ['57-family-space', { screen: 'family', view: 'full' }]
+      ['57-family-space', { screen: 'family', view: 'full' }],
+      ['58-sign-in', { screen: 'signin' }], ['59-allow-ai-client', { screen: 'allow', view: 'full' }], ['60-ai-client-asks-for-more', { screen: 'allow-more', view: 'full' }], ['61-sign-in-zh', { screen: 'signin', lang: 'zh' }]
     ];
     await pool(list.map(([name, o]) => async () => {
       const { ctx, page } = await open(o, 2);

@@ -39,6 +39,7 @@ The Development Plan of the architecture track (`942c08a`) builds the screens in
 | Plan step | Screens | Section |
 | --- | --- | --- |
 | W-05 | SCR-SIGNIN, SCR-HOME, SCR-ATTENTION, SCR-DETAIL, SCR-EVIDENCE, SCR-NOT-FOUND | 02 to 07, 21.3 |
+| Before a real AI client is connected (CP-03, CP-04) | SCR-ALLOW, and the list of clients in SCR-SOURCES | 21.2, 21.8 |
 | PA-01 | SCR-INBOX with "Add a record" | 21.1 |
 | PA-02 | SCR-PROPOSALS, SCR-TASKS, SCR-AGENDA | 16 |
 | PA-03 | SCR-BRIEF, SCR-MONITORS | 15.1, 15.3 |
@@ -1396,16 +1397,33 @@ Fixture FX-FAMILY. Views: Tree, By condition, By member.
 | Scope preview | Built from the folder choices without scanning a drive | SCOPE-03 |
 | Exclusions | Personal Vault cannot be switched on. A denied folder wins over an included child. | SKIP-01, SKIP-03 |
 | Mail | Gmail: push only, coverage unverified when a notification is missed. Outlook: fifteen hourly slots, the last verified slot and the next check. | MAIL-01 to MAIL-06, fixture FX-MAIL |
-| External AI clients | List with scopes and last use; Revoke | ENTRY-01 |
+| External AI clients | Table: client with last use; how many areas it reads and writes, since when; health per person, "Not included" when none. A client opens its areas in the words of section 21.8. One button per client takes the access away, effective from its next request. First use: "None. A client appears here after it asked and you allowed it." | ENTRY-01, SCOPE-02 |
 
 ### 21.3 Sign-in, first use, not found, conversational client
 
 | Screen | Content | Requirement |
 | --- | --- | --- |
-| SCR-SIGNIN | The A mark, one sentence ("Your day, your files, your records in one place."), Continue with Google, Continue with Microsoft, a link to the privacy page, the language switch. Nothing else is asked. States: cancelled at the provider ("Sign-in was not finished. Nothing was created."), provider not reachable, session ended ("You were signed out. Sign in to go on."), after which the page that was open returns. | ID-01, ID-02, HUB-01 |
+| SCR-SIGNIN | The table below | ID-01 to ID-06, HUB-01 |
 | SCR-EMPTY | First use: an empty private workspace with what can be done without any connection. No questionnaire. | ID-01, ID-04 |
 | SCR-NOT-FOUND | "This link does not open anything in your account." No hint about what it was. | PUB-03, GRAPH-08 |
 | SCR-CLIENT | In ChatGPT or Claude: the same records through the shared contracts. An operation the client cannot do is said plainly, with the route in the PWA. Rule S8 holds here too: a client without the health scope gets no health line and no notice that one is missing. | ENTRY-01 to ENTRY-03 |
+
+Sign-in has no tab bar, no search and no link into Aidar. It names no person, also not the last one who was signed in.
+
+| Block of SCR-SIGNIN | Content |
+| --- | --- |
+| First card | "Your day, your files, your records in one place." Continue with Google and Continue with Microsoft, the same size and weight. "First time here? The same buttons open a new, empty workspace for you." "Use the same one each time. Google and Microsoft open two separate workspaces, also with the same mail address." |
+| What signing in does | Table: what Aidar learns (that it is you); mail, files and calendar stay closed; Aidar asks for no password, code or PIN; work done by AI needs the person's own paid ChatGPT or Claude plan, and without one everything can be added, searched and corrected by hand |
+| Language | English or Simplified Chinese, before the sign-in. The link to the privacy page. |
+
+| Case | Shown above the buttons | After it |
+| --- | --- | --- |
+| Stopped at the provider | "Sign-in was not finished. Nothing was created." | The same page |
+| Provider does not answer | "Microsoft does not answer now. Try again in a few minutes." It does not advise the other provider, because that opens another workspace. | The same page |
+| Session ended | "You were signed out. Sign in to go on." | The page that was open returns. When another person signs in, their own Today opens and nothing of the earlier page. |
+| Sent by an AI client | "Assistant C asks for access to your Aidar. Sign in first. You decide on the next page." | SCR-ALLOW |
+| A link was opened | "Sign in to open this link." Nothing says what it leads to. | The record, or SCR-NOT-FOUND |
+| No connection | "You are offline. Aidar needs a connection to sign in." | The same page |
 
 ### 21.4 Activity and Run Log (SCR-ACTIVITY)
 
@@ -1502,6 +1520,48 @@ The new version applies from the next edition. Earlier editions and stored resul
 
 The language of the interface and the language of a source are independent. A new zone never makes a second brief and never moves an all-day date (PUB-01). A setting that could not be saved goes back to its former value with "Not saved. Try again."
 
+### 21.8 Allow an AI client (SCR-ALLOW)
+
+ChatGPT, Claude or another client sends the person here when it wants access. The page answers three questions before the two buttons: who asks, what it may read and write, and whether health is included. It stands outside the shell: no tab bar, no search, no link into Aidar. It needs a session, so SCR-SIGNIN comes first when there is none. The header names the account that would give the access and offers another one.
+
+| Block | Content | Rule |
+| --- | --- | --- |
+| Who is asking | Table: name; address; where the answer goes; access until now. The third column says how each was checked. | The name is the client's own word and says so. The address of the client and the host that receives the answer are always shown. "Go on only if you started this in the assistant yourself, a moment ago." |
+| What it may read and write | Table: area in plain words, reads, writes, a switch. Only the areas that the client asked for. | One row per tool scope, table below. Basics cannot be switched off, because the client cannot read a receipt without it. An area that was asked for starts on, and the person can switch it off. The mockup shows Meeting notes after the person switched it off. |
+| Health | Mark "Not included". Table: person, Read, Add. | Every switch starts off, also when the client asked. Only people whose health rights this account holds are listed. Another person is not named, not even as not available. Add never includes Read. A medical review by the client is a third row, "Medical review", and only with Read. When the client did not ask for health, the card says "Not asked for. Not included." |
+| What it can never do | Table: approve a change, change who sees what, delete a record, see another member's private records | These are no scopes. No switch exists for them. |
+| Notice | "What it reads leaves Aidar and is kept under the terms of that AI service. Taking the access away stops new reads. It does not call back what was read." | Always shown, before the answer |
+| Your answer | Reads, writes, health, how long. Then Refuse and Allow, the same size and weight. The time at which the request ends. | The lines are counted from the switches, never written apart. With a health switch on, the line names the person and the button says "Allow this, with health". Nothing is allowed by leaving the page. |
+
+| Area on the page | Tool scope | Reads | Writes |
+| --- | --- | --- | --- |
+| Basics | aidar.context | One named record, its own receipts | No |
+| Search and history | aidar.search | Records, knowledge, meetings, earlier decisions | No |
+| New records | aidar.events.write | No | Events with their source; suggested facts that the person decides |
+| Inbox files | aidar.intake | One waiting file at a time | What it found in that file |
+| Approved changes | aidar.effects | What the person approved | The result of it |
+| Morning Brief | aidar.brief.write | No | The brief of the day |
+| Meeting notes | aidar.meetings.write | No | Claims for review |
+| Health, Read | aidar.health.read | Records of the named person | No |
+| Health, Add | aidar.health.write | No. It sees its receipt and no stored value. | New records of the named person |
+| Health, Medical review | aidar.review | The evidence of one review | Its sections of the review |
+
+To allow a client does not choose the assistant that does the daily mail and calendar work (ENTRY-02, ENTRY-03). The page says so.
+
+A client that already has access can ask for more. Then the page compares: area, now, asked for, a switch. Only the additions have a switch. "Keep as it is" refuses the additions and leaves the present access. Taking something away is done in Sources.
+
+| Case | Shown |
+| --- | --- |
+| Allowed | Back to the client. The client stands in Sources, and Activity has the entry with its areas and people. |
+| Refused | Back to the client, which is told only that the person refused. It is not told which part. |
+| Too late, or already answered | "This request has ended. Nothing was allowed. Start again in the assistant." For an answered one: "You answered this request at 07:12." |
+| The name cannot be checked | "Aidar cannot check who this is". The address stands first, the name after it. |
+| The answer goes to a program on this device | "A program on this device gets the answer. Any program here could use this name. Go on only if you started it." |
+| The address does not match the registered one | "This request cannot be trusted. Nothing was allowed, and Aidar does not send you back to it." No button to allow and no link to the address. |
+| The answer was not saved | "Your answer was not saved. Nothing was allowed. Try again." |
+
+Requirements: ENTRY-01 to ENTRY-03, ID-04, ID-05, SCOPE-02. The MCP authorization specification of 25 November 2025 requires that the host that receives the answer is shown, and asks for an extra warning when that host is only the device itself.
+
 ## 22 / UX-derived values and open points
 
 ### 22.1 Values this track invented for the mockups
@@ -1527,6 +1587,8 @@ These are illustrations. They are not fixture facts and no test may rely on them
 | U17 | Apple Health: walking distance, resting heart rate, body mass | Apple Health sync | FX-AHL gives steps and slots |
 | U18 | The folder classes shown per source and their times | Sources | FX-MAIL and FX-SCOPE have no folder classes |
 
+| U19 | The AI clients "Assistant A", "Assistant B" and "Assistant C", their addresses, areas and dates; a request that ends ten minutes after it was opened | Sources, Allow an AI client | FX-TENANTS has no AI client |
+
 ### 22.2 Points for the requirements track
 
 Q1 to Q6 are settled by the requirements track in `3f32257` and unchanged in `780d474`.
@@ -1540,13 +1602,15 @@ Q1 to Q6 are settled by the requirements track in `3f32257` and unchanged in `78
 | Q5 | No trip in the day | Scene DAY-T1 at 13:10, for AT-64 only | Section 05.5, Walkthrough 06A |
 | Q6 | GAP-016, screen IDs | Closed by the Screen Catalogue | Screen Catalogue 04 |
 
-Three wishes. None blocks the build.
+Four wishes. None blocks the build.
 
 | No. | Wish |
 | --- | --- |
 | Q7 | A fixture with a source-marked urgent notice on Today and one item marked urgent that could not be filed, with their counts, would let a test check section 03.7. |
 | Q8 | A surface key for the monitors screen, for example SUR-MONITORS. Until then SCR-MONITORS is mapped to SUR-HOME and SUR-BRIEF, which carry DOM-10 today. |
 | Q9 | A fixture for the emergency card with one field in each state of section 20.6. |
+
+| Q10 | A surface key and a fixture for the page that allows an AI client (section 21.8). Until then SCR-ALLOW is mapped to SUR-CLIENT and SUR-SOURCES. |
 
 ### 22.3 Points for the architecture track
 
@@ -1585,6 +1649,12 @@ A12 to A25 are new. They come from the screens that this revision writes in full
 | A24 | Section and field state (05B) returns one state, chosen by an order. Needed beside it, for every state except left_out: the number of entries without a current value per reason, and the unavailable sources with since when. The number of current entries stays apart. This holds for the profile, the card, the Visit Brief, Medicines, the summaries and the review (section 20.7). |
 | A25 | `GET /health/{subject}/views/intake`: per run the number of files not fully read, the number not opened, and the folders that could not be read. The review: per report whether it was read in full, and the number of files in Intake that are not fully read or not opened. The service computes them, and the negative sentences of sections 20.9 and 20.12 depend on them. |
 
+A26 is new. It comes from section 21.8 and is needed before a real client is connected. The architecture track has logged the page as N47.
+
+| No. | Point |
+| --- | --- |
+| A26 | The request that a client opens needs: its name; its address; the host that receives the answer; how the client was identified (registered here, by its own metadata document, or self-registered); whether that host is only the device itself; the scopes asked for, with the health ones marked; the people whose health this account may give; when the request ends; and the access that the client already has, with its date, scopes and people. The answer takes the chosen scopes, and per person Read and Add. Refusing an addition must leave the present access. `GET /clients` needs the same scopes and people, the date and the last use. To settle: whether `aidar.review` requires `aidar.health.read`. The design assumes that it does. |
+
 The Screen Data Contract lists the fields per screen.
 
 ### 22.4 Review points L2 to L10, now closed
@@ -1617,7 +1687,7 @@ L11 to L18 of that review are logged for the next version in the review record o
 
 ### 22.5 Not drawn in this release
 
-Five screens are specified and not drawn: SCR-SIGNIN and SCR-CLIENT (21.3), SCR-GRAPH (18.4), SCR-HEALTH-TIMELINE and SCR-HEALTH-EXPENSES (20.5). The sheet "Add a record", the cold start without a connection and the pairing steps of Apple Health are specified and not drawn. The Chinese interface is drawn for the shell and the first viewport of Today only. Landscape on a phone, 200 percent zoom and the reduced-motion variant are specified and not drawn. No physical device has been used.
+Four screens are specified and not drawn: SCR-CLIENT (21.3), SCR-GRAPH (18.4), SCR-HEALTH-TIMELINE and SCR-HEALTH-EXPENSES (20.5). The sheet "Add a record", the cold start without a connection and the pairing steps of Apple Health are specified and not drawn. The Chinese interface is drawn for the shell, the first viewport of Today and Sign-in only. Landscape on a phone, 200 percent zoom and the reduced-motion variant are specified and not drawn. No physical device has been used.
 
 ## 23 / What was checked
 
@@ -1625,16 +1695,17 @@ These are checks by the builder of the mockups. They are not an independent revi
 
 | Check | Tool | Result on 2026-12-30 |
 | --- | --- | --- |
-| Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 4032 renders | All checks pass |
+| Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 4320 renders | All checks pass |
+| Allow an AI client: health starts off and stands apart, the answer repeats the switches, the receiving address and both buttons are shown, no person without a right is named. Sign-in and this page have no tab bar and no link into Aidar. | Same | All checks pass |
 | Markup: tables, chart labels, links, no undefined class | Same | All checks pass |
 | Offline copy names the disconnected source and never claims full coverage. An urgent notice stands above the counts and opens its item; no other scenario shows one. The Visit Brief names every section, shows all 12 result rows with source and status, and never says "none". | Same | All checks pass |
 | The 16 cases of the product monitors give the state and the distance of the fixture | Same | All checks pass |
 | Intake never prints an unconditional "no urgent finding" while a file is not fully read, and its two numbers match the file list. The card and the profile show a gap beside a recorded entry. | Same | All checks pass |
 | Privacy: no health value, meeting text or household B name on Today, the widget or the attention list; no household A name in the first-use scenario | Same | All checks pass |
 | First viewport of Today: the next-appointment row ends above the tab bar | `mockups/tools/shots.js`, Chromium at 390 x 844, 8 scenarios x 3 themes x 3 densities x 2 languages; one exception for the urgent notice, section 03.1 | All checks pass |
-| Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 42 screens x 2 densities | All checks pass, 228 checks |
+| Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 45 screens x 2 densities | All checks pass, 234 checks |
 | Contrast | Computed from `tokens.js` | Section 07.2 |
 | Chart palette, colour-vision separation | Palette validator of the chart method | Pass on bg and panel |
-| Visual review of the 57 screenshots | By eye | Faults found and fixed are listed in `mockups/README.md` |
+| Visual review of the 61 screenshots | By eye | Faults found and fixed are listed in `mockups/README.md` |
 
 Not checked: a real iPhone or iPad, Safari, VoiceOver, 200 percent zoom, landscape, the Scriptable widget on a device.

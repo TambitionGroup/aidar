@@ -588,7 +588,7 @@
   };
 
   /* ---------- sources and coverage, Fri 12 Feb 07:10 ---------- */
-  S.sources = function () {
+  S.sources = function (ctx) {
     var ok = function (t) { return U.st('ok', 'OK', { plain: true }) + '<span class="cell-s">' + t + '</span>'; };
     return {
       hdr: { title: 'Sources', sub: 'Personal · 8 of 9 verified at 07:05' }, tab: 'home',
@@ -611,7 +611,8 @@
           ['Intake, Inbox folder', 'Every hour', ok('07:05')], ['OneDrive, knowledge folders', 'Once a day', ok('07:05')]
         ] }) + U.asof('A source is verified only when each of its folders is. One failed folder makes the counts partial, although another folder is current.')) +
         U.sec('Connected, never read', '', '<dl class="kv"><dt>OneDrive • Archive</dt><dd>Knowledge off, no Inbox. Aidar reads nothing here.</dd><dt>Excluded folders</dt><dd>Personal Vault, phone photo sync, old albums, 1 private folder</dd></dl>' +
-          '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Add a source', { small: true, icon: 'plus' }) + U.btn('Folders and exclusions', { small: true }) + '</div>')
+          '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Add a source', { small: true, icon: 'plus' }) + U.btn('Folders and exclusions', { small: true }) + '</div>') +
+        A.clientsBlock(ctx)
     };
   };
 
