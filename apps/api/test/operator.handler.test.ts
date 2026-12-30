@@ -186,6 +186,27 @@ describe("a refusal", () => {
     expect([await count("ops.receipt"), await denials()]).toEqual([before, lines + 3]);
   });
 
+  it("orders two messages by the time of the provider, whichever is submitted first", async () => {
+    const at = (time: string, amount: string) => {
+      const input = submission(id("SRC-A-OUTLOOK"), {
+        ...{ instance_ref: "policy-late", quote: { amount, currency: "CAD" } },
+      });
+      return { ...input, source: { ...input.source, received_at: `2027-02-11T${time}:00-05:00` } };
+    };
+    await operator.tool("submit_event", at("16:00", "1460.00"));
+    const late = await operator.tool("submit_event", at("15:00", "1495.00"));
+    expect([late.code, late.data.disposition]).toEqual(["COMMITTED", "unchanged"]);
+    const { data } = await operator.tool("get_event", { event_id: late.data.event_id });
+    expect(data.comparison[0].lines).toEqual([expect.objectContaining({ amount: "1460.00", current: true })]);
+    const { received_at: _none, ...source } = at("17:00", "1495.00").source;
+    expect((await operator.tool("submit_event", { ...at("17:00", "1495.00"), source })).code).toBe("HELD");
+    const ahead = await operator.tool("submit_event", {
+      ...at("16:00", "1.00"),
+      source: { ...source, received_at: "2027-03-01T00:00:00-05:00" },
+    });
+    expect(ahead).toMatchObject({ code: "INVALID", issues: [{ path: ["source", "received_at"] }] });
+  });
+
   it("meets the second operator of the household on writes, while its reads go on", async () => {
     const second = await connect(tokens.second);
     expect((await second.tool("submit_event", submission(id("SRC-A-OUTLOOK")))).code).toBe("DENIED");

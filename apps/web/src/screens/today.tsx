@@ -1,6 +1,6 @@
 // SCR-HOME: what matters now. Every number is the number of the service, and every number opens its list.
 import { type Count, countView, firstUse } from "../counts.ts";
-import { formatDate, formatTime, zoneName } from "../format.ts";
+import { dayOf, formatDate, formatDay, formatTime, zoneName } from "../format.ts";
 import { Arches, Icon, type IconName, Mark } from "../icons.tsx";
 import { Notices } from "../notices.tsx";
 import { Chip, Link, Outside, Screen, type Tone, toneOf, useApp } from "../parts.tsx";
@@ -176,10 +176,17 @@ function Appointment({ copy: { home } }: { copy: Copy }) {
   const next = home.data.next_appointment;
   if (!next) return null;
   const { conflict, verified_at } = next;
+  const sameDay = verified_at !== null && dayOf(verified_at, place.zone) === place.today;
   const [icon, tone, line]: [IconName, Tone, string] = conflict
     ? ["overdue", "due", t("overlap", { minutes: conflict.overlap_minutes })]
     : verified_at
-      ? ["check", "ok", t("no_overlap", { time: formatTime(verified_at, place.zone, place.locale) })]
+      ? [
+          "check",
+          "ok",
+          t("no_overlap", {
+            time: sameDay ? formatTime(verified_at, place.zone, place.locale) : formatDay(verified_at, place),
+          }),
+        ]
       : ["unknown", "unknown", t("calendar_unverified")];
   return (
     <section className="panel appointment" aria-label={t("next_appointment")}>
@@ -215,7 +222,9 @@ export function Today({ copy }: { copy: Copy }) {
       {lead ? (
         <Lead item={lead} />
       ) : (
-        <NoLead kind={first ? "first" : all.verified && all.value === 0 ? "quiet" : "known_none"} />
+        <NoLead
+          kind={first ? "first" : coverage.complete && all.verified && all.value === 0 ? "quiet" : "known_none"}
+        />
       )}
       <Appointment copy={copy} />
       {following.length > 0 && (

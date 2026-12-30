@@ -36,7 +36,7 @@ This file lists what the slice decided where a design left room, where it differ
 | No. | Decision or difference | Reason |
 | --- | --- | --- |
 | 18 | The input of submit_event names no issuer. One event with the same policy and term is taken. With two, the submission is held | Contract v0. Issuer, policy and term identify an event (TA 07A) |
-| 19 | An older revision of the file behind the current quote is linked as support and replaces nothing | Messages arrive in any order. Mail revisions have no known order, so the later submission counts there |
+| 19 | A quote replaces another one only when its source gives a later time: received_at of a message, the time of change of a file, and inside one file the revision. An older one is linked as support with its amount and replaces nothing. Changed by the review, see notes 118 and 119 | Messages are processed in any order |
 | 20 | A held submission reads back at /api/v1/home | It has no effect that a detail could show |
 | 21 | A refused write of a client leaves one exception for each caller, operation and request key. A refused write of a person leaves an audit row only, except a held one | The person sees the refusal at once |
 | 22 | ops.exception has a column business_key, a digest. A later write of the same record closes the line | Data Design 09, Refused writes |
@@ -159,3 +159,15 @@ This file lists what the slice decided where a design left room, where it differ
 | 114 | "AI off" is shown by what a Worker calls: its database, the sign-in providers and the simulated drive, and no other host | No model interface exists in the product |
 | 115 | Built of drill D1: a full copy read with the export role in one snapshot and compared with the census, its restore into an empty migrated database, a check of every reference, equal digests, the restrictions made after the copy, and the end of every credential from before it. It is test support, `ops/db/test/drill.ts` | The part that step 9 needs |
 | 116 | Not built of drill D1, state NOT_RUN: incremental sets and their order, changes and late commits during a copy, forget requests, folder exclusions, the withdrawal of rows that the capture no longer holds, the cross-check with the journal, a restore without a capture, encryption, the restore role and the kit | DD-05 and DD-06 |
+
+## W-08, fixes after round 1 of the independent review
+
+Migration `0017_W-08_marker_and_order.sql`. The review is in the pull request.
+
+| No | What was chosen | Why |
+| --- | --- | --- |
+| 117 | A submission takes its health marker from the evidence, else from the connection, and every row carries it: evidence, event, open item, log entry, source event, receipt, audit row and the line of a refused write. Behind every writing function a trigger refuses an unmarked row that hangs on a marked connection, event or piece of evidence. One policy may stand once for each marker, so the business key of an event includes it | Data Design 05, rules 1, 3 and 4. An event never joins sources with different markers, and a caller without health access meets no violated key that would tell of a marked event |
+| 118 | submit_event has a new optional field source.received_at, the time at which the provider received the message. It is refused for a file, whose time Aidar knows, and when it lies more than five minutes ahead | The contract had no time of a message. Additive change of contract v0, for the architecture track to take over |
+| 119 | When another amount arrives and the order is not known, because a time is missing or both are equal, the submission is HELD and leaves a line for a person. The earlier amount stays. The same message can be sent again with its time, under a new request key. A time once given does not change | Neither amount may win by the order of processing |
+| 120 | An older quote that arrives late does not appear among the replaced quotes of the detail. When every newer source is withdrawn, the last recorded quote before it is current again, not this one | Next version |
+| 121 | "Verified across N sources" and "Every source was verified" are said only when no source has a gap. The line of the next appointment names the calendar as verified only while every calendar source is, with the day when it is another one | A count of Aidar's own records can be certain while a source is not |

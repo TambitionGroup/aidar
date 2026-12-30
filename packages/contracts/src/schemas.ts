@@ -246,7 +246,7 @@ const Appointment = object({
   source_alias: Label.nullable(),
   conflict: object({ record_id: Id, overlap_minutes: z.int().min(1) }).nullable(),
   meeting_brief_available: z.boolean(),
-  verified_at: Instant.nullable().describe("When the calendar was last verified"),
+  verified_at: Instant.nullable().describe("How far every calendar source is verified. Null while one of them is not"),
 });
 /** An item that a source marked urgent and that could not be filed. It says that it exists, never what it is about. */
 const UnfiledUrgent = z
@@ -318,7 +318,15 @@ const PolicyRenewal = object({
 export const SubmitEventInput = object({
   schema: z.literal("aidar.event.v1"),
   request_key: RequestKey,
-  source: object({ binding: Id, message_ref: Id, revision: Id }),
+  source: object({
+    binding: Id,
+    message_ref: Id,
+    revision: Id,
+    received_at: Instant.optional().describe(
+      "When the provider received this message, as the provider states it. For mail only: Aidar knows the time of a file. " +
+        "Without it another amount is held, because the later one is not known.",
+    ),
+  }),
   event: z.discriminatedUnion("kind", [PolicyRenewal]),
 }).describe("Typed fields only. Mail text, document text and attachments are refused.");
 export const EventReceipt = object({

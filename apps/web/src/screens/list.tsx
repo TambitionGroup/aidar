@@ -157,9 +157,14 @@ export function List({ copy, bucket }: { copy: Copy; bucket: Bucket }) {
   });
   const count = list?.last.data.total ?? 0;
   const shown = list ? list.rows.length + (list.last.data.unfiled_urgent?.length ?? 0) : 0;
-  const counted = bucket === "open_undated" ? null : home.data.counts[bucket];
-  const sources = home.coverage.sources_total ?? 0;
-  const verified = sources > 0 && (counted ? counted.verified : home.coverage.complete);
+  // A count of Aidar's own records can be certain while a source is not. The sentence speaks of every source.
+  const { sources_total: total = 0, sources_verified: verified = 0 } = home.coverage;
+  const empty = () =>
+    total === 0
+      ? t("empty_unknown")
+      : home.coverage.complete
+        ? t("empty_verified", { time, total })
+        : t("empty_records", { count: total - verified, total });
   const agenda = bucket === "agenda_today";
   return (
     <Screen
@@ -208,7 +213,7 @@ export function List({ copy, bucket }: { copy: Copy; bucket: Bucket }) {
           ) : (
             count === 0 && (
               <section className="panel">
-                <p>{verified ? t("empty_verified", { time, total: sources }) : t("empty_unknown")}</p>
+                <p>{empty()}</p>
               </section>
             )
           )}

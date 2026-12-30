@@ -33,8 +33,14 @@ type Input = {
   state?: string;
   quote?: string;
   currency?: string;
+  /** When the provider received the message. Without it, one second after the submission before. */
+  received?: string | null;
 };
+let messages = 0;
+const nextReceived = () => new Date(Date.parse("2027-02-12T06:45:00-05:00") + 1000 * messages++).toISOString();
 function submission(input: Input) {
+  const mail = [undefined, id("SRC-A-GMAIL"), id("SRC-A-OUTLOOK")].includes(input.binding);
+  const received = input.received === undefined && mail ? nextReceived() : input.received;
   const body = {
     schema: "aidar.event.v1",
     request_key: input.key ?? randomUUID(),
@@ -42,6 +48,7 @@ function submission(input: Input) {
       binding: input.binding ?? id("SRC-A-GMAIL"),
       message_ref: input.message ?? `m-${randomUUID()}`,
       revision: input.revision ?? "1",
+      ...(received && { received_at: received }),
     },
     event: {
       ...{ kind: "policy_renewal", instance_ref: input.instance ?? "policy-ending-417", term_end: "2027-04-12" },
@@ -193,6 +200,96 @@ describe("a later submission of the same renewal", () => {
       { now: AT },
     );
     expect(detail.data.comparison[0]?.lines.filter((l) => l.current).map((l) => l.amount)).toEqual(["1460.00"]);
+  });
+  const quotes = async (event: string | null) => {
+    const { rows } = await db.admin.query(
+      "select amount::float from life.event_evidence where event_id = $1 and role = 'quote' order by revision_no",
+      [event],
+    );
+    const { data } = await callApi<{ data: { comparison: { lines: { amount: string; current: boolean }[] }[] } }>(
+      db.app,
+      ["client", operator, "mcp:get_event"],
+      "api.get_event",
+      { id: event },
+      { now: AT },
+    );
+    const current = data.comparison[0]?.lines.filter((line) => line.current).map((line) => line.amount);
+    return { current, all: rows.map(({ amount }) => amount) };
+  };
+  const [EARLY, MIDDLE, LATE] = ["10", "11", "12"].map((day) => `2027-02-${day}T06:00:00-05:00`) as [
+    string,
+    string,
+    string,
+  ];
+  it("does not let an older message that is processed late replace the newer quote", async () => {
+    const instance = "policy-late-mail";
+    await submit({ instance, quote: "1460.00", received: LATE });
+    const { data } = await submit({ instance, quote: "1495.00", received: MIDDLE });
+    expect(data).toMatchObject({ row_version: 1, disposition: "unchanged" });
+    expect(await quotes(data.event_id)).toEqual({ current: ["1460.00"], all: [1460] });
+    // Both messages stay as evidence, each with what it says.
+    const { rows } = await db.admin.query(
+      "select role, amount::float from life.event_evidence where event_id = $1 order by amount",
+      [data.event_id],
+    );
+    expect(rows).toEqual([
+      { role: "quote", amount: 1460 },
+      { role: "support", amount: 1495 },
+    ]);
+  });
+  it("counts a later message with the same amount as the newest word", async () => {
+    const instance = "policy-repeated";
+    await submit({ instance, quote: "1460.00", received: EARLY });
+    await submit({ instance, quote: "1460.00", received: LATE });
+    const { data } = await submit({ instance, quote: "1495.00", received: MIDDLE });
+    expect((await quotes(data.event_id)).current).toEqual(["1460.00"]);
+  });
+  it("orders a message and a file by the time that their sources give", async () => {
+    const file = { instance: "policy-mixed", binding: id("SRC-A-GD1"), message: "DOC-QUOTE", revision: "2" };
+    await submit({ ...file, quote: "1460.00" }); // modified on 12 February at 06:40
+    const older = await submit({ instance: file.instance, quote: "1495.00", received: LATE });
+    expect(older.data).toMatchObject({ disposition: "unchanged" });
+    const newer = await submit({ instance: file.instance, quote: "1440.00", received: "2027-02-12T06:41:00-05:00" });
+    expect(newer.data).toMatchObject({ disposition: "revised" });
+    expect((await quotes(newer.data.event_id)).current).toEqual(["1440.00"]);
+  });
+  it.each([
+    ["the new message gives no time", LATE, null],
+    ["the earlier message gave no time", null, LATE],
+    ["both give the same time", LATE, LATE],
+  ])("holds another amount when the order is not known: %s", async (name, first, second) => {
+    const instance = `policy-order-${name.replaceAll(" ", "-")}`;
+    const { data } = await submit({ instance, quote: "1460.00", received: first });
+    expect(await submit({ instance, quote: "1495.00", received: second })).toMatchObject({
+      ...{ outcome: "held", data: { event_id: data.event_id, row_version: 1 } },
+    });
+    expect(await quotes(data.event_id)).toEqual({ current: ["1460.00"], all: [1460] });
+    // The same amount changes nothing, so its order does not matter.
+    expect((await submit({ instance, quote: "1460.00", received: second })).data.disposition).toBe("unchanged");
+  });
+  it("takes the time of a message that was first sent without it, and keeps a time once given", async () => {
+    const [instance, first, second] = ["policy-order-later-time", `m-${randomUUID()}`, `m-${randomUUID()}`];
+    const { data } = await submit({ instance, quote: "1460.00", message: first, received: null });
+    const change = { instance, quote: "1495.00", message: second };
+    expect((await submit({ ...change, received: null })).outcome).toBe("held");
+    expect((await submit({ ...change, received: LATE })).outcome).toBe("held"); // the first message still has none
+    await submit({ instance, quote: "1460.00", message: first, received: EARLY });
+    expect((await submit(change)).data.disposition).toBe("revised");
+    await submit({ instance, quote: "1460.00", message: first, received: MIDDLE });
+    const times = "select source_at from source.evidence where message_ref = any($1) order by source_at";
+    const { rows } = await db.admin.query(times, [[first, second]]);
+    expect(rows.map((row) => row.source_at)).toEqual([new Date(EARLY), new Date(LATE)]);
+    expect(await quotes(data.event_id)).toMatchObject({ current: ["1495.00"] });
+  });
+  it("refuses a time in the future, and one for a file, whose time Aidar knows itself", async () => {
+    const before = await facts();
+    const issue = (reason: string) => ({ outcome: "invalid", issues: [{ path: ["source", "received_at"], reason }] });
+    expect(await submit({ instance: "policy-future", received: "2027-02-12T07:06:00-05:00" })).toEqual(
+      issue("issue.out_of_range"),
+    );
+    const file = { binding: id("SRC-A-GD1"), message: "DOC-QUOTE", revision: "2", received: LATE };
+    expect(await submit({ instance: "policy-file-time", ...file })).toEqual(issue("issue.not_allowed"));
+    expect(await facts()).toEqual(before);
   });
   it("keeps a quote in another currency apart", async () => {
     await submit({ instance: "policy-money", quote: "700.00" });

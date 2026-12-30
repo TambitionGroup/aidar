@@ -107,6 +107,44 @@ describe("the counts on the screen", () => {
     const { coverage } = await json(browser, "/api/v1/home");
     expect(await page.locator("main table tbody tr").count()).toBe(coverage.gaps.length + coverage.event_only.length);
   });
+  it("say that sources were verified only when every source was", async () => {
+    const { browser, place } = await person();
+    await seedHome0412(stack.admin, { "WS-A": place, "WS-B": (await person()).place });
+    // Nothing is overdue in Aidar's own records, so the count itself needs no source.
+    await stack.admin.query("update life.obligation set state = 'done' where tenant_id = $1", [place.tenant]);
+    await stack.admin.query("update life.proposal set state = 'rejected' where tenant_id = $1", [place.tenant]);
+    const { page, open } = await phone(browser);
+    const line = () => page.locator("section.appointment .with-icon").innerText();
+    await open("/");
+    expect(await line()).toMatch(/^No overlap\. Calendar verified 08:30\.$/);
+    expect(await textOf(page)).toContain("Every source was verified");
+    await open("/attention?bucket=overdue");
+    expect(await textOf(page)).toMatch(/Nothing here\. Verified at 08:35 across 6 sources\./);
+
+    const change = "update source.connection set state = $2 where tenant_id = $1 and connection_id = $3";
+    const calendar = idOf(place.tenant, "SRC-A-CAL");
+    await stack.admin.query(change, [place.tenant, "disconnected", calendar]);
+    await open("/attention?bucket=overdue");
+    expect(await textOf(page)).toContain("Nothing in Aidar's records. Not verified: 1 of 6 sources.");
+    expect(await textOf(page)).not.toContain("Verified at");
+    await open("/");
+    expect(await line()).toBe("The calendar is not verified.");
+    expect(await textOf(page)).not.toContain("Every source was verified");
+    await stack.admin.query(change, [place.tenant, "active", calendar]);
+  });
+  it("name the day of a calendar that was verified on another one", async () => {
+    const { browser, place } = await person();
+    await seedHome0412(stack.admin, { "WS-A": place, "WS-B": (await person()).place });
+    // Aidar expects no check of the calendar between this evening and the next morning.
+    const night =
+      "update source.coverage set slot_times = '{22:00}', verified_through = '2027-04-11T22:05-04' where tenant_id = $1 and connection_id = $2";
+    await stack.admin.query(night, [place.tenant, idOf(place.tenant, "SRC-A-CAL")]);
+    const { page, open } = await phone(browser);
+    await open("/");
+    expect(await page.locator("section.appointment .with-icon").innerText()).toBe(
+      "No overlap. Calendar verified Sun 11 Apr 22:05.",
+    );
+  });
   it("start with an empty workspace that shows no zero", async () => {
     const { browser } = await person();
     const { page, open } = await phone(browser);

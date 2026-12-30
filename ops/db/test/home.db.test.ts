@@ -307,6 +307,20 @@ describe("what enters and leaves a bucket", () => {
       ],
     );
   });
+  it("gives the time of the calendar only while every calendar source is verified", async () => {
+    const verified = async (now = AT) => (await home(a, now)).data.next_appointment?.verified_at;
+    expect(await verified()).toBe("2027-04-12T12:30:00+00:00");
+    // The checks of 09:00 and 10:00 are overdue. What the calendar held at 08:30 says nothing about now.
+    expect(await verified("2027-04-12T11:05:00-04:00")).toBeNull();
+    const calendar = { tenant_id: a.tenant, connection_id: id("SRC-A-CAL2"), kind: "calendar", provider: "google" };
+    await put(db.admin, "source.connection", {
+      ...{ ...calendar, account_alias: "Second calendar", owner_account_id: a.account, state: "active" },
+      state_since: "2027-01-04T09:00:00-05:00",
+    });
+    expect(await verified()).toBeNull(); // the second calendar was never read
+    await db.admin.query("update source.connection set state = 'removed' where connection_id = $1", [id("SRC-A-CAL2")]);
+    expect(await verified()).toBe("2027-04-12T12:30:00+00:00");
+  });
   it("names an overlap of the next appointment in minutes", async () => {
     const at = (event: string, start: string, end: string): [string, unknown[]] => [
       "update life.event_version set starts_at = $2, ends_at = $3 where event_id = $1",

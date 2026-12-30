@@ -7174,7 +7174,7 @@
                         "type": "null"
                       }
                     ],
-                    "description": "When the calendar was last verified"
+                    "description": "How far every calendar source is verified. Null while one of them is not"
                   }
                 },
                 "required": [
@@ -8598,6 +8598,11 @@
                 "type": "string",
                 "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
                 "description": "Opaque reference"
+              },
+              "received_at": {
+                "description": "When the provider received this message, as the provider states it. For mail only: Aidar knows the time of a file. Without it another amount is held, because the later one is not known.",
+                "type": "string",
+                "format": "date-time"
               }
             },
             "required": [
