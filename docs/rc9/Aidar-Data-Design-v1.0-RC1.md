@@ -20,7 +20,7 @@ This file is the normative physical model named by TA RC7 section 05. It fixes r
 | 15 to 17 | Indexes and storage budget, migration and rebuild order, verification |
 | 18 | Open points |
 
-Platform facts used here were read on 30 December 2026 from the Neon documentation: role classes and BYPASSRLS (neon.com/docs/manage/roles), the serverless driver transaction function, and the btree_gist, pgcrypto, pg_trgm and pgvector extension pages. They are published statements, not tested ones. Step F-03 of the Development Plan tests them. Step CP-02 ran a first probe on the Neon test project on 30 December 2026. Its findings are applied in section 04 and recorded in section 18.
+Platform facts used here were read on 30 December 2026 from the Neon documentation: role classes and BYPASSRLS (neon.com/docs/manage/roles), the serverless driver transaction function, and the btree_gist, pgcrypto, pg_trgm and pgvector extension pages. They are published statements, not tested ones. Step F-03 of the Development Plan tests them. Step CP-02 ran a first probe on the Neon test project on 30 December 2026. Its findings are applied in section 04 and recorded in section 18. The independent review of 30 December 2026 (round 1) found seven blocking defects. Their fixes are in sections 04, 05, 10, 12 and 14, and the SQL shown for them was run on a local PostgreSQL 16 instance before it was written here. That is a self-check by the author, not acceptance evidence. The target is PostgreSQL 18 and step F-03 repeats every check.
 
 ## 02 / Entity register decisions
 
@@ -63,7 +63,7 @@ Two similar names remain and are accepted as registered: ops.issues is the healt
 
 | Subject | Rule |
 | --- | --- |
-| Schemas | access, source, life, health, family, knowledge, report, ops hold data. api holds functions only. ext holds extensions. mig exists only during a migration rehearsal or the cutover (section 16). public is empty and unused. |
+| Schemas | access, source, life, health, family, knowledge, report, ops hold data. api holds functions only. ext holds extensions. mig exists only during a migration rehearsal or the cutover, and rst only during an authorized restore (section 16). public is empty and unused, and PUBLIC holds no CREATE right on it. |
 | Keys | Every row has a UUID key generated in the database. Every private table carries tenant_id and uses it as the first column of the primary key, of every unique constraint and of every foreign key (TA IAM-04). |
 | Original IDs | legacy_system, legacy_instance and legacy_id keep an original identifier under its namespace (TA DB-01). Crosswalk tables are private and never exported to the repository. |
 | Instants | timestamptz in UTC, plus source_zone as an IANA name and local_date where the source gave one. |
@@ -75,6 +75,8 @@ Two similar names remain and are accepted as registered: ops.issues is the healt
 | Content | No mail body, document body, OCR text, transcript, MIME payload or credential text in any column (TA DB-04). A text column holds a business summary written for Aidar or an original label. |
 | Government identifiers | No column for a SIN or any other government ID number. Validation rejects a value that matches a known pattern in free-text business fields. |
 | Enumerations | text with a CHECK constraint, so that a new value is one migration and no type lock. |
+| Health marker | Every class T root table has the column health_subject_id. Null means that the row holds no health content. A value names the subject whose health the row concerns, and the row is then readable only with health access to that subject (section 05). |
+| Change stamp | Every exported table has the column row_xid of type xid8. A trigger sets it to pg_current_xact_id() on every insert and every update. A second trigger writes one ops.tombstone row for every delete. The recovery export reads both (section 14). |
 | Time source | Functions and column defaults read the current time through ops.clock_now(). Its production body is clock_timestamp() and nothing else, checked against a recorded digest at release. A variant that a test can pin exists only in test databases (Migration, Recovery and Test Approach, TEST-05). |
 | Names | snake_case. Table names equal entity IDs. Function names are verbs. |
 
@@ -91,19 +93,21 @@ Neon also creates one role by itself with every project and names it after the d
 | aidar_ctx | No | NOBYPASSRLS | Owns the few SECURITY DEFINER functions of section 05. Holds privileges only on control tables and on the rows named in the cross-tenant list below. Reached only by SET ROLE from aidar_migrator, to create those functions. |
 | aidar_migrator | Yes | NOBYPASSRLS. Member of aidar_ddl and of aidar_ctx with SET and without INHERIT | Runs versioned migrations from CI or a trusted machine after SET ROLE to one of the two owners, so that everything it creates belongs to aidar_ddl or aidar_ctx. Never used by a Worker. |
 | aidar_app | Yes | NOINHERIT, NOBYPASSRLS, owns nothing | The only role a Worker connects with. Subject to every policy. |
-| aidar_export | Yes | NOBYPASSRLS, read-only | Recovery export. Reads through export views after its own begin_request with a service credential. |
+| aidar_export | Yes | NOINHERIT, NOBYPASSRLS, read-only, owns nothing | Recovery export. Holds SELECT on the exported columns only, and reads a row only under the policy export_read, which requires a verified export context from its own begin_request (section 05). Without that context it reads no row. |
+| aidar_census | No | NOBYPASSRLS | Owns one function, ops.export_census, and nothing else. Holds SELECT and a read policy on every exported table, so that the function can count rows independently of the export role. It returns table names and counts, never a row. Nobody may SET ROLE to it. |
 | aidar_loader | Yes, during a rehearsal or the cutover only | NOBYPASSRLS, owns nothing | The offline transfer utility. May execute only the load functions of schema mig, after its own begin_request with a migration credential bound to one tenant and one import batch. Dropped with schema mig after cutover (TA ARC-08). |
+| aidar_restore | Yes, during an authorized restore only | NOINHERIT, NOBYPASSRLS, owns nothing | The restore utility on the trusted machine. May execute only the functions of schema rst, and holds write policies on the exported tables only while that schema exists. It loads a restored copy, applies the captured revocations and revokes every credential. The role, its policies and schema rst are dropped before the application role may log in again (Migration, Recovery and Test Approach, section 06). |
 
 Rules:
 
 1. Enable and force row security on every tenant table. Because aidar_ddl has no BYPASSRLS, FORCE also binds the owner.
 2. REVOKE EXECUTE FROM PUBLIC on every function at creation. Grant EXECUTE on api functions and on the section 05 entry points to aidar_app by name.
-3. A SECURITY DEFINER function is owned by aidar_ctx, never by a role that can bypass row security, and sets search_path to pg_catalog plus its own schema.
+3. Search path and temporary objects. A SECURITY DEFINER function is owned by aidar_ctx (or, for the one census function, by aidar_census), never by a role that can bypass row security. Every function in every Aidar schema, definer or not, carries SET search_path = pg_catalog, its own schema, pg_temp, with pg_temp written last. PostgreSQL searches the temporary schema first for tables and types when it is not listed, so a function without this setting lets its caller replace a type name with a temporary one whose code then runs with the function owner's rights. Listing only the entry point is not enough: a function that a definer function calls runs with the same rights and needs the same setting. Inside these functions every table, function and type outside pg_catalog is written with its schema. As a second layer, TEMPORARY on the database and CREATE on schema public are revoked from PUBLIC, aidar_app holds CREATE on no schema, and no design login role except aidar_migrator can create an object of any kind.
 4. Passwords are generated by the Neon reset-password path, never typed into SQL, because statement text is retained by pg_stat_statements. All queries are parameterized for the same reason.
-5. A deployment check fails when aidar_app owns an object, when a tenant table lacks enabled and forced row security, or when the ownership assertion of rule 8 fails.
-6. Names. No design role name ends in _owner or starts with neon_ or pg_, because the platform generates names of those forms. The design role names are aidar_ddl, aidar_ctx, aidar_migrator, aidar_app, aidar_export and aidar_loader, whatever the database is called.
+5. A deployment check fails when aidar_app owns an object, when a tenant table lacks enabled and forced row security, when a function in an Aidar schema has no search_path setting that ends in pg_temp, when PUBLIC or aidar_app can create a temporary or permanent object, when a class T table has neither the health marker policy nor the parent policy of section 05, when a table of an Aidar schema is missing from the export register ops.export_object, or when the ownership assertion of rule 8 fails.
+6. Names. No design role name ends in _owner or starts with neon_ or pg_, because the platform generates names of those forms. The design role names are aidar_ddl, aidar_ctx, aidar_census, aidar_migrator, aidar_app, aidar_export, aidar_loader and aidar_restore, whatever the database is called.
 7. The bootstrap fails closed. It runs in one transaction. A design role that does not exist is created with every attribute stated: NOSUPERUSER, NOCREATEDB, NOCREATEROLE, NOREPLICATION, NOBYPASSRLS, and the LOGIN and INHERIT values of the table. A design role that already exists is compared with the table: rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls, rolcanlogin, rolinherit, and the complete set of roles it belongs to, directly or through another role. It also compares who may SET ROLE to each design role: aidar_migrator to the two owners without login, and nobody to a login role. The ADMIN-only membership that PostgreSQL 16 and later give to the creating role is expected and carries no SET. Any difference raises an exception and the whole bootstrap rolls back. An existing role is never skipped and never altered in place.
-8. Ownership assertion. At the end of the bootstrap, after every migration and at every release: every Aidar schema except ext, and every table, view, sequence, function and type in those schemas, is owned by aidar_ddl or aidar_ctx. Neither owner and no design login role has rolsuper or rolbypassrls, or a membership path to neon_superuser, pg_read_all_data or pg_write_all_data. Schema ext holds extension members only, no table and no SECURITY DEFINER function. A failure names the object and stops the release.
+8. Ownership assertion. At the end of the bootstrap, after every migration and at every release: every Aidar schema except ext, and every table, view, sequence, function and type in those schemas, is owned by aidar_ddl or aidar_ctx. The single exception is the function ops.export_census, owned by aidar_census. No owner and no design login role has rolsuper or rolbypassrls, or a membership path to neon_superuser, pg_read_all_data or pg_write_all_data. Schema ext holds extension members only, no table and no SECURITY DEFINER function. Outside an authorized migration or restore the schemas mig and rst do not exist, the roles aidar_loader and aidar_restore do not exist or cannot log in, and no policy names either of them. A failure names the object and stops the release.
 
 ### Cross-tenant reach of aidar_ctx
 
@@ -114,8 +118,20 @@ Rules:
 | access.account, access.identity, access.tenant, access.membership | SELECT, INSERT | First sign-in creates one private workspace |
 | access.grant, access.subject | SELECT | Compute permitted subjects |
 | ops.job | SELECT and UPDATE of lease columns, through one policy for aidar_ctx | Claim due work across tenants without reading business data |
+| access.service_credential | SELECT by verifier | Resolve the scheduled handler, the export, the loader and the restore utility |
+| ops.tombstone, ops.revocation_journal | INSERT only, through the two trigger functions of section 14 | Record a delete and a revocation without giving the runtime role a write on either table |
 
 No other table grants anything to aidar_ctx. It cannot read life, health, family, knowledge, source or report rows.
+
+### Other roles that reach more than one tenant
+
+| Role | Reach | Bound by |
+| --- | --- | --- |
+| aidar_export | SELECT on the exported columns of every exported table, all tenants | The policy export_read, true only inside a transaction whose begin_request verified an export credential. No reach to verifier columns, the signing key or client secrets. |
+| aidar_census | SELECT on every exported table, all tenants | No login and no SET ROLE path. Reachable only through ops.export_census, which returns counts. EXECUTE is granted to aidar_export and aidar_migrator only. |
+| aidar_restore | INSERT, UPDATE and DELETE on the exported tables, all tenants | Exists and can log in only during an authorized restore, while the application role cannot log in. Works only through schema rst. |
+
+No role reaches more than one tenant at run time for ordinary requests. The deployment check of rule 5 lists every policy whose role is not aidar_app and compares the list with this section.
 
 ## 05 / Request context and row security
 
@@ -142,7 +158,7 @@ create table access.signing_key (
 
 create function access.begin_request(p_kind text, p_verifier bytea, p_route text)
 returns jsonb
-language plpgsql security definer set search_path = pg_catalog, access as $$
+language plpgsql security definer set search_path = pg_catalog, access, pg_temp as $$
 declare
   c jsonb;
   k access.signing_key;
@@ -167,7 +183,7 @@ begin
 end $$;
 
 create function access.ctx() returns jsonb
-language plpgsql stable security definer set search_path = pg_catalog, access as $$
+language plpgsql stable security definer set search_path = pg_catalog, access, pg_temp as $$
 declare
   payload text := current_setting('aidar.ctx', true);
   sig     text := current_setting('aidar.sig', true);
@@ -186,20 +202,28 @@ begin
 end $$;
 
 create function access.ctx_tenant() returns uuid language sql stable
+  set search_path = pg_catalog, access, pg_temp
   as $$ select (access.ctx()->>'tenant')::uuid $$;
+create function access.ctx_kind() returns text language sql stable
+  set search_path = pg_catalog, access, pg_temp
+  as $$ select access.ctx()->>'kind' $$;
 create function access.ctx_allows(p_purpose text) returns boolean language sql stable
+  set search_path = pg_catalog, access, pg_temp
   as $$ select coalesce(access.ctx()->'purposes' ? p_purpose, false) $$;
 create function access.ctx_subjects(p_purpose text) returns uuid[] language sql stable
+  set search_path = pg_catalog, access, pg_temp
   as $$ select coalesce(array(select jsonb_array_elements_text(access.ctx()->'subjects'->p_purpose))::uuid[], '{}') $$;
 create function access.ctx_spaces() returns uuid[] language sql stable
+  set search_path = pg_catalog, access, pg_temp
   as $$ select coalesce(array(select jsonb_array_elements_text(access.ctx()->'spaces'))::uuid[], '{}') $$;
 ```
 
-The context document holds tenant, actor, principal kind, client, purposes, permitted subjects per purpose, family spaces, grant epoch and expiry. It holds no name, mail address or label.
+The context document holds tenant, actor, principal kind (the key kind), client, purposes, permitted subjects per purpose, family spaces, grant epoch and expiry. It holds no name, mail address or label. An export context has the kind export and no tenant, so every tenant policy denies it and only the policy export_read admits it. access.resolve_credential, like every function that a definer function calls, carries the same search_path setting. It returns an export context only when the session user is aidar_export.
 
 | Threat | Why it fails |
 | --- | --- |
 | The runtime role sets aidar.ctx to another tenant | It cannot produce the HMAC. access.signing_key grants nothing to aidar_app. |
+| The runtime role creates a temporary type or table with the name of one used inside a definer function, so that its own code runs as aidar_ctx and reads the signing key | Every function ends its search_path in pg_temp, so a temporary object is found last and never replaces a pg_catalog or access name. The runtime role also has no TEMPORARY right and no CREATE right on any schema (section 04, rule 3). |
 | A context copied from an earlier transaction | The backend process ID and the transaction start time are inside the signed payload. |
 | A pooled connection reused by another user | Both settings are transaction-local and are gone at commit. |
 | A request with no begin_request | ctx_tenant() is null, and tenant_id = null is never true. |
@@ -214,29 +238,64 @@ Residual trust: the OpenID Connect ID token is validated in the Worker (TA IAM-0
 alter table life.obligation enable row level security;
 alter table life.obligation force row level security;
 
-create policy life_read on life.obligation for select to aidar_app
+-- class T root table: tenant, purpose of the namespace, and the health marker
+create policy t_read on life.obligation for select to aidar_app
   using (tenant_id = (select access.ctx_tenant())
-         and (select access.ctx_allows('life.read')));
-create policy life_insert on life.obligation for insert to aidar_app
+         and (select access.ctx_allows('life.read'))
+         and (health_subject_id is null
+              or health_subject_id = any ((select access.ctx_subjects('health.read'))::uuid[])));
+create policy t_insert on life.obligation for insert to aidar_app
   with check (tenant_id = (select access.ctx_tenant())
-         and (select access.ctx_allows('life.write')));
+         and (select access.ctx_allows('life.write'))
+         and (health_subject_id is null
+              or health_subject_id = any ((select access.ctx_subjects('health.write'))::uuid[])));
 
+-- class T child table: readable when its root row is readable
+create policy t_child_read on life.event_version for select to aidar_app
+  using (tenant_id = (select access.ctx_tenant())
+         and exists (select 1 from life.event p
+                     where p.tenant_id = event_version.tenant_id
+                       and p.event_id  = event_version.event_id));
+
+-- class H
 create policy health_read on health.lab_results for select to aidar_app
   using (tenant_id = (select access.ctx_tenant())
-         and subject_id = any ((select access.ctx_subjects('health.read'))));
+         and subject_id = any ((select access.ctx_subjects('health.read'))::uuid[]));
+
+-- every exported table: the recovery export, all tenants, only under a verified export context
+create policy export_read on life.obligation for select to aidar_export
+  using ((select access.ctx_kind()) = 'export');
 ```
 
-The scalar subquery form makes PostgreSQL evaluate each context function once per statement, not once per row.
+The scalar subquery form makes PostgreSQL evaluate each context function once per statement, not once per row. The cast to uuid[] is required: without it PostgreSQL reads ANY as a comparison with the rows of a subquery and rejects the policy. The subquery of a child policy runs under the caller's own row security on the root table, so the root policy decides, with no second copy of the rule.
 
 | Access class | Tables | Policy predicate |
 | --- | --- | --- |
-| T | source, life, knowledge, report and ops tenant tables | tenant match and the purpose of the namespace, read or write |
-| H | health tables, ops.run_log, ops.issues, ops.source_ledger | tenant match and subject in the permitted list for health.read or health.write |
+| T root | Identity and stand-alone rows of source, life, knowledge, report and the ops tenant tables. Each carries health_subject_id. | Tenant match, the purpose of the namespace for read or write, and the health marker: null, or a subject in the permitted list for health.read or health.write |
+| T child | Version, basis, locator, reminder, effect and other rows that exist only under one root row | Tenant match and the root row is readable. A write also needs the root row to be writable. |
+| H | health tables, ops.run_log, ops.issues, ops.source_ledger | Tenant match and subject in the permitted list for health.read or health.write |
 | S | family tables | space_id in the permitted spaces. Writers also need the editor role of the space. |
 | C | credential, signing and registry tables | No grant to aidar_app. Reached only through section 05 functions. |
-| P | rebuildable projections | As T, H or S of their inputs. Never wider than the narrowest input. |
+| P | rebuildable projections | As T, H or S of their inputs. Never wider than the narrowest input. A projection row built from a marked row carries the same marker. |
+| X | every exported table, in addition to its own class | export_read for aidar_export and census_read for aidar_census (section 04). No write. |
+
+Evidence availability. knowledge.assertion_usable (section 10) and the current views of section 12 read source.evidence as the caller. The read policy of source.evidence therefore accepts any read purpose of the tenant, with the marker rule unchanged. The table holds references and the availability state, never content. A caller who cannot read an evidence row gets no fact and no current row that rests on it, which is the fail-closed direction.
 
 A widget credential carries the purpose life.count only, plus health.due_count for one subject when the user enabled the Health option. A device credential carries health.batch for one subject. Neither can satisfy any other policy.
+
+### Health content outside the health tables
+
+Health follow-ups, health appointments, filings of health documents, their file names, Daily Log entries, brief sections, search documents, knowledge nodes and edges about a person's health all live in class T tables. Without a marker a principal with the life purpose and no health access could read them. The marker closes this.
+
+| Rule | Content |
+| --- | --- |
+| 1. What is marked | A root row is marked when its service, domain or kind belongs to Health, when it links to a row of a health table, when it arrived through a folder binding, connection or device bound to a health destination, or when a person classifies it as health. Where the table has a domain or service column, a CHECK constraint refuses a Health value with a null marker. |
+| 2. Who sets it | The database write function, from the linked health row, the folder binding or the classification. A client never supplies it as authority. A writer needs health.write for that subject to create a marked row, which the insert policy enforces. |
+| 3. Derived rows | A row derived from a marked row carries the same marker: Daily Log entry, brief section, search document, knowledge node, edge, case link, exception, outbox row, audit row and projection row. One derived row never combines inputs with different markers, so health content of a brief or a search result sits in rows of its own. |
+| 4. Uncertain | When it is not yet known whether content is health, or whose, the row is marked with the subject of the folder binding or connection that delivered it. If that is unknown too, it is marked with the tenant owner's own subject until a person resolves it. Unmarked is never the default for content from a health source. |
+| 5. Changing it | Setting or changing a marker happens in the transaction that classifies the row, and invalidates its projections. Clearing a marker needs a decision by a person who holds health.write for that subject. |
+| 6. What an authorized caller sees on a compact surface | Home, the widget and the Watch receive a neutral projection of a marked row: kind, bucket and due date. The title, the counterparty and the topic are returned only by the Health routes (fixture FX-HOME-0412, item C). |
+| 7. What an unauthorized caller sees | Nothing. The row is absent from lists, counts, search results, suggestions and history, exactly as if it did not exist (API contract, MCP rule 6). |
 
 ## 06 / access
 
@@ -258,6 +317,8 @@ A widget credential carries the purpose life.count only, plus health.due_count f
 The grant epoch is one integer per tenant, raised by every change to a grant, membership, connector scope, meeting binding or closure. A context older than the current epoch is rebuilt, never reused.
 
 access.client_token holds, per client grant, the verifiers that begin_request accepts. Under option A of Owner decision OD-A4 the authorization library keeps OAuth tokens in Workers KV and this table holds one binding credential per grant. Under option B it holds the access and refresh token verifiers themselves. No other table changes with that decision.
+
+access.service_credential holds the credentials that are not a person's: the scheduled handler, the recovery export, the migration loader and the restore utility. Columns: credential_id, kind (job_service, export, loader or restore), verifier, session_role, state, created_at and rotated_at. Class C. access.resolve_credential accepts a service credential only when the session user equals session_role, so the export credential presented by aidar_app resolves to nothing. Resolving a service credential writes nothing, so the export can run in a read-only transaction. No service credential is ever exported (section 14).
 
 ## 07 / Write contract and ops control records
 
@@ -387,6 +448,10 @@ create table knowledge.edge_version (
   value_norm          jsonb,                 -- normalized value
   object_node_id      uuid,
   polarity            boolean not null default true,
+  value_key           text generated always as (   -- '' for a single-valued fact, else the value's identity
+                        case when single_valued then ''
+                             else coalesce(object_node_id::text, value_norm::text, value_text, '') end) stored,
+  origin_version_id   uuid,                  -- null: this row asserts a value. Set: a retained segment of that assertion.
   valid_from          timestamptz,
   valid_from_state    text not null default 'known'
                       check (valid_from_state in ('known','unbounded','unknown')),
@@ -407,6 +472,8 @@ create table knowledge.edge_version (
   primary key (tenant_id, edge_version_id),
   foreign key (tenant_id, edge_id, single_valued)
     references knowledge.typed_edge (tenant_id, edge_id, single_valued),
+  foreign key (tenant_id, origin_version_id)
+    references knowledge.edge_version (tenant_id, edge_version_id),
   check ((valid_from_state = 'known') = (valid_from is not null)),
   check ((valid_to_state = 'known') = (valid_to is not null)),
   check (valid_from is null or valid_to is null or valid_from < valid_to),
@@ -414,11 +481,15 @@ create table knowledge.edge_version (
   constraint one_confirmed_value_per_instant exclude using gist (
     tenant_id with =,
     edge_id   with =,
+    value_key with =,
     tstzrange(valid_from, valid_to, '[)')         with &&,
     tstzrange(recorded_at, superseded_at, '[)')   with &&
-  ) where (single_valued and state = 'confirmed'
+  ) where (state = 'confirmed'
            and valid_from_state <> 'unknown' and valid_to_state <> 'unknown')
 );
+create unique index edge_version_one_assertion_per_instant on knowledge.edge_version
+  (tenant_id, edge_id, value_key, recorded_at)
+  where origin_version_id is null and state = 'confirmed';
 ```
 
 | Entity | Role |
@@ -429,7 +500,9 @@ create table knowledge.edge_version (
 | knowledge.edge_basis | edge_version_id or decision_id, evidence_id, role supports or contradicts |
 | knowledge.decision | tenant_id, decision_id, kind, actor, decided_at, expected_version_id, reason, receipt_id |
 
-The exclusion constraint makes it impossible to store two confirmed values of a single-valued fact that are both effective at one instant and both believed at one instant. It needs the btree_gist extension. Versions with an unknown bound stay outside the constraint and outside exact answers, and are returned as indeterminate (TA 14D step 4).
+Two kinds of version row exist. An assertion introduces a value: an original recording, or the replacement written by a correction. Its origin_version_id is null and its effective interval is the interval that was asserted. A retained segment restates an earlier assertion on the part of its interval that a correction left untouched. Its origin_version_id names that assertion, and it takes its support from that assertion, never from the decision that cut it.
+
+The exclusion constraint makes it impossible to store two confirmed rows for one value key that are both effective at one instant and both believed at one instant. For a single-valued fact the value key is empty, so the constraint covers the whole fact. It needs the btree_gist extension. The unique index gives every fact a strict order of assertions in knowledge time. Versions with an unknown bound stay outside the constraint and outside exact answers, and are returned as indeterminate (TA 14D step 4).
 
 ### Correction transaction
 
@@ -438,72 +511,133 @@ knowledge.confirm_correction runs TA 14D step 3 in one function call:
 1. Lock the knowledge.typed_edge row FOR UPDATE.
 2. Read T := ops.clock_now() once, after the lock is held. In production this is clock_timestamp(). Every row written by this call uses T. Knowledge time is therefore strictly increasing per fact, even when an older transaction commits later. The transaction start time is not used, because a transaction that started earlier and obtained the lock later would write a superseded_at before the recorded_at of the row it closes.
 3. Compare the expected current version and the grant epoch. A mismatch returns conflict.
-4. Set superseded_at = T and closed_by_decision on each confirmed, current version whose effective interval overlaps the corrected interval.
-5. Insert the retained earlier segment, the retained later segment when the correction has an end, and the replacement, all with recorded_at = T and written_by_decision.
-6. Insert the decision, its basis rows, the receipt, audit and Daily Log entries, the outbox row for projection invalidation, and raise the tenant clock.
+4. Set superseded_at = T and closed_by_decision on each confirmed, current version with the same value key whose effective interval overlaps the corrected interval.
+5. Insert the retained earlier segment, the retained later segment when the correction has an end, and the replacement, all with recorded_at = T and written_by_decision. Each retained segment carries origin_version_id: the assertion that the closed row is, or restates. The replacement is an assertion.
+6. Insert the decision and its basis rows. A correction that a person types without citing a source creates one source.evidence row of kind user_statement in this transaction and uses it as the basis. Without it the decision would have no support and the correction would not be visible. Confirming a claim that came from a source adds no user statement: the confirmation is the decision, not evidence for it.
+7. Insert the receipt, audit and Daily Log entries, the outbox row for projection invalidation, and raise the tenant clock.
 
 No effective bound of an existing row is edited. Half-open intervals on both clocks leave no gap and no overlap at T.
 
-### Visibility and the single resolver
+### Visible history and the single resolver
+
+Stored rows are the history when every decision still has support. They are not read to answer a question, because support can be withdrawn later. If the resolver only hid the rows of a withdrawn decision and reopened the rows it had closed, a later correction would not cut the reopened row, and one fact would answer with two values. The independent review of 30 December 2026 showed exactly that for a chain of two corrections.
+
+The rule is therefore: the visible history is the history that the usable assertions alone would have produced, applied in the order of their knowledge time. An assertion is usable when it is confirmed, both bounds are known, and at least one supporting evidence row of the assertion itself or of its writing decision is available.
 
 ```sql
-create view knowledge.edge_version_visible
+create view knowledge.assertion_usable
 with (security_invoker = true, security_barrier = true) as
-select ev.*,
-       case when cd.usable then ev.superseded_at end as visible_superseded_at
+select ev.*
 from knowledge.edge_version ev
-left join knowledge.decision_usable wd
-       on wd.tenant_id = ev.tenant_id and wd.decision_id = ev.written_by_decision
-left join knowledge.decision_usable cd
-       on cd.tenant_id = ev.tenant_id and cd.decision_id = ev.closed_by_decision
-where (ev.written_by_decision is null or wd.usable)
+where ev.origin_version_id is null
+  and ev.state = 'confirmed'
+  and ev.valid_from_state <> 'unknown' and ev.valid_to_state <> 'unknown'
   and exists (select 1
               from knowledge.edge_basis b
               join source.evidence e
                 on e.tenant_id = b.tenant_id and e.evidence_id = b.evidence_id
               where b.tenant_id = ev.tenant_id
-                and b.edge_version_id = ev.edge_version_id
                 and b.role = 'supports'
-                and e.availability = 'available');
+                and e.availability = 'available'
+                and (b.edge_version_id = ev.edge_version_id
+                     or b.decision_id = ev.written_by_decision));
+
+create type knowledge.history_row as (
+  origin_version_id uuid,          -- the assertion that this row is or restates
+  value_key         text,
+  value_text        text,
+  value_norm        jsonb,
+  object_node_id    uuid,
+  polarity          boolean,
+  valid_from        timestamptz,
+  valid_to          timestamptz,
+  valid_precision   text,
+  recorded_at       timestamptz,
+  superseded_at     timestamptz);
+
+create function knowledge.history(p_edge uuid, p_known_at timestamptz)
+returns setof knowledge.history_row
+language plpgsql stable set search_path = pg_catalog, knowledge, pg_temp as $$
+declare
+  a   record;
+  cur knowledge.history_row[] := '{}';
+  nxt knowledge.history_row[];
+  r   knowledge.history_row;
+  lo  timestamptz;
+  hi  timestamptz;
+begin
+  for a in
+    select u.* from knowledge.assertion_usable u
+    where u.edge_id = p_edge and u.recorded_at <= p_known_at
+    order by u.recorded_at, u.edge_version_id
+  loop
+    lo := coalesce(a.valid_from, '-infinity');
+    hi := coalesce(a.valid_to, 'infinity');
+    nxt := '{}';
+    foreach r in array cur loop
+      if r.superseded_at is null and r.value_key = a.value_key
+         and coalesce(r.valid_from, '-infinity') < hi
+         and lo < coalesce(r.valid_to, 'infinity') then
+        if coalesce(r.valid_from, '-infinity') < lo then          -- retained earlier segment
+          nxt := nxt || row(r.origin_version_id, r.value_key, r.value_text, r.value_norm, r.object_node_id,
+                            r.polarity, r.valid_from, a.valid_from, r.valid_precision,
+                            a.recorded_at, null)::knowledge.history_row;
+        end if;
+        if hi < coalesce(r.valid_to, 'infinity') then             -- retained later segment
+          nxt := nxt || row(r.origin_version_id, r.value_key, r.value_text, r.value_norm, r.object_node_id,
+                            r.polarity, a.valid_to, r.valid_to, r.valid_precision,
+                            a.recorded_at, null)::knowledge.history_row;
+        end if;
+        r.superseded_at := a.recorded_at;                         -- closed in knowledge time
+      end if;
+      nxt := nxt || r;
+    end loop;
+    cur := nxt || row(a.edge_version_id, a.value_key, a.value_text, a.value_norm, a.object_node_id,
+                      a.polarity, a.valid_from, a.valid_to, a.valid_precision,
+                      a.recorded_at, null)::knowledge.history_row;
+  end loop;
+  return query select * from unnest(cur);
+end $$;
 
 create function knowledge.resolve(p_edge uuid, p_effective_at timestamptz, p_known_at timestamptz)
-returns setof knowledge.edge_version_visible language sql stable as $$
-  select *
-  from knowledge.edge_version_visible v
-  where v.edge_id = p_edge
-    and v.state = 'confirmed'
-    and v.valid_from_state <> 'unknown' and v.valid_to_state <> 'unknown'
-    and coalesce(v.valid_from, '-infinity') <= p_effective_at
-    and p_effective_at < coalesce(v.valid_to, 'infinity')
-    and v.recorded_at <= p_known_at
-    and p_known_at < coalesce(v.visible_superseded_at, 'infinity')
+returns setof knowledge.history_row
+language sql stable set search_path = pg_catalog, knowledge, pg_temp as $$
+  select h.*
+  from knowledge.history(p_edge, p_known_at) h
+  where h.superseded_at is null
+    and h.polarity
+    and coalesce(h.valid_from, '-infinity') <= p_effective_at
+    and p_effective_at < coalesce(h.valid_to, 'infinity')
 $$;
 ```
 
-knowledge.decision_usable is a view that marks a decision usable when at least one of its supporting evidence rows is available. The confirmation by the user is the decision, not evidence for it.
+knowledge.history applies the same close-and-retain step as the correction transaction, in memory, to the usable assertions recorded at or before known_at. The rows it returns with superseded_at null never overlap in effective time for one value key, because each assertion closes every current row it overlaps before it is added. knowledge.resolve therefore returns at most one row for a single-valued fact, and at most one row per value for a multi-valued fact. A winning row with polarity false means that the value is known not to hold, and the resolver returns no row for it.
 
 Rules:
 
-1. POST /api/v1/knowledge/history, the Wiki, the Meeting Brief, the Daily Log and the MCP tools all call knowledge.resolve. No second implementation exists (TA 14D step 5).
+1. POST /api/v1/knowledge/history, the Wiki, the Meeting Brief, the Daily Log and the MCP tools all call knowledge.history or knowledge.resolve. No second implementation exists (TA 14D step 5). No reader selects from knowledge.edge_version directly, and the retained segments and superseded_at of stored rows are never the source of an answer.
 2. Omitted clocks are resolved once at request start to the statement snapshot time.
-3. Support returned with an answer lists only available evidence.
+3. Support returned with an answer lists only the available evidence of the assertion in origin_version_id and of its writing decision.
 4. The resolver never writes and never replays an effect.
 5. A frozen artifact, such as a Morning Brief edition, is a stored immutable row. It is never recomputed from the resolver, so a later correction cannot change it.
 6. An answer for a known_at instant is final once every transaction that started before that instant has ended. With single-request transactions this window is milliseconds. The acceptance tests query at least one second away from a transaction.
+7. Stored rows equal the replay. For a fact whose assertions are all usable, the rows of knowledge.history(edge, infinity) equal the stored rows on origin, both bounds and both clocks. A release check and the W-06 suite compare them. A difference is a defect of the correction transaction, never a reason to read the stored rows instead.
+8. The version ID of an answer is the stored row with the same origin, bounds and recording time when one exists, and otherwise the origin assertion. A row that exists only in the replay, after a withdrawal, has no stored counterpart and reveals none.
+9. An assertion with an unknown bound never takes part in the replay. The history route returns it beside the answer and reports answer_state indeterminate when it is usable, was recorded after the answering assertion and at or before known_at, and its known bound does not exclude effective_at.
 
 ### Northwind fixture, FX-NORTHWIND
 
 Zone America/Toronto, UTC−05:00. T1 = 1 February 2027 09:00. T2 = 12 February 2027 16:20. Fact key: workspace WS-A, entity ENT-NORTHWIND, predicate weekly_review_day, single-valued.
 
-| Row | value_text | valid_from | valid_to | recorded_at | superseded_at | written_by | closed_by | Supports |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| NW-V1 | Friday | 1 Feb 00:00 | open | T1 | T2 | none | NW-D1 | NW-S1 |
-| NW-V2 | Friday | 1 Feb 00:00 | 8 Feb 00:00 | T2 | current | NW-D1 | none | NW-S1 |
-| NW-V3 | Monday | 8 Feb 00:00 | open | T2 | current | NW-D1 | none | NW-S2, NW-D1 |
+| Row | Kind | value_text | valid_from | valid_to | recorded_at | superseded_at | written_by | closed_by | Supports |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NW-V1 | assertion | Friday | 1 Feb 00:00 | open | T1 | T2 | none | NW-D1 | NW-S1 |
+| NW-V2 | retained segment of NW-V1 | Friday | 1 Feb 00:00 | 8 Feb 00:00 | T2 | current | NW-D1 | none | NW-S1, through NW-V1 |
+| NW-V3 | assertion | Monday | 8 Feb 00:00 | open | T2 | current | NW-D1 | none | NW-S2, NW-D1 |
 
-The exclusion constraint accepts these rows: NW-V1 and NW-V2 overlap in effective time but not in knowledge time, and NW-V2 and NW-V3 share knowledge time but not effective time.
+The exclusion constraint accepts these rows: NW-V1 and NW-V2 overlap in effective time but not in knowledge time, and NW-V2 and NW-V3 share knowledge time but not effective time. The replay of the two assertions NW-V1 and NW-V3 gives the same three rows.
 
-| effective_at | known_at | Rows that satisfy both predicates | Answer |
+| effective_at | known_at | Replay row | Answer |
 | --- | --- | --- | --- |
 | 9 Feb 12:00 | 11 Feb 12:00 | NW-V1 | Friday |
 | 9 Feb 12:00 | 13 Feb 12:00 | NW-V3 | Monday |
@@ -512,15 +646,32 @@ The exclusion constraint accepts these rows: NW-V1 and NW-V2 overlap in effectiv
 | 7 Feb 23:59:59 | 13 Feb 12:00 | NW-V2 | Friday, exclusive end |
 | 9 Feb 12:00 | 12 Feb 12:00 | NW-V1 | Friday, before the transaction |
 | 9 Feb 12:00 | 12 Feb 16:20:00 | NW-V3 | Monday, inclusive recording |
+| 9 Feb 12:00 | 12 Feb 16:19:59 | NW-V1 | Friday, one second before the transaction |
 | 31 Jan 12:00 | 13 Feb 12:00 | none | Not recorded |
+| 9 Feb 12:00 | 31 Jan 12:00 | none | Not recorded, nothing was known yet |
+
+These are the ten queries of the published fixture: three from the BRD and seven boundary cases.
 
 Side effects of T2: one knowledge.decision row, one ops.receipt row, no change to any report.brief row, no change to any calendar occurrence, one life.proposal row in state proposed for the series move, and no life.obligation row.
 
-Variant note_revoked_no_independent_support. Revocation sets availability = revoked on NW-S2. NW-D1 then has no available support and is not usable. NW-V2 and NW-V3 leave the view because their writing decision is not usable. NW-V1 stays, and its visible_superseded_at is null because its closing decision is not usable. The visible history is one open Friday row recorded at T1, which is the fixture row NW-R1, and all three BRD queries return Friday. No interval is truncated and no row count changes shape.
+Variant note_revoked_no_independent_support. Revocation sets availability = revoked on NW-S2. NW-D1 then has no available support, so NW-V3 is not a usable assertion. The replay sees NW-V1 alone and returns one open Friday row recorded at T1 with no end in either clock, which is the fixture row NW-R1. All three BRD queries return Friday. No interval is truncated and no row count changes shape.
 
-Variant independent_evidence. NW-D1 also has basis NW-S3. After NW-S2 is revoked, NW-D1 remains usable through NW-S3, the history is unchanged and the support list shows NW-S3 only.
+Variant independent_evidence. NW-D1 also has basis NW-S3. After NW-S2 is revoked, NW-V3 remains usable through NW-S3, the history is unchanged and the support list shows NW-S3 and NW-D1 only.
 
-Restore. A backup taken before a revocation still marks NW-S2 available. The restore procedure applies the revocation journal and re-verifies source bindings before the application role is enabled (Migration, Recovery and Test Approach, section 06).
+Variant chained_correction_first_source_revoked. Proposed by this file after the review, to be published by the requirements track. A second correction NW-D2 at T3 = 19 February 2027 10:00, with its own source NW-S4, sets Tuesday from 15 February. Stored rows after T3: NW-V3 is closed at T3. NW-V4 is the retained segment of NW-V3, Monday from 8 February to 15 February, recorded at T3. NW-V5 is the assertion Tuesday from 15 February, open, recorded at T3. Then the only source of the first correction, NW-S2, is revoked.
+
+| effective_at | known_at | Before the revocation | After NW-S2 is revoked |
+| --- | --- | --- | --- |
+| 22 Feb 12:00 | 23 Feb 12:00 | Tuesday, NW-V5 | Tuesday, NW-V5, one row |
+| 10 Feb 12:00 | 23 Feb 12:00 | Monday, NW-V4 | Friday, from 1 February to 15 February, recorded at T3, no stored counterpart |
+| 5 Feb 12:00 | 23 Feb 12:00 | Friday, NW-V2 | Friday, the same replay row |
+| 22 Feb 12:00 | 13 Feb 12:00 | Monday, NW-V3 | Friday, NW-V1 as an open row recorded at T1 |
+
+After the revocation no query returns Monday, no query returns two rows, and the visible history is Friday until 15 February and Tuesday from then on. Revoking NW-S4 instead leaves Friday until 8 February and Monday from then on. Revoking NW-S1 instead leaves nothing before 8 February, Monday until 15 February and Tuesday from then on.
+
+Author's self-check on 30 December 2026, local PostgreSQL 16, not acceptance evidence: the ten queries, the three variants and the two further revocations above returned these answers. The stored rows equalled the replay. A random test of 300 facts with up to seven assertions each and 12,000 point queries, with about a third of the sources revoked, returned no query with more than one row and no answer different from the latest usable assertion that covers the instant.
+
+Restore. A backup taken before a revocation still marks NW-S2 available. The restore procedure applies the revocations captured from the faulty database after the freeze, revokes every credential and re-verifies source bindings before the application role is enabled. When that database can no longer be read, the remaining window and its controls are those of step 9 (Migration, Recovery and Test Approach, section 06).
 
 ## 11 / Wiki, memory and search
 
@@ -540,9 +691,53 @@ The Wiki page is computed. It stores no page text. A historical date in a Wiki r
 
 ## 12 / health
 
-### Version chain of the inherited records
+### Version chain and the current row (TA HLT-03, BRD OPH-11)
 
-Every health table bound to a Mapping row carries the same control columns: tenant_id, subject_id, a UUID key, legacy_instance, legacy_id, row_version, superseded_by, dedup_key, primary_source_id, verification_status, recorded_at and run_id. A row is never updated. A correction inserts the next row_version and sets superseded_by on the earlier row through the one permitted column update. The current row is the one with superseded_by null. Unique on tenant, subject, legacy_instance, legacy_id and row_version.
+Every health table bound to a Mapping row carries the same control columns: tenant_id, subject_id, a UUID key, legacy_instance, legacy_id, row_version, superseded_by, dedup_key, primary_source_id, verification_status, recorded_at and run_id. primary_source_id names a source.evidence row. An entry that a member reports without a document uses an evidence row of kind user_statement.
+
+| Column | Meaning |
+| --- | --- |
+| legacy_instance, legacy_id | With tenant_id and subject_id, the row identity. Every version of one record shares it. A record born in Aidar uses legacy_instance aidar and the key of its first version as legacy_id. |
+| row_version | Whole number from 1. Orders the versions of one identity. Unique on tenant, subject, legacy_instance, legacy_id and row_version, so two writers cannot both append the same version. A blank inherited version is loaded as 1, and 1.0 as 1. Gaps are allowed. |
+| verification_status | source_supported, uncertain_reading, conflict or entered_in_error, as inherited. The installed spelling is bound at transfer. |
+| superseded_by | Set only on a version that records that a different record replaces this one, and names that record. It is not a pointer from one version to the next, and no version needs it to be current or not current. |
+
+A health row is never updated. A correction appends the next row_version of the same identity. A record that is wrong and has no replacement receives a next version marked entered_in_error. A record replaced by a different record receives a next version that carries superseded_by. The earlier design let a correction update superseded_by on the previous version and defined current as superseded_by null. Both are removed.
+
+The current row of an identity is defined in two steps, in this order:
+
+1. Take the version with the highest row_version.
+2. Show it only when it is not entered in error, carries no superseded_by, and its primary source is available.
+
+An identity whose latest version fails step 2 has no current row. An earlier version is never shown in its place. Filtering first and taking the highest of what remains is forbidden: it would show again a value that a later version corrected, withdrew or replaced. The inherited correction rule only works this way, because a version marked entered in error is how a wrong record is taken out of the current view. This differs on purpose from the knowledge model of section 10, where a fact falls back to its remaining support: a clinical value that was corrected is not valid again because the correction lost its source.
+
+```sql
+create view health.lab_results_current
+with (security_invoker = true, security_barrier = true) as
+select l.*
+from (select distinct on (r.tenant_id, r.subject_id, r.legacy_instance, r.legacy_id) r.*
+      from health.lab_results r
+      order by r.tenant_id, r.subject_id, r.legacy_instance, r.legacy_id, r.row_version desc) l
+where l.verification_status <> 'entered_in_error'
+  and l.superseded_by is null
+  and exists (select 1 from source.evidence e
+              where e.tenant_id = l.tenant_id and e.evidence_id = l.primary_source_id
+                and e.availability = 'available');
+```
+
+Each versioned health table has one such view, named after the table with the suffix _current. Every read function, profile, trend, due list, report view and MCP tool reads the view. Only the history functions read the base table, and they return every version with its state. The row policy of class H depends only on tenant and subject, which are part of the identity. A reader therefore sees every version of an identity or none, and the policy can never hide the latest version and expose an older one. A row with verification_status uncertain_reading or conflict stays current and is shown with that state (TA HLT-03, unresolved conflicts are preserved).
+
+Writers:
+
+1. Aidar. One function per table appends a version. It reads the latest version of the identity FOR UPDATE, compares the expected row_version and inserts the next one. A second writer fails on the unique constraint and receives conflict.
+2. Migration. Load pass P3 inserts every inherited version with its own row_version, state and superseded_by. The reference in superseded_by is resolved to the replacing record in pass P4. A reference that cannot be resolved becomes a restricted exception, and the row stays out of the current view, because the inherited data says that it was replaced. Two inherited rows with the same identity and version are not both loaded: the second becomes a restricted exception. The loader never invents a pointer between versions.
+3. Check. After P3 and at every release: no identity has two rows with one version, and the number of current rows per table equals the number computed from staging by the same two steps.
+
+Report revisions and Apple Health revisions follow the same order: the highest revision_no first, then its status. They are described with their tables below.
+
+Author's self-check on 30 December 2026, local PostgreSQL 16, not acceptance evidence. Six identities were loaded. A latest version entered in error, a latest version replaced by another record and a latest version whose source was revoked each returned no current row. An inherited chain with a gap returned its latest version, and a pointer on an old version did not hide a later one. The filter-first rule returned three earlier values again, which is the defect the review found.
+
+Published fixture. FX-HEALTH-CALC expects version 2 as the current row of RV-100, whose version 3 is entered in error. Under the rule above RV-100 has no current row. The difference is reported to the requirements track as open point DD-O7 in section 18.
 
 The business columns of each table follow the reference headers of its Mapping row. The transfer utility treats those headers as a reference, not as an import allowlist.
 
@@ -553,7 +748,7 @@ The business columns of each table follow the reference headers of its Mapping r
 | health.encounters | subject | Visit, optional for an examination |
 | health.examination | subject, optional encounter | examination_id, kind, performed date and precision, collected_at, facility organization, original exam reference, identity_state verified or ambiguous |
 | health.diagnostic_reports | examination | Report identity: issuing organization, report or accession reference, current_revision_id |
-| health.report_revision | diagnostic report | revision_no, status preliminary, final, corrected, amended or cancelled, issued_at, item_revision_id, supersedes_revision_id, declared_row_count |
+| health.report_revision | diagnostic report | revision_no, status preliminary, final, corrected, amended, cancelled or entered_in_error, issued_at, item_revision_id, supersedes_revision_id, declared_row_count. Unique on report and revision_no. |
 | health.panel | report revision | panel_id, original_heading, normalized_panel_code, display_order |
 | health.lab_results | report revision, optional panel | seq, test label as printed, normalized_test_id, value_text, value_num, comparator, unit_original, reference low, high and text, flag as printed, interpretation_class, method, specimen, result_status, locator_id |
 | health.observations | report revision or encounter | Non-laboratory observations with the same value columns |
@@ -562,7 +757,7 @@ The business columns of each table follow the reference headers of its Mapping r
 Rules held by constraints and functions:
 
 1. Two examinations on one date are two rows. Nothing merges by date.
-2. A result row belongs to exactly one report revision. A corrected revision is a new revision with its own rows. The display follows current_revision_id, and the earlier rows stay.
+2. A result row belongs to exactly one report revision. A corrected revision is a new revision with its own rows, and the earlier rows stay. The displayed revision is the one with the highest revision_no. When that revision is cancelled or entered in error, the report has no current results and the earlier revisions appear as history only. current_revision_id is a pointer that the write function and the loader keep equal to the highest revision, and the release check compares them.
 3. panel_id is null when the report gives no group, or when identity_state is ambiguous.
 4. api.exam returns every row of the current revision with a count that must equal the number of rows returned across all pages, and reports declared_row_count beside it.
 5. api.result_history selects by normalized_test_id, subject, specimen, method and comparison class, and returns value_text beside any converted value with the conversion rule.
@@ -584,10 +779,10 @@ A review never writes to a clinical table. Cancelling sets the state and rejects
 | access.device_binding | Section 06 |
 | health.sync_slot | binding_id, slot_local_time, grace_minutes, days, policy_version, valid_from, valid_to. A definition row, not one row per day. |
 | health.health_batch | tenant_id, subject_id, binding_id, batch_id, request_key, content_digest, window_start, window_end, zone, device_time, slot_local_date, slot_local_time, lock_state, item_count, state accepted, duplicate, held or rejected, coverage_through, receipt_id |
-| health.health_sample | subject_id, binding_id, metric, sample_key, revision_no, value, unit_original, start_at, end_at, origin, content_digest, batch_id, superseded_by. Unique on subject, binding, metric, sample_key and revision_no. |
+| health.health_sample | subject_id, binding_id, metric, sample_key, revision_no, value, unit_original, start_at, end_at, origin, content_digest, batch_id. Unique on subject, binding, metric, sample_key and revision_no. |
 | health.health_period | subject_id, binding_id, metric, origin, grain, zone, period_start, period_end, revision_no, value, unit_original, content_digest, batch_id. Unique on those identity columns and revision_no. |
 
-Expected uploads are computed at read time: the local dates in the requested range crossed with the slot definitions valid on each date, converted with the binding zone, then compared with accepted batches. This handles daylight saving changes without stored instances and without a timer. Same content digest returns the earlier receipt. Changed content inserts the next revision. A batch whose base revision is older than the stored one is rejected. Samples and period snapshots of one metric are never added together.
+Expected uploads are computed at read time: the local dates in the requested range crossed with the slot definitions valid on each date, converted with the binding zone, then compared with accepted batches. This handles daylight saving changes without stored instances and without a timer. Same content digest returns the earlier receipt. Changed content inserts the next revision. A batch whose base revision is older than the stored one is rejected. The current sample or period is the row with the highest revision_no of its identity. No pointer column decides it. Samples and period snapshots of one metric are never added together.
 
 ## 13 / family
 
@@ -620,11 +815,104 @@ Family rows are keyed by space, not by one tenant, because a space joins account
 | ops.usage_bucket | bucket_start, route class, requests, database round trips, bytes out, cold starts | No tenant data. Rolled up daily. |
 | ops.capability | capability key, audience owner or public, status, evidence class, checked_at, source reference | Mirrors the Capability and Cost Matrix |
 
-Two helper tables support recovery: ops.export_cursor holds the last exported change sequence per table, and ops.revocation_journal is an append-only list of revocations, suppressions and forget requests that every export includes in full.
+### Recovery records
+
+The recovery export of TA REC-04 depends on four records and three functions. They were rewritten after the independent review of 30 December 2026, which found that the export role could read no row, that updates and deletes were not captured, and that nothing compared an export with its source.
+
+| Record | Key and main columns | Notes |
+| --- | --- | --- |
+| ops.export_object | table_name, treatment exported, rebuilt or excluded, key_columns, excluded_columns, journaled, reason | The export register. One row for every table of every Aidar schema. Class C. |
+| ops.tombstone | tombstone_id, table_name, row_key (key columns only, as JSON), deleted_at, row_xid | One row per deleted row of an exported table. Identifiers only. Append-only, class C. |
+| ops.revocation_journal | journal_seq, tenant_id, object_kind, object_id, new_state, effective_at, recorded_at, row_xid | One row per revocation. Identifiers and the new state only. Append-only, class C. Exported whole in every set. |
+| row_xid on every exported table | xid8, set by trigger | The change stamp of section 03 |
+
+Treatment in the register:
+
+| Treatment | Tables | In an export set |
+| --- | --- | --- |
+| exported | Facts, versions, evidence references, decisions, grants and their state, receipts, audit, Daily Log, frozen briefs, rules and settings, suppressions, the tombstones and the journal | Whole row images, without the columns named in excluded_columns |
+| rebuilt | Projections, search documents, vectors, Wiki evidence pointers, usage buckets | Never. Rebuilt into a new generation after a restore (TA RET-08). |
+| excluded | Credential verifiers and tokens (access.session, access.client_token, access.service_credential, the verifier columns of device bindings and widget grants), the signing key, pending authorization state, job leases, schemas mig and rst | Never. A restore issues every credential again. |
+
+```sql
+create function ops.stamp_row() returns trigger
+language plpgsql set search_path = pg_catalog, ops, pg_temp as $$
+begin new.row_xid := pg_current_xact_id(); return new; end $$;
+
+create function ops.bury_row() returns trigger
+language plpgsql security definer set search_path = pg_catalog, ops, pg_temp as $$
+begin
+  insert into ops.tombstone (table_name, row_key)
+  select tg_table_schema || '.' || tg_table_name, jsonb_object_agg(k, to_jsonb(old) -> k)
+  from unnest(tg_argv) k;
+  return old;
+end $$;
+
+create function ops.journal_revocation() returns trigger
+language plpgsql security definer set search_path = pg_catalog, ops, pg_temp as $$
+begin
+  insert into ops.revocation_journal (tenant_id, object_kind, object_id, new_state)
+  values ((to_jsonb(new) ->> 'tenant_id')::uuid, tg_argv[0],
+          (to_jsonb(new) ->> tg_argv[1])::uuid, tg_argv[2]);
+  return new;
+end $$;
+
+-- on every exported table
+create trigger stamp before insert or update on access.grant
+  for each row execute function ops.stamp_row();
+create trigger bury after delete on access.grant
+  for each row execute function ops.bury_row('tenant_id', 'grant_id');
+-- on every table with a revocable state
+create trigger journal after update on access.grant
+  for each row when (old.state = 'active' and new.state <> 'active')
+  execute function ops.journal_revocation('grant', 'grant_id', 'revoked');
+
+create function ops.export_census(p_from xid8)
+returns table (table_name text, row_count bigint, changed_count bigint)
+language plpgsql stable security definer set search_path = pg_catalog, ops, pg_temp as $$
+declare o record;
+begin
+  for o in select eo.table_name from ops.export_object eo
+           where eo.treatment = 'exported' order by eo.table_name::text loop
+    return query execute format(
+      'select %L::text, count(*), count(*) filter (where row_xid >= $1) from %s',
+      o.table_name, o.table_name) using p_from;
+  end loop;
+end $$;
+```
+
+The two trigger functions that write are SECURITY DEFINER and owned by aidar_ctx, so no runtime role holds INSERT on the tombstones or on the journal. ops.export_census is owned by aidar_census (section 04). table_name in the register has the type regclass, so the census can name only an existing table.
+
+Change capture. The stamp trigger runs before every insert and every update, so a caller cannot supply or keep a stamp. An in-place change, such as superseded_at on a knowledge version, a state, a revoked_at or an availability, therefore marks its row as changed. A delete leaves a tombstone, which is itself a stamped, exported row.
+
+Reading an increment. The export runs in one REPEATABLE READ, READ ONLY transaction as aidar_export under an export context (section 05). It reads X = pg_snapshot_xmin(pg_current_snapshot()) first. A full set copies every row of every exported table. An incremental set copies the rows with row_xid at or above the X of the last complete set of the same chain. Every transaction below X had ended before the snapshot was taken, so nothing below X can appear later. A transaction at or above X that the snapshot does not see is copied by the next run, because that run starts from this X. Rows changed between X and the snapshot may be copied twice, which is harmless: a set holds whole row images, and the later set wins. The chain state, which is the X and the digest of the last complete set, is kept with the sets at the destination and not in the database, so aidar_export never writes. A missing or inconsistent chain state makes the next run a full set. After any restore the next run is a full set and starts a new chain, because transaction numbers of the restored database do not continue the old ones.
+
+Completeness. In the same transaction the runner calls ops.export_census with the same lower bound. For every exported table the number of rows it copied must equal row_count in a full set and changed_count in an incremental set. Any difference fails the run: the set is not marked complete, the chain state does not advance and the runner reports the failure. The census counts as another role under another policy, so a missing export policy shows as a difference and not as an empty, valid set.
+
+What is journaled. A journal trigger sits on every table whose rows can lose authority:
+
+| Table | Journaled change |
+| --- | --- |
+| access.session, access.client_grant, access.client_token, access.device_binding, access.widget_grant | revoked_at set |
+| access.grant, access.membership, access.connector | State leaves active, a validity end is set or moved earlier, scopes are reduced |
+| access.account, access.tenant | Closure |
+| family.visibility | End set or moved earlier, role lowered |
+| source.connection, source.drive_binding, source.folder_binding, source.meeting_binding | State leaves active |
+| source.scope_rule | An exclusion is added |
+| source.evidence | availability leaves available |
+| knowledge.suppression | A suppression or a forget request is added |
+
+Applying a journal entry is idempotent: it moves the named object to the named state unless the object is already there. The restore procedure applies every entry that the restored copy does not hold, compared by journal_seq (Migration, Recovery and Test Approach, section 06). A comparison with the highest restored number alone would miss an entry whose transaction took a lower number and committed after the restore point.
+
+Suspension. When a restore has no live journal to apply, the kit sets every delegated grant, every membership of another person and every family visibility row to the state suspended (same section, step 9). access.ctx() treats a suspended row as absent, so it grants nothing until its grantor creates the grant again.
+
+Release check. For every table of an Aidar schema: exactly one register row. For every exported table: the row_xid column, the stamp trigger, the bury trigger with the key columns of the register, and the policies export_read and census_read. For every table marked journaled: the journal trigger. A new table without a register row fails the release, so a table cannot be left out of the export by omission.
+
+Author's self-check on 30 December 2026, local PostgreSQL 16, not acceptance evidence: the export role read no row without the export policy and every tenant's rows with it. The census returned the same counts. An in-place update, a delete and a row committed by a slow transaction after an export snapshot were all present in the following increment. An unchanged database produced an empty increment. The application role could not write the tombstones or the journal, could not keep a stamp of its own, and could not run the census.
 
 ## 15 / Indexes and storage budget
 
-Index rules: every foreign key has an index that starts with tenant_id. Current-version lookups use a partial index WHERE superseded_at IS NULL or WHERE superseded_by IS NULL. The two-clock table has one index on tenant, edge and recorded_at besides the exclusion index. Search uses GIN on tsvector and a trigram GIN index on the descriptor. No vector index at pilot scale. An index is added only after a plan on representative data shows the need (TA 14D step 6).
+Index rules: every foreign key has an index that starts with tenant_id. The two-clock table has, besides the exclusion index, the unique index of assertions on tenant, edge, value key and recorded_at, which is the index the resolver reads. No resolver query filters on superseded_at. The current row of a versioned health table is found through the unique index on tenant, subject, legacy_instance, legacy_id and row_version, read from the highest version down. No index or query defines current by a filter on superseded_by or on a status alone. row_xid has no index at pilot scale: the daily increment scans each exported table once, and step CP-13 measures that scan. If it is too slow, a btree index on row_xid is added to the largest tables. A BRIN index is not available for this type. Search uses GIN on tsvector and a trigram GIN index on the descriptor. No vector index at pilot scale. An index is added only after a plan on representative data shows the need (TA 14D step 6).
 
 The Free plan stores 1 GB per project. The estimate below is an estimate from assumed row counts, not a measurement. Step MG-03 measures the rehearsal load.
 
@@ -644,14 +932,18 @@ These estimates sit inside the budget lines of TA EDGE-08, which reserve 200 MB 
 
 | Order | Migration set | Content |
 | --- | --- | --- |
-| 1 | Bootstrap, run once by the project default owner, fail-closed (section 04, rules 7 and 8) | Schema ext and the extensions in it: pgcrypto, btree_gist, pg_trgm, vector. Roles of section 04. The right for aidar_ddl to create schemas in the database. The Aidar schemas are then created by aidar_migrator after SET ROLE aidar_ddl. |
-| 2 | access and ops control | Credentials, signing key, context functions, receipts, audit, jobs, tenant clock |
+| 1 | Bootstrap, run once by the project default owner, fail-closed (section 04, rules 7 and 8) | Schema ext and the extensions in it: pgcrypto, btree_gist, pg_trgm, vector. Roles of section 04, without aidar_loader and aidar_restore, which exist only during a migration or a restore. REVOKE TEMPORARY on the database and REVOKE CREATE on schema public, both from PUBLIC. The right for aidar_ddl to create schemas in the database. The Aidar schemas are then created by aidar_migrator after SET ROLE aidar_ddl. |
+| 2 | access and ops control | Credentials, signing key, context functions, receipts, audit, jobs, tenant clock, export register, tombstones, revocation journal, stamp and journal trigger functions, census |
 | 3 | source, life | Evidence, intake, filing, events, obligations, proposals |
 | 4 | knowledge | Nodes, two-clock tables, resolver, decisions |
 | 5 | health, family | Version chain, examination chain, Apple Health, family space |
 | 6 | report and projections | Brief, Daily Log, projections, search documents |
 
 Schema mig holds the one-time load functions and the batch and page checkpoints of the transfer utility. Only these functions can write an original recording time and origin migration. The schema is created for a rehearsal or the cutover and dropped afterwards (Migration, Recovery and Test Approach, section 04).
+
+Schema rst is the restore kit. It is a migration set of its own that is applied only during an authorized restore, after the application role has lost its login. It creates the role aidar_restore, a write policy for that role on every exported table, and the functions that load a folded export set page by page, apply journal entries, revoke every credential and compare the loaded counts with the manifest. The kit, its policies and the role are dropped before the application role may log in again, and the release check of section 04 fails while any of them exists.
+
+Every migration that creates a table also adds its register row, its change stamp and its policies in the same file (section 14).
 
 Migrations are forward-only SQL files with a recorded checksum. A change to a policy or to a section 05 function ships with its denial test. Projections, search documents, vectors and Wiki evidence pointers are rebuilt from facts, references and decisions into a new generation, validated against counts and denied fixtures, then switched in one transaction (TA RET-08). A rebuild never replays a business write, runs a medical review or raises an alert.
 
@@ -663,15 +955,23 @@ All rows are NOT_RUN. Simulation, real provider, unattended and physical-device 
 | --- | --- | --- |
 | Forged aidar.ctx, missing begin_request, reused pooled connection, context copied across transactions: zero rows each | FX-TENANTS | F-03 |
 | No design role and no owner of an Aidar object can bypass row security (section 04, rule 8). aidar_app owns nothing. Every tenant table is forced. | none | F-03 |
+| Shadowing denial: aidar_app cannot create a temporary or a permanent object. With TEMPORARY granted back for the test only, a shadowing type, function or operator in the temporary schema is never used inside a context function and the signing key is not disclosed. Every function of every Aidar schema has a search path that ends in pg_temp. | none | F-03 |
+| The export credential presented by aidar_app resolves to nothing. aidar_export without an export context reads no row. aidar_app cannot run the census, write a tombstone or a journal row, or keep its own change stamp. | FX-TENANTS | F-03 |
+| Health content outside the health tables: a principal with a life scope and no health scope for the subject sees no health-marked obligation, event, version, filing, evidence, brief section or Daily Log row, through SQL, API, MCP, search and Home counts. With the health scope the same rows appear. | FX-HOME-0412 item C and FX-TENANTS, plus the denial case asked for in section 18 | W-02 to W-04, OP-02 |
 | Bootstrap against a database where a design role name already exists with other attributes, and against a database whose platform owner is named after it: the bootstrap aborts in the first case and creates nothing, and in both cases no Aidar object is owned by the platform owner | none | F-03, repeated on Neon in CP-02 |
 | U-A1 and U-B1 see no row, count, suggestion or name of each other through SQL, API, MCP and jobs | FX-TENANTS | W-02 to W-04 |
 | Replay returns the stored receipt. Same key with different content returns conflict. Two concurrent first submissions create one event. | FX-RENEWAL | W-02 |
 | Attention union 5 from 7 memberships, and the drill-down returns the counted set | FX-HOME-0412 | W-02 |
-| Eight history queries, exclusion constraint rejects an overlapping confirmed version, both revocation variants | FX-NORTHWIND | W-06 |
+| Ten history queries, exclusion constraint rejects an overlapping confirmed version, both published revocation variants, and stored rows equal the replay | FX-NORTHWIND | W-06 |
+| Chain of two corrections with the first correction's only source revoked: one row per query, no Monday answer. Then each other source revoked in turn. | FX-NORTHWIND variant chained_correction_first_source_revoked, when published | W-06 |
+| Random facts with revoked sources: never more than one row for a single-valued fact, and the answer equals the latest usable assertion that covers the instant | generated, seeded | W-06 |
 | Concurrent corrections of one fact: one commits, the other receives conflict, knowledge time increases | FX-TWO-CLOCK-CONFLICT when published | W-06 |
 | Examination row count equals returned rows. Corrected revision supersedes display and keeps earlier rows. Second person denied. | FX-EXAM | W-02, OP-02 |
+| Health version chain: a latest version that is entered in error, replaced by another record, or resting on a revoked source gives no current row and does not show an earlier value. An inherited chain shows only its latest version, a blank version counts as 1, and a pointer on an old version hides nothing. Current-row counts equal staging after load pass P3. A cancelled latest report revision shows no current results. | FX-HEALTH-CALC once DD-O7 is settled, plus the cases asked for in section 18 | OP-02, MG-03 |
 | Same batch digest returns the earlier receipt. Slot expectation across a daylight saving change. | FX-AHL when published | OP-06 |
 | Family editor sees shared summaries only | FX-TENANTS | OP-07 |
+| Recovery export: exported counts equal the census in the same snapshot, for a full and an incremental set. An update in place, a delete and a row committed after the previous snapshot are in the next increment. A table without a register row fails the release. | FX-TENANTS and generated changes | DD-05, drill D1 |
+| Restore: a revocation made after the restore point is applied from the live journal. Every credential issued before the restore is refused afterwards. The restore kit and its role are gone before the application role logs in. | FX-TENANTS, FX-NORTHWIND revocation variant | DD-06, drills D1 and D2 |
 | Rehearsal load size against section 15 | private rehearsal data | MG-03 |
 
 ## 18 / Open points
@@ -683,3 +983,5 @@ All rows are NOT_RUN. Simulation, real provider, unattended and physical-device 
 | DD-O3 | Primary key generation. Settled: PostgreSQL 18 has a built-in uuidv7() function, which gives time-ordered keys. Step F-03 confirms it on both adapters. | Development |
 | DD-O4 | PostgreSQL and extension versions. Reported by step CP-02 on the Neon test project on 30 December 2026: PostgreSQL 18.7, btree_gist 1.8, pgcrypto 1.4, pg_trgm 1.6, pgvector 0.8.7. The local container is pinned to PostgreSQL 18 in step F-01. Recheck when the production project is created. | Development |
 | DD-O5 | How a login role created with SQL receives its password without the clear text appearing in statement statistics (rule 4 of section 04). Confirm that the platform's reset-password path applies to roles created with SQL. If it does not, set the password with a client command that sends only the SCRAM verifier. | Development, steps F-03 and CP-02 |
+| DD-O6 | Three fixture cases follow from review round 1 and are asked of the requirements track, which owns the fixtures: the chained correction variant of FX-NORTHWIND (section 10), health version chains whose latest version is replaced by another record or rests on a revoked source, beside the entered-in-error case of DD-O7 (section 12), and a principal with a life scope and no health scope against health-marked rows (section 05). Until they are published, the checks of section 17 name them as pending. | Requirements track |
+| DD-O7 | Current row when the latest version is entered in error. FX-HEALTH-CALC expects version 2 of RV-100 as current although version 3 is entered in error. TA HLT-03 says to select the highest version first and then suppress, and the inherited correction rule (BRD appendix, conflicting evidence, and parity check BPC-OPH-06) marks a wrong record by appending such a version, which has no effect if an earlier version then becomes current again. This file follows HLT-03: RV-100 has no current row. The wording of BRD OPH-11, the highest valid row version, can be read both ways. The requirements track is asked to settle the reading and the fixture. Showing version 2 would display a value that the record's own latest version withdrew. | Requirements track, conflict register |

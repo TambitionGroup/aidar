@@ -50,7 +50,7 @@ Reading order: matrix, architecture section 00, data design, contracts, operator
 | Database roles | Runtime role without bypass, forced policies | The same, and every role is created with SQL | Roles created through the Neon console inherit a bypass of row security |
 | Usage tracking | Recheck plan headroom | An internal usage ledger with warn and defer thresholds (OPS-05) | The consumption API is not available on Free |
 | Recovery | Targets of 15 minutes and four hours, unproven | A 24-hour bound by encrypted incremental export, six hours of instant restore, one manual snapshot (REC-01, REC-04 to REC-06) | Free plan limits. An Owner decision, never a silent upgrade. |
-| Knowledge model | Two clocks described in 14D | Physical tables, an exclusion constraint, one resolver, revocation through evidence availability (Data Design 10) | Makes the Northwind answers computable and testable |
+| Knowledge model | Two clocks described in 14D | Physical tables, an exclusion constraint, one resolver that replays the still supported assertions, revocation through evidence availability (Data Design 10, TA 14D step 7) | Makes the Northwind answers computable and testable, also after a source is withdrawn |
 | Names | Some records had two names | One entity ID equals one table name, aligned with the shared register | Shared IDs across the three design tracks |
 | Owner and public users | One status | Separate status for the Owner pilot and for public users in every capability row | Launch directive |
 | Development sequence | Increments 0 to 5 | A working slice first, with no cloud resource (row W) | Launch directive |
@@ -83,6 +83,9 @@ None of them blocks the working slice.
 | Item | For | Where |
 | --- | --- | --- |
 | DD-O1, DD-O2 | Requirements | Data Design 18 |
+| DD-O6: three fixture cases that follow from review round 1 | Requirements | Data Design 18 |
+| DD-O7: current row when the latest version is entered in error, and the expected result of FX-HEALTH-CALC | Requirements, conflict register | Data Design 12 and 18 |
+| MRT-O6: list of access suspended after a restore, a convenience for a later version | iPhone UX | Approach 12 |
 | MRT-O1, MRT-O4 | Requirements | Approach 12 |
 | Mapping RC2: targets for run history and for filed-evidence index rows | Requirements | Data Design 02, naming notes 2 and 3 |
 | Fixtures reserved and not yet published | Requirements | Approach 08 |
@@ -94,11 +97,44 @@ No account name, login, account or project identifier, credential, real personal
 
 ## 08 / Changes after the first complete push
 
-The independent review started from commit 669bc3f. Later rounds review only what this table lists.
+The independent review started from commit 669bc3f. Round 1 ended on 30 December 2026 as not passed, with seven blocking findings B1 to B7 and fifteen further items N1 to N15, published as a comment on the pull request of this track. Rows R1-04 to R1-13 are the fixes. Later rounds review only what this table lists. Section 09 logs what is left for the next version.
+
+The fixes were tried on a local PostgreSQL 16 instance by the author. That is a self-check, not acceptance evidence, and every status stays NOT_RUN. Step F-03 repeats the checks on PostgreSQL 18.
 
 | ID | Source | Finding | Class | Fix | Files |
 | --- | --- | --- | --- | --- | --- |
 | R1-01 | Step CP-02 on the Neon test project, 30 December 2026, finding E-1 of the test environment evidence. Confirmed by this track the same day with a read-only listing of the test project's database and roles, and against the Neon page "Manage database access", last updated 22 December 2026. | Neon names the role it creates with a project after the database. A database named aidar receives aidar_owner, an administrator that bypasses row security. The Data Design gave the same name to the schema owner, which must not bypass it. A bootstrap that skipped an existing role would have left every table owned by the bypassing role. | Security hole, blocking | Schema owner renamed aidar_ddl. No design role name may end in _owner. The bootstrap fails closed on any existing role whose attributes or memberships differ. An ownership assertion runs after the bootstrap, after every migration and at every release. | Data Design 04, 16, 17. Approach 06 step 4 and 11. Plan F-03 and CP-02. |
 | R1-02 | Step CP-02, same run | Versions on the Neon test project: PostgreSQL 18.7, btree_gist 1.8, pgcrypto 1.4, pg_trgm 1.6, pgvector 0.8.7 | Information | Recorded. Container pinned to PostgreSQL 18. Open point DD-O3 settled on the built-in uuidv7(). | Data Design 18. Approach ENV-02. Plan F-01. |
 | R1-03 | Self-check of this track | The plan cited steps IV-02 to IV-08 without defining them. The working slice was listed as starting at F-01 although its first step depends on F-03. | Not blocking | Steps defined in plan section 08. Start corrected. | Plan 02 and 08. |
+| R1-04 | Review round 1, B1, security | The runtime role could create a type in the temporary schema that shadowed a built-in type inside the context functions, run its own code as the function owner and read the signing key. Reproduced. | Blocking | Every function of every Aidar schema fixes its search path with the temporary schema last, including the functions that a definer function calls. Fixing the entry point alone still leaked the key in the self-check. TEMPORARY on the database and CREATE on schema public are revoked from PUBLIC. A release check reads the setting of every function. A denial test is added. | Data Design 04 rules 3 and 5, 05, 16, 17. TA IAM-07. Plan F-03. |
+| R1-05 | Review round 1, B2, security | The schema owner name collided with the platform's own administrator role. The name was fixed in R1-01. TA IAM-07 still said that the context function is owned by the migration role. | Blocking | IAM-07 now names the owner as a role that cannot log in, cannot bypass row security and is not the schema owner. | TA IAM-07 and change row R7-20. |
+| R1-06 | Review round 1, B3, security | A restore applied revocations from the newest export, which can be a day old, and kept credentials issued before the restore point. Credential and grant revocations were not journaled. | Blocking | A trigger journals every revocation. The journal is read from the faulty database after the freeze and before restoring. After any restore every missing entry is applied and every credential is revoked. When the faulty database cannot be read, other people's access is restored as suspended and the remaining window is stated. | Data Design 14. Approach 05.1, RSTO-11, section 06 steps 2, 7, 8 and 9, drill D1. TA REC-07. Plan DD-06. |
+| R1-07 | Review round 1, B4, wrong result | Revoking the source of an intermediate correction gave two confirmed values for one instant. Reproduced. | Blocking | The resolver no longer hides and reopens stored rows. It replays the still supported assertions in knowledge-time order. Stored rows carry the assertion they restate. A chained fixture variant is specified and asked of the requirements track. Self-check: the ten published queries, five revocation cases and 12,000 random point queries, none with more than one row. | Data Design 10, 15, 17. TA 14D step 7. Plan W-06. Approach 08. |
+| R1-08 | Review round 1, B5, wrong result | The current health row was defined as the row without a pointer to a successor, so a latest version entered in error showed as current, and inherited chains could show two current rows. | Blocking | Current is the highest version of the identity, then suppressed when that version is entered in error, replaced by another record or without an available source. An earlier version is never shown in its place. The pointer keeps its inherited meaning and no longer decides between versions. The same order applies to report revisions and Apple Health revisions. | Data Design 12, 15, 17. Plan OP-02. |
+| R1-09 | Review round 1, B6, security | Health content held in life, source and report rows was readable with a life scope and no health scope. | Blocking | A health marker on every such root row, a row policy that requires the health scope for the marked person, a parent-visible policy on child rows, marker rules, and a neutral projection on compact surfaces. | Data Design 03, 05, 17. TA IAM-09. Plan W-02. |
+| R1-10 | Review round 1, B7, data loss | The export role read no row. No table had a change sequence, so updates in place and deletes were not captured. No count was compared with the source. No path covered all tenants, and the restore role was not named. Part (a) reproduced. | Blocking | An export context and policy for all tenants. A change stamp on every exported row and a tombstone for every delete. A count check against an independent census in the same snapshot. An export register that fails the release for an unclassified table. A restore role and kit that exist only during a restore. Self-check: update, delete and a late commit captured. | Data Design 03, 04, 05, 06, 14, 15, 16, 17. Approach RSTO-02 to RSTO-04, RSTO-08 to RSTO-10, section 06. TA REC-04. Plan F-03, DD-05, DD-06. |
+| R1-11 | Self-check while testing R1-09 | The health read policy compared a UUID with an array without a cast and would not have been created. | Wrong result at build time | The cast is written in every policy that uses the subject list. | Data Design 05. |
+| R1-12 | Self-check while writing R1-08 | The earlier text let a correction update the pointer on the previous version, which the inherited model does not do. Health rows are now append-only without exception. | Follows from R1-08 | Removed. | Data Design 12. |
+| R1-13 | Self-check while writing R1-08 | Published fixture FX-HEALTH-CALC expects the earlier version as current when the latest version is entered in error. That is the reading that TA HLT-03 forbids. | Conflict between a fixture and the architecture | Reported to the requirements track as DD-O7. This track follows HLT-03. | Data Design 12 and 18. |
 
+## 09 / Logged for the next version
+
+Items N1 to N15 of review round 1 are not blocking and are not changed in this round, with one exception: N9 is settled, because the table it concerns was rewritten for R1-07. Each item keeps the reviewer's number.
+
+| ID | Item | Effect if left | Planned handling |
+| --- | --- | --- | --- |
+| N1 | Reads run in a read-only transaction, while credential resolution updates the last-use time | Reads fail, or idle expiry is not tracked | Step F-03. The export path is not affected: a service credential writes nothing on resolution. |
+| N2 | No access-class predicate admits the Apple Health batch scope or the widget count scope | Uploads and widget counts are refused. Fails closed. | Steps OP-06 and UX-04 |
+| N3 | The export transfer estimate uses compressed size, and database egress is uncompressed | Transfer against the 5 GB allowance is understated | Measured in step CP-13 |
+| N4 | The change sequence is per tenant | A family-space change by another tenant may not refresh a viewer until reload | Step OP-07 |
+| N5 | Meeting claims have no unique claim identity across principals | Two operators can create duplicate review items for one note revision | Step KD, meeting claims |
+| N6 | TA JOB-06 allows one more SQL call after a write, while ARC-11 promises one round trip | Cost and latency estimate may be off | Step F-02, with a measured figure |
+| N7 | Parent of health.observations | Home and migrated readings without a report or an encounter may not be storable | Step OP-02 and Mapping RC2 |
+| N8 | Widget request flow: approving a handle that someone else created | A user can be led to share counts | Before live data, step UX-04: a visible matching code and single-use redemption |
+| N9 | FX-NORTHWIND has ten queries, and the design said eight | Settled in this round | Data Design 10 and 17, Plan W-06, Approach 08 |
+| N10 | Home count keys in the API example differ from fixture FX-HOME-0412 | Client and tests disagree | Before step F-02 |
+| N11 | Two Granola statements in the matrix are not on the cited page | A limit in the matrix is unsupported | Matrix recheck with step CP-08 |
+| N12 | ChatGPT task figures were not verified again | A missing expected write must be treated as a gap | Steps CP-03 and CP-04 |
+| N13 | Masking of account, card and member references in runtime writes (BRD PUB-04) | An operator write could store a full number in free text | Before live data, steps W-02 and XO-02 |
+| N14 | Monitors and active live requirements have no named entity | Storage place is not confirmed | Requirements track, register |
+| N15 | The family write contract does not state the inherited opt-in rule for sensitive condition categories | Sensitive items could reach the family view | Requirements track, then step OP-07 |
