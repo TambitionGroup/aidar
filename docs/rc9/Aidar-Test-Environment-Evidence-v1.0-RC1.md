@@ -26,7 +26,8 @@ This repository is public. Account names, logins, project and account identifier
 | CP-02 | Role model and row security | PASSED. Finding E-1 is fixed in Data Design section 04 | |
 | CP-02 | SQL-created role whose password is set by the Neon API | BLOCKED | A project-scoped Neon key |
 | CP-02 | Compute use per wake | PASSED | |
-| CP-02 | Handler CPU time | BLOCKED | Provider analytics for the plain handler. The Neon key for the database handler |
+| CP-02 | CPU time, handler without database | PASSED | |
+| CP-02 | CPU time, handler with database calls | BLOCKED | A project-scoped Neon key |
 | CP-02 | Neon adapter conformance suite (TEST-07) | NOT_RUN | The adapter and suite of step F-03 do not exist yet |
 
 ## 03 Environment
@@ -108,7 +109,19 @@ Read from the provider's operation log, without queries that would keep the comp
 
 These are calculations from two observed suspends, not billing figures. The project counters still read zero when checked at 06:22 UTC.
 
-## 08 Findings for the design
+## 08 CP-02: handler CPU time
+
+Provider analytics, run on GitHub at commit bbc66e5, 30 December 2026, 06:34 to 06:35 UTC, workflow run 52695667362. The limit on Workers Free is 10 ms for each request.
+
+| Handler | Requests | Errors | CPU p50 | CPU p99 | Status |
+| --- | --- | --- | --- | --- | --- |
+| No database: key check, one HMAC, JSON answer | 30 | 0 | 0.20 ms | 0.34 ms | PASSED |
+| All probe requests of the earlier run, first requests on a new address included | 36 | 0 | 0.32 ms | 1.53 ms | Observation |
+| One transaction and one further query through the Neon driver | | | | | BLOCKED, needs the Neon key |
+
+The probe does far less than a real handler. These figures show the platform's base cost, not that Aidar's handlers fit the limit. Steps W-01 to W-07 must measure their own handlers. The first run could not read the analytics in ten minutes; they arrived within the next two.
+
+## 09 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
 | --- | --- | --- | --- |
@@ -118,6 +131,6 @@ These are calculations from two observed suspends, not billing figures. The proj
 
 E-1 affects data isolation. The architecture track fixed it in Data Design section 04 at commit cc8aaa3: the schema owner is now aidar_ddl and the bootstrap fails closed. The probes above used neutral names and remain valid.
 
-## 09 Repeatable run
+## 10 Repeatable run
 
 ops/proofs/cp-01-02 holds the probe, and the workflow "Capability proof CP-01 and CP-02" runs it on GitHub. It stops before creating anything unless the token reaches exactly one account, the account matches this project, and it holds no Worker of another product. It then uploads with a setting that Workers Free rejects. If that upload is accepted, the plan is not Free and the run stops with an unpublished Worker and no address. It creates one Worker, one workers.dev address and no schedule. Without the token it reports BLOCKED.
