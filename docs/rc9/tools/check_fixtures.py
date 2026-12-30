@@ -269,6 +269,11 @@ def check_dates(fx, allfx):
     check((day(dv["DT-16"]["sent"]) + timedelta(days=7)).isoformat() == dv["DT-16"]["review_due"], "FX-DATES: waiting item review")
     check((day(dv["DT-17"]["first_proposed"]) + timedelta(days=7)).isoformat() == dv["DT-17"]["expires_without_decision"], "FX-DATES: proposal expiry")
     check(dv["DT-18"]["reminders"][1] == (day(dv["DT-18"]["verified_expiry"]) - timedelta(days=7)).isoformat(), "FX-DATES: offer reminder")
+    ta = {x["id"]: x for x in fx["task_and_agenda"]}
+    moved = ta["TA-2"]
+    check(to_utc(moved["after"]) == moved["after_utc"] == to_utc(moved["shown_in_berlin"]), "FX-DATES: the moved appointment is one instant in both zones")
+    check(moved["shown_in_berlin"][11:16] == "15:30" and moved["after"][11:16] == "09:30", "FX-DATES: wall times of the moved appointment")
+    check(len(ta) == 4 and fx["task_and_agenda_expected"]["targets_changed"] == 1, "FX-DATES: four task and agenda cases, one target changed")
 
 
 def check_health_calc(fx, allfx):
@@ -319,6 +324,14 @@ def check_two_clock(fx, allfx):
     closed = [v for v in versions if v["superseded_at"]]
     for v in closed:
         check(ts(v["recorded_at"]) < ts(v["superseded_at"]), f"FX-TWO-CLOCK-CONFLICT: {v['id']} closes after it was recorded")
+    ro = fx["reverse_order_case"]
+    check_queries("FX-TWO-CLOCK-CONFLICT reverse order", ro["versions_after"], ro["queries"])
+    first, second = sorted(ro["reports"], key=lambda r: r["order"])
+    check(ts(first["ingested"]) < ts(second["ingested"]) and day(first["observed"]) > day(second["observed"]), "FX-TWO-CLOCK-CONFLICT: the later report is ingested first")
+    check(first["effective_date"] is None and ro["review"]["decisions"] == 1, "FX-TWO-CLOCK-CONFLICT: one unknown effective date and one review")
+    check(all(ts(v["recorded_at"]) == ts(ro["review"]["at"]) for v in ro["versions_after"]), "FX-TWO-CLOCK-CONFLICT: nothing is confirmed before the review")
+    a, b = ro["versions_after"]
+    check(ts(a["valid_to"]) == ts(b["valid_from"]), "FX-TWO-CLOCK-CONFLICT: the two segments meet without a gap or overlap")
 
 
 def check_ahl(fx, allfx):
@@ -336,6 +349,10 @@ def check_ahl(fx, allfx):
     sp = se["clock_change_spring"]
     check(sp["2027-03-13"][0]["utc"][11:] != sp["2027-03-14"][0]["utc"][11:], "FX-AHL: the UTC time moves across the clock change")
     check(len({b["id"] for b in fx["batches"]}) == len(fx["batches"]), "FX-AHL: batch IDs unique")
+    sl = next(b for b in fx["batches"] if b["id"] == "HB-10")
+    elapsed = int((ts(sl["end"]) - ts(sl["start"])).total_seconds() // 60)
+    wall = (int(sl["end"][11:13]) * 60 + int(sl["end"][14:16])) + 24 * 60 - (int(sl["start"][11:13]) * 60 + int(sl["start"][14:16]))
+    check(elapsed == sl["expected_minutes"] == 415 and wall == elapsed + 60, "FX-AHL: sleep across the clock change is one hour shorter than the wall-clock difference")
 
 
 def check_mail(fx, allfx):
@@ -347,7 +364,7 @@ def check_mail(fx, allfx):
     check(set(counts) == kinds, "FX-MAIL: all four dispositions appear")
     check(counts == fx["expected"]["dispositions"] and sum(counts.values()) == fx["expected"]["items_with_exactly_one_disposition"] == len(msgs), "FX-MAIL: disposition counts")
     for k, v in fx["outlook_slots"].items():
-        if not isinstance(v, dict):
+        if not isinstance(v, dict) or "count" not in v:
             continue
         hours = range(8, 23)
         check(v["count"] == len(hours) == 15, f"FX-MAIL: fifteen slots on {k}")
@@ -399,7 +416,7 @@ def check_meeting(fx, allfx):
         when = d1.get("at") or d1.get("decided_at") or d1.get("recorded_at")
         rev = next(c for c in note["claims"] if c["id"] == "CLAIM-DAY")["review"]["at"]
         check(when is None or ts(when) == ts(rev), "FX-MEETING: the review time equals NW-D1")
-    check(len(fx["failure_modes"]) == 4, "FX-MEETING: four failure modes")
+    check(len(fx["failure_modes"]) == 5, "FX-MEETING: five failure modes")
     check(sum(1 for n in fx["notes"] if not n["eligible"]) == 2, "FX-MEETING: two ineligible notes")
 
 
@@ -420,12 +437,19 @@ def check_parity(fx, allfx):
 
 
 def check_counts(fx, allfx):
-    want = {"FX-DUPLICATE": ("pairs", 8), "FX-SCOPE": ("items", 10), "FX-AMI": ("sections", 12), "FX-WIKI": ("subjects", 3)}
+    want = {"FX-DUPLICATE": ("pairs", 10), "FX-SCOPE": ("items", 12), "FX-AMI": ("sections", 12), "FX-WIKI": ("subjects", 4)}
     key, n = want[fx["id"]]
     check(len(fx[key]) == n, f"{fx['id']}: {n} {key}")
     if fx["id"] == "FX-SCOPE":
         check(len(fx["accounts"]) == 4, "FX-SCOPE: four accounts")
+    if fx["id"] == "FX-AMI":
+        check(len(fx["events"]) == 10 and len(fx["population_fit"]["must_reject"]) == 5, "FX-AMI: ten events and five rejections")
+    if fx["id"] == "FX-DUPLICATE":
+        check(sum(1 for v in fx["expected"]["events_created"].values() if v == 2) == 1, "FX-DUPLICATE: one pair is two legitimate events")
     if fx["id"] == "FX-WIKI":
+        dec_states = [x["state"] for x in fx["trip_page"]["decisions"]]
+        check(sum(1 for x in dec_states if x == "current") == 1 and len(dec_states) == 2, "FX-WIKI: one current and one past trip decision")
+        check(len(fx["identity_events"]) == 5, "FX-WIKI: five identity events")
         nw = allfx["FX-NORTHWIND"]
         for v in fx["views_of_ENT-NORTHWIND"]:
             eff = v.get("effective_at") or v["at"]

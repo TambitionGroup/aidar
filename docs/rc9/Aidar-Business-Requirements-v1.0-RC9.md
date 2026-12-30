@@ -76,8 +76,8 @@ Not read, and therefore not traced: the statistics workbook template, the privat
 
 | Coverage | Meaning | OPH V5.0 | PAA R10-C01 | PAA R10-C02 |
 | --- | --- | --- | --- | --- |
-| COVERED | RC8 already requires it | 85 | 88 | 0 |
-| COVERED_RC9 | Required once the RC9 additions are counted | 16 | 76 | 0 |
+| COVERED | RC8 already requires it | 85 | 87 | 0 |
+| COVERED_RC9 | Required once the RC9 additions are counted | 16 | 77 | 0 |
 | CHANGED | Kept, with a deliberate change of form recorded as a discrepancy | 0 | 3 | 0 |
 | CONFLICT | Sources conflict. The higher source is applied and the function is kept | 3 | 1 | 0 |
 | GAP | No requirement or transfer rule existed. Recorded as a gap | 1 | 0 | 0 |
@@ -1062,14 +1062,14 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | BPC-OPH-03 OPH intake statuses | Each file ends in one inherited status: done, duplicate, another person's document, on hold with a question, partial with the unread pages named, failed after one retry, or skipped. A copy under another name links to the first source. |
 | BPC-OPH-04 OPH archive by copy | The original is never moved, renamed, changed or deleted. The archive copy follows the inherited name pattern and source code. An existing archive name is never changed. A failed copy keeps the inbox reference. |
 | BPC-OPH-05 OPH special sources | Imaging study, several photos of one document, archive file, audio or video, oversized file, changed file and credential file each get the inherited treatment. Unread rows are never reported as absent. |
-| BPC-OPH-06 OPH row versions | A correction is the next version of the same row. A wrong row without replacement gets a version marked entered in error. The current row is the highest valid version. Conflicting evidence is kept as two rows and one issue. |
+| BPC-OPH-06 OPH row versions | A correction is the next version of the same row. A wrong row without replacement gets a version marked entered in error. The current row is the highest valid version. Conflicting evidence is kept as two rows and one issue. After transfer each version keeps its inherited writing time as its knowledge time, and the load time is kept apart. |
 | BPC-OPH-07 OPH value and date fidelity | Raw text, decimals, unit, range, limit sign and language are kept as written. Dates keep their precision. Event date, report date and writing time stay separate. Nothing is converted in the data. |
 | BPC-OPH-08 OPH identifiers and record numbers | Row, source and run identifiers keep their inherited forms and continue their sequences. A clinic record reference shows type, issuer and last four digits inside the private health scope only. A government ID or health card shows type and issuer only. |
 | BPC-OPH-09 OPH problem list and non-inference | A problem keeps the certainty its source gave. A prescription is not use, an order is not a test, an appointment is not a visit and silence is not absence. The assistant's own inference is never a problem row. The five voices stay apart. |
 | BPC-OPH-10 OPH medication stages | Prescribed, dispensed and actually used are three lists. A run-out date appears only when dispensing date, quantity and daily use are all recorded, and is labelled computed. Two sources that disagree are both shown with a question. |
 | BPC-OPH-11 OPH Profile and Timeline | The Profile shows its eleven parts with sources. The Timeline lists date, type, event, institution and source, newest first. Both are rebuilt from facts and carry an as-of date. |
 | BPC-OPH-12 OPH Health Trends | The tracked set and member additions are kept. One value per test and date is charted. Results are joined only when test, unit and method match. A value below the detection limit keeps its sign. Each point returns to its source row. |
-| BPC-OPH-13 OPH care outputs | Status, dated report, combined review, topic, specialty and portable summaries, translation with original terms, source index, yearly expenses and the emergency card are produced from recorded facts. An empty card field says not recorded. |
+| BPC-OPH-13 OPH care outputs | Status, dated report, combined review, topic, specialty and portable summaries, translation with original terms, source index, yearly expenses and the emergency card are produced from recorded facts. An empty card field says not recorded. A topic summary reuses the existing topic for the same subject and says it is a tracking topic, not a diagnosis. |
 | BPC-OPH-14 OPH visit preparation and questions | The question sheet with context and five to eight questions is available with clinical decision support off. The Visit Brief contains recorded facts only and no generated question. Both exist and neither replaces the other. |
 | BPC-OPH-15 OPH due list and calendar | Open orders, planned follow-ups and appointments are listed by date with their source and worded as no completion record seen. A calendar entry or task is created only when the member asks in the current interaction, and never twice. |
 | BPC-OPH-16 OPH check mail and statements | Mail is read only for the sender, folder or period the member names. An attachment enters intake. A statement by the member is logged as a note, one source per conversation day. Nothing is sent, moved, deleted or marked. |
@@ -1082,12 +1082,12 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | BPC-OPH-23 OPH control and ledger continuity | Settings, source ledger, run log, issues, version history and the earlier evidence register are reachable after transfer. The next source number, the checked-through point and unfinished ledger rows continue exactly. |
 | BPC-OPH-24 OPH derived views | A view is built from facts and is never a source. It opens with its as-of date and the line that it was organized by AI and originals prevail. Each view refreshes on its inherited trigger and is updated in place. |
 | BPC-PAA-01 PAA roles and approval boundaries | The scheduled operator is the only routine batch executor. The workbench handles one specified event at a time and a broad question is read-only. Nothing is sent, paid, deleted or shared without the inherited approval. |
-| BPC-PAA-02 PAA mail scope and coverage | Every configured source is accounted for in every run with its position. A source counts as read only when read directly. A zero from an unreadable source is never shown as nothing new. Recovery creates only the effects that are absent. |
+| BPC-PAA-02 PAA mail scope and coverage | Every configured source is accounted for in every run with its position. A source counts as read only when read directly. A zero from an unreadable source is never shown as nothing new. Recovery creates only the effects that are absent. Under backlog the sources rotate, and the safety, due, review, monitor, reconciliation and closing steps are never skipped. |
 | BPC-PAA-03 PAA intake dispositions | Each item ends as exactly one of a filed record, an open item, an event entry or no action. No-action items are counted per source. Each attachment is read with its message. Sent mail is treated as evidence. |
 | BPC-PAA-04 PAA records index | A filed record keeps the inherited fields, status values, sensitivity class and note keys. Legacy values stay readable and searchable under their original spelling. |
 | BPC-PAA-05 PAA filing of originals | An original is indexed and read back before filing. The same object is renamed and moved without changing its bytes, identity or access, then re-read, and the record path is updated. Names and folders follow the inherited conventions. |
 | BPC-PAA-06 PAA duplicate and conflict | The same event from several channels yields one record and one effect. A changed version is linked, not merged silently. A reminder repeats only when its status or due band changes. A conflict is held, never resolved by guess. |
-| BPC-PAA-07 PAA masking | Account, card and membership references show at most the last three characters in every name, view, log and export. A government ID number, password or one-time code is never stored or shown. |
+| BPC-PAA-07 PAA masking | Account, card and membership references show at most the last three characters in every name, view, log and export. A government ID number, password or one-time code is never stored or shown. At transfer such a value is withheld and its row is counted as held. |
 | BPC-PAA-08 PAA classification | Every record carries one of the twelve domains and ten types. Banking and tax evidence carries one of six sub-classes, chosen by issuer and content and never by currency alone. |
 | BPC-PAA-09 PAA Daily Log and run log | Daily Log entries are append-only with their inherited kinds. Inherited operational entries stay reachable from their day. The run record carries the nine inherited fields. |
 | BPC-PAA-10 PAA open items | An open item keeps its inherited fields. Status is open, waiting, done or cancelled and never expired. One standing item tracks all pending write-backs and rises to high priority when the oldest is more than seven days old. |
@@ -1111,7 +1111,7 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | BPC-PAA-28 PAA trips | All trip exports are imported and overlapping trips merge with every source kept. The app's class stays beside the verified class. A weekday trip in working hours is only a business candidate and commuting is never business. |
 | BPC-PAA-29 PAA financial handoff | Evidence is classified and listed for the personal or the company ledger. Ambiguous evidence waits for the Owner. Provider calls and automatic drafts stay off. Historical statuses are kept. |
 | BPC-PAA-30 PAA statistics | Each refresh makes an immutable snapshot. The dashboard shows one verified complete snapshot and a partial refresh discloses its gap. Row counts are not event counts. No message body, credential or file content enters statistics. |
-| BPC-PAA-31 PAA monitors and live rules | Each rule, monitor and answered question keeps its identifier, status and approval date. A monitor reports the latest published value, the change, the source and the time, with no invented level. Capacity is called available only on a fresh positive value. |
+| BPC-PAA-31 PAA monitors and live rules | Each rule, monitor and answered question keeps its identifier, status and approval date. A monitor reports the latest published value, the change, the source and the time, with no invented level. Capacity is called available only on a fresh positive value. A reference-profile parameter is owner configuration with a dated source, and changing one is a live-rule change. |
 | BPC-PAA-32 PAA source channels | Each channel item carries its channel and provider identifier. A channel that is not connected is listed as pending integration. Sources on the never-read list are not opened, listed or counted. |
 | BPC-PAA-33 PAA chat jobs | Full mail processing by month, on-demand write-back, brief retrieval and the rebuild of linked notes work from a conversational client with the same rules and one effect per event. |
 | BPC-PAA-34 PAA candidate functions stay inactive | Each capability whose only source is the R10-C02 candidate is present behind a paused switch that shows its reason, performs nothing until the Owner activates it, and is not counted as parity. |
@@ -1382,7 +1382,7 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | PUB-07 | Project instructions section 8; PAA 04 s6.6 | BF-PAA-055 |
 | REL-05 | PAA 03 s7; case AT-09 | BF-PAA-064 |
 | RULE-04 | PAA 04 s1 to s16; PAA 05; OPH 01, 02 | BF-OPH-031, BF-OPH-063, BF-OPH-064, BF-OPH-075, BF-OPH-078 and 26 more |
-| RULE-05 | PAA 04; OPH 01, 03 | BF-OPH-094, BF-PAA-011, BF-PAA-018, BF-PAA-025, BF-PAA-096 and 3 more |
+| RULE-05 | PAA 04; OPH 01, 03 | BF-OPH-094, BF-PAA-011, BF-PAA-018, BF-PAA-025, BF-PAA-096 and 4 more |
 | RULE-06 | Project instructions section 3; PAA R10-C02 03, 07 | BF-C02-01, BF-C02-02, BF-C02-03, BF-C02-04, BF-C02-05 |
 
 ### Capabilities that exist only in the R10-C02 candidate

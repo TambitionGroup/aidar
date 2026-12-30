@@ -2343,6 +2343,7 @@
           "AT-13",
           "AT-14",
           "BPC-PAA-14",
+          "BPC-PAA-15",
           "BPC-PAA-18",
           "BPC-PAA-19",
           "BPC-PAA-20",
@@ -2632,6 +2633,38 @@
           }
         }
       ],
+      "task_and_agenda": [
+        {
+          "id": "TA-1",
+          "case": "One school request seen in SRC-A-GMAIL and in SRC-A-OUTLOOK (ML-O2 of FX-MAIL)",
+          "expected": "One proposal and one open item with two source references. No second task."
+        },
+        {
+          "id": "TA-2",
+          "case": "The provider moves the confirmed appointment DT-10 while the user's device is in Europe/Berlin",
+          "before": "2027-04-22T10:00:00-04:00",
+          "after": "2027-04-23T09:30:00-04:00",
+          "after_utc": "2027-04-23T13:30Z",
+          "shown_in_berlin": "2027-04-23T15:30:00+02:00",
+          "expected": "The same calendar target is updated. No second entry and no notice to other people. Reminders move to 2027-04-16 and 2027-04-22."
+        },
+        {
+          "id": "TA-3",
+          "case": "A task that was already completed at the provider",
+          "expected": "Recorded as completed with the provider's completion time. No reminder and no reopening."
+        },
+        {
+          "id": "TA-4",
+          "case": "An assistant proposes to cancel an appointment without the user's approval",
+          "expected": "It stays a proposal. The calendar entry is untouched and nothing is sent."
+        }
+      ],
+      "task_and_agenda_expected": {
+        "targets_changed": 1,
+        "duplicate_effects": 0,
+        "notices_sent": 0,
+        "open_items_for_TA-1": 1
+      },
       "expected": {
         "due_check_on_as_of": [
           "DT-05"
@@ -2798,7 +2831,6 @@
       "used_by": {
         "tests": [
           "AT-16",
-          "AT-25",
           "AT-30",
           "BPC-OPH-01",
           "BPC-OPH-02",
@@ -3066,6 +3098,110 @@
           "Two recording times of one fact are never equal. A later commit has a strictly later recording time."
         ]
       },
+      "reverse_order_case": {
+        "fact_key": {
+          "workspace": "WS-A",
+          "entity": "ENT-NORTHWIND",
+          "predicate": "steering_meeting_day",
+          "cardinality": "single-valued"
+        },
+        "reports": [
+          {
+            "id": "RO-LATE",
+            "observed": "2027-03-20",
+            "says": "Thursday",
+            "effective_date": null,
+            "effective_precision": "unknown",
+            "ingested": "2027-03-22T09:00:00-04:00",
+            "order": 1
+          },
+          {
+            "id": "RO-EARLY",
+            "observed": "2027-03-10",
+            "says": "Wednesday, from 2027-03-08",
+            "effective_date": "2027-03-08",
+            "effective_precision": "day",
+            "ingested": "2027-03-22T09:05:00-04:00",
+            "order": 2
+          }
+        ],
+        "before_review": {
+          "confirmed_answer": "not recorded",
+          "disputed_claims": [
+            "RO-LATE",
+            "RO-EARLY"
+          ],
+          "rule": "Both reports stay unresolved claims. No effective date is guessed for RO-LATE and the later arrival does not win by arriving later."
+        },
+        "review": {
+          "at": "2027-03-23T10:00:00-04:00",
+          "actor": "U-A1",
+          "decisions": 1,
+          "result": "Wednesday from 2027-03-08. Thursday from 2027-03-22, a day the reviewer supplies and that is stored with day precision."
+        },
+        "versions_after": [
+          {
+            "id": "RO-V1",
+            "value": "Wednesday",
+            "valid_from": "2027-03-08T00:00:00-05:00",
+            "valid_to": "2027-03-22T00:00:00-04:00",
+            "recorded_at": "2027-03-23T10:00:00-04:00",
+            "superseded_at": null,
+            "support": [
+              "RO-EARLY"
+            ]
+          },
+          {
+            "id": "RO-V2",
+            "value": "Thursday",
+            "valid_from": "2027-03-22T00:00:00-04:00",
+            "valid_to": null,
+            "recorded_at": "2027-03-23T10:00:00-04:00",
+            "superseded_at": null,
+            "support": [
+              "RO-LATE",
+              "review decision"
+            ]
+          }
+        ],
+        "queries": [
+          {
+            "effective_at": "2027-03-21T23:59:00-04:00",
+            "known_at": "2027-03-24T12:00:00-04:00",
+            "expected_answer": "Wednesday",
+            "expected_version": "RO-V1"
+          },
+          {
+            "effective_at": "2027-03-22T00:00:00-04:00",
+            "known_at": "2027-03-24T12:00:00-04:00",
+            "expected_answer": "Thursday",
+            "expected_version": "RO-V2",
+            "note": "An end is exclusive."
+          },
+          {
+            "effective_at": "2027-03-21T12:00:00-04:00",
+            "known_at": "2027-03-22T12:00:00-04:00",
+            "expected_answer": "not recorded",
+            "expected_version": null,
+            "note": "What was known before the review does not change."
+          },
+          {
+            "effective_at": "2027-03-07T12:00:00-05:00",
+            "known_at": "2027-03-24T12:00:00-04:00",
+            "expected_answer": "not recorded",
+            "expected_version": null
+          }
+        ]
+      },
+      "replay_case": {
+        "setup": "The correction committed in step 1 of the sequential case is sent again with the same request key from three other authorized clients.",
+        "expected": [
+          "Each client receives the stored receipt and the same version TC-V3.",
+          "One revision and one decision exist for that correction.",
+          "The same two times return the same answer in every client.",
+          "A client without a grant for WS-A receives no trace of the fact, the decision or the refusal."
+        ]
+      },
       "overlap_case": {
         "attempt": "Write a second confirmed value for an effective interval that overlaps TC-V4 while TC-V4 is current in knowledge time.",
         "expected": "Refused. The claim may stay as a disputed claim outside the confirmed answer until a review (BRD TKG-03)."
@@ -3264,11 +3400,22 @@
           "id": "MF-4",
           "case": "rate limit on the second page",
           "expected": "Coverage is partial with the cutoff shown. Coverage does not advance. No task is fabricated."
+        },
+        {
+          "id": "MF-5",
+          "case": "the provider cannot filter by the authorized folder",
+          "expected": "Nothing is read. No fallback to the whole workspace. History is shown as partial."
         }
       ],
+      "follow_up_mail": {
+        "id": "ML-NW-0212",
+        "source": "SRC-A-GMAIL",
+        "content": "A follow-up message that repeats the decision of the meeting",
+        "expected": "Linked to EV-NW-0212 as one more source of the same event. No second event, decision or task."
+      },
       "expected": [
         "Meeting Brief for EV-NW-0212 at 09:50 lists the last meeting 2027-02-05, the confirmed decision Friday, the open obligation, CLAIM-Q-1, one changed document and partial note history. It makes no model call.",
-        "After the review at 16:20: one decision NW-D1, zero tasks, one separate calendar proposal PROP-NW-SERIES in state proposed.",
+        "After the review at 16:20: one case, one decision NW-D1, zero tasks, no external write, one pending obligation (CLAIM-ACT-1) and one separate calendar proposal PROP-NW-SERIES in state proposed.",
         "CLAIM-ACT-1 appears at the daily review and once on the next relevant day. Reopening the meeting creates no second item.",
         "Only extracted claims, locators and revision digests are stored. No note text, transcript, audio or slide.",
         "A recurring series is not a meeting occurrence."
@@ -3322,6 +3469,78 @@
           "kind": "person",
           "display_name": "Jordan Patel",
           "relation": "Roofing contractor"
+        },
+        {
+          "id": "TRIP-A1",
+          "kind": "trip",
+          "display_name": "Autumn trip 2027 (invented)",
+          "aliases": [
+            "秋季旅行"
+          ]
+        }
+      ],
+      "trip_page": {
+        "subject": "TRIP-A1",
+        "decisions": [
+          {
+            "id": "TD-1",
+            "decided": "2027-06-02",
+            "text": "Stay at Hotel A (invented)",
+            "state": "past, replaced by TD-2",
+            "source": "booking confirmation"
+          },
+          {
+            "id": "TD-2",
+            "decided": "2027-07-15",
+            "text": "Stay at Hotel B (invented)",
+            "state": "current",
+            "source": "booking confirmation"
+          }
+        ],
+        "refund": {
+          "id": "TRF-1",
+          "amount": "150.00",
+          "currency": "CAD",
+          "requested": "2027-07-15",
+          "received": "2027-07-29",
+          "source": "card statement line"
+        },
+        "itinerary": {
+          "depart": "2027-09-03",
+          "return": "2027-09-10",
+          "source": "PX-05 of FX-PAA-PARITY"
+        },
+        "expected": [
+          "Current and past decisions are both shown with their dates and sources.",
+          "With AI disabled the page rebuilds to the same content and the same order.",
+          "A Morning Brief frozen before 2027-07-15 still shows Hotel A, unchanged."
+        ]
+      },
+      "identity_events": [
+        {
+          "id": "WI-1",
+          "event": "A merge of C-A-JP1 and C-A-JP2 is proposed and rejected at review",
+          "expected": "Two subjects. The rejection survives a rebuild."
+        },
+        {
+          "id": "WI-2",
+          "event": "An alias wrongly attached to C-A-JP1 is split off",
+          "expected": "The alias moves with its sources. History shows the split with its date."
+        },
+        {
+          "id": "WI-3",
+          "event": "Two sources give different roles for C-A-JP2",
+          "expected": "Both are shown with their sources as a conflict. Neither is chosen silently."
+        },
+        {
+          "id": "WI-4",
+          "event": "One record about C-A-JP2 is forgotten",
+          "expected": "No statement, backlink, alias or count that rested only on it remains."
+        },
+        {
+          "id": "WI-5",
+          "event": "A family grant that linked FM-4 of FX-FAMILY to a page expires",
+          "expected": "The linked section disappears from the page and from historical search."
         }
       ],
       "views_of_ENT-NORTHWIND": [
@@ -3543,6 +3762,7 @@
           "When U-A2 loses editor access, FAM-A leaves that user's counts, search, previews and summaries at once."
         ],
         "audit": "Each read, change, grant change and denied attempt is audited with who, scope, time and result, apart from clinical facts.",
+        "restricted_topic": "A condition its contributor marks as not for sharing never enters FAM-A, its counts or its search.",
         "no_genetic_inference": true
       },
       "reserved_ids": "The owning track may add members FM-6 onward and history rows FH-6 onward."
@@ -3692,6 +3912,24 @@
           "id": "HB-09",
           "content": "An upload in flight when the pairing is revoked at 2027-02-13T12:00:00-05:00",
           "expected": "refused. No row is written after the revocation. A separate retention choice is offered."
+        },
+        {
+          "id": "HB-10",
+          "content": "A sleep period across the clock change",
+          "start": "2027-03-13T23:10:00-05:00",
+          "end": "2027-03-14T07:05:00-04:00",
+          "expected_minutes": 415,
+          "expected": "Duration is the elapsed time between the two instants, 6 h 55 min. Not the difference of the wall-clock times."
+        },
+        {
+          "id": "HB-11",
+          "content": "One workout reported by the phone and by the watch",
+          "expected": "One workout with both sources named. If the two records cannot be shown to be the same workout, both are kept and the overlap is flagged as uncertain. A total never counts it twice."
+        },
+        {
+          "id": "HB-12",
+          "content": "A daily snapshot total and the samples of the same day",
+          "expected": "One of them is the chosen source and is named. They are never added together. Raw units are kept."
         }
       ],
       "expected": [
@@ -3701,7 +3939,7 @@
         "Wellness observations stay apart from clinical examinations.",
         "This is scheduled synchronization. Nothing claims continuous or emergency monitoring."
       ],
-      "reserved_ids": "The owning track may add batches HB-10 onward."
+      "reserved_ids": "The owning track may add batches HB-13 onward."
     },
     {
       "id": "FX-MAIL",
@@ -3823,6 +4061,14 @@
           "note": "Its notification arrives before the one for ML-G2."
         },
         {
+          "id": "ML-O8",
+          "source": "SRC-A-OUTLOOK",
+          "folder": "inbox",
+          "content": "A forward of an older receipt",
+          "expected_disposition": "filed record",
+          "note": "The document keeps its own date. The date of the forward is not the document date."
+        },
+        {
           "id": "ML-S1",
           "source": "SRC-A-OUTLOOK",
           "folder": "sent",
@@ -3842,7 +4088,9 @@
       "gmail_notifications": [
         {
           "for": "ML-G1",
-          "times": 1
+          "times": 1,
+          "received": "2027-03-13T02:14:00-05:00",
+          "note": "Overnight. ML-G1 and ML-G3 carry the same message timestamp."
         },
         {
           "for": "ML-G3",
@@ -3924,16 +4172,31 @@
             "at": "22:40",
             "expected": "Outside the slots. No routine read. Next check 08:00 the next day."
           }
-        ]
+        ],
+        "missed_final_run_variant": {
+          "case": "The 22:00 slot does not fire",
+          "expected": "No retry overnight. The gap is shown. The 08:00 slot of the next day covers it."
+        },
+        "arrivals_between_slots": [
+          {
+            "arrives": "22:01",
+            "read_at": "08:00 the next day"
+          },
+          {
+            "arrives": "07:59",
+            "read_at": "08:00 the same day"
+          }
+        ],
+        "folder_recovery": "A failure in one folder does not stop the others. That folder alone resumes from its own earliest unresolved gap."
       },
       "expected": {
         "dispositions": {
-          "filed record": 4,
+          "filed record": 5,
           "open item": 3,
           "event entry": 2,
           "no action": 3
         },
-        "items_with_exactly_one_disposition": 12,
+        "items_with_exactly_one_disposition": 13,
         "events_created_for_the_renewal_notice": 0,
         "gmail": [
           "ML-G2 is processed once.",
@@ -3941,11 +4204,12 @@
           "ML-G4 is not read. Gmail coverage is shown as unverified. No inbox search and no hourly fallback happen."
         ],
         "junk": "Nothing is moved, deleted, restored or marked read. Restoring ML-O6 is a candidate function and stays inactive (BRD RULE-06).",
-        "page_size": "With 85 further no-action messages the reader takes pages of 40, 40 and 5 and resumes at the earliest unresolved gap. The page size is never a daily cap.",
+        "page_size": "With a prior backlog of 85 further no-action messages the reader takes pages of 40, 40 and 5. When the second page is missed it resumes at the earliest unresolved gap, without skipping or repeating. The page size is never a daily cap.",
+        "incremental": "Only new, changed or unresolved items are processed again. One receipt per business effect.",
         "stored": "Minimal structured facts and a provider reference. No message body and no attachment payload.",
         "brief": "The 06:00 edition of 2027-03-14 shows the last verified Outlook cutoff, the next check at 08:00 and the Gmail gap. No mail is read for the brief."
       },
-      "reserved_ids": "The owning track may add messages ML-O8, ML-G5 and ML-S3 onward."
+      "reserved_ids": "The owning track may add messages ML-O9, ML-G5 and ML-S3 onward."
     },
     {
       "id": "FX-DUPLICATE",
@@ -4019,8 +4283,20 @@
         {
           "id": "DP-8",
           "a": "A submission whose response is lost",
-          "b": "The retry with the same key",
-          "expected": "The stored receipt. With the same key and different content the answer is a conflict."
+          "b": "The retry with the same key, after the user has edited the record by hand",
+          "expected": "The stored receipt. The user's edit is kept, the conflict is logged and no external action is sent again. With the same key and different content the answer is a conflict."
+        },
+        {
+          "id": "DP-9",
+          "a": "A fact submitted by one assistant",
+          "b": "The same fact submitted at the same moment by a second assistant with a new request key",
+          "expected": "One event, one effect and one amount."
+        },
+        {
+          "id": "DP-10",
+          "a": "A bill of 118.40 dated 2027-03-10",
+          "b": "A bill of 118.40 from the same provider dated 2027-04-10",
+          "expected": "Two legitimate events. They are never linked as duplicates."
         }
       ],
       "interruption": {
@@ -4032,12 +4308,14 @@
           "DP-1": 1,
           "DP-2": 0,
           "DP-3": 1,
-          "DP-8": 1
+          "DP-8": 1,
+          "DP-9": 1,
+          "DP-10": 2
         },
         "conflicts_open": 1,
         "review_items_open": 1
       },
-      "reserved_ids": "The owning track may add pairs DP-9 onward."
+      "reserved_ids": "The owning track may add pairs DP-11 onward."
     },
     {
       "id": "FX-SCOPE",
@@ -4162,6 +4440,18 @@
           "where": "OD2",
           "what": "A phone sync location the settings do not know",
           "expected": "No scan of that root until the settings are reviewed."
+        },
+        {
+          "id": "SC-11",
+          "where": "GD1 and GD2",
+          "what": "Two different files that carry the same provider item ID",
+          "expected": "Two identities, each keyed by account and item. Never merged, and never merged because the two accounts share an email name."
+        },
+        {
+          "id": "SC-12",
+          "where": "An Inbox whose access is denied",
+          "what": "A browser upload and a file placed directly",
+          "expected": "Both routes are blocked with the reason. No sibling folder is scanned."
         }
       ],
       "expected": {
@@ -4170,7 +4460,7 @@
         "private_names_in_logs": 0,
         "sources_of_WS-B_listed": 0
       },
-      "reserved_ids": "The owning track may add items SC-11 onward."
+      "reserved_ids": "The owning track may add items SC-13 onward."
     },
     {
       "id": "FX-SEARCH-SET",
@@ -4433,7 +4723,7 @@
       "id": "FX-AMI",
       "title": "One medical review request",
       "detail_level": "OUTLINE",
-      "purpose": "A gated review over the examinations of FX-EXAM: coverage shown before launch, twelve sections, a denied mode, a revoked grant and a superseded review.",
+      "purpose": "A gated review over the examinations of FX-EXAM: coverage shown before launch, twelve sections, the dual review variants, population fit, revoked grants and a superseded review.",
       "used_by": {
         "tests": [
           "AT-39",
@@ -4507,10 +4797,33 @@
         },
         {
           "id": "independent dual review",
-          "state": "denied in this fixture",
-          "expected": "Shown as unavailable with the reason. A single response is never shown as a dual review."
+          "state": "available only when two assistants are authorized",
+          "variant_one_assistant": "Shown as unavailable with the reason. A single response is never shown as a dual review.",
+          "variant_two_assistants": "Both work from one pinned input. Events AM-5 to AM-7 apply."
         }
       ],
+      "population_fit": {
+        "studies": [
+          {
+            "id": "PS-US",
+            "region": "United States",
+            "label": "Invented reference study"
+          },
+          {
+            "id": "PS-CA",
+            "region": "Canada",
+            "label": "Invented reference study"
+          }
+        ],
+        "must_reject": [
+          "a study whose age range excludes the subject",
+          "one ancestry group used in place of another",
+          "a sample too small for the comparison",
+          "a measurement method that is not compatible",
+          "a survey used without its weights"
+        ],
+        "kidney_function": "A new eligible calculation uses the race-free equation. A historical value keeps the method it was reported with."
+      },
       "sections": [
         "MR-01",
         "MR-02",
@@ -4554,6 +4867,36 @@
           "id": "AM-4",
           "event": "A returned section cites a row that is not in the snapshot",
           "expected": "The section is held. It is not shown as verified for provenance."
+        },
+        {
+          "id": "AM-5",
+          "event": "The second assistant does not answer in time",
+          "expected": "The review stays partial. It is never shown as a dual review."
+        },
+        {
+          "id": "AM-6",
+          "event": "One assistant returns the same result twice",
+          "expected": "One result is stored. The second callback returns the stored receipt."
+        },
+        {
+          "id": "AM-7",
+          "event": "The two assistants disagree",
+          "expected": "Both views are shown with their sources. Agreement or disagreement is never shown as clinical validation. Neither assistant sees the other's answer."
+        },
+        {
+          "id": "AM-8",
+          "event": "The family summary of FAM-A that the review used is revoked during the review",
+          "expected": "The return and every dependent section are blocked. Derived artifacts are invalidated. Nothing of it appears in a widget, export, summary, audit text or follow-up action."
+        },
+        {
+          "id": "AM-9",
+          "event": "A report carries a source-marked urgent instruction and the assistant is unavailable",
+          "expected": "The instruction is shown first, attributed to its source, before and without any model response. An ordinary laboratory flag is not shown as severity."
+        },
+        {
+          "id": "AM-10",
+          "event": "The interaction lookup fails",
+          "expected": "Shown as not checked. Never as no interaction found."
         }
       ],
       "expected": [
@@ -4563,7 +4906,7 @@
         "No diagnosis, prescribing or advice. The assistant's own interpretation is labelled as AI.",
         "Agreement between two assistants is never shown as clinical validation."
       ],
-      "reserved_ids": "The owning track may add events AM-5 onward."
+      "reserved_ids": "The owning track may add events AM-11 onward."
     },
     {
       "id": "FX-PAA-PARITY",
@@ -4849,7 +5192,7 @@
         "values": {
           "vehicle_running_cost_2027-03": "67.66",
           "receivable_outstanding": "3650.00",
-          "mail_items_2027-03-13": 12
+          "mail_items_2027-03-13": 13
         },
         "rule": "Every statistic is rebuilt from facts. A total and its detail come from one query. Deleting a projection loses nothing."
       },

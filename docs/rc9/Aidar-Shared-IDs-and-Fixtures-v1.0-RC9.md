@@ -134,17 +134,19 @@ The twelve inherited domains are banking and tax, vehicle, shopping, housing and
 
 ## 05 / Journeys and day scenes
 
-| ID | Journey | Main acceptance cases |
+| ID | Journey | Acceptance cases |
 | --- | --- | --- |
-| PWA-01 | First opening of the day | AT-63, AT-03, AT-31 |
-| PWA-02 | Counts, changes and trust | AT-03, AT-11, AT-24, AT-32 |
-| PWA-03 | Work and daily life | AT-13, AT-07, AT-08, AT-71 |
-| PWA-04 | All services and specialist apps | AT-32, AT-14, AT-04 |
-| PWA-05 | Private documents and knowledge | AT-15, AT-26, AT-28, AT-35 to AT-37, AT-52 to AT-57, AT-76, AT-77, AT-86 |
-| PWA-06 | Every OPH examination, in both directions | AT-78, AT-17 |
-| PWA-07 | Health continuity and privacy | AT-16 to AT-18, AT-25, AT-39 to AT-44, AT-49, AT-50, AT-66, AT-68, AT-69 |
-| PWA-08 | Cross-client continuation and failure | AT-05, AT-51, AT-58, AT-85 |
-| PWA-09 | Physical devices, accessibility and widget | AT-19, AT-31, AT-33, AT-34 |
+| PWA-01 | First opening of the day | AT-03, AT-31, AT-57, AT-63, AT-87 |
+| PWA-02 | Counts, changes and trust | AT-03, AT-10 to AT-12, AT-24, AT-32 |
+| PWA-03 | Work and daily life | AT-06 to AT-08, AT-13, AT-70 to AT-72, AT-87 to AT-89 |
+| PWA-04 | All services and specialist apps | AT-04, AT-14, AT-32 |
+| PWA-05 | Private documents and knowledge | AT-04, AT-15, AT-26 to AT-28, AT-35 to AT-38, AT-52 to AT-57, AT-59, AT-76, AT-77, AT-83, AT-84, AT-86, AT-90 |
+| PWA-06 | Every OPH examination, in both directions | AT-17, AT-78 |
+| PWA-07 | Health continuity and privacy | AT-16 to AT-18, AT-25, AT-27, AT-39 to AT-44, AT-49, AT-50, AT-60, AT-66, AT-68, AT-69 |
+| PWA-08 | Cross-client continuation and failure | AT-05, AT-06, AT-51, AT-58, AT-85 |
+| PWA-09 | Physical devices, accessibility and widget | AT-01, AT-19, AT-25, AT-31, AT-33, AT-34 |
+| OPS | Proved by technical or operational evidence, not by walking a journey | AT-09, AT-20 to AT-23, AT-29, AT-30, AT-45 to AT-48, AT-61, AT-62, AT-82 |
+| ALL | Negative control that applies to every journey | AT-02 |
 
 | ID | Moment | Owner's question |
 | --- | --- | --- |
@@ -156,7 +158,7 @@ The twelve inherited domains are banking and tax, vehicle, shopping, housing and
 | DAY-06 | Evening | What remains unfinished? |
 | DAY-07 | Next morning | What carried forward? |
 
-The full case-to-journey crosswalk is in the Acceptance Register RC9.
+The crosswalk is this track's assignment, read from the journey texts of the launch file and the required evidence of each case. The seven day scenes are walked by AT-64 and AT-91. The same crosswalk is the Journeys_and_Scenes column of the Acceptance Register RC9, where the 58 baseline parity checks carry the value PARITY.
 
 ## 06 / Entity types
 
@@ -358,6 +360,20 @@ The Baseline Traceability Matrix has one row per baseline function. A function i
 
 Register statuses: RESOLVED_IN_RC9, BY_DESIGN, FOR_ARCHITECTURE, FOR_UX, NEEDS_PRIVATE_SOURCE, OPEN (closed at the migration step) and OWNER_LATER (an Owner decision that is not needed before development). Coverage and test status are different things. Every test is NOT_RUN.
 
+The Acceptance Register RC9 keeps the twelve RC8 columns, with every value of the 83 RC8 cases unchanged, and appends these columns on the right.
+
+| Column | Content |
+| --- | --- |
+| Case_Class, Origin | ACCEPTANCE or BASELINE_PARITY, and the release that introduced the case |
+| Journeys_and_Scenes | Journeys and day scenes of section 05. OPS, ALL and PARITY are explained there. |
+| Requirements_In_Cited_Sections | RC8 requirement IDs found in the BRD sections the case cites. Derived mechanically. A range across two section numbers means the main sections and its two ends. |
+| RC9_Additions_Proved | RC9 requirement additions this case proves. Every addition except GOV-05 has at least one case. GOV-05 is proved by the traceability self-check and the independent design review. |
+| RC9_Evidence_Addendum | Evidence RC9 adds to an RC8 case without changing its RC8 text. Used by AT-03 and AT-90 only. |
+| Baseline_Functions | Matrix rows whose Tests column names the case |
+| Fixtures, Fixtures_On_Matrix_Rows | Fixtures that list the case in section 09, then other fixtures named on the matrix rows of the case |
+| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Module, Roadmap and Test Plan RC1, section 08, as read at commit 82d98b7 |
+| Evidence_Class_Named_In_Case | An evidence class only where the case text itself names one. Blank means none is named, and the evidence classes of that plan apply when the case is run. |
+
 ## 09 / Synthetic fixtures
 
 All values are invented. The JSON file is the binding definition. EXACT fixtures carry binding expected answers. OUTLINE fixtures carry binding ingredients and assertions, and the owning track adds rows under the reserved IDs.
@@ -373,20 +389,20 @@ All values are invented. The JSON file is the binding definition. EXACT fixtures
 | FX-EXAM | Two same-day examinations, four panels, preliminary, final and corrected revisions, limit, missing, qualitative and text results, second laboratory, another person | EXACT | AT-78, AT-17, AT-49 |
 | FX-FIRST-SLICE | Which fixtures the first build loads together | EXACT | Launch slice |
 | FX-WIDGET | Widget payload rules | EXACT | AT-33, AT-34 |
-| FX-MEETING | One authorized Granola folder with a window and an epoch. Two eligible notes, one of them with three revisions and four claims, one note in a restricted folder, one note before the window, a manual summary, and the four failure modes | OUTLINE | AT-70 to AT-72, AT-87 to AT-89 |
-| FX-WIKI | Wiki views of one project at the two clocks, two people who share a name, an authored section with two revisions, aliases, a pin and a withheld source | OUTLINE | AT-76, AT-77, AT-86 |
-| FX-TWO-CLOCK-CONFLICT | Two corrections of one single-valued fact against the same version. One commits, the other is refused as a stale version and is committed after a new review. Versions and five queries with expected answers | EXACT | AT-36, AT-84, AT-85 |
-| FX-OPH-INTAKE | Ten intake files, one per inherited outcome, with the expected status, ledger result and open issues | EXACT | AT-16, AT-25, AT-30, BPC-OPH-01 to BPC-OPH-05, BPC-OPH-20 to BPC-OPH-23 |
+| FX-MEETING | One authorized Granola folder with a window and an epoch. Two eligible notes, one of them with three revisions and four claims, one note in a restricted folder, one note before the window, a manual summary, a follow-up message, and five failure modes | OUTLINE | AT-70 to AT-72, AT-87 to AT-89 |
+| FX-WIKI | Wiki views of one project at the two clocks, two people who share a name, one trip with a past and a current decision, an authored section with two revisions, aliases, a pin, five identity events and a withheld source | OUTLINE | AT-76, AT-77, AT-86 |
+| FX-TWO-CLOCK-CONFLICT | Two corrections of one single-valued fact against the same version. One commits, the other is refused as a stale version and is committed after a new review. Versions and queries with expected answers. A reverse-order case with one unknown effective date, and a replay across clients | EXACT | AT-36, AT-84, AT-85 |
+| FX-OPH-INTAKE | Ten intake files, one per inherited outcome, with the expected status, ledger result and open issues | EXACT | AT-16, AT-30, BPC-OPH-01 to BPC-OPH-05, BPC-OPH-20 to BPC-OPH-23 |
 | FX-HEALTH-CALC | Medicine run-out estimates, the health invoice balance and the current-row rule, with expected values | EXACT | AT-17, BPC-OPH-06, BPC-OPH-08, BPC-OPH-10, BPC-OPH-17 |
 | FX-FAMILY | One shared family space of five invented member rows with directed relationships, a confirmed merge, a correction, a withdrawn row and a revoked row | OUTLINE | AT-18, AT-27, AT-43, AT-60, BPC-OPH-18, BPC-OPH-19 |
-| FX-AHL | One device binding with two daily slots, one week with a missed slot, the slot table across both clock changes of 2027, and nine batches: first upload, replay, correction, phone and watch overlap, empty read, measured zero, recovery, a held sample and a revoked pairing | OUTLINE | AT-66, AT-68, AT-69 |
-| FX-MAIL | One synthetic mail day of twelve messages across inbox, junk and sent with one disposition each, Gmail notifications that repeat, reorder and go missing, and the fifteen Outlook slots across a clock change | OUTLINE | AT-12, AT-21 to AT-24, BPC-PAA-02, BPC-PAA-03, BPC-PAA-33 |
-| FX-DUPLICATE | Eight duplicate and conflict pairs across mail, uploads, drives, households and people, and one interrupted run, with the expected link, revision or question | OUTLINE | AT-06 to AT-08, AT-28, BPC-PAA-06 |
+| FX-AHL | One device binding with two daily slots, one week with a missed slot, the slot table across both clock changes of 2027, and twelve batches: first upload, replay, correction, phone and watch overlap, empty read, measured zero, recovery, a held sample, a revoked pairing, sleep across the clock change, a duplicate workout, and a snapshot beside samples | OUTLINE | AT-66, AT-68, AT-69 |
+| FX-MAIL | One synthetic mail day of thirteen messages across inbox, junk and sent with one disposition each, a prior backlog, Gmail notifications that repeat, reorder and go missing, and the fifteen Outlook slots across a clock change | OUTLINE | AT-12, AT-21 to AT-24, BPC-PAA-02, BPC-PAA-03, BPC-PAA-33 |
+| FX-DUPLICATE | Ten duplicate and conflict pairs across mail, uploads, drives, households, people and assistants, and one interrupted run, with the expected link, revision or question | OUTLINE | AT-06 to AT-08, AT-28, BPC-PAA-06 |
 | FX-FINVEH | One month of vehicle and money evidence with a hold, a transfer, a linked fee and rebate, a partial receipt, a quote and an unverified row. Expected totals | EXACT | AT-14, BPC-PAA-26 to BPC-PAA-29 |
-| FX-DATES | Twelve dated rows and seven derived checks, one per inherited date type, with the expected reminder dates, lead windows and flags | EXACT | AT-13, AT-14, BPC-OPH-15, BPC-PAA-14, BPC-PAA-18 to BPC-PAA-23 |
-| FX-SCOPE | Four drive accounts with selected folders, exclusions, an Inbox with indexing off and a new connection, and ten items that test denial, moves, disconnection and restore | OUTLINE | AT-52 to AT-56, BPC-PAA-32 |
+| FX-DATES | Twelve dated rows and seven derived checks, one per inherited date type, with the expected reminder dates, lead windows and flags, and four task and agenda cases | EXACT | AT-13, AT-14, BPC-OPH-15, BPC-PAA-14, BPC-PAA-15, BPC-PAA-18 to BPC-PAA-23 |
+| FX-SCOPE | Four drive accounts with selected folders, exclusions, an Inbox with indexing off and a new connection, and twelve items that test denial, moves, disconnection, restore, colliding item IDs and a denied Inbox | OUTLINE | AT-52 to AT-56, BPC-PAA-32 |
 | FX-SEARCH-SET | Sixteen invented records in two households and two languages with an answer key for nine queries, two of them time-qualified | OUTLINE | AT-35 to AT-37, AT-57 |
-| FX-AMI | One medical review request over FX-EXAM with the twelve sections, three modes of which one is denied, the review states and four events | OUTLINE | AT-39 to AT-44 |
+| FX-AMI | One medical review request over FX-EXAM with the twelve sections, three modes with the dual review variants, population fit, the review states and ten events | OUTLINE | AT-39 to AT-44 |
 | FX-PAA-PARITY | Small sets for the parity checks no other fixture carries: records index, masking, run stages and end states, effects, the review calendar of 2027, live rules, monitors and expected statistics | OUTLINE | AT-20, AT-29, BPC-PAA-04, BPC-PAA-07 to BPC-PAA-10, BPC-PAA-13, BPC-PAA-16, BPC-PAA-24, BPC-PAA-25, BPC-PAA-30, BPC-PAA-31 |
 
 ### The two-clock fixture in one table
