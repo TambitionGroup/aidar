@@ -209,6 +209,22 @@ Both migrations rewrite rows, and the conformance suite writes none of that kind
 
 The number of memberships was three before and after. Not covered on Neon: the new api functions for the consent, the answer and the designated writer, and rows of `ops.run`. They are covered by the local database tests of PR 8 only.
 
+### Repeat with the tables of step DD-01
+
+Run on GitHub at commit 9475f47, 31 December 2026, workflow run 53058685510. Code under test: commit 3a7fb5b of PR 10, with the new migrations 0020 to 0026. Its full run on GitHub, 53058448024, passed too. The independent review of PR 10 was still open at that time, so a later fix commit needs a repeat.
+
+| Part | Upgrade from 2a267c3 | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0019 with the old version, then 0020 to 0026 with the new one | PASSED, 0002 to 0026 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 25 of 25 before and after | PASSED, 25 of 25 |
+| Rows of the old version | PASSED, 234 rows in 49 tables are unchanged | Not applicable |
+
+The new migrations change tables that the conformance suite leaves empty. The run therefore wrote the synthetic slice of the repository (FX-TENANTS and FX-FIRST-SLICE) and one run of an operator with the old version, and compared the old columns of every row after the migrations. The registers of migrations and of exported tables are left out, because they describe the version itself. A local try showed that the comparison finds a changed row and a deleted row.
+
+Not covered on Neon: the new api functions, rows in the tables that DD-01 creates, and the size of real data. The database tests of PR 10 cover the first two on a local database.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
