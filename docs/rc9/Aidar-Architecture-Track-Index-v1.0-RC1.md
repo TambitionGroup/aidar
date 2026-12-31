@@ -575,7 +575,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N220 | L162. The start call carries the headers anthropic-version and a dated anthropic-beta. | The call fails when the vendor changes them | XO-08: named in one place in the code as values that can change |
 | N221 | L163. get_context does not give slots_from to a slot run. | The first slot run does not know where to start, so its range may move nothing and the gap stays visible | XO-01, before XO-03: get_context returns the start for a source that was never verified |
 | N222 | L164. That a range includes the instant at which the last one ended is written for a reading on request only. | A slot run could skip a second message of the same time | XO-01, before XO-03: said for every reading of mail |
-| N223 | L165. It is not said that a connection that is connected again keeps its slots_from. | None while the row stays | KD-01 or F-05, whichever writes the row first |
+| N223 | L165. It is not said that a connection that is connected again keeps its slots_from. | A later time set at that moment would bring B15 back | KD-01 or F-05, whichever writes the row first |
 
 ### Where this track stopped
 
