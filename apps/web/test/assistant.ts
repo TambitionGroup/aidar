@@ -1,7 +1,7 @@
 // An AI client that names itself by the address of its document, on a simulated host. Every name is synthetic.
 import { randomUUID } from "node:crypto";
-import type { Page } from "playwright-core";
-import { AiClient, type ClientData, type Simulator } from "../../api/test/stack.ts";
+import type { Page, Route } from "playwright-core";
+import { AiClient, type Browser, type ClientData, type Simulator } from "../../api/test/stack.ts";
 import type { TestWorker } from "../../api/test/worker.ts";
 
 const known = new Map<string, ClientData>();
@@ -31,4 +31,11 @@ export async function backAt(page: Page, { redirect }: ClientData, act: () => Pr
   await act();
   await page.waitForURL(`${redirect}?**`);
   return new URL(page.url()).searchParams;
+}
+/** Brings a request of the page to the service. Playwright itself cannot: it does not know the host of the test. */
+export function deliver(route: Route, person: Browser) {
+  const { origin, cookie, ...headers } = route.request().headers();
+  const body = route.request().postData();
+  const { pathname } = new URL(route.request().url());
+  return person.fetch(pathname, { method: route.request().method(), ...(body !== null && { body }), headers });
 }

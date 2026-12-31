@@ -4,6 +4,7 @@ import { NO_SOURCE } from "../notices.tsx";
 import { Link, Panel, Screen, SubHeader, Table, useApp } from "../parts.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
+import { AccessLists } from "./clients.tsx";
 
 /** Nothing here says whether the address ever led to something (PUB-03). */
 export function NotFound() {
@@ -99,6 +100,7 @@ export function Sources({ copy: { home } }: { copy: Copy }) {
           <p className="muted">{word("coverage.event_only")}</p>
         </Panel>
       )}
+      <AccessLists />
     </Screen>
   );
 }

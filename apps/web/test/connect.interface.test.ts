@@ -6,7 +6,7 @@ import { grantHealth, put } from "@aidar/db/testing";
 import type { Page } from "playwright-core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { AiClient, type Browser, type ClientData, placeOf, type Tokens, useStack } from "../../api/test/stack.ts";
-import { assistant, backAt, documents, requestOf } from "./assistant.ts";
+import { assistant, backAt, deliver, documents, requestOf } from "./assistant.ts";
 import { accessibility, newPerson, overflow, pathOf, settled, smallTargets, textOf, usePhone } from "./phone.ts";
 
 const stack = useStack("web_connect", { simulators: [documents] });
@@ -29,11 +29,14 @@ const ASKED = ["aidar.search", "aidar.events.write", "aidar.meetings.write", "ai
 const ask = (client: ClientData, scopes = ASKED) => requestOf(stack.worker, client, scopes);
 const panel = (page: Page, title: string) =>
   page.locator(".panel").filter({ has: page.getByRole("heading", { name: title }) });
+/** The row whose header starts with this name. A person has a second line there. */
 const row = (page: Page, name: string) =>
-  page.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
+  page.getByRole("row").filter({ has: page.getByRole("rowheader", { name: new RegExp(`^${name}`) }) });
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const connected = async (person = a) =>
   ((await (await person.fetch("/api/v1/clients")).json()) as { data: ClientsData }).data.clients;
+/** The account was opened in English, so the person has to choose Chinese on the phone. */
+const spoken = (locale: string) => ({ locale, chosen: locale === "zh-CN" ? locale : "en" });
 const SOMEBODY = /health records/;
 
 describe("the page", () => {
@@ -126,7 +129,7 @@ describe("a very long address", () => {
     ["zh-CN", 1],
     ["en-CA", 3.1],
   ])("still shows the whole domain of the client and of its return address, in %s at %d", async (locale, type) => {
-    const { page, open } = await phone(a, { locale, type });
+    const { page, open } = await phone(a, { ...spoken(locale), type });
     await open((await ask(client())).path);
     const domains = page.locator(".domain");
     // The address, the place that receives the answer, and the line at the buttons.
@@ -214,8 +217,8 @@ describe("a request that is no longer open", () => {
     await open(path);
     expect(await textOf(page)).toContain("Assistant C");
     await page.route("**/api/v1/connections/describe", async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({ response, json: { ...(await response.json()), data: { state: "ended" } } });
+      const told = (await (await deliver(route, a)).json()) as object;
+      await route.fulfill({ json: { ...told, data: { state: "ended" } } });
     });
     await page.clock.fastForward("10:02");
     await page.getByText("This request has ended. Nothing was allowed. Start again in the assistant.").waitFor();
@@ -242,12 +245,14 @@ describe("an answer that did not arrive", () => {
     await open(path);
     const before = (await connected()).length;
     // The service gets the answer, and its reply is lost on the way.
+    const statuses: number[] = [];
     await page.route("**/api/v1/connections", async (route) => {
-      await route.fetch();
+      statuses.push((await deliver(route, a)).status);
       await route.abort();
     });
     await button(page, "Allow this").tap();
     await page.getByText("it is not known whether your answer arrived").waitFor();
+    expect(statuses).toEqual([200]);
     await page.unroute("**/api/v1/connections");
     const told = await backAt(page, client, () => button(page, "Allow this").tap());
     expect((await ai.exchange(told.get("code") ?? "")).status).toBe(200);
@@ -290,15 +295,20 @@ describe("a person who is not signed in", () => {
 
 describe("the layout", () => {
   it.each([
-    ["en-CA", 1],
-    ["en-CA", 1.35],
-    ["en-CA", 3.1],
-    ["zh-CN", 1],
-    ["zh-CN", 3.1],
-  ])("fits in %s at type size %d and passes the accessibility check", async (locale, type) => {
-    const { page, open } = await phone(a, { locale, type });
+    ["en-CA", 1, 390],
+    ["en-CA", 1, 320],
+    ["en-CA", 1.35, 390],
+    ["en-CA", 3.1, 390],
+    ["zh-CN", 1, 390],
+    ["zh-CN", 1, 320],
+    ["zh-CN", 3.1, 390],
+  ])("fits in %s at type size %d and %d points, and passes the accessibility check", async (locale, type, width) => {
+    const short = type > 1 || width === 320;
+    const { page, open } = await phone(a, { ...spoken(locale), type, ...(short && { face: "DejaVu Sans" }) });
+    await page.setViewportSize({ width, height: 844 });
     await open((await ask(assistant(), [...ASKED, "aidar.review", "aidar.intake", "aidar.effects"])).path);
     await settled(page);
+    expect(await textOf(page)).toContain(locale === "zh-CN" ? "您的答复" : "Your answer");
     expect(await overflow(page)).toEqual([]);
     expect(await smallTargets(page)).toEqual([]);
     expect(await accessibility(page)).toEqual([]);
