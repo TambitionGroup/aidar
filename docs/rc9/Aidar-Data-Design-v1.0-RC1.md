@@ -67,6 +67,8 @@ The architecture track owns the physical design. An entity ID namespace.record o
 | knowledge.pin | A record that one account keeps at the top of its own lists | BRD MEM-04 |
 | health.family_exclusion | What a member keeps out of the shared family record. Private to that member. | BRD FAM-02 |
 | family.join_link | A link for one use with which one person enters a family space | BRD FAM-01 |
+| source.read_request | One press on a mail button and what became of it | BRD MAIL-02, OD-A11 |
+| access.operator_task | The external task of a person that a press starts, with its encrypted token | OD-A11 |
 | access.export_request, access.closure_request | State of a personal export and of an account closure | BRD PUB-02 |
 
 ### Names registered by the requirements track in RC9
@@ -189,12 +191,14 @@ No role reaches more than one tenant at run time for ordinary requests. The depl
 
 The Worker uses the Neon serverless driver over HTTP. One request sends one non-interactive transaction with two statements (TA ARC-11):
 
-1. select access.begin_request(kind, verifier, route)
+1. select access.begin_request(kind, verifier, route, allowed)
 2. select api.some_operation(arguments)
 
 Read operations run READ ONLY at REPEATABLE READ, so that one response is one snapshot. Write operations run at READ COMMITTED with explicit row locks. Settings made with set_config(name, value, true) end with the transaction, so a pooled connection carries nothing to the next request.
 
 The Worker computes SHA-256 of the presented credential and sends only that verifier. The database never sees a raw credential.
+
+allowed is the access list as an array of digests in the order of the list, one SHA-256 of issuer, line feed and subject for each valid entry (AIDAR-ACS-1.0-RC1). access.resolve_credential finds the account of the credential. For the kinds user, client, widget and device it returns nothing unless one identity of that account has a digest in the array. For the kind job the owner of the workspace must have one, and for a job that reads a source also the owner of the source. The test comes before any row is changed, also last_used_at. An array that is null or empty matches nobody. The kinds job_service, export, loader and restore are no person and take no list.
 
 ### Context functions
 
@@ -206,7 +210,7 @@ create table access.signing_key (
   retired_at timestamptz
 );
 
-create function access.begin_request(p_kind text, p_verifier bytea, p_route text)
+create function access.begin_request(p_kind text, p_verifier bytea, p_route text, p_allowed bytea[] default null)
 returns jsonb
 language plpgsql security definer set search_path = pg_catalog, access, pg_temp as $$
 declare
@@ -214,8 +218,8 @@ declare
   k access.signing_key;
   payload text;
 begin
-  c := access.resolve_credential(p_kind, p_verifier, p_route);
-  if c is null then                          -- unknown, expired, revoked or not allowed on this route
+  c := access.resolve_credential(p_kind, p_verifier, p_route, p_allowed);
+  if c is null then                          -- unknown, expired, revoked, not listed or not allowed on this route
     perform set_config('aidar.ctx', '', true);
     perform set_config('aidar.sig', '', true);
     return null;
@@ -269,7 +273,7 @@ create function access.ctx_spaces() returns uuid[] language sql stable
   as $$ select coalesce(array(select jsonb_array_elements_text(access.ctx()->'spaces'))::uuid[], '{}') $$;
 ```
 
-The context document holds tenant, actor, principal kind (the key kind), client, purposes, permitted subjects per purpose, family spaces, grant epoch, expiry and the route. It holds no name, mail address or label. An export context has the kind export and no tenant, so every tenant policy denies it and only the policy export_read admits it. access.resolve_credential, like every function that a definer function calls, carries the same search_path setting. It returns an export context only when the session user is aidar_export.
+The context document holds tenant, actor, principal kind (the key kind), client, purposes, permitted subjects per purpose, family spaces, grant epoch, expiry, the route, and first_listed, which is true when an identity of the account is the first digest of the list and serves only the notice on the client secret. It holds no name, mail address or label. An export context has the kind export and no tenant, so every tenant policy denies it and only the policy export_read admits it. access.resolve_credential, like every function that a definer function calls, carries the same search_path setting. It returns an export context only when the session user is aidar_export.
 
 | Threat | Why it fails |
 | --- | --- |
@@ -279,9 +283,10 @@ The context document holds tenant, actor, principal kind (the key kind), client,
 | A pooled connection reused by another user | Both settings are transaction-local and are gone at commit. |
 | A request with no begin_request | ctx_tenant() is null, and tenant_id = null is never true. |
 | A stale grant | resolve_credential reads the current grant epoch on every request. A cached token never substitutes for it (TA MCP-04). |
+| An account whose entry was removed from the list | The list comes with every call and is compared in the same transaction. A call without a list matches nobody. |
 | A leaked verifier table | The runtime role has no SELECT on credential tables. Exports exclude verifiers, so a restore re-issues every credential. |
 
-Residual trust: the OpenID Connect ID token is validated in the Worker (TA IAM-01). access.complete_sign_in accepts the validated issuer and subject from the Worker and writes an audit row. This is the one place where the database trusts the Worker for identity.
+Residual trust: the OpenID Connect ID token is validated in the Worker (TA IAM-01). access.complete_sign_in accepts the validated issuer and subject from the Worker and writes an audit row. This is the one place where the database trusts the Worker for identity. The database also trusts the Worker for the access list. Whoever holds the database password of the runtime role could send another list, but still needs a valid credential of the person.
 
 ### Policies
 
@@ -527,7 +532,7 @@ Author's self-check on 30 December 2026, local PostgreSQL 16, not acceptance evi
 | Entity | Key and main columns | Class |
 | --- | --- | --- |
 | access.account | account_id, state, created_at, closed_at | C |
-| access.identity | issuer, subject, account_id. Unique on issuer and subject. No mail address as identity. | C |
+| access.identity | issuer, subject, account_id, digest (SHA-256 of issuer, line feed and subject, written with the row). Unique on issuer and subject. No mail address as identity. | C |
 | access.tenant | tenant_id, owner_account_id, zone, locale, second_locale, currency, state | C |
 | access.membership | tenant_id, account_id, role, state | C |
 | access.subject | tenant_id, subject_id, kind, display_alias, managed_by_account_id, state. A subject is a person records are about, never a login. | T |
@@ -539,7 +544,8 @@ Author's self-check on 30 December 2026, local PostgreSQL 16, not acceptance evi
 | access.device_binding | tenant_id, binding_id, subject_id, verifier, enabled_types, zone, grant_epoch, paired_session_id, expires_at, revoked_at | C |
 | access.client_grant | tenant_id, client_grant_id, account_id, client_ref, client_name, identified_by (registered, metadata_document or self_registered), client_address, redirect_host, only_this_device, scopes, health_read_subject_ids, health_write_subject_ids, family_space_ids, replaces, epoch, created_at, connected_at, last_used_at, revoked_at. Token verifiers sit in the helper table access.client_token. | C |
 | access.client_request | request_digest, tenant_id, account_id, answer (approved or refused), answered_at, client_grant_id. Unique on request_digest alone. Pending authorization state of section 14, never exported. | C |
-| access.writer_role | tenant_id, account_id, function (mail_event, mail_slot, morning_brief, effects), client_grant_id or null, left_open, row_version, set_by (person or connection), set_at. Unique on tenant, account and function. | C |
+| access.operator_task | tenant_id, account_id, task_ref, encrypted_token, key_no, client_grant_id, set_up_at, last_start_state. One per account. Never exported. After a restore the person enters it again. | C |
+| access.writer_role | tenant_id, account_id, function (mail_event, mail_slot, mail_request, morning_brief, effects), client_grant_id or null, left_open, row_version, set_by (person or connection), set_at. Unique on tenant, account and function. | C |
 
 The grant epoch is one integer per tenant, raised by every change to a grant, membership, connector scope, meeting binding, access to a family space or closure. A context older than the current epoch is rebuilt, never reused.
 
@@ -562,14 +568,16 @@ Access of an external AI client. API 06 has the page and its fields.
 
 The designated writer of a function (TA MCP-03).
 
-1. A function belongs to one account: its own sources (owner_account_id), its own brief and the approved changes to its own calendars, task lists and files. The writer is one connected grant of the same account whose scopes hold the scope of the function: aidar.events.write for mail_event and mail_slot, aidar.brief.write for morning_brief, aidar.effects for effects.
+1. A function belongs to one account: its own sources (owner_account_id), its own brief and the approved changes to its own calendars, task lists and files. The writer is one connected grant of the same account whose scopes hold the scope of the function: aidar.events.write for mail_event, mail_slot and mail_request, aidar.brief.write for morning_brief, aidar.effects for effects.
 2. Only the signed-in person names, moves or empties it, for the own account. No client can. The function takes a lock on the row, compares the expected version and writes one audit row.
-3. A client that is connected takes each function that it covers and that has no writer, in the transaction in which it is connected. It never takes one that the person left open (left_open). A client that is already connected never moves up by itself.
+3. A client that is connected takes each function that it covers and that has no writer, in the transaction in which it is connected. It never takes one that the person left open (left_open), and never mail_request, because only the client of the task that a press starts can use it. PUT /mail-reader names it. A client that is already connected never moves up by itself.
 4. When the access of the writer ends, client_grant_id becomes null in the same transaction. When a new grant replaces it, the new grant takes the function in the exchange when its scopes cover it, otherwise nobody.
 5. A write of a function reads the row under a share lock. A move is therefore complete when it is answered: no write of the earlier client is stored after it. The earlier client gets DENIED and keeps its read tools. list_pending_actions answers only the writer of effects, so two clients do not work on the same list. A change that the earlier client received directly before the move can still be on its way. The new writer therefore looks for the intended state at the provider before each write, as always (Operator Contracts R4). report_effect of an attempt that the earlier client had already received is still accepted, so that a change made at the provider is never lost from the record.
 6. A move changes no boundary, no coverage and no stored result. A slot that the earlier client began and did not close stays without closure and is shown so.
 
 access.service_credential holds the credentials that are not a person's: the scheduled handler, the recovery export, the migration loader and the restore utility. Columns: credential_id, kind (job_service, export, loader or restore), verifier, session_role, state, created_at and rotated_at. Class C. access.resolve_credential accepts a service credential only when the session user equals session_role, so the export credential presented by aidar_app resolves to nothing. Resolving a service credential writes nothing, so the export can run in a read-only transaction. No service credential is ever exported (section 14).
+
+The access list and the functions that make or change a credential. access.complete_sign_in, access.exchange_code and access.rotate_refresh take the same array and test it first, before a code or a refresh token is marked as used, so a refusal ends no grant. access.revoke_token takes none, because it only takes access away. Nothing about a refused person is stored, and no table holds the list.
 
 ## 07 / Write contract and ops control records
 
@@ -617,7 +625,7 @@ ops.tenant_clock.change_seq increases by one in every committed write transactio
 
 The address of a record (API 07). api.open_record takes one ID and looks for it by primary key in a fixed list of tables: receipt, event, obligation, proposal, exception, node, filing, brief, review and the health tables. It runs as the caller, so row security decides. It returns kind and surface, or nothing. A health version leads to its identity, which then shows its current state or that it has none. A receipt leads to its record or to the item that waits for review, when the caller may see that, and otherwise to the receipt itself.
 
-Jobs. The scheduled handler presents a service credential to ops.claim_jobs, a SECURITY DEFINER function that selects due rows with FOR UPDATE SKIP LOCKED, writes a new lease verifier, generation and expiry, and returns only job IDs and lease secrets. Each job then runs in its own transaction that starts with begin_request('job', lease verifier). The context is the tenant and scope stored on the job, checked against the current grant epoch. Completion compares lease_generation. A job never holds a transaction open across network I/O (TA JOB-01).
+Jobs. The scheduled handler presents a service credential to ops.claim_jobs, a SECURITY DEFINER function that selects due rows with FOR UPDATE SKIP LOCKED, writes a new lease verifier, generation and expiry, and returns only job IDs and lease secrets. ops.claim_jobs takes the access list and leaves out every job whose account has no entry (section 05). Such a job stays due, without a lease and without an attempt, and does not take the place of another one in the page. Work that belongs to no workspace runs under the service credential and needs no entry. Each job then runs in its own transaction that starts with begin_request('job', lease verifier, route, allowed). The context is the tenant and scope stored on the job, checked against the current grant epoch. Completion compares lease_generation. A job never holds a transaction open across network I/O (TA JOB-01).
 
 ## 08 / source
 
@@ -635,6 +643,7 @@ Jobs. The scheduled handler presents a service credential to ops.claim_jobs, a S
 | source.intake | tenant_id, intake_id, folder_binding_id (null for a named item outside every destination), item_revision_id, state, lease columns, page_coverage, held_reason (also owner_needed), named_by (the client grant that named it, otherwise null), row_version | State machine of TA 11 |
 | source.coverage | tenant_id, connection_id, folder_class (inbox, sent, junk, drafts, archive, other, calendar, drive_inbox, drive_knowledge), mode (slot, event, on_request, not_connected), slot_times, grace_minutes, slots_from, verified_through, last_outcome, last_outcome_at, open_failures, range_marker, gap intervals, last_event_at, last_check | One row per source and folder class. The writers and the slots are described below the table. verified_through advances only on a verified range (TA TIME-05). range_marker is an opaque provider position reported by the operator, never a link and never content. A null verified_through means that contiguous coverage was never proven. |
 | source.source_event | tenant_id, source_event_id, connection_id, message_ref, attachment_ref, occurrence, event_id | Unique on tenant, account and message |
+| source.read_request | tenant_id, read_request_id, account_id, provider, connection_ids, asked_at, start_state (sending, sent, refused, limited, unavailable or unknown), start_reason, run_url, claimed_by (client grant), claimed_at, lease_until, closed_at, outcome (closed, closed_with_gaps, not_started or replaced), counts | One press on a mail button. Readable only by its account. The states that the person sees are computed when it is read (API 05C). No timer closes a row. Kept and removed like ops.run. |
 | source.projection_source | derived object kind and ID, evidence_id | Dependency list used by every derived record |
 | source.scan_checkpoint | drive_binding_id, current folder, folders that wait, cursor, generation, verified_at, last_outcome, last_outcome_at | Advanced only after verification. One row per root, made with an empty outcome when the root is added. |
 | source.meeting_binding | tenant_id, meeting_binding_id, provider, workspace_ref, folder_ref or note_ref, epoch, earliest_accessible_date, last_verified_revision_at, state | TA 08B steps 1 and 5 |
@@ -659,6 +668,10 @@ Jobs. The scheduled handler presents a service credential to ops.claim_jobs, a S
 6. A completed range moves verified_through only when it starts at the stored position. Without a stored position it moves it when the range starts at or before verified_through, or when nothing was ever verified and the start is slots_from or earlier. A range that starts elsewhere is stored with its outcome and moves nothing, because the hole between them was not read.
 7. A report of a reading time in the future, or of a slot that has not begun, is INVALID. A boundary in the future would hide slots that nobody has read.
 8. A run is closed as closed only when nothing is missing. For a slot: every folder class that the run had to read has a completed report for this slot, and its verified_through has reached the slot. For an event: no line of rule 4 is open for the source. For the brief: the edition is stored and verified. Otherwise the answer is closed_with_gaps. A completed last report alone is not enough, because it can leave a hole.
+
+9. A reading on request (source.read_request, Operator Contracts R10) reports in mode range under mail_request, for every folder class that claim_mail_read named, and also for a source in mode event. Rules 3, 6 and 7 hold for it. Rule 6 decides whether the position moves. A range that covers a slot does not make that slot a kept one, and a report of a reading never closes a slot run. In mode event the messages with an open line are read and reported again as in rule 4, with the next number.
+10. A run of a reading is closed as closed only when each named class has a completed report under this request, its range has moved the position, and the run named no mail that is left. An overlap with a slot run therefore gives closed_with_gaps for the one that reports later. The next reading starts at the stored position and shows whether anything is missing.
+11. api.request_mail_read ends an earlier request of the same account and provider as replaced only when that request can no longer be working: no claim 15 minutes after the press, or lease_until in the past. A claim takes the row lock of the request, so one request has one reader.
 
 ### Folders, exclusions and what a sweep may read
 
@@ -2111,6 +2124,8 @@ All rows are NOT_RUN. Simulation, real provider, unattended and physical-device 
 
 | Check | Fixture | Step |
 | --- | --- | --- |
+| Access list in the database: null, empty, another account, the right one, two identities of one account, each kind of credential, a job of an unlisted owner among jobs of listed ones, a refused exchange that leaves the code unused, and last_used_at unchanged after a refusal | FX-TENANTS | F-05 |
+| Reading on request: the position after a complete, a partial and an overlapping range, a source never verified, a message that a slot already brought (one event, one evidence row, two receipts), a replaced request whose late run writes, and a request of another member of the same workspace | FX-MAIL, FX-TENANTS, generated | XO-08 |
 | Forged aidar.ctx, missing begin_request, reused pooled connection, context copied across transactions: zero rows each | FX-TENANTS | F-03 |
 | No design role and no owner of an Aidar object can bypass row security (section 04, rule 8). aidar_app owns nothing. Every tenant table is forced. | none | F-03 |
 | Shadowing denial: aidar_app cannot create a temporary or a permanent object. With TEMPORARY granted back for the test only, a shadowing type, function or operator in the temporary schema is never used inside a context function and the signing key is not disclosed. Every function of every Aidar schema has a search path that ends in pg_temp. | none | F-03 |

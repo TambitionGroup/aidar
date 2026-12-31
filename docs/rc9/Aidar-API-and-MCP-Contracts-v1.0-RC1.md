@@ -35,6 +35,7 @@ Rules:
 3. A credential of one kind is rejected on every route of another kind.
 4. A user session never authorizes /mcp. An MCP token never authorizes REST.
 5. A deep link carries an opaque record reference only. It resolves after normal sign-in.
+6. The account behind a credential of a person must be on the access list ALLOWED_USERS at every call (AIDAR-ACS-1.0-RC1). Otherwise the answer is UNAUTHENTICATED, on every route and for /mcp.
 
 ## 03 / Common REST rules
 
@@ -50,7 +51,7 @@ Rules:
 | Pagination | Opaque cursor bound to actor, snapshot and grant epoch. A cursor from an older epoch returns STALE_CURSOR, never a mixed page. |
 | Counts | A count is returned only with the snapshot that can list the same set. Zero is returned only with verified coverage. Otherwise the field is null with a coverage reason. |
 | Denial | A record outside the caller's scope returns NOT_FOUND whether or not it exists. DENIED is used only when the caller may see the record but not perform the action. No error text names a hidden object. |
-| Database use | One Neon transaction per request: access.begin_request, then one api function (TA ARC-11). |
+| Database use | One Neon transaction per request: access.begin_request, then one api function (TA ARC-11). The one exception is POST /mail-reads, with one transaction before and one after the call to the vendor. |
 
 ### Response envelope
 
@@ -102,7 +103,7 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | Endpoint | Source | Contract | Surface |
 | --- | --- | --- | --- |
 | GET /auth/{provider}/start | NEW | provider is google or microsoft. Authorization code flow with PKCE, state and nonce held in a signed short-lived cookie. No database call. | SUR-SIGNIN |
-| GET /auth/{provider}/callback | NEW | Validate issuer, signature, audience, expiry and nonce. Then one database call creates or finds the account by issuer and subject, creates the private workspace on first sign-in and issues the session. | SUR-SIGNIN |
+| GET /auth/{provider}/callback, at the root and not under /api/v1 | NEW | Validate issuer, signature, audience, expiry and nonce. An account that is not on the access list goes back to the sign-in page with sign_in=not_listed and its own entry after #, without a database call (AIDAR-ACS-1.0-RC1). Otherwise one database call creates or finds the account by issuer and subject, creates the private workspace on first sign-in and issues the session. | SUR-SIGNIN |
 | GET /session | NEW | Actor, workspace, permitted subjects and spaces, locale, zone, capability flags. No mail address. For the owner also closure, the state of a requested closure of the workspace (section 05D). | all |
 | GET /open/{id} | NEW | What an address in a tool result opens: kind, surface and the ID to read there, under the rights of the signed-in person. Otherwise NOT_FOUND. It changes nothing. Section 07. | all |
 | POST /session/logout | NEW | Revoke the session and its dependent widget grants where policy says so | SUR-SETTINGS |
@@ -152,6 +153,9 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | POST /uploads | TA 09 | Binding ID, display name, MIME hint, length, Idempotency-Key. Returns a short-lived upload intent for a new item under the resolved parent. | SUR-INBOX |
 | POST /uploads/{intent}/complete | TA 09 | Provider reference. The server re-reads provider metadata before accepting. Returns the intake link. | SUR-INBOX |
 | POST /inbox/{binding}/check | NEW | Check now. Runs that binding's reconciliation inside this request (TA JOB-06). | SUR-INBOX |
+| POST /mail-reads | NEW | A press on a mail button of Home. Body: provider, google or microsoft. Idempotency-Key. Stores one read request and starts the external task of this person once. Section 05C, Mail reading on request. | SUR-HOME |
+| GET /mail-reads/{id} | NEW | The state of one own request | SUR-HOME, SUR-SOURCES |
+| PUT /mail-reader, DELETE /mail-reader | NEW | The task that a press starts: its address, its token and the connected client that it uses. The token is written and never returned. DELETE removes both. | SUR-SOURCES |
 | GET /sources | TA 10A | Own accounts, scope, exclusions, coverage, mail and operator status | SUR-SOURCES |
 | POST /sources/{id}/preview | TA 10A | Checks the complete choice of folders and exclusions without listing a folder. Section 05C. | SUR-SOURCES |
 | PATCH /sources/{id}/policy | TA 10A | The account that owns the source only. If-Match, the choice, its confirmations and the digest of the preview. A mandatory deny cannot be cleared. Section 05C. | SUR-SOURCES |
@@ -552,6 +556,8 @@ An entry that a person or a source marked as wrong is counted and does not make 
 | header | Scope label and permitted scopes, local date, zone, as_of, coverage as above. The display name comes from GET /session. | SCR-HOME Header, Coverage line |
 | urgent_notices | As in A8. next_items follow after them and do not repeat them. | Urgent notices |
 | said_waiting | present (true or false) and the address of what waits. True while a symptom from an AI client that is severe, or whose severity was not said, or a condition, a dose, a visit or something else with felt_now yes or not_said, waits for this account. No topic, person or number. It stands directly after urgent_notices and cannot be hidden. | One neutral line |
+| mail_buttons | For each provider, google and microsoft, at which the signed-in account owns an active mail connection: state (ready, set_up_needed or busy), and last, the latest request with the fields of GET /mail-reads/{id}. Absent without such a connection. | Mail buttons |
+| sign_in_notice | For the first account of the access list only: provider, days_left (null when the date is not known), and level (note, attention or ended). Absent otherwise. | Needs attention |
 | next_items | At least the first three when they exist: ID, rank, title or neutral title, service, bucket memberships, status, deadline, reason, next action (label key and kind), secondary action, evidence count | Lead card and next actions |
 | next_appointment | Occurrence ID, start, end, title or neutral title, calendar alias, conflict (other occurrence ID and overlap in minutes), meeting_brief_available, calendar snapshot time | Next appointment |
 | changes | Two lists, since_brief and since_last_visit: observed_at, change text key with parameters, record ID, source alias, next action, in_brief. last_visit_at. | What changed |
@@ -792,6 +798,27 @@ Points A12 to A25 of the iPhone design track at 03007bc. The rules of section 05
 | GET /tasks, item | Adds priority, waiting (on whom or what, since, next review), version, and the actions allowed now. A closed one also done_on or the reason, and by whom. | SCR-TASKS |
 | GET /sources, folder_classes | Per class: mode (slot, event, on_request, not_connected), verified_through, last_outcome with time, open_failures, next slot | SCR-SOURCES |
 
+### Mail reading on request, POST /mail-reads, GET /mail-reads/{id} and PUT /mail-reader
+
+The flow is in Operator Contracts 04, R10, and the tables in Data Design 08. Only a signed-in person has these routes, for the own account. No client, widget, device or job credential reaches them.
+
+A press:
+
+1. First transaction, api.request_mail_read. It locks the pair of account and provider. When a request of this pair is open, it returns that request with already_open true, and nothing is started. INVALID with the reason no_mail_connection, set_up_needed or no_reader when something is missing, RATE_LIMITED above 20 presses in one local day (architecture default). Otherwise it stores the request with the start state sending and returns its ID, the task reference and the encrypted token to the Worker only.
+2. The Worker calls the vendor once. The host is fixed in the code (api.anthropic.com) and only the task reference comes from the data, after a check of its form. Redirects are refused, the limit is 10 seconds, the text is the fixed sentence. The token is decrypted for this call and is in no log and no answer.
+3. Second transaction, api.record_mail_start. It stores the start state sent, refused, limited, unavailable or unknown, and the address of the run when it is an https address of claude.ai. A start that is not sent and not unknown closes the request. When this transaction fails, the state stays sending and reads as unknown.
+4. The Worker never repeats step 2. A repeat of the press with the same Idempotency-Key returns the stored request and starts nothing.
+
+| Field of a request | Content |
+| --- | --- |
+| Request | request_id, provider, asked_at, state, reason, run_url, already_open |
+| state | Computed when it is read: asked (sent, no claim yet), not_begun (no claim after 15 minutes), reading, done, done_with_gaps, not_finished (the time limit of the run has ended), not_started (refused, limited or unavailable) or uncertain (no answer to the start) |
+| result | When the run has reported: messages read, new or changed entries, held ones, and per connection the time up to which the mail is covered. When more mail is left, more is true. |
+
+A request can be claimed for 60 minutes. After 15 minutes without a claim, and after not_finished, a new press is possible and ends the earlier request.
+
+PUT /mail-reader takes the address of the task, the token and the client (grant ID). INVALID when the address is not https://api.anthropic.com/v1/claude_code/routines/ID/fire with a well-formed ID, or when the client does not hold aidar.events.write. The same transaction makes this client the writer of the function mail_request. The answer shows set_up_at, the client and the last start state, never the token, and GET /sources returns the same beside its list as mail_reader. DELETE removes the token from Aidar. The page says that the token itself ends only when the person revokes it at the vendor. A saved token is not tested by a start, because each start counts as use of the subscription. The first press shows whether it works.
+
 ### Sources and folders, GET /sources, POST /sources/{id}/preview and PATCH /sources/{id}/policy
 
 Only the account that owns the source has these routes, in a signed-in browser session. For every other account, a client, device, widget or job credential the source is NOT_FOUND or the route is DENIED. The rules are in Data Design 08, Folders, exclusions and what a sweep may read. The routes work on connections that exist. The way to connect an account comes with the steps CP-07 and CP-08.
@@ -955,7 +982,7 @@ Scopes:
 | --- | --- |
 | aidar.context | get_context, get_receipt, get_event |
 | aidar.search | search_records, knowledge_search, knowledge_expand, get_evidence_bundle, get_history, memory_recall |
-| aidar.events.write | report_coverage, submit_event, memory_propose, and close_run for a mail run |
+| aidar.events.write | report_coverage, submit_event, claim_mail_read, memory_propose, and close_run for a mail run |
 | aidar.statements.write | record_statement, propose_entry and memory_propose. Any number of clients may hold it, because the statement comes from the person and not from a source that has one designated reader. |
 | aidar.intake | claim_intake, submit_findings |
 | aidar.effects | list_pending_actions, report_effect |
@@ -1018,7 +1045,7 @@ No check mark, colour or word of trust ever stands at the name. The name of a re
 8. A metadata document is read only after the person has signed in. The read uses https, follows no redirect, refuses an IP address, a port other than 443 and the host of Aidar itself, and ends after three seconds or 5 kB (architecture defaults). An address in its list with a refused form does not refuse the document. That address can never be used, and the address of the request must pass rule 7 itself. The document is kept as long as its cache header says, for one day at most. Name and address are shown as plain text of at most 80 characters without control and direction characters. A logo is never loaded.
 9. Before the sign-in the page names a registered client only. For any other it says that an AI client asks for access.
 
-GET /clients returns per connected grant: ID, name with name_checked, address, identified_by, only_this_device, mark, scopes, reading and adding per person, reading per family space, connected_at and last_used_at. A grant whose code was never used is not in it. Beside the list, writers has one row for each of mail_event, mail_slot, morning_brief and effects: the client ID or null, left_open, since, version, and can_write, the IDs of the connected clients that hold the scope. For a function without a writer nothing arrives or is carried out, and Sources says so.
+GET /clients returns per connected grant: ID, name with name_checked, address, identified_by, only_this_device, mark, scopes, reading and adding per person, reading per family space, connected_at and last_used_at. A grant whose code was never used is not in it. Beside the list, writers has one row for each of mail_event, mail_slot, mail_request, morning_brief and effects: the client ID or null, left_open, since, version, and can_write, the IDs of the connected clients that hold the scope. For a function without a writer nothing arrives or is carried out, and Sources says so.
 
 ## 07 / MCP tool catalogue
 
@@ -1041,6 +1068,7 @@ Tool names use letters, digits and underscores only, because not every client ac
 | memory_propose | TA 07B memory.propose | Write | One thing that Aidar holds (a fact by entity and predicate, or the kind and ID of a record) with its expected version; the changed fields, or done, cancel or reopen for an open item, or close, correct or reopen for a case; effective date; evidence reference, or the mark statement when the person said it in the conversation; replaces; request_key | HELD proposal of kind entry, type change. The approval runs the function that corrects the same thing on the screen (Data Design 09, What the approval of memory_propose writes). INVALID with use_propose_entry for something new or a health record, and INVALID when it is only a link that a person rejected (Data Design 10). |
 | record_statement | BPC-PAA-24, MEM-01 | Write | kind (event, decision or review); what (at most 500 characters); when with precision day or instant, or absent; optional person, service, case with case_part, concerns_health_of; similar_seen; link_to; request_key. No transcript, quotation of a mail or attachment. | COMMITTED as a reported entry, REPLAY with recorded_at of the first call, or STALE_VERSION with the similar records. Data Design 09, A statement that a person makes in an AI client. |
 | propose_entry | LOG-02, DATE-01, CARE-02, RULE-01, ACT-04 | Write | kind (deadline, case, expense, odometer, experience, case_experience, points_balance, membership, contact, contract, invoice, vehicle, trip_purpose, kept_report, health_statement, health_request, family_history, family_change, rule, calendar_change or task_change); the typed fields of the kind (below); concerns_health_of, required for the health and family kinds; replaces (an earlier proposal of this client) or absent; request_key. No transcript, quotation of a mail or attachment. | HELD with proposal_id, revision and missing (the fields that the approval will need), or REPLAY. Never COMMITTED. A symptom, a condition, a dose taken, a visit and another entry about one's health also carry safety, whatever the code (below). Data Design 09, An entry that starts in an AI client. |
+| claim_mail_read | NEW | Write | request_key | Only for the writer of mail_request. The oldest open request of the person that nobody has claimed: read_request_id, lease_until (30 minutes), max_messages (50), and per connection and folder class the start position or, without one, the start time, and the open messages with the number of the next attempt. A connection of the request that this client may not use is named as left out, and the request then ends with gaps. With nothing open the answer is OK with none. The same key returns the same claim. |
 | claim_intake | TA 07 | Write | Destination, or one item by its intake ID, by the reference of the provider object, or by its name | Bounded lease on one eligible item: intake ID, lease, expected revision and the provider reference. For a client that may write and not read the person nothing else is in it, and DENIED for one that may read and not write (Data Design 05, Write without read). For one named original see below. |
 | submit_findings | TA 07 | Write | Lease, expected revision, page coverage, typed findings, optional urgent_mark per finding, optional urgent_mark_absent, request_key | COMMITTED or HELD, the notice ID when one was raised, and links_not_written when a person had rejected a link (Data Design 10) |
 | submit_health_revision | TA 07 | Write | Subject, source locator, prior version, reason, typed fields, optional assistant_fields (the names of the fields whose text the assistant wrote itself, empty when there are none), optional urgent_mark or urgent_mark_absent, request_key | Appended version or an opened issue on conflict |
@@ -1205,6 +1233,10 @@ Nothing is leased before it is known whose the item is and whether it concerns h
 
 An attachment of a mail is filed by the mail route (submit_event) with its message reference. The result of the reading is submitted as for any other item. A move or a rename of the file is an effect that needs its approval.
 
+### A reading on request
+
+submit_event, report_coverage and close_run take an optional read_request_id. With it the call belongs to the function mail_request, and only the client that claimed the request may make it, until lease_until, for a connection of the request. After that the answer is INVALID with the reason read_request_ended, and nothing is stored. Without it the call belongs to mail_event or mail_slot, as before. A client that is the writer of mail_request only is DENIED for a call without it.
+
 ### Rules for every tool
 
 1. The server derives the workspace and the actor from the grant. A workspace, owner or subject list in the arguments is ignored for authority and validated only as a filter.
@@ -1219,7 +1251,8 @@ An attachment of a mail is filed by the mail route (submit_event) with its messa
 
 | Limit | Value | Reason |
 | --- | --- | --- |
-| Database round trips per request | 1 | TA ARC-11, Workers Free 10 ms CPU |
+| Database round trips per request | 1. POST /mail-reads has 2. | TA ARC-11, Workers Free 10 ms CPU |
+| Presses on a mail button | 20 in a local day for a person, one open request for a provider | Architecture default. Each press is a run of the subscription. |
 | Subrequests per invocation | Under 10 of the 50 allowed | TA EDGE-07 |
 | Page size | 50 | Transfer budget, TA OPS-06 |
 | Poll interval while visible | 60 seconds, five minutes after ten idle minutes | TA UI-02, UI-04 |
@@ -1239,6 +1272,10 @@ All rows are NOT_RUN.
 | Session, MCP, widget and device credentials are each rejected on the other routes | FX-TENANTS | F-04, W-03 |
 | Wrong audience, missing PKCE, redirect mismatch and reused refresh token are rejected | simulated client | F-04 |
 | A malformed credential causes no database call | none | F-04 |
+| Access list: a missing, empty and malformed list lets nobody in. A sign-in outside the list makes no row and no database call. After the removal of an entry the next call of its session, MCP token, code exchange, refresh, widget, device and mail button is UNAUTHENTICATED or invalid_grant, its jobs wait without an attempt, and nothing of another account changes. After the entry is back the same session works. A new route without the list gets no context. No entry is in a log. | FX-TENANTS | F-05 |
+| The callback answers at /auth/{provider}/callback through the static routing of the Worker, and the old path is NOT_FOUND | simulated providers | F-05 |
+| Mail button: one start for a press, for two presses at once and for a replay. No start when the first transaction fails. Each start state. An address of another host, with a redirect, a port or a user part is refused. The token is in no answer, log, receipt, audit row or export. | simulated vendor, FX-TENANTS | XO-08 |
+| claim_mail_read: another client, another person, nothing open, two runs at once, the same key, and every write after the time limit | FX-TENANTS, generated | XO-08 |
 | The page that allows a client: the state of an open, an answered and an ended request, also for another account. Reading without adding and adding without reading. A family space alone. A scope, a person or a space outside the request and outside the replaced grant is refused. A device address and a self-registered client carry nothing over. A mismatch gives no way back. A metadata document that lists an address with its own scheme or http on another host gets request_not_trusted, for that address and also when it is a second entry beside a good one. An https address on localhost gets device_only. The mark verified for no self-registered client and for no address on the device. The code is in no receipt, audit row or log. | FX-TENANTS with a second subject, simulated client | F-04 follow-up before CP-03 and CP-04 |
 | list_pending_actions leaves out an ended single change and an ended item of a list, and report_effect stores a late report | generated | PA-02, XO-05 |
 | propose_entry: every kind gives HELD and never COMMITTED, a grant without the scope or without both health rights stores nothing, replaces reaches only an own proposal that still waits, and the safety text is in the result of a symptom for every code that has a result object, also with the database switched off | FX-TENANTS with a second subject, generated | KD-09, OP-03 |

@@ -11,7 +11,7 @@ An external operator is an AI client that runs under a subscription the user alr
 | Aidar never | The operator never |
 | --- | --- |
 | Holds a mailbox token or calls a mail, calendar or task API | Sends mail text, document text, transcripts or attachments to Aidar |
-| Starts, schedules or impersonates an external task | Names a workspace, owner or subject as authority |
+| Schedules or impersonates an external task, or starts one by itself. The one start that exists is the press of a person on a mail button (section 04, R10). | Names a workspace, owner or subject as authority |
 | Polls a provider on a timer to replace a missing operator | Reads outside the account, folder or note scope that get_context returns |
 | Fabricates a run, a brief or a delivery that did not happen | Retries an ambiguous provider write without a readback |
 | Changes a PAA or OPH rule, prompt, workbook or schedule | Reports a run as complete before the Aidar readback matches |
@@ -32,9 +32,10 @@ A role is a function, not a product. External setup assigns each role to one cli
 | R6 Meeting operator | Read an authorized meeting note and submit typed claims | submit_meeting_claims, get_receipt | aidar.meetings.write | Interactive after a meeting |
 | R7 Health intake operator | Append health facts from an authorized health document | submit_health_revision, claim_intake, submit_findings | aidar.intake, aidar.health.write | Interactive only until policy is confirmed |
 | R8 Medical review operator | Return review sections for one leased review | claim_review, get_review_evidence, submit_review_sections | aidar.review, aidar.health.read | Interactive, user-started |
+| R10 Mail reading on request | Read the new mail of one provider once, because the person pressed the button on Home | get_context, claim_mail_read, submit_event, report_coverage, close_run, get_receipt, get_event | aidar.context, aidar.events.write | One press of the signed-in person |
 | R9 Conversation note | Write once what the person says in the conversation, propose a change of something that Aidar holds, and propose a new entry, a report to keep, a health statement or request, a family change, a rule, or a calendar or task change that the person confirms in Aidar | get_context, record_statement, propose_entry, memory_propose, get_receipt, get_event | aidar.context, aidar.statements.write | Interactive only, never in a scheduled run |
 
-Two clients can hold read scopes at once. For each write role from R1 to R8 exactly one client is the designated writer. For R1 to R4 the person names it per account in Aidar, and a client that is connected takes a function that has none (Data Design 06). R5 and R8 work under a lease that one client holds. For R6 and R7 the person chooses by the scope that they give, and a second submission of the same revision is found by its key or its expected version. R9 is no reader of a source, so each assistant that the person allows may hold it. A repeated statement is found by its key and by the search for similar records (Data Design 09). Owner decision OD-A2 selects the unattended writer after the proofs of section 08.
+Two clients can hold read scopes at once. For each write role from R1 to R8 and for R10 exactly one client is the designated writer. For R1 to R4 and R10 the person names it per account in Aidar, and a client that is connected takes a function that has none (Data Design 06). R5 and R8 work under a lease that one client holds. For R6 and R7 the person chooses by the scope that they give, and a second submission of the same revision is found by its key or its expected version. R9 is no reader of a source, so each assistant that the person allows may hold it. A repeated statement is found by its key and by the search for similar records (Data Design 09). Owner decision OD-A2 selects the unattended writer after the proofs of section 08.
 
 ## 03 / Run protocol common to every role
 
@@ -46,7 +47,7 @@ Two clients can hold read scopes at once. For each write role from R1 to R8 exac
 | 4. Submit | One call per business event with a request_key from the table below | COMMITTED, REPLAY or HELD with a receipt |
 | 5. Read back | Call the readback named in the result and compare ID, version, scope and key fields. A role without aidar.health.read, such as R7, calls get_receipt and compares the ID, the version and the digest of the sent fields in the receipt instead. | Current permitted record, or the receipt |
 | 6. Coverage | Call report_coverage once per folder class with the trigger or slot identity, actual read time, covered interval and outcome. A mail trigger also gives the message reference. A failed read is reported too | Coverage receipt. A failed read does not advance contiguous coverage. |
-| 7. Close | A run of R1, R2 or R3 ends with close_run, under the scope of its own function | Run closure receipt. closed only when every part that the run had to read is reported as completed and nothing is open, otherwise closed_with_gaps with what is missing |
+| 7. Close | A run of R1, R2, R3 or R10 ends with close_run, under the scope of its own function | Run closure receipt. closed only when every part that the run had to read is reported as completed and nothing is open, otherwise closed_with_gaps with what is missing |
 
 Request keys are deterministic so that a second delivery of the same thing replays instead of duplicating. The one exception is the statement in a conversation, because two statements can have the same words:
 
@@ -54,6 +55,7 @@ Request keys are deterministic so that a second delivery of the same thing repla
 | --- | --- |
 | Event from mail | role, account alias, provider message reference, attachment reference if any, extraction revision. The revision rises by one when the same message is read again, and for the one repeated submission with received_at (API 05, submit_event). |
 | Slot coverage | role, account alias, folder class, policy version, local date, slot hour |
+| Coverage of a reading on request | role, read request ID, connection, folder class |
 | Event coverage | role, account alias, provider event or message reference, number of the attempt. The first attempt is 1. The number of a later one comes from open_messages of get_context. |
 | Brief edition | scope, local date, edition |
 | Effect report | effect ID, attempt number |
@@ -89,6 +91,39 @@ On a timeout the operator calls get_receipt with the same key before anything el
 8. The operator sends source.received_at and handles a held answer as in R1, point 7.
 9. The operator also reads the calendars that get_context names for its accounts, of any provider, in the same slots and with the same key, folder class calendar. It reads changes since the boundary from its own connector and reports them as their own class. A calendar that cannot be read does not hold up the mail. Until the first completed report the agenda is shown as not verified, and the mail count is judged without it. How one appointment, its series and a removal are submitted is fixed in the contract of step XO-03 (item N196 of the index).
 10. The Aidar sweep runs at minute 4 of the hour so that the slot and the sweep share one database wake (TA JOB-05).
+
+### R10 Mail reading on request
+
+The Owner decided on 31 December 2026 that a press wakes the external AI and that Aidar asks for no right to a mailbox (OD-A11). The assessment behind it:
+
+| Point | A. The press wakes the external AI (chosen) | B. Aidar reads the mailbox itself (not chosen) |
+| --- | --- | --- |
+| Boundary | Stays. Only the rule that Aidar never starts an external task gets one exception: a press of the person. | Breaks. Aidar would hold mailbox tokens. |
+| Understanding the mail | The AI that does it today | Aidar has no generative AI, and a metered one is not allowed |
+| Permissions | None for Aidar | Mail.Read at Microsoft. At Google a restricted scope, with a security assessment as soon as such data goes through a server (source X4). |
+| Cost | One run of the subscription for each press. No new bill while paid extra usage stays off. | No fee is stated for the assessment, and it has to be repeated each year |
+| Weak point | The interface of the vendor is a preview and can change. The result comes after minutes. | Effort, risk and a second way to read the same mail |
+
+What can be woken, read from the official pages on 31 December 2026:
+
+| Product | Start from outside | Finding |
+| --- | --- | --- |
+| Claude, scheduled task in the cloud | Yes. Each task can have an address and a token of its own, which can start this one task and nothing else. A free text can go along and is given to the run as untrusted data. | Usable inside the subscription. Marked as a research preview. 30 starts an hour for a task. UNPROVEN until CP-14 (source X1). |
+| ChatGPT, personal scheduled task | No such interface is described | Not usable for a button |
+| ChatGPT, workspace agent | Yes, for Business and Enterprise with their credits | Another plan. BLOCKED_COST (sources X2, X3) |
+
+So both buttons wake a Claude task. The Gmail event of R1 stays with its own operator, normally Elephant. The two do not disturb each other, because a message is known by its reference (point 9).
+
+1. Home has one button for Outlook and one for Gmail. A button appears when the signed-in person owns an active mail connection of that provider. It covers all connections of this person at that provider. Nobody can press it for another person.
+2. Setting up: the person makes one task in the own Claude account, without a timetable, with only the connectors that it needs (Outlook, Gmail and Aidar) and with the operator pack of this role as its text. The person switches on its start from outside and enters the address and the token of the task once in Sources. One task serves both buttons. Making the task in a real account needs the Owner's authorization each time (section 01).
+3. A press makes one read request in Aidar and then one start of the task. The text that goes along is one fixed English sentence without a name, an address, an ID or a date. The run learns everything from Aidar.
+4. The run calls get_context and then claim_mail_read. Aidar gives it the oldest request of its person that is open and not yet claimed, with the connections, the folder classes, the start of each range and a time limit of 30 minutes. When there is none, the run ends without reading anything. So a second start, or a start by somebody who has the token, reads nothing.
+5. What is read: for a source in mode slot its folder classes inbox, sent and junk, each from its stored position. For a source in mode event the inbox, from its stored position. When nothing was ever verified there, the range starts three days back, and that time becomes slots_from of the row. The calendar is not part of it.
+6. The oldest mail first, at most 50 messages in a run. When more is left, the run reports the range up to the last message that it read and closes with a gap. Home then says how far it came, and the person can press again.
+7. The run submits, reads back and reports coverage as R1 and R2 do. The report names the read request. A complete range moves the position by the ordinary rule (Data Design 08), so the next slot goes on from there. When a slot run and a reading overlap, the one that reports later no longer starts at the stored position. Its messages are stored, its range moves nothing, and the next reading goes on from the stored position. The messages of open_messages of these connections are read again as in R1, point 8.
+8. A press is no slot. It neither replaces nor moves one, and a missed slot stays visible. It works at night too, because a person asks for it (BRD MAIL-02). Aidar never presses by itself, never repeats a start, and never offers a press as the reason to end a gap that a failed run left.
+9. The same message can arrive from two roles. Its identity is the connection and the message reference. A second submission of a message that is already there gets its own receipt, which names the record that exists, and adds no event, no evidence row and no count. When its content differs, the rules for a message that was read again apply (Data Design 09, An amount that waits for a person).
+10. The run reads and submits. It sends, deletes, moves and marks nothing, also when the connector could.
 
 ### R3 Morning Brief and Watch
 
@@ -143,6 +178,7 @@ When the source itself marks a result as critical or an instruction as urgent, t
 | --- | --- | --- |
 | ChatGPT scheduled tasks | At most hourly. Five active on Plus, fifteen on Pro. | Three active: one hourly Outlook task, one 06:00 task, one Gmail trigger |
 | ChatGPT write tools | Confirmation by default. A scheduled run pauses when an action needs approval. | Unattended write UNPROVEN. See section 07. |
+| Claude task started from outside, read on 31 December 2026 | 30 starts an hour for a task, 100 an hour for an account. Each run counts as use of the subscription. | R10 only. Aidar allows one open request for a provider and 20 presses a day for a person (architecture default). |
 | Claude scheduled tasks | Hourly, daily or weekly. A run may wait when a tool is set to ask. | Same three roles if selected as writer, with always-allow set per write tool |
 
 | Daily operator activity, Owner pilot | Database wakes | Shared with |
@@ -150,6 +186,7 @@ When the source itself marks a result as critical or an instruction as urgent, t
 | 15 Outlook slots | 15 | The hourly Aidar sweep |
 | One 06:00 brief | 1 | The 06:00 sweep |
 | Gmail events | One per event outside an awake period | Nothing. This is the variable part of the estimate in TA EDGE-06. |
+| Presses on a mail button | Two short calls for the press, one run each | Often the awake period of Home, which the person has open |
 | Effects and intake | Inside runs that are already awake | R2 and R3 |
 
 No Aidar timer is added to shorten an operator delay. A second or faster operator schedule is a change of usage and needs an Owner decision.
@@ -179,6 +216,7 @@ Evidence classes are kept apart: simulation, real provider interactive, real pro
 | Gmail event reaches the designated operator and targets one message | XO-02 | n/a | NOT_RUN | CP-05 |
 | Gmail event for a sent message, for a message in junk, at night, and a duplicate event | XO-02 | n/a | NOT_RUN | CP-05 |
 | Fifteen Outlook slots, guarded outside the window | XO-03 | n/a | NOT_RUN | CP-06 |
+| A press on a mail button wakes the task, and its run reads and reports | XO-08 | n/a | NOT_RUN | CP-14 |
 | 06:00 brief published and Watch closed | XO-04 | NOT_RUN | NOT_RUN | CP-06 |
 | Approved effect performed and read back | XO-05 | NOT_RUN | NOT_RUN | CP-03, CP-04 |
 | Meeting note read inside one binding | XO-06 | NOT_RUN | n/a | CP-09 |
@@ -196,6 +234,11 @@ An unattended proof is one scheduled run that commits a receipt with no person p
 | HELD with resend with_received_at | Send the same event once more with the time of the message, under the next extraction revision | The amount is ordered by time, and the line for the person closes when that settles it |
 | HELD with any other reason | Nothing more | The person sees the line or the amount that waits and decides in Aidar |
 | A message with an open failure from an earlier run | Read it again in this run, under the next attempt | A completed report closes the line. Nothing else but a person does. |
+| The start of the task is refused (token ended, task deleted or switched off) | none | The request ends as not started, with the reason and the way to Sources. No second start. |
+| The limit of the hour or of the subscription is reached | none | Not started, with the words that the limit is reached. Aidar buys nothing and does not try again. |
+| No answer to the start | none, or the run comes after all | The request stays open as not certain. Never a second start for the same request. A run that comes takes it. |
+| The task was started and asks its person for a permission | Waits in Claude | After 15 minutes Home says that the reader has not begun, with the link to the run |
+| A run stops halfway | Nothing more | After 30 minutes the request reads as not finished. What was stored stays, the position has not moved, and the next reading covers the rest. |
 | Same event from Gmail and Outlook | Submit both with their own keys | One business event by its proven key, two evidence rows |
 | A link between two records that a person rejected or removed | Do not send it again. Aidar answers INVALID or names it under links_not_written | Only new evidence from a source reopens it, as a suggestion (Data Design 10) |
 | Conflicting edit by the user meanwhile | Receive STALE_VERSION, re-read, submit an explicit revision only if justified | User-confirmed changes outrank late AI suggestions |
@@ -213,9 +256,21 @@ All rows are NOT_RUN. Simulated operators are test programs that follow section 
 | Wrong writer receives DENIED and keeps read tools | FX-TENANTS | W-03 |
 | Duplicate notification replays. Gmail and Outlook copies become one event. | FX-RENEWAL, FX-DUPLICATE | XO-02 |
 | A failed message comes back in open_messages, is read under the next attempt, and the run is closed only then. A held amount is sent again once with its time and never otherwise. | FX-RENEWAL, FX-MAIL, generated | XO-01, XO-02 |
+| A press: one request, one start, one run, for a source in mode slot and one in mode event. A press by another person, for another person's source or without a named reader. Two presses at once. A replay with the same key. A start that is refused, limited or not answered. Two runs for one request. A run without a request. A message that a slot or an event has already brought. More than 50 messages. A run that stops halfway, followed by a slot. | FX-MAIL, generated | XO-08 |
 | Fifteen slots, early and late firings, clock change, missed slot shown as a gap, one failing folder | FX-MAIL | XO-03 |
 | Gmail coverage stays event only. The message that was never notified is not claimed as covered, and no zero is shown. | FX-MAIL | XO-02 |
 | One brief per date, frozen content, one Watch closure | FX-MORNING-SEED | XO-04 |
 | Effect with and without readback | FX-NORTHWIND proposal PROP-NW-SERIES | XO-05 |
 | Meeting claims, review, confirmation and revocation | FX-NORTHWIND, FX-MEETING | W-06, XO-06 |
-| Real clients, interactive and unattended | none | CP-03 to CP-09, after Owner decisions OD-A1, OD-A2 and OD-A6 |
+| Real clients, interactive and unattended | none | CP-03 to CP-09 and CP-14, after Owner decisions OD-A1, OD-A2 and OD-A6 |
+
+## 11 / Sources of R10, read on 31 December 2026
+
+| Ref | Publisher and page |
+| --- | --- |
+| X1 | Anthropic. Scheduled tasks in the cloud (routines), start by API, limits, use of the subscription, extra usage. https://code.claude.com/docs/en/routines |
+| X2 | OpenAI. Trigger runs of workspace agents. https://developers.openai.com/workspace-agents/trigger-runs |
+| X3 | OpenAI. ChatGPT workspace agents, plans and credits. https://help.openai.com/en/articles/20001143-chatgpt-workspace-agents |
+| X4 | Google. Gmail API scopes, and restricted scope verification. https://developers.google.com/workspace/gmail/api/auth/scopes and https://support.google.com/cloud/answer/13463073 |
+
+With paid extra usage switched on, a run can go on beyond the subscription at a price. It must stay switched off in the account that holds the task. Aidar cannot see or change that setting.

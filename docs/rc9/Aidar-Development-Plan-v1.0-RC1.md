@@ -2,7 +2,7 @@
 
 AIDAR-DEV-1.0-RC1 • 30 December 2026 • Public technical draft
 
-Companion to AIDAR-TA-1.0-RC7, AIDAR-DD-1.0-RC1, AIDAR-API-1.0-RC1, AIDAR-XOC-1.0-RC1, AIDAR-MRT-1.0-RC1, AIDAR-CCM-1.0-RC1 and AIDAR-IDS-1.0-RC9. A plan, not a record of work. No step has started. Every status in this file is NOT_RUN.
+Companion to AIDAR-TA-1.0-RC7, AIDAR-DD-1.0-RC1, AIDAR-API-1.0-RC1, AIDAR-XOC-1.0-RC1, AIDAR-MRT-1.0-RC1, AIDAR-CCM-1.0-RC1, AIDAR-ACS-1.0-RC1 and AIDAR-IDS-1.0-RC9. A plan, not a record of work. The status of a step is in its pull request. On 31 December 2026 F-01 to F-04 and W-01 to W-08 had passed their reviews with simulated providers, DD-01, KD-01 and UX-01 were in work, and every other step was NOT_RUN.
 
 ## 01 / Purpose and rules
 
@@ -10,8 +10,8 @@ This plan turns TA RC7 section 19 into steps that can run in parallel. It starts
 
 | Rule | Statement | Source |
 | --- | --- | --- |
-| Automatic progress | A step starts as soon as the steps it depends on have passed. No routine Owner gate. | Project instructions 5 |
-| What stops | Only the steps that depend on an Owner decision or on an authorization stop. Section 09 lists them. Everything else continues. | Project instructions 5 |
+| Stages with an Owner gate | The work runs in seven stages (section 02A). At the end of a stage all work stops, the result is reported, and the Owner decides. Nothing of the next stage starts before the Owner's own words, also when a thread is free. | The Owner's message of 31 December 2026, which replaces automatic progress |
+| Inside a stage | A step starts as soon as the steps it depends on have passed. A step that waits for an Owner decision stops alone, and the other steps of the stage continue. | The same, project instructions 5 |
 | Review | At most three rounds for each step. Round 1 is complete. Rounds 2 and 3 cover fixes and what they affect. Only data loss, wrong results and security holes must be fixed. After round 3 a remaining blocker goes to the Owner. | Project instructions 6 |
 | Roles | Design and architecture by the design model. Development by the development model. Review, test and the day-in-the-life run by the independent model. The builder's own check is never the independent review. | Project instructions 4 |
 | Sync | Each step ends with a pushed commit, a draft pull request and the confirmed remote commit. Code, documents, tests and status move together. | Project instructions 9 |
@@ -24,19 +24,19 @@ This plan turns TA RC7 section 19 into steps that can run in parallel. It starts
 | Track | Scope | Starts when | Steps | Needs a cloud resource |
 | --- | --- | --- | --- | --- |
 | IV-01 | Independent review of the RC9 design set | The three design tracks are pushed | 1 | No |
-| F | Foundation for the slice: repository, contracts, database base, sign-in | IV-01 has no open blocker | F-01 to F-04 | No |
+| F | Foundation for the slice: repository, contracts, database base, sign-in. F-05 adds the access list. | IV-01 has no open blocker | F-01 to F-05 | No |
 | W | Isolated two-user working slice and first integrated acceptance slice | F-03 | W-01 to W-08 | No |
 | DD | Data and durability: full schema, commands, projections, jobs, export, restore, usage ledger | W-08 | DD-01 to DD-07 | No |
 | KD | Knowledge, documents and search | W-08 | KD-01 to KD-09 | No, on simulators |
 | PA | Personal administration, the PAA functions | W-08 | PA-01 to PA-06 | No |
 | OP | Health and family, the OPH functions | W-08 | OP-01 to OP-09 | No |
-| XO | External operators on simulators | W-08 | XO-01 to XO-07 | No |
+| XO | External operators on simulators | W-08 | XO-01 to XO-08 | No |
 | UX | Interface build from the UX track's designs | W-05 for the shell, W-08 for the rest | UX-01 to UX-07 | No |
 | MG | One-time migration: utility, rehearsals, cutover | DD-01 | MG-01 to MG-08 | MG-06 onward |
-| CP | Capability proofs against real providers, clients and devices | Owner decisions of section 09 | CP-01 to CP-13 | Yes |
+| CP | Capability proofs against real providers, clients and devices | Owner decisions of section 09 | CP-01 to CP-14 | Yes |
 | IV | Independent verification of each increment | Each increment's steps have passed their self-check | IV-02 to IV-08 | No, except where a CP result is audited |
 
-Tracks DD, KD, PA, OP, XO and UX run in parallel after the slice. Track CP runs in parallel with everything as soon as its decisions are made, because it proves the outside world and writes little code.
+Inside a stage the tracks DD, KD, PA, OP, XO and UX run in parallel. The column Starts when is the earliest moment by dependency. The stage of section 02A decides whether a step may start. A proof of track CP belongs to stage 6, unless the Owner allows it at an earlier gate.
 
 ```mermaid
 flowchart LR
@@ -69,6 +69,38 @@ flowchart LR
   MG --> GATE
 ```
 
+## 02A / Stages and Owner gates
+
+Three development threads work side by side: A core, B sources and knowledge, C phone and health. Each step has one thread, and each thread one branch. The design model works before a stage where a contract is still missing. The independent model reviews each step in a thread of its own. Depth is the thinking depth of the model: high, or extra for steps where a mistake loses data, gives a wrong result or opens access.
+
+| Stage | Result | Thread A | Thread B | Thread C | Design first |
+| --- | --- | --- | --- | --- | --- |
+| 1 Finish and design | What was begun is finished. The three changes of 31 December 2026 are designed. | DD-01 | KD-01 | UX-01, the page that allows a client | Access list and sign-in, mail buttons, this plan |
+| 2 Sign-in and data core | Only listed accounts get in. Records, projections, jobs and document sources work. | F-05, DD-02, DD-03, DD-04 | XO-01, KD-02, KD-03, KD-04 | The pages of F-05 | N210 and N211 for KD-03 |
+| 3 Daily affairs | The day of the PAA system: Inbox, tasks, brief, log, mail routes and the two mail buttons | PA-01, PA-02, PA-04 | XO-02, XO-03, XO-04, XO-05, XO-08, PA-03 | UX-02 with the mail buttons | The points due before PA-01, PA-02, XO-02 to XO-05, and the calendar reading (N196) |
+| 4 Health and family | The day of the OPH system | OP-04, OP-05, OP-08 | XO-07 | OP-01, OP-02, OP-03, OP-06, OP-07, UX-07 | The points due before OP-01 to OP-03 and OP-06 |
+| 5 Knowledge, meetings, services | Search, graph, Wiki, meetings, the thirteen services, and both parity checks | PA-05, PA-06, OP-09 | KD-05 to KD-09, XO-06 | UX-03 to UX-06 | The points due before KD-07 and XO-06 |
+| 6 Recovery, real connections, devices | A copy that can be restored, and proof with the real providers and on the real phone | DD-05, DD-06, DD-07 | CP-03 to CP-09, CP-13, CP-14 | CP-10 to CP-12 | The points due before DD-05 and the CP steps |
+| 7 Transfer and switch | Aidar takes over from PAA and OPH | MG-01 to MG-05, then MG-06, MG-07 and MG-08, each only after its own authorization G1, G2 or G3 | none | none | N212 |
+
+| Stage | Development | Review | What the Owner sees at the gate | What the Owner decides, besides going on |
+| --- | --- | --- | --- | --- |
+| 1 | Development model, high | Independent model, high | This design with its review, and the state of the three steps | A-65, OD-A12, the actions of AIDAR-ACS-1.0-RC1 section 05 |
+| 2 | Extra for F-05, DD-02 and DD-04, otherwise high | High, and IV-02 for isolation and sign-in as far as built | Sign-in with a listed and an unlisted test account. With the real providers only when the addresses and secrets of ACS 05 are there, otherwise on simulators | Whether the live Microsoft and Google sign-in (first part of CP-07 and CP-08) is done now |
+| 3 | Extra for PA-02, XO-05 and XO-08, otherwise high | High, and IV-03 | One synthetic day on the phone: brief, tasks, a press on each mail button with a simulated reader | Whether CP-14 is done now, with a task in the real account |
+| 4 | Extra for OP-01, OP-02, OP-03, OP-04, otherwise high | High, and IV-05 without OP-09 | One synthetic person's health record from report to visit brief | Nothing in addition is known |
+| 5 | Extra for KD-07 and KD-09, otherwise high | High, then IV-04 and the rest of IV-05 | The thirteen services, and the list of every function of PAA and OPH with its passing case or gap | Each gap: accept, build or wait |
+| 6 | Extra for DD-05 and DD-06, otherwise high | High, then IV-02 in full and IV-06 | A restore that worked, and the state of each real connection | OD-A2, OD-A3, OD-A8, OD-A10. Each real connection and each task in a real account |
+| 7 | Extra | Extra, then IV-07 and IV-08 | The rehearsal with its reconciliation, then the production gate | G1, G2 and G3, each on its own |
+
+1. A gate is one short report: what passed and in which evidence class, what did not, what is left, which decisions wait. The Owner answers go on, change, or stop.
+2. A stage ends when each of its steps has passed its review or has used its three rounds. A blocker that is left goes to the gate with its effect. It is not carried on in silence, and it holds back only the steps that need it.
+3. A missing real provider does not hold a gate. The part is reported as BLOCKED and moves to stage 6.
+4. The order inside a stage comes from the column Depends on in sections 04 to 08. IV steps run at the end of the stage named here. Where section 08 needs a step of a later stage, the rest of that IV step runs with that stage and is not counted as a new step.
+5. One part of KD-03, a known file that moves into a health folder, needs PA-02 and is finished in stage 3. Until then such a file stays on hold.
+6. CP-01 and CP-02 were done before the stages began. IV-01 as well.
+7. Going on to a stage is no permission for an action of the row Authorization in section 01.
+
 ## 03 / Design completion
 
 | Step | Deliverable | Depends on | Exit criteria |
@@ -83,6 +115,7 @@ flowchart LR
 | F-02 | Contracts v0 in packages/contracts: one source that generates the OpenAPI 3.1 document, the JSON Schemas and the MCP tool schemas. Envelope, outcome codes, error dictionary, localization keys. | F-01 | Generated files are in step with the source. Published examples validate. Unknown properties are rejected. | FX-HOME-0412, FX-RENEWAL, FX-NORTHWIND wire samples |
 | F-03 | Database base: fail-closed bootstrap, SQL-created roles, the ownership assertion, schemas, migration sets 1 and 2 of Data Design 16, request context and row security, receipts, audit, tenant clock, ops.clock_now, the export register, change stamps, tombstones, the revocation journal and the census. The data-access port, its test adapter and the conformance suite. | F-01 | Forged context, missing context, reused connection and copied context each return zero rows. The bootstrap aborts and creates nothing when a design role name already exists with other attributes. No design role and no owner of an Aidar object can bypass row security, also when the platform owner is named after the database. The runtime role owns nothing and can create neither temporary nor permanent objects. Every function of an Aidar schema has a search path that ends in the temporary schema, and a shadowing object placed there for the test is never used inside a context function. The export credential presented by the runtime role resolves to nothing, and the export role without its context reads no row. The census policy is false in every context except an export context and for the migration role, and only that role can create the two functions of aidar_census. Every tenant table is forced. Conformance suite passes on the test adapter. | FX-TENANTS, Data Design 17 |
 | F-04 | Sign-in: simulated Google and Microsoft identity providers, opaque session credentials stored as verifiers, the MCP authorization profile with PKCE, opaque access tokens and rotating refresh tokens. Authorization state behind one store interface, with the database store as the default. | F-02, F-03 | Two unrelated users sign in. Browser, MCP, widget and device credentials are each rejected on the other routes. Missing PKCE, redirect mismatch and a reused refresh token are rejected. No unauthenticated request reaches the database (EDGE-09). | FX-TENANTS, AT-01 to AT-05 in simulation |
+| F-05 | The access list ALLOWED_USERS at the sign-in and in access.begin_request, the callback at /auth/{provider}/callback, organizational Microsoft accounts, the page for an account that is not listed, and the notice on the end of the client secret. AIDAR_ACCOUNT_LIMIT and AIDAR_MICROSOFT_TENANTS are removed. | F-04, the contract of rows A-80 and A-81 (AIDAR-ACS-1.0-RC1, Data Design 05 to 07) reviewed | An account outside the list makes no row. After an entry is removed every way in is refused at the next call, also MCP, widget, device and jobs, and nothing of another account changes. No entry, client ID or address of a deployment is in the repository or a log. The live sign-in stays NOT_RUN until CP-08. | FX-TENANTS, simulated providers |
 
 ## 05 / Track W • Isolated two-user working slice
 
@@ -163,6 +196,7 @@ Local and CI only. Two unrelated synthetic users, simulated providers, one work 
 | XO-05 | Effect operator | XO-01, PA-02 with lists, the contract of rows A-22, A-23, A-39, A-55 and A-65 (Data Design 09, Ending a change and A calendar or task change, Data Design 06, and Operator Contracts R4) reviewed and built | An effect is performed once, read back, and recorded. An approval pause leaves it pending. A change that was withdrawn, alone or as one item of a list, is never handed out. A report that comes after the withdrawal is stored and shown. A task is completed once, one occurrence at a time, and a provider entry that changed since it was read is left as it is. |
 | XO-06 | Meeting operator | XO-01, W-06 | Claims arrive as proposals. Confirmation, review and revocation follow the Northwind fixture. |
 | XO-07 | Intake, health intake and medical review operators | XO-01, OP-02, the contract of row A-56 (API 07, One named original) reviewed | Structured findings carry locators. Nothing is committed without the stated review. |
+| XO-08 | Mail reading on request: the two buttons, the setup in Sources, the start of the external task on a simulated vendor, claim_mail_read and the reading run | XO-01, XO-02, XO-03, PA-01, the contract of row A-82 (Operator Contracts R10, API 05C, Data Design 08) reviewed | One press gives one request and at most one start. A start that fails or gets no answer is shown and never repeated. A run without a request reads nothing. No message is counted twice, and no gap is hidden. The token never leaves the Worker. |
 
 ### UX • Interface build
 
@@ -204,12 +238,13 @@ Each proof uses synthetic content, a test account and the smallest resource that
 | CP-05 | Gmail event route end to end: inbox, sent, junk, a night message, a duplicate event, and whether an event gives a change range | CP-03 or CP-04, OD-A2, the contract of rows A-31, A-38 and A-39 reviewed and built | Unattended | Mail-driven intake at event time |
 | CP-06 | Outlook slots and the 06:00 brief at the real times | CP-03 or CP-04, OD-A2, the contract of rows A-38 and A-39 reviewed and built | Unattended | Slot intake and the frozen brief |
 | CP-07 | Google Drive browser upload and direct-placement discovery | CP-01, OD-A5 for discovery | Real provider | Direct deposits seen without the browser |
-| CP-08 | Microsoft sign-in and OneDrive read for a personal account | CP-01 | Real provider | OneDrive sources |
+| CP-08 | Microsoft sign-in with a personal and, when one is at hand, an organizational account: complete, refused by the list, and refused after the entry is removed. Then, as a separate part, OneDrive read for a personal account. | CP-01, F-05 and the actions 1, 3 and 4 of AIDAR-ACS-1.0-RC1 section 05. For OneDrive also OD-A12. | Real provider | Microsoft sign-in, OneDrive sources |
 | CP-09 | Meeting notes through the operator on the plan actually held | CP-03 or CP-04 | Real provider | Meeting claims |
 | CP-10 | iPhone Shortcut upload while the phone is unattended, with overlap and revocation | CP-01 | Physical device, unattended | Apple Health sync |
 | CP-11 | Home Screen widget on real hardware | CP-01 | Physical device | Widgets |
 | CP-12 | PWA installation and daily use on iPhone and iPad | CP-01 | Physical device | Installed-app claims |
 | CP-13 | Recovery export to the private destination and a restore from it | OD-A3, CP-02 | Real provider | Gate G1 and the production gate |
+| CP-14 | A press in Aidar starts the real external task once, and its run reads a test mailbox, reports and closes without a question to the person. Also a wrong token, a deleted task, and the use of the subscription for each press. | CP-01, CP-04, XO-08, paid extra usage switched off, and the Owner's authorization for the task in the real account | Unattended | The mail buttons |
 
 A capability whose proof is not PASSED in the class it needs stays UNPROVEN in the matrix, and the function that depends on it ships switched off with the gap shown to the user.
 
@@ -218,9 +253,9 @@ A capability whose proof is not PASSED in the class it needs stays UNPROVEN in t
 | Increment | Steps that build it | Independent verification | Demonstration |
 | --- | --- | --- | --- |
 | W Working slice | F-01 to F-04, W-01 to W-07 | W-08 | TA 19 row W |
-| 0 Capability proof | CP-01 to CP-13 | IV-08 audits the evidence records | TA 19 row 0 |
-| 1 Foundation | DD-01, DD-05, DD-06, the F steps on the full schema | IV-02 | Two users, isolation on every surface, recovery drill |
-| 2 Core write path | DD-02 to DD-04, KD-01 to KD-04, PA-01, XO-01 to XO-03 | IV-03 | Convergence of three evidence paths on one event |
+| 0 Capability proof | CP-01 to CP-14 | IV-08 audits the evidence records | TA 19 row 0 |
+| 1 Foundation | F-05, DD-01, DD-05, DD-06, the F steps on the full schema | IV-02 | Two users, isolation on every surface, recovery drill |
+| 2 Core write path | DD-02 to DD-04, KD-01 to KD-04, PA-01, XO-01 to XO-03, XO-08 | IV-03 | Convergence of three evidence paths on one event |
 | 3 Product | PA-02 to PA-06, KD-05, KD-07 to KD-09, XO-04 to XO-06, UX-01 to UX-03, UX-06 | IV-04 | Thirteen services, frozen brief, Daily Log, no legacy call |
 | 4 Health | OP-01 to OP-09, XO-07, UX-07 | IV-05 | TA 19 row 4 |
 | 4A Enhancements | UX-04, UX-05, KD-06, DD-07 | IV-06 | Widgets, hybrid search, charts, guardrails, no paid dependency |
@@ -229,8 +264,8 @@ A capability whose proof is not PASSED in the class it needs stays UNPROVEN in t
 
 | Step | Scope of the independent verification | Depends on | Exit criteria |
 | --- | --- | --- | --- |
-| IV-02 | Foundation: isolation on every surface with the full schema, sign-in and grant life cycle, recovery drill D1 | DD-01, DD-05, DD-06 | No open blocker after at most three rounds. Run summary published. Deferred findings logged. |
-| IV-03 | Core write path: source identity, revisions, duplicates, lost receipt, stale edit, convergence | DD-02 to DD-04, KD-01 to KD-04, PA-01, XO-01 to XO-03 | The same |
+| IV-02 | Foundation: isolation on every surface with the full schema, sign-in and grant life cycle, recovery drill D1 | F-05, DD-01, DD-05, DD-06 | No open blocker after at most three rounds. Run summary published. Deferred findings logged. |
+| IV-03 | Core write path: source identity, revisions, duplicates, lost receipt, stale edit, convergence | DD-02 to DD-04, KD-01 to KD-04, PA-01, XO-01 to XO-03, XO-08 | The same |
 | IV-04 | Product: thirteen services, frozen brief, Watch, Daily Log, search, Wiki, no legacy call | PA-02 to PA-06, KD-05, KD-07 to KD-09, XO-04 to XO-06, UX-01 to UX-03, UX-06 | The same |
 | IV-05 | Health and family, including both parity sets | OP-01 to OP-09, XO-07, UX-07 | The same |
 | IV-06 | Enhancements: widget, charts, optional vectors, usage guardrails, absence of any paid dependency | UX-04, UX-05, KD-06, DD-07 | The same |
@@ -249,10 +284,13 @@ Each IV step follows MRT 10: at most three rounds, blocking findings only, remai
 | OD-A4 KV for authorization state | Only the choice of store in F-04. The database store is the default. | F-04 and all later steps |
 | OD-A5 Restricted Google read scope | Real-provider part of CP-07 for direct placement | KD-03 on the simulator |
 | OD-A6 Test project and test Worker | CP-01, CP-02 and every real-provider proof | Everything local and in CI |
-| OD-A7 Public registration | Nothing in the pilot | All steps |
+| OD-A7 Public registration. Answered for now by the access list. | Nothing in the pilot | All steps |
 | OD-A8 24-hour recovery point | The recovery line of the production gate | DD-05, DD-06 |
 | OD-A9 Neon region | CP-02 | Everything local and in CI |
 | OD-A10 Connector reach | MG-06 and any real data in the production project | MG-01 to MG-05 |
+| OD-A11 Mail buttons. Decided on 31 December 2026: the press wakes the external AI. | None | XO-08 |
+| OD-A12 Files.Read in the shared Microsoft registration | The OneDrive part of CP-08 | KD-04 on the simulator |
+| Owner actions of AIDAR-ACS-1.0-RC1 section 05 | Every live sign-in | F-05 on simulators |
 
 No Owner decision is needed for IV-01, track F or track W.
 
@@ -266,7 +304,7 @@ No Owner decision is needed for IV-01, track F or track W.
 | Step size | A step that cannot pass its exit criteria in one review cycle of three rounds was cut too large. It is reported to the Owner as such, not renamed. |
 | Status | Each step's pull request states its ID, its exit criteria and their status per evidence class, with the commit and the time of the check. |
 | Deferred findings | Kept in one log per increment and carried into the next version's plan. |
-| Stopping | A step stops when it needs an Owner decision, an authorization, or a change in usage, quota or cost. The stop is raised as an Owner decision with question, effect, current and expected usage and cost, options, recommendation and the effect of not deciding. |
+| Stopping | A stage stops at its gate (section 02A). A step stops when it needs an Owner decision, an authorization, or a change in usage, quota or cost. The stop is raised as an Owner decision with question, effect, current and expected usage and cost, options, recommendation and the effect of not deciding. |
 
 ## 11 / Critical path and main risks
 
@@ -278,6 +316,8 @@ No Owner decision is needed for IV-01, track F or track W.
 | Compute allowance of 100 CU-hours a month | Several active users approach always-on | Usage ledger DD-07, deferral thresholds, public registration closed (OD-A7) |
 | Storage of 1 GB | Growth of audit, receipts and health samples | Retention in DD-04, measurement in MG-03, vectors dropped first |
 | Row security bypass through an administrator role or a broad connector | Isolation void for real data | SQL-created roles only (F-03). OD-A10 before any real data. |
+| The interface that starts a Claude task is a preview and can change or end | The mail buttons stop working, the slots and the Gmail event do not | One place in the code calls it (XO-08). CP-14 proves it. A failure is shown with its reason. |
+| One Microsoft registration for three projects | A leak, an expiry or a change in one stops the sign-in of all | AIDAR-ACS-1.0-RC1 section 04, and Google sign-in beside it |
 | Parallel tracks collide on contracts or migrations | Rework and broken builds | Ownership rules of section 10 and the full workflow before review |
 
 The critical path to a first demonstration is IV-01, F-01, F-03, F-04, W-01, W-02, W-06, W-07, W-08. The critical path to live use adds DD-01, DD-05, DD-06, MG-01 to MG-05, the Owner decisions of section 09, CP-01, CP-02, CP-13 and the three Owner authorizations G1 to G3.

@@ -168,12 +168,13 @@ Activity from unrelated users does not coincide, so the database approaches alwa
 | Capability | Documented on 30 December 2026 | Owner pilot | Public users | Proof step | Source |
 | --- | --- | --- | --- | --- | --- |
 | Google sign-in with openid, email, profile | Non-sensitive scopes. No seven-day expiry when only these are requested | UNPROVEN | UNPROVEN | F-04, CP-07 | G1 |
-| Microsoft sign-in, personal accounts | Carried from TA RC6 source S7, not re-read today | UNPROVEN | UNPROVEN | F-04, CP-08 | TA S7 |
+| Microsoft sign-in, personal and organizational accounts | Read on 31 December 2026: no charge is stated for a sign-in with openid alone. Exact callback address, at most 100 of them. An organization can forbid the consent of its people. | UNPROVEN, waits for a registered test address and the client secret | Closed by the access list (OD-A7) | F-05, CP-08 | ACS 08 |
+| Access list as a setting of the Worker | 64 variables and secrets for one Worker, 5 KB each, on Free | UNPROVEN | UNPROVEN | F-05 | ACS 08 |
 | Google client in Testing status | 100 test users. Authorizations expire seven days after consent when other scopes are requested | BLOCKED_POLICY for Drive bindings until In production | BLOCKED_POLICY | CP-07 | G1 |
 | Google Drive browser upload with drive.file | Non-sensitive scope. The app sees files it created or the user opened with it | UNPROVEN | UNPROVEN | KD-02, CP-07 | G2 |
 | Google Drive direct placement seen by Aidar | Needs drive.readonly or drive.metadata.readonly, both restricted. Verification is required for a public app, and a security assessment when restricted data is stored or sent through a server. The fee is not stated | UNPROVEN on the Owner's own client with the unverified-app notice, and an access decision (OD-A5) | BLOCKED_POLICY, and BLOCKED_COST if an assessment fee applies | KD-03, CP-07 | G2, G3 |
 | Unverified production client | Capped at 100 new users for sensitive or restricted scopes | UNPROVEN | BLOCKED_POLICY above 100 users | CP-07 | G3 |
-| OneDrive personal, read-only discovery | Delegated Files.Read works for personal accounts with no admin consent | UNPROVEN | UNPROVEN | KD-04, CP-08 | M1, M2 |
+| OneDrive personal, read-only discovery | Delegated Files.Read works for personal accounts with no admin consent. The shared registration does not have it (OD-A12). | UNPROVEN | UNPROVEN | KD-04, CP-08 | M1, M2 |
 | OneDrive writable Inbox | Files.ReadWrite.AppFolder is in preview for personal accounts | UNPROVEN, not in the first release | UNPROVEN | later | M2 |
 | OneDrive Personal Vault | Excluded absolutely by design (TA 10B) | excluded | excluded | KD-01 | TA 10B |
 
@@ -189,6 +190,9 @@ Aidar holds no mail or calendar scope. Each row needs separate evidence for inte
 | ChatGPT Gmail event trigger | Paid plans. Up to 30 runs an hour and 720 a day | UNPROVEN | UNPROVEN | CP-05 | O2 |
 | Claude custom connector, interactive | Pro, Max, Team and Enterprise, one on Free. Brokered from Anthropic's cloud. An always-allow setting exists per tool | UNPROVEN | UNPROVEN | CP-04 | A1 |
 | Claude scheduled tasks | Paid plans. Cloud tasks run with the computer off. Hourly, daily, weekly, weekdays or manual. A tool set to ask may make the task wait. Missed-run behavior is not stated | UNPROVEN | UNPROVEN | CP-04, CP-06 | A2, A3 |
+| Claude task started by a press in Aidar | Read on 31 December 2026: a research preview. An address and a token for each task, 30 starts an hour for a task, 100 for an account. Uses the subscription. With paid extra usage switched on a run can cost money, so it stays off. | UNPROVEN | UNPROVEN | CP-14 | XOC X1 |
+| ChatGPT task started by a press in Aidar | Read on 31 December 2026: described only for workspace agents of Business and Enterprise, paid with credits | BLOCKED_COST | BLOCKED_COST | none | XOC X2, X3 |
+| Direct reading of mail by Aidar | Not chosen (OD-A11). Mail.Read at Microsoft, a restricted scope with a repeated security assessment at Google | excluded | excluded | none | XOC X4 |
 | ChatGPT Gmail trigger for sent mail, for junk and for a change range | Not stated. The page names new messages and filters by sender or subject, and says that several events may be grouped | UNPROVEN | UNPROVEN | CP-05 | O2 |
 | Claude event trigger on new Gmail | Not documented in the pages read | UNAVAILABLE on the evidence read | UNAVAILABLE on the evidence read | CP-05 | A2, A3 |
 | Outlook, 15 local slots 08:00 to 22:00 | One hourly task that skips outside the window fits both platforms. Fifteen separate daily tasks do not fit Plus | UNPROVEN | UNPROVEN | CP-06 | O2, A2 |
@@ -268,10 +272,12 @@ Each item is also a row in TA RC7 section 20. Work that does not depend on an it
 | OD-A4 | May Aidar use one Workers KV namespace for MCP authorization state? | Projected under 200 of 1,000 free writes a day. No charge is possible on Free | A maintained library with KV. Authorization state in Neon with in-repository endpoints | The maintained library with KV | F-04 chooses its store, behind one interface either way |
 | OD-A5 | May the Owner's own Google client request a restricted read scope so that Aidar can see direct deposits? | No fee. Wider access than drive.file | Approve for the Owner's account. Decline and accept limited coverage for direct deposits | Approve for the Owner's account only | KD-03 real-provider proof, CP-07 |
 | OD-A6 | May the project create a Neon test project and a test Worker in the designated accounts? | No charge. Separate Free allowances | Approve. Stay local and CI only | Approve after OD-A1 | CP-01, CP-02 and every real-provider proof |
-| OD-A7 | Does public registration stay closed on the Free plan? | Several active users exceed 100 CU-hours | Keep closed and invite only. Fund a paid plan | Keep closed | Nothing in the pilot |
+| OD-A7 | Answered for now on 31 December 2026: only accounts of the access list may enter. The question comes back when Aidar is to be opened. Does public registration stay closed on the Free plan? | Several active users exceed 100 CU-hours | Keep closed and invite only. Fund a paid plan | Keep closed | Nothing in the pilot |
 | OD-A8 | Is a 24-hour recovery point acceptable for the pilot? | Free keeps six hours of history. After a loss of the project, stored content that a user withdrew, excluded or asked to forget in their own workspace during the last export interval can return (Migration, Recovery and Test Approach 06). Credentials, other people's access and reading from a drive cannot. As long as the project can still be read, nothing of this is lost. | Accept. Accept, and also export only the restricting tables and the revocation journal on more of the existing hourly wakes, which adds runner runs and a little transfer and no compute wake. Fund longer history | Accept for the pilot. The journal option is a later choice once CP-13 has measured a run | REC targets in the release record |
 | OD-A9 | Which Neon region holds Aidar data? | No Canadian region exists | AWS US East 2. AWS US East 1 | AWS US East 2 | CP-02 |
 | OD-A10 | Which AI connections may reach the Aidar production database once it holds real data? | No cost. The Neon connection checked on 30 December 2026 covers the whole organization in write mode, and an administrator role bypasses row security | Authorize AI connections for other projects only. Accept organization-wide reach | Exclude Aidar production before live migration. Keep the test project reachable | Live data migration only |
+| OD-A11 | Who reads the mail when the person presses Outlook or Gmail on Home? | One run of a subscription already held for each press. Extra cost zero while paid extra usage is off | A: the press wakes the external AI. B: Aidar reads the mailbox itself | Decided by the Owner on 31 December 2026: A | XO-08, CP-14 |
+| OD-A12 | May the shared Microsoft registration get the permission Files.Read, so that Aidar can read a OneDrive? | No cost. It changes a registration that three projects share, and each person consents once more | Approve. A registration of its own for Aidar with it. No OneDrive in V1.0 | Decide before CP-08 reads a real OneDrive | Only the OneDrive part of CP-08. KD-04 works on the simulator. |
 
 ## 15 / Sources read on 30 December 2026
 
@@ -303,5 +309,7 @@ Each item is also a row in TA RC7 section 20. Work that does not depend on an it
 | P1 | Apple. Shortcuts User Guide, personal automations. https://support.apple.com/guide/shortcuts/apdfbdbd7123/ |
 | P2 | WebKit. Web Push for web apps on iOS and iPadOS, and Apple. Sending web push notifications. https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/ and https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers |
 | H1 | GitHub. Actions billing. https://docs.github.com/en/billing/concepts/product-billing/github-actions |
+
+Sources read on 31 December 2026: AIDAR-ACS-1.0-RC1 section 08 (marked ACS) and Operator Contracts 11 (marked XOC).
 
 Pages that could not be read on 30 December 2026: the OpenAI help article on developer mode plan availability, and Apple pages that describe Find Health Samples and Get Contents of URL in detail. The affected rows are UNPROVEN.

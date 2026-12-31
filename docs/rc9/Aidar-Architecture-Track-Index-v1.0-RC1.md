@@ -36,8 +36,9 @@ Counts at the time of check: 83 acceptance cases, all NOT_RUN. 111 mapping rows,
 | AIDAR-XOC-1.0-RC1 | Aidar-External-Operator-Contracts-v1.0-RC1.md | What an AI operator may do, in which order, with which evidence | New. Details TA 07B, 08 and 08A. |
 | AIDAR-MRT-1.0-RC1 | Aidar-Migration-Recovery-and-Test-Approach-v1.0-RC1.md | How data moves once, how it is recovered, how every claim is tested | New. Companion to Migration Plan RC3, which stays governing. |
 | AIDAR-DEV-1.0-RC1 | Aidar-Development-Plan-v1.0-RC1.md | Parallel tracks, step IDs, dependencies and exit criteria, starting with the two-user working slice | New. Details TA 19. |
+| AIDAR-ACS-1.0-RC1 | Aidar-Access-and-Provider-Sign-In-v1.0-RC1.md | Who may use Aidar (ALLOWED_USERS), the shared Microsoft registration, and what the Owner enters by hand | New, 31 December 2026. Details TA IAM-10. |
 
-Reading order: matrix, architecture section 00, data design, contracts, operator contracts, approach, plan.
+Reading order: matrix, architecture section 00, access and sign-in, data design, contracts, operator contracts, approach, plan.
 
 ## 03 / What changed against TA RC6
 
@@ -75,6 +76,8 @@ Full text with usage, cost, options and recommendation: matrix section 14 and TA
 | OD-A8 | 24-hour recovery point | The recovery line of the production gate |
 | OD-A9 | Neon region | Creating any Neon project |
 | OD-A10 | Which AI connections may reach the production database | Live data only |
+| OD-A11 | Who reads the mail at a press on Home | Nothing. Decided on 31 December 2026: the press wakes the external AI. |
+| OD-A12 | Files.Read in the shared Microsoft registration | The OneDrive part of CP-08 |
 
 None of them blocks the working slice.
 
@@ -103,6 +106,8 @@ None of them blocks the working slice.
 | Mapping RC2: targets for run history and for filed-evidence index rows | Requirements | Data Design 02, naming notes 2 and 3 |
 | Exact values for the fixtures that are published as an outline, before the step that uses them | Requirements | Approach 08 |
 | Home and navigation design as input to step W-05. The data needs of that design are answered. | iPhone UX | Plan 05, API 05B |
+| Rows A-80 to A-83. A conflict to record: BRD ID-01 and ID-02 let everybody in after a successful sign-in, and the Owner's instruction of 31 December 2026 admits only listed accounts. MAIL-01 to MAIL-03 stay: the press is the explicit request of MAIL-02. New names: source.read_request, access.operator_task, the function mail_request, the tool claim_mail_read. Asked fixtures: listed and unlisted accounts in FX-TENANTS, and a reading on request in FX-MAIL. | Requirements | AIDAR-ACS-1.0-RC1, Operator Contracts R10, Data Design 02, 06, 08 |
+| Screens for rows A-80 to A-82: the page for an account that is not listed, with the entry to copy; the line on the end of the client secret; the two mail buttons on Home with each state of a request, how far the mail is covered and that more is left; and the setup of the task in Sources, with the note that paid extra usage stays off | iPhone UX | AIDAR-ACS-1.0-RC1 02 and 03, API 05B and 05C |
 
 ## 07 / Privacy check of these files
 
@@ -338,6 +343,10 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | CB-04 | Same round, L144 to L148, taken along because they are one sentence each | Ten messages that cannot be read kept later ones out, the health destination showed others, a run had no order of roots, the line of the Personal Vault claimed more than is checked, and the preview did not count what is withdrawn | Logged | Order by the last attempt. Destinations of the kind health only. Roots in turn. The root of a drive is refused and the line says what is done. The number is in the preview. | Data Design 05, 08. API 05C, 07. Operator Contracts 04. |
 | CC-01 | Round 2 of A-75 to A-79, B13, and L150 | Files below a subfolder that was moved away or deleted were never asked about and stayed available, also when it went into an excluded folder. A file that was only known from a knowledge folder was never taken in when it came into an Inbox. | Blocking, content visible after its withdrawal | One rule for every case: a file is available when the place where it is now is in scope and it was seen there. Each change computes it anew for all that lies below. A sweep asks about every known item of its root that it did not see, folders first. A first arrival in an Inbox is an intake. | Data Design 08, 17 |
 | CD-01 | Round 3 of A-75 to A-79, B14, after the decision of the Owner on 30 December 2026 | An item in the trash of the drive counted as seen and stayed available until the provider deleted it for good. | Blocking, content visible after its deletion | An item in the trash, or below a folder in the trash, does not count as found, and a listing never counts it as shown. Not reviewed: the Owner chose the one rule without another review, and the acceptance case of KD-03 checks it. | Data Design 08, 17 |
+| A-80 | Instruction of the Owner, 31 December 2026: ALLOWED_USERS | Everybody with a Google or Microsoft account could open a workspace up to a number, and nobody could be shut out by a setting | New requirement, access | A list of provider subjects in the Worker, tested at the sign-in and in every protected transaction, for people, AI clients, widgets, devices and jobs. Nothing listed means nobody. | ACS 01, 02, 05, 07. Data Design 05, 06, 07, 17. API 02, 04, 09. TA IAM-01, IAM-02, IAM-10. |
+| A-81 | The same instruction: the Microsoft registration | The code answered at another callback than the registered one and refused organizational accounts. Nothing watched the end of the client secret. | Would stop every live sign-in | The code follows the registration. Only openid is requested. A notice from 60 days before the end. Risks of one registration for three projects, and a prepared move to an own one. | ACS 03 to 06. API 04, 05B. Matrix 07. |
+| A-82 | The same instruction: one-tap mail reading, with decision OD-A11 | No way to have the mail read at once from Home | New requirement | One press stores one request and starts the person's own external task once. The run gets its work from Aidar and reports as a slot does. Aidar holds no mailbox permission. | Operator Contracts 01 to 06, 08 to 11, R10. API 02 to 05C, 06 to 09. Data Design 06, 08, 17. TA ARC-11, 08A. Matrix 08. |
+| A-83 | The same message: a gate after each stage | The plan went on without waiting | Change of the way of working | Seven stages with their threads, depth, and what the Owner sees and decides at each gate. New steps F-05, XO-08 and CP-14. | Plan 01, 02, 02A, 04, 06 to 11 |
 
 ## 09 / Logged for the next version
 
@@ -558,13 +567,14 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 
 ### Where this track stopped
 
-The Owner asked on 30 December 2026 for a stop at the nearest stage point. This track stopped after the last review round of rows A-75 to A-79. No new scope is open, and nothing starts before the Owner says to continue.
+The pause of 30 December 2026 ended on 31 December 2026 with a new way of working: seven stages, each with an Owner gate (Plan 02A). This track's part of stage 1 is the design of rows A-80 to A-83 and its independent review. After that it stops again. Nothing of stage 2 starts before the Owner says so.
 
 | State | Rows |
 | --- | --- |
 | Reviewed and passed | All rows of section 08 up to A-79 with the fixes that belong to them, except the two below. A-67 is a question to the Owner and not a rule to review. |
 | Not passed, with the Owner: B5 | A-65 with BB-01. The end of a calendar or task change is not built from it (PA-02, XO-05). |
 | Not passed in review, closed by decision of the Owner: B14 | A-78, only rule 13 on items in the trash, with CD-01. It was not reviewed again. The acceptance case of KD-03 checks it, status NOT_RUN. |
+| Stage 1, rows A-80 to A-83 | In independent review. The result is in the pull request of this track. |
 
 The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. All other items of this section wait for the step in their last column.
 
