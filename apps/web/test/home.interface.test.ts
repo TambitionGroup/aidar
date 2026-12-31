@@ -442,8 +442,7 @@ describe("accessibility", () => {
       ["largest", 3.1, "zh-CN"],
     ])("passes at the %s type size (%f, %s)", async (_name, type, locale) => {
       // The large sizes are drawn in a face that is wider than the one of the phone, so that every device has room.
-      // The largest size of iOS is not: there a long word fills the line of the phone itself.
-      const look = { scheme, type, locale, ...(type > 1 && type < 3 && { face: "DejaVu Sans" }) };
+      const look = { scheme, type, locale, ...(type > 1 && { face: "DejaVu Sans" }) };
       const { page, open } = await phone(a, { ...look, chosen: locale === "zh-CN" ? locale : "en" });
       const signedOut = await phone(null, look);
       for (const path of await screens()) {

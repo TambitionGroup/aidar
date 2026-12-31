@@ -23,7 +23,7 @@ beforeAll(async () => {
 /** One screen of each kind that the shell draws. */
 const screens = () => [
   ...["/", "/attention", "/agenda", `/item/${idOf(tenant, "EVT-RENEWAL-2027")}`, "/menu", "/settings", "/sources"],
-  ...["/health", "/knowledge", "/health/timeline", "/service/4", "/search", `/item/${randomUUID()}`],
+  ...["/health", "/knowledge", "/health/timeline", "/service/4", "/service/12", "/search", `/item/${randomUUID()}`],
 ];
 const addresses = (page: Page, selector: string): Promise<string[]> =>
   page.locator(selector).evaluateAll((links) => links.map((link) => link.getAttribute("href") as string));
@@ -63,9 +63,9 @@ describe("room for the words", () => {
     ["a desktop", { size: { width: 1440, height: 900 } }],
     ["a small desktop with double type", { size: { width: 1024, height: 768 }, type: 2 }],
   ])("%s: nothing is cut and nothing leaves the page", async (_name, { size, ...options }) => {
-    // Double type is also drawn with a face that is about a tenth wider than that of the phone. The largest type is not:
-    // there a long name fills the line, and the wide face would measure itself.
-    const { page, open } = await phone(a, { ...options, ...(options.type === 2 && { face: "DejaVu Sans" }) });
+    // Where room is short, a face that is about a tenth wider than that of the phone draws the words, on every machine.
+    const short = options.type || size?.width === 320;
+    const { page, open } = await phone(a, { ...options, ...(short && { face: "DejaVu Sans" }) });
     if (size) await page.setViewportSize(size);
     for (const path of screens()) {
       await open(path);

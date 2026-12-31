@@ -208,8 +208,10 @@ export const overflow = (page: Page): Promise<string[]> =>
           const range = document.createRange();
           range.setStart(node, word.index);
           range.setEnd(node, word.index + word[0].length);
-          if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1)
-            found.push(`broken ${word[0]} in ${name}`);
+          const boxes = [...range.getClientRects()];
+          // Behind a soft hyphen the first box is the hyphen that the browser drew at the end of the line before.
+          if (boxes.length > 1 && node.textContent?.[word.index - 1] === "\u00ad") boxes.shift();
+          if (new Set(boxes.map(({ top }) => Math.round(top))).size > 1) found.push(`broken ${word[0]} in ${name}`);
         }
       const own = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent?.trim());
       const { overflowX } = getComputedStyle(element);

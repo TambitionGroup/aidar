@@ -1,7 +1,7 @@
 // SCR-MENU, the two areas that are lists of surfaces, and the page that stands in for a surface of a later step.
 import { useState } from "react";
 import { Icon, type IconName } from "../icons.tsx";
-import { Link, Panel, Screen, SubHeader, useApp } from "../parts.tsx";
+import { Link, Name, Panel, Screen, SubHeader, useApp } from "../parts.tsx";
 import { attentionPath, type Bucket, type Hub, type Later, servicePath } from "../route.ts";
 import { navigate } from "../router.ts";
 import type { Copy } from "../store.ts";
@@ -17,7 +17,9 @@ function SurfaceRow({ to, icon, title, about, built = false }: RowProps) {
           <Icon name={icon} />
         </span>
         <span className="row-body">
-          <strong>{title}</strong>
+          <strong>
+            <Name>{title}</Name>
+          </strong>
           {about && <span className="sub">{about}</span>}
         </span>
         {!built && <span className="soon">{t("later")}</span>}

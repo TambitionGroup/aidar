@@ -237,7 +237,7 @@ const en = {
   about_claims: "All claims from notes that wait for you. The claims of one meeting open already from its brief.",
   s_graph: "Graph",
   about_graph: "How people, cases, documents and decisions are connected, as a map and as a table.",
-  s_results: "Examinations",
+  s_results: "Examina\u00adtions", // the only word that is longer than a line at the largest text size
   about_results: "Results compared over time, with the unit, the reference and the flag as the laboratory wrote them.",
   s_timeline: "Health timeline",
   about_timeline: "Visits, results, medicines and symptoms in the order in which they happened.",

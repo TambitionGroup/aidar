@@ -193,7 +193,9 @@ export function SubHeader({ title, sub, back = "/" }: { title: string; sub?: Rea
           <Icon name="back" size={22} />
         </button>
         <div className="header-title">
-          <h1 tabIndex={-1}>{title}</h1>
+          <h1 tabIndex={-1}>
+            <Name>{title}</Name>
+          </h1>
           {sub && <p>{sub}</p>}
         </div>
         <Link to="/search" className="round" aria-label={t("search_all")}>
@@ -315,16 +317,18 @@ export function Switch({ label, on, toggle, disabled = false }: SwitchProps) {
 
 /** The domain of an address, always as a whole. It breaks into lines behind a dot or a hyphen, and nothing is cut. */
 export const Domain = ({ children }: { children: string }) => (
-  <span className="domain">
-    {children.split(/(?<=[.-])/).map((part, at) => (
-      // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one domain keep their order.
-      <Fragment key={at}>
-        {at > 0 && <wbr />}
-        {part}
-      </Fragment>
-    ))}
-  </span>
+  <span className="domain">{breakable(children.split(/(?<=[.-])/))}</span>
 );
+/** A name of several words written as one breaks between its words only, and only where the line has no room for it. */
+export const Name = ({ children }: { children: string }) => breakable(children.split(/(?<=[a-z])(?=[A-Z])/));
+const breakable = (parts: string[]) =>
+  parts.map((part, at) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one name keep their order.
+    <Fragment key={at}>
+      {at > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
 
 /** A choice that the device did not keep goes back to its former value (UX 21.7). */
 export function NotSaved() {
