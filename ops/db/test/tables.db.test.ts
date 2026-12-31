@@ -31,6 +31,16 @@ const ROOTS = [
     "knowledge.search_document",
     "knowledge.vector",
   ],
+  ...[
+    "report.brief",
+    "report.brief_section",
+    "report.monitor_result",
+    "report.projection",
+    "report.projection_history",
+  ],
+  ...["report.period_summary", "report.kept_edition", "report.notes_export"],
+  ...["ops.rules", "ops.config", "ops.version_history", "ops.permission_history"],
+  ...["source.filing", "source.intake"],
 ];
 /** Class T tables that are seen through their root row. */
 const CHILDREN: Record<string, string> = {
@@ -41,6 +51,8 @@ const CHILDREN: Record<string, string> = {
   "life.urgent_notice_event": "life.urgent_notice",
   "knowledge.wiki_authored_section": "knowledge.wiki_subject",
   "knowledge.wiki_evidence": "knowledge.wiki_subject",
+  "report.delivery": "report.brief",
+  "source.projection_source": "source.evidence",
 };
 /** Class H tables of the Mapping and of Aidar, with every version of a record as a row of its own. */
 const VERSIONED = [
@@ -58,12 +70,25 @@ const HEALTH = [
   ...VERSIONED,
   ...["health.report_edition", "health.review", "health.review_result", "health.sync_slot", "health.health_batch"],
   ...["health.health_sample", "health.health_period", "health.historical_evidence"],
+  ...["ops.local_rules", "ops.run_log", "ops.source_ledger", "ops.issues"],
 ];
 /** Class S tables: a row belongs to a family space, not to a workspace. Every version is a row. */
 const FAMILY = ["family.family_members", "family.family_relationships", "family.family_medical_history"];
 const SPACE = [...FAMILY, "family.family_change_log", "family.shared_space", "family.visibility"];
 /** Tables that the runtime role cannot even read. Only the functions of the design reach them. */
-const CLOSED = ["family.join_link"];
+const CLOSED = [
+  ...["family.join_link", "access.export_request", "access.closure_request", "ops.usage_bucket", "ops.capability"],
+];
+/** Tables of the first steps. Their denial tests stand in context, control and client-grant. */
+const FOUNDATION = [
+  ...["account", "identity", "tenant", "membership", "subject", "grant", "connector", "session", "client_grant"],
+  ...["client_token", "client_request", "widget_grant", "device_binding", "service_credential", "consent_event"],
+  ...["writer_role", "write_route", "signing_key"],
+].map((name) => `access.${name}`);
+const CONTROL = [
+  ...["audit_event", "exception", "export_object", "job", "outbox", "receipt", "revocation_journal", "run"],
+  ...["schema_migration", "tenant_clock", "tombstone"],
+].map((name) => `ops.${name}`);
 /** Loaded once. The runtime role writes nothing there. */
 const READ_ONLY = ["health.historical_evidence"];
 /** Tables of this step that only grow. */
@@ -72,6 +97,8 @@ const GROW_ONLY = [
   ...["health.report_edition", "health.health_sample", "health.health_period", "health.historical_evidence"],
   ...["life.proposal_item", "life.proposal_decision", "life.record_version", "life.urgent_notice_event"],
   "knowledge.wiki_authored_section",
+  ...["report.brief_section", "report.delivery", "report.monitor_result", "report.projection_history"],
+  ...["report.period_summary", "report.kept_edition", "ops.version_history", "ops.permission_history"],
 ];
 
 let mine: Rows;
@@ -121,9 +148,18 @@ describe("every table of the design", () => {
   it("is named in a denial test", async () => {
     const { rows } = await db.admin.query(
       `select n.nspname || '.' || c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
-       where n.nspname in ('source', 'life', 'health', 'report', 'knowledge', 'family') and c.relkind = 'r'`,
+       where n.nspname in ('access', 'ops', 'source', 'life', 'health', 'report', 'knowledge', 'family') and c.relkind = 'r'`,
     );
-    const named = [...SLICE_TABLES, ...ROOTS, ...Object.keys(CHILDREN), ...HEALTH, ...SPACE, ...CLOSED];
+    const named = [
+      ...SLICE_TABLES,
+      ...FOUNDATION,
+      ...CONTROL,
+      ...ROOTS,
+      ...Object.keys(CHILDREN),
+      ...HEALTH,
+      ...SPACE,
+      ...CLOSED,
+    ];
     expect(rows.map((row) => row.name).filter((name) => !named.includes(name))).toEqual([]);
   });
 
@@ -258,7 +294,7 @@ describe("a table of the health record", () => {
     for (const [scopes, people] of [
       [["aidar.context", "aidar.events.write"], {}],
       [["aidar.context", "aidar.health.write"], { add: [person("S-A3")] }],
-    ] as const) {
+    ] as [string[], { read?: string[]; add?: string[] }][]) {
       const client = await grantClient(db.admin, who("U-A1"), [...scopes], people);
       await asPrincipal(db.app, ["client", client.verifier, "mcp:tool"], async () => {
         expect(await seen(db.app, table)).toEqual([]);
@@ -593,5 +629,252 @@ describe("an urgent notice", () => {
       const row = await mine.values("life.urgent_notice", wrong);
       expect(await answerTo("life.urgent_notice", row)).toBe("life.urgent_notice 23514");
     }
+  });
+});
+
+describe("the reports", () => {
+  const day = { local_date: "2027-01-04" };
+
+  it("keeps one original brief for a person, a date and a marker", async () => {
+    const brief = (more: Row) => mine.values("report.brief", { ...day, canonical: true, edition: 1, ...more });
+    await insert(db.admin, "report.brief", await brief({}));
+    expect(await answerTo("report.brief", await brief({}))).toBe("report.brief 23505");
+    for (const other of [
+      { subject_id: person("S-A3") },
+      { local_date: "2027-01-05" },
+      { canonical: false, edition: 2 },
+      { health_subject_id: person("S-A3") },
+    ])
+      expect(await answerTo("report.brief", await brief(other))).toBe("report.brief no error");
+    expect(await answerTo("report.brief", await brief({ canonical: false }))).toBe("report.brief 23505");
+  });
+
+  it("shows a section only with its brief", async () => {
+    const section = async (mark: Row) => {
+      const brief = await mine.make("report.brief", { local_date: "2027-02-01", ...mark });
+      return (await mine.make("report.brief_section", { brief_id: brief.brief_id })).brief_id as string;
+    };
+    const [open, closed] = [await section({}), await section({ health_subject_id: person("S-A4") })];
+    await asPrincipal(db.app, session("U-A1"), async () => {
+      const { rows } = await db.app.query("select brief_id from report.brief_section where brief_id = any ($1)", [
+        [open, closed],
+      ]);
+      expect(rows).toEqual([{ brief_id: open }]);
+    });
+  });
+
+  it("holds one closing of the Watch for a brief, and any other stage more than once", async () => {
+    const { brief_id } = await mine.make("report.brief", { local_date: "2027-02-02" });
+    const stage = (name: string) => mine.values("report.delivery", { brief_id, stage: name });
+    for (const name of ["verified", "delivered"]) await insert(db.admin, "report.delivery", await stage(name));
+    expect(await answerTo("report.delivery", await stage("verified"))).toBe("report.delivery 23505");
+    expect(await answerTo("report.delivery", await stage("delivered"))).toBe("report.delivery no error");
+  });
+
+  it("writes a period summary once for each marker, whichever person stands first", async () => {
+    const [a3, a1, a4] = [person("S-A3"), person("U-A1"), person("S-A4")];
+    const table = "report.period_summary";
+    const summary = (mark: Row) =>
+      mine.values(table, { period_kind: "week", period_start: "2027-01-04", edition: 1, ...mark });
+    const marks: Row[] = [
+      {},
+      { health_subject_id: a3 },
+      { health_subject_id: a4 },
+      { health_subject_id: a3, health_also: [a1] },
+    ];
+    for (const mark of marks) await insert(db.admin, table, await summary(mark));
+    for (const mark of [...marks, { health_subject_id: a1, health_also: [a3] }])
+      expect(await answerTo(table, await summary(mark))).toBe(`${table} 23505`);
+    for (const other of [{ edition: 2 }, { subject_id: a3 }, { period_kind: "march_review" }])
+      expect(await answerTo(table, await summary(other))).toBe(`${table} no error`);
+  });
+
+  it("writes a period summary once from two connections at the same moment", async () => {
+    const [a3, a1] = [person("S-A3"), person("U-A1")];
+    const table = "report.period_summary";
+    const summary = async (mark: Row) =>
+      statement(
+        table,
+        await mine.values(table, { period_kind: "month", period_start: "2027-01-01", edition: 1, ...mark }),
+      );
+    const second = await db.connect("postgres");
+    for (const [one, other] of [
+      [{}, {}],
+      [
+        { health_subject_id: a3, health_also: [a1] },
+        { health_subject_id: a1, health_also: [a3] },
+      ],
+    ] as [Row, Row][]) {
+      const [x, y] = [await summary(one), await summary(other)];
+      await db.admin.query("begin");
+      await second.query("begin");
+      await db.admin.query(x.text, x.values);
+      const waiting = errorOf(second, y.text, y.values); // it waits for the first one to end
+      await db.admin.query("commit");
+      expect(await waiting).toBe("23505");
+      await second.query("rollback");
+    }
+  });
+
+  it.each([
+    ["report.brief_section", { section_code: "MB-13" }],
+    ["report.monitor_result", { raw_count: 3, empty_marker: true }],
+    ["report.monitor_result", { items: "{}" }],
+    ["report.kept_edition", { kind: "health_report" }],
+    ["report.kept_edition", { kind: "service_report" }],
+    ["report.kept_edition", { service_code: "SVC-01", vehicle_id: idOf("t", "vehicle") }],
+    ["report.kept_edition", { pieces: JSON.stringify(Array(41).fill({ text: "Sample" })) }],
+    ["report.kept_edition", { pieces: JSON.stringify([{ text: "x".repeat(501) }]) }],
+    ["report.period_summary", { period_kind: "quarter" }],
+  ] as [string, Row][])("%s refuses %o", async (table, row) => {
+    expect(await answerTo(table, await mine.values(table, row))).toBe(`${table} 23514`);
+  });
+});
+
+describe("the rules and settings", () => {
+  const active = { status: "active", activated_by: "U-A1", activated_at: "2027-01-04T12:00:00Z" };
+
+  it.each([
+    ["ops.rules", { rule_text: "x".repeat(501) }],
+    ["ops.rules", { status: "active" }],
+    ["ops.rules", { ...active, implemented: false }],
+    ["ops.rules", { ...active, retired_on: "2027-01-05" }],
+    ["ops.rules", { kind: "monitor" }],
+    ["ops.rules", { monitor: "{}" }],
+    ["ops.config", { device_class: "watch" }],
+    ["ops.config", { device_class: "phone" }],
+    ["ops.config", { key: "entry.becomes_record", scope_ref: "expense/any", value: '"at_once"' }],
+    ["ops.config", { key: "mail.enabled", value: '"no"' }],
+  ] as [string, Row][])("%s refuses %o", async (table, row) => {
+    const named = row.activated_by ? { activated_by: who("U-A1").account } : {};
+    expect(await answerTo(table, await mine.values(table, { ...row, ...named }))).toBe(`${table} 23514`);
+  });
+
+  it("takes a rule that the owner activated", async () => {
+    const row = await mine.values("ops.rules", { ...active, activated_by: who("U-A1").account });
+    expect(await answerTo("ops.rules", row)).toBe("ops.rules no error");
+  });
+
+  it("holds one value of a setting for each account, device class and scope", async () => {
+    const setting = (more: Row = {}) =>
+      mine.values("ops.config", { key: "display.theme", value: '"dark"', scope_ref: null, ...more });
+    const phone = { account_id: who("U-A1").account, device_class: "phone" };
+    for (const more of [{}, phone]) await insert(db.admin, "ops.config", await setting(more));
+    for (const more of [{}, phone]) expect(await answerTo("ops.config", await setting(more))).toBe("ops.config 23505");
+    for (const more of [{ ...phone, device_class: "tablet" }, { scope_ref: "other" }])
+      expect(await answerTo("ops.config", await setting(more))).toBe("ops.config no error");
+  });
+
+  it("keeps the settings of an account to that account", async () => {
+    const own = (id: string) => ({ key: "display.density", value: '"compact"', account_id: who(id).account });
+    const [mineRow, other] = [await mine.make("ops.config", own("U-A1")), await mine.make("ops.config", own("U-B1"))];
+    await asPrincipal(db.app, session("U-A1"), async () => {
+      const { rows } = await db.app.query("select config_id from ops.config where key = 'display.density'");
+      expect(rows).toEqual([{ config_id: mineRow.config_id }]);
+      const change = "update ops.config set value = '1' where config_id = $1";
+      expect((await db.app.query(change, [other.config_id])).rowCount).toBe(0);
+    });
+  });
+
+  it("lets only a signed-in person write a rule", async () => {
+    const subject = { subject_id: person("S-A3") };
+    const general = statement("ops.rules", await mine.values("ops.rules"));
+    const health = statement("ops.local_rules", await mine.values("ops.local_rules", subject));
+    const made = await mine.make("ops.local_rules", subject);
+    const change = "update ops.local_rules set status = 'paused' where local_rule_id = $1";
+    const scopes = ["aidar.context", "aidar.events.write", "aidar.health.read", "aidar.health.write"];
+    const client = await grantClient(db.admin, who("U-A1"), scopes, { read: [person("S-A3")], add: [person("S-A3")] });
+    await asPrincipal(db.app, ["client", client.verifier, "mcp:tool"], async () => {
+      expect(await errorOf(db.app, general.text, general.values)).toBe("42501");
+      expect(await errorOf(db.app, health.text, health.values)).toBe("42501");
+      expect((await db.app.query(change, [made.local_rule_id])).rowCount).toBe(0);
+    });
+    await asPrincipal(db.app, session("U-A1"), async () => {
+      expect(await errorOf(db.app, general.text, general.values)).toBe("no error");
+      expect(await errorOf(db.app, health.text, health.values)).toBe("no error");
+      expect((await db.app.query(change, [made.local_rule_id])).rowCount).toBe(1);
+    });
+  });
+
+  it("journals a switch that is turned off", async () => {
+    const flag = async (value: string, key = "mail.enabled") =>
+      (await mine.make("ops.config", { key, value, scope_ref: idOf("switch", key + value) })).config_id as string;
+    const [on, off, theme] = [await flag("true"), await flag("false"), await flag("false", "display.contrast")];
+    await db.admin.query("update ops.config set value = 'false' where config_id = any ($1)", [[on, off, theme]]);
+    await db.admin.query("update ops.config set value = 'true' where config_id = $1", [on]);
+    const { rows } = await db.admin.query(
+      "select object_id, new_state from ops.revocation_journal where object_kind = 'config' order by entry_id",
+    );
+    const lines = rows.map((row) => `${row.object_id} ${row.new_state}`).sort();
+    expect(lines).toEqual([`${on} off`, `${off} off`].sort());
+  });
+});
+
+describe("the intake of a file", () => {
+  it.each([
+    ["source.intake", { state: "hold" }],
+    ["source.intake", { state: "closed" }],
+    ["source.intake", { state: "claimed" }],
+    ["source.intake", { closed_as: "filed" }],
+    ["source.filing", { document_date: "2027-01-04" }],
+    ["source.filing", { domain_class: "health" }],
+    ["source.filing", { service_code: "SVC-05" }],
+  ] as [string, Row][])("%s refuses %o", async (table, row) => {
+    expect(await answerTo(table, await mine.values(table, row))).toBe(`${table} 23514`);
+  });
+
+  it("holds one row for each revision of a file", async () => {
+    for (const table of ["source.intake", "source.filing"]) {
+      const { item_revision_id } = await mine.make(table);
+      expect(await answerTo(table, await mine.values(table, { item_revision_id }))).toBe(`${table} 23505`);
+    }
+  });
+
+  it("gives the runtime role no lease", async () => {
+    await asPrincipal(db.app, session("U-A1"), async () => {
+      expect(await errorOf(db.app, "select lease_verifier from source.intake")).toBe("42501");
+      expect(await errorOf(db.app, "update source.intake set lease_generation = 9")).toBe("42501");
+    });
+  });
+});
+
+describe("the ledger of the health sources", () => {
+  const of = (id: string) => ({ subject_id: person(id) });
+  const ledger = (more: Row) => mine.values("ops.source_ledger", { legacy_instance: "ledger", ...more });
+
+  it("gives a number once for each person and instance", async () => {
+    await insert(db.admin, "ops.source_ledger", await ledger({ ...of("S-A3"), source_number: 7 }));
+    const answer = async (more: Row) => answerTo("ops.source_ledger", await ledger({ source_number: 7, ...more }));
+    expect(await answer(of("S-A3"))).toBe("ops.source_ledger 23505");
+    expect(await answer(of("S-A4"))).toBe("ops.source_ledger no error");
+    expect(await answer({ ...of("S-A3"), legacy_instance: "other" })).toBe("ops.source_ledger no error");
+  });
+
+  it("holds the statements of a day in one row for each person", async () => {
+    const answer = async (more: Row) =>
+      answerTo("ops.source_ledger", await ledger({ statement_day: "2027-01-04", ...more }));
+    await insert(
+      db.admin,
+      "ops.source_ledger",
+      await ledger({ ...of("S-A3"), statement_day: "2027-01-04", source_number: 8 }),
+    );
+    expect(await answer({ ...of("S-A3"), source_number: 9 })).toBe("ops.source_ledger 23505");
+    expect(await answer({ ...of("S-A4"), source_number: 9 })).toBe("ops.source_ledger no error");
+  });
+
+  it("names a duplicate of the same person only", async () => {
+    const other = await mine.make("ops.source_ledger", { ...of("S-A4"), source_number: 20 });
+    const row = await ledger({ ...of("S-A3"), source_number: 21, duplicate_of: other.source_ledger_id });
+    expect(await answerTo("ops.source_ledger", row)).toBe("ops.source_ledger 23503");
+  });
+
+  it("closes an issue with an answer or a reason", async () => {
+    const answer = async (more: Row) =>
+      answerTo("ops.issues", await mine.values("ops.issues", { ...of("S-A3"), ...more }));
+    const by = { answered_by: who("U-A1").account, answered_at: "2027-01-04T12:00:00Z" };
+    expect(await answer({ status: "answered" })).toBe("ops.issues 23514");
+    expect(await answer({ status: "closed_unfixed" })).toBe("ops.issues 23514");
+    expect(await answer({ status: "answered", answer: "Sample answer", ...by })).toBe("ops.issues no error");
+    expect(await answer({ status: "closed_unfixed", resolution: "Sample reason" })).toBe("ops.issues no error");
   });
 });

@@ -1,5 +1,5 @@
 // The smallest valid row of any table, read from the catalog. Synthetic values only. Test support only.
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import type pg from "pg";
 
 export type Row = Record<string, unknown>;
@@ -17,6 +17,12 @@ const MORE: Record<string, () => Row> = {
   "health.medication_use": () => ({ medicine: "Sample medicine" }),
   "health.question_sheet": () => ({ topic_ref: "sample/1" }),
   "health.health_period": () => ({ period_start: "2027-01-04T05:00:00Z", period_end: "2027-01-05T05:00:00Z" }),
+  "ops.config": () => ({ key: "sample.setting", scope_ref: randomUUID(), value: "1" }),
+  "ops.version_history": () => ({ record_kind: "rule", record_id: randomUUID(), version_no: 1 }),
+  "report.brief": () => ({ canonical: false, edition: randomInt(2, 1_000_000) }),
+  "report.kept_edition": () => ({ kind: "analysis", pieces: JSON.stringify([{ text: "Sample" }]) }),
+  "report.period_summary": () => ({ edition: randomInt(2, 1_000_000) }),
+  "ops.source_ledger": () => ({ source_number: randomInt(1000, 1_000_000_000) }),
   "knowledge.wiki_evidence": () => ({ fact_kind: "event", fact_id: randomUUID(), fact_revision: 1 }),
 };
 
@@ -24,6 +30,8 @@ const MORE: Record<string, () => Row> = {
 const ALSO: Record<string, string[]> = {
   "knowledge.case_link": ["evidence_id"],
   "knowledge.experience": ["lessons"],
+  "ops.version_history": ["actor", "actor_kind"],
+  "ops.permission_history": ["actor", "actor_kind"],
 };
 
 export class Rows {
@@ -32,7 +40,8 @@ export class Rows {
   private fixed: Row;
   constructor(client: pg.Client, fixed: { tenant_id: string; actor: string }) {
     this.client = client;
-    this.fixed = { ...fixed, actor_kind: "user", account_id: fixed.actor, author_account_id: fixed.actor };
+    this.fixed = { ...fixed, actor_kind: "user" };
+    for (const name of ["account_id", "author_account_id", "owner_account_id"]) this.fixed[name] = fixed.actor;
   }
 
   private async shape(table: string): Promise<Shape> {
@@ -111,6 +120,7 @@ function sample({ type, checks }: Column): unknown {
   if (type === "text" && text.includes("^[A-Z]{3}$")) return "CAD";
   if (type === "text" && text.includes("SVC-")) return "SVC-13";
   if (type === "text" && text.includes("^MR-")) return "MR-01";
+  if (type === "text" && text.includes("^MB-")) return "MB-01";
   if (type === "text" && text.includes("[a-z")) return "sample";
   if (type === "text") return `Sample ${randomBytes(4).toString("hex")}`;
   if (type === "jsonb") return text.includes("'array'") ? "[]" : "{}";
