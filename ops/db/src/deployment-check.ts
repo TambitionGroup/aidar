@@ -61,6 +61,11 @@ export const CONTROL_POLICIES = new Set([
   "ops.tenant_clock ctx_update aidar_ctx w",
   "ops.receipt ctx_read aidar_ctx r",
   "ops.receipt ctx_insert aidar_ctx a",
+  ...["shared_space", "visibility", "join_link"].flatMap((t) => [
+    `family.${t} ctx_read aidar_ctx r`,
+    `family.${t} ctx_insert aidar_ctx a`,
+    `family.${t} ctx_update aidar_ctx w`,
+  ]),
   "source.connection ctx_read aidar_ctx r",
   "source.coverage ctx_read aidar_ctx r",
   "ops.tombstone ctx_insert aidar_ctx a",
@@ -339,7 +344,7 @@ const CHECKS: Check[] = [
       union all
       select o.table_name::text, 'column ' || a.attname || ' can restrict, but there are neither restricting columns nor a reason'
         from ops.export_object o join pg_attribute a on a.attrelid = o.table_name and a.attnum > 0 and not a.attisdropped
-        where a.attname in ('state','status','availability','role','scopes','record_types','valid_from','valid_to','revoked_at','health_subject_id')
+        where a.attname in ('state','status','availability','role','scopes','record_types','valid_from','valid_to','revoked_at','health_subject_id','health_also')
           and a.attname <> all (o.restricting_columns) and o.reason is null`,
   },
   {

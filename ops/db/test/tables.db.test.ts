@@ -59,11 +59,16 @@ const HEALTH = [
   ...["health.report_edition", "health.review", "health.review_result", "health.sync_slot", "health.health_batch"],
   ...["health.health_sample", "health.health_period", "health.historical_evidence"],
 ];
+/** Class S tables: a row belongs to a family space, not to a workspace. Every version is a row. */
+const FAMILY = ["family.family_members", "family.family_relationships", "family.family_medical_history"];
+const SPACE = [...FAMILY, "family.family_change_log", "family.shared_space", "family.visibility"];
+/** Tables that the runtime role cannot even read. Only the functions of the design reach them. */
+const CLOSED = ["family.join_link"];
 /** Loaded once. The runtime role writes nothing there. */
 const READ_ONLY = ["health.historical_evidence"];
 /** Tables of this step that only grow. */
 const GROW_ONLY = [
-  ...VERSIONED,
+  ...[...VERSIONED, ...SPACE, ...CLOSED],
   ...["health.report_edition", "health.health_sample", "health.health_period", "health.historical_evidence"],
   ...["life.proposal_item", "life.proposal_decision", "life.record_version", "life.urgent_notice_event"],
   "knowledge.wiki_authored_section",
@@ -118,12 +123,12 @@ describe("every table of the design", () => {
       `select n.nspname || '.' || c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
        where n.nspname in ('source', 'life', 'health', 'report', 'knowledge', 'family') and c.relkind = 'r'`,
     );
-    const named = [...SLICE_TABLES, ...ROOTS, ...Object.keys(CHILDREN), ...HEALTH];
+    const named = [...SLICE_TABLES, ...ROOTS, ...Object.keys(CHILDREN), ...HEALTH, ...SPACE, ...CLOSED];
     expect(rows.map((row) => row.name).filter((name) => !named.includes(name))).toEqual([]);
   });
 
   it("has a register row, forced row security and an index for each foreign key", async () => {
-    const wanted = [...ROOTS, ...Object.keys(CHILDREN), ...HEALTH].sort();
+    const wanted = [...ROOTS, ...Object.keys(CHILDREN), ...HEALTH, ...SPACE, ...CLOSED].sort();
     const { rows } = await db.admin.query(
       `select t as name, c.relforcerowsecurity as forced, exists (select 1 from ops.export_object o where o.table_name = c.oid) as registered
        from unnest($1::text[]) t left join pg_class c on c.oid = to_regclass(t) order by t collate "C"`,
@@ -338,6 +343,170 @@ describe("a table of the health record", () => {
     expect(await answerTo(table, await mine.values(table, { subject_id: person("S-A3"), ...row }))).toBe(
       `${table} 23514`,
     );
+  });
+});
+
+describe("the shared family record", () => {
+  const [a, b] = ["U-A1", "U-B1"];
+  /** A space in which each named person holds an open row of visibility. */
+  async function space(members: Record<string, Row>, more: Row = {}): Promise<string> {
+    const { space_id } = await mine.make("family.shared_space", more);
+    for (const [id, row] of Object.entries(members))
+      await mine.make("family.visibility", { space_id, account_id: who(id).account, role: "editor", ...row });
+    return space_id as string;
+  }
+  const spacesOf = (id: string) =>
+    asPrincipal(
+      db.app,
+      session(id),
+      async () => (await db.app.query("select access.ctx_spaces()::text[] as s")).rows[0].s,
+    );
+
+  it.each(SPACE)("%s opens with the space and not with the workspace", async (table) => {
+    const [joined, foreign] = [
+      await space({ [a]: {}, [b]: {} }),
+      await space({ [b]: {} }, { owner_tenant_id: who(a).tenant }),
+    ];
+    const row = async (space_id: string) =>
+      (table === "family.shared_space" || table === "family.visibility") && space_id
+        ? (await db.admin.query(`select * from ${table} where space_id = $1 limit 1`, [space_id])).rows[0]
+        : mine.make(table, { space_id });
+    const columns = await keyColumns(table);
+    const [open, closed] = [keysOf([await row(joined)], columns)[0], keysOf([await row(foreign)], columns)[0]];
+    await asPrincipal(db.app, session(a), async () => {
+      const rows = await seen(db.app, table);
+      expect(rows).toContain(open);
+      expect(rows).not.toContain(closed);
+    });
+    await asPrincipal(db.app, session(b), async () => {
+      expect(await seen(db.app, table)).toEqual(expect.arrayContaining([open, closed]));
+    });
+    const client = await grantClient(db.admin, who(a), ["aidar.context", "aidar.events.write"]); // it opens no space yet
+    await asPrincipal(db.app, ["client", client.verifier, "mcp:tool"], async () => {
+      expect(await seen(db.app, table)).toEqual([]);
+    });
+  });
+
+  it.each([...FAMILY, "family.family_change_log"])("%s takes a row from an editor of the space only", async (table) => {
+    const answers: Record<string, string> = {};
+    const spaces: Record<string, string> = {
+      editor: await space({ [a]: {} }),
+      viewer: await space({ [a]: { role: "viewer" } }),
+      limited: await space({ [a]: { role_limit: "viewer" } }),
+      outside: await space({ [b]: {} }, { owner_tenant_id: who(a).tenant }),
+    };
+    const rows: Record<string, Row> = {};
+    for (const [name, space_id] of Object.entries(spaces))
+      rows[name] = await mine.values(table, { space_id, written_by_account_id: who(a).account });
+    rows.other_name = { ...(rows.editor as Row), written_by_account_id: who(b).account };
+    rows.no_name = await mine.values(table, { space_id: spaces.editor });
+    await asPrincipal(db.app, session(a), async () => {
+      for (const [name, row] of Object.entries(rows)) {
+        const { text, values } = statement(table, row);
+        answers[name] = await errorOf(db.app, text, values);
+      }
+    });
+    expect(answers).toEqual({
+      ...{ editor: "no error", viewer: "42501", limited: "42501", outside: "42501" },
+      ...{ other_name: "42501", no_name: "42501" },
+    });
+  });
+
+  it.each(FAMILY)("%s shows its highest version, and never an earlier one instead", async (table) => {
+    const space_id = await space({ [a]: {} });
+    const key = (await keyColumns(table))[1] as string;
+    const chain = async (last: Row) => {
+      const row = await mine.make(table, { space_id });
+      return (await mine.make(table, { space_id, [key]: row[key], row_version: 2, ...last }))[key];
+    };
+    const good = await chain({});
+    for (const last of [
+      { state: "withdrawn" },
+      { state: "revoked" },
+      { verification_status: "entered_in_error" },
+      { superseded_by: good },
+    ])
+      await chain(last);
+    await asPrincipal(db.app, session(a), async () => {
+      const { rows } = await db.app.query(
+        `select ${key} as id, row_version from ${table}_current where space_id = $1`,
+        [space_id],
+      );
+      expect(rows).toEqual([{ id: good, row_version: 2 }]);
+    });
+  });
+
+  it("puts only an access that counts now into the context", async () => {
+    const minutes = (n: number) => new Date(Date.now() + n * 60_000).toISOString();
+    const by = async (row: Row, more: Row = {}) => space({ [a]: { valid_from: minutes(-600), ...row } }, more);
+    const good = [
+      await by({}),
+      await by({ way: "link", valid_to: minutes(5) }),
+      await by({ way: "folder", checked_at: minutes(-59) }),
+    ];
+    const bad = [
+      await by({ way: "folder", checked_at: minutes(-60) }),
+      await by({ ended_at: minutes(-1), ended_as: "left" }),
+      await by({ valid_to: minutes(-1) }),
+      await by({ valid_from: minutes(1) }),
+      await by({ suspended: true }),
+      await by({}, { dropped_at: minutes(-1) }),
+    ];
+    const spaces = await spacesOf(a);
+    expect(spaces).toEqual(expect.arrayContaining(good));
+    for (const one of bad) expect(spaces).not.toContain(one);
+  });
+
+  it("holds one open access of an account to a space, and one space on a folder", async () => {
+    const space_id = await space({ [a]: { ended_at: "2027-01-05T00:00:00Z", ended_as: "left" } });
+    const row = () => mine.values("family.visibility", { space_id, account_id: who(a).account });
+    await insert(db.admin, "family.visibility", await row());
+    expect(await answerTo("family.visibility", await row())).toBe("family.visibility 23505");
+    const folder = { folder_provider: "google", folder_ref: "sample-folder" };
+    await space({}, { ...folder, dropped_at: "2027-01-05T00:00:00Z" });
+    await space({}, folder);
+    const second = await mine.values("family.shared_space", folder);
+    expect(await answerTo("family.shared_space", second)).toBe("family.shared_space 23505");
+  });
+
+  it("journals what takes a right away, under the workspace that holds the space", async () => {
+    const tenant = who(a).tenant;
+    const space_id = await space({ [a]: {}, [b]: {} }, { owner_tenant_id: tenant });
+    const visibility = async (id: string, change: string) =>
+      (
+        await db.admin.query(
+          `update family.visibility set ${change} where space_id = $1 and account_id = $2 returning visibility_id as id`,
+          [space_id, who(id).account],
+        )
+      ).rows[0].id;
+    const viewer = await visibility(b, "role = 'viewer'");
+    await visibility(b, "role = 'editor', shown_as = 'Another name', checked_at = now()"); // nothing is taken away
+    const limited = await visibility(b, "role_limit = 'viewer'");
+    const ended = await visibility(b, "ended_at = now(), ended_as = 'ended_by_holder'");
+    const { member_id } = await mine.make("family.family_members", { space_id });
+    await mine.make("family.family_members", { space_id, member_id, row_version: 2, state: "withdrawn" });
+    await db.admin.query("update family.shared_space set dropped_at = now() where space_id = $1", [space_id]);
+    await db.admin.query("update family.shared_space set owner_tenant_id = null where space_id = $1", [space_id]);
+    const { rows } = await db.admin.query(
+      "select tenant_id, object_kind, object_id, new_state from ops.revocation_journal where object_id = any ($1) order by object_kind, new_state",
+      [[viewer, limited, ended, member_id, space_id]],
+    );
+    expect(rows.map((x) => [x.tenant_id, x.object_kind, x.object_id, x.new_state])).toEqual([
+      [tenant, "family_members", member_id, "withdrawn"],
+      [tenant, "shared_space", space_id, "dropped"],
+      [null, "shared_space", space_id, "holder_changed"],
+      [tenant, "visibility", ended, "ended"],
+      ...[viewer, limited].map((id) => [tenant, "visibility", id, "role_lowered"]),
+    ]);
+  });
+});
+
+describe("a table that no caller reads", () => {
+  it.each(CLOSED)("%s refuses the runtime role", async (table) => {
+    await asPrincipal(db.app, session("U-A1"), async () => {
+      for (const text of [`select 1 from ${table}`, `insert into ${table} default values`])
+        expect(await errorOf(db.app, text)).toBe("42501");
+    });
   });
 });
 
