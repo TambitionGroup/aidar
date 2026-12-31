@@ -26,19 +26,21 @@ jobs:
       - name: Previous version, pinned to the commit that passed before
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: d0685fcef15f1a91358e9eed1e4190f44ad680b8
+          ref: 2a267c329b98371bf6314a04c6fd881648238f87
           path: previous
           persist-credentials: false
       - name: Database base under test, pinned to one commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 2a267c329b98371bf6314a04c6fd881648238f87
+          ref: 3a7fb5b314ddcc308f69591d67fe3d498a3d58a8
           path: base
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: base/.node-version
       - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: previous
+      - run: npm run --silent fixtures:fetch # the synthetic rows of the upgrade
         working-directory: previous
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: base

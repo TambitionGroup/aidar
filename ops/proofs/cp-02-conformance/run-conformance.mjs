@@ -2,6 +2,7 @@
 // Workflow logs of a public repository are public: child output is captured and redacted before it is printed.
 import { spawnSync } from "node:child_process";
 import { appendFileSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
@@ -27,7 +28,10 @@ function record(check, status, detail = "") {
 function finish() {
   if (process.env.GITHUB_STEP_SUMMARY) {
     const lines = rows.map((r) => `| ${r.map((c) => c.replaceAll("|", "/").replaceAll("\n", " ")).join(" | ")} |`);
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, ["| Check | Status | Detail | UTC |", "| --- | --- | --- | --- |", ...lines, ""].join("\n"));
+    appendFileSync(
+      process.env.GITHUB_STEP_SUMMARY,
+      ["| Check | Status | Detail | UTC |", "| --- | --- | --- | --- |", ...lines, ""].join("\n"),
+    );
   }
   process.exit(rows.some((r) => r[1] !== "PASSED") ? 1 : 0);
 }
@@ -66,7 +70,8 @@ function step(check, base, args, env) {
 class Stop extends Error {}
 
 const CLI = "ops/db/src/cli.ts";
-const CLIENT_ROWS = fileURLToPath(new URL("client-rows.mjs", import.meta.url));
+const ROWS = fileURLToPath(new URL("slice-rows.mjs", import.meta.url));
+const COPY = join(process.env.RUNNER_TEMP ?? tmpdir(), "rows-before.json");
 // The conformance suite leaves its test schema behind. The release check refuses it, so it goes before a check.
 // Its synthetic rows stay. This runs only on the temporary branch.
 const DROP_TEST_SCHEMA = `import pg from "pg";
@@ -78,14 +83,25 @@ catch (e) { console.log("database error " + e.code); process.exitCode = 1; } fin
 // The free plan allows ten branches at a time, so a temporary one lives for two hours only.
 async function temporaryBranch(project, label) {
   const made = await nn(`/projects/${project}/branches`, "POST", {
-    branch: { name: `cp02-${label}-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`, expires_at: new Date(Date.now() + 2 * 3600e3).toISOString() },
+    branch: {
+      name: `cp02-${label}-${process.env.GITHUB_RUN_ID}-${process.env.GITHUB_RUN_ATTEMPT}`,
+      expires_at: new Date(Date.now() + 2 * 3600e3).toISOString(),
+    },
     endpoints: [{ type: "read_write", autoscaling_limit_min_cu: 0.25, autoscaling_limit_max_cu: 0.25 }],
   });
   const branch = hide(made.branch.id);
   await settled(project);
   const { databases } = await nn(`/projects/${project}/branches/${branch}/databases`);
   const db = databases[0];
-  const address = new URL(hide((await nn(`/projects/${project}/connection_uri?database_name=${db.name}&role_name=${db.owner_name}&branch_id=${branch}`)).uri));
+  const address = new URL(
+    hide(
+      (
+        await nn(
+          `/projects/${project}/connection_uri?database_name=${db.name}&role_name=${db.owner_name}&branch_id=${branch}`,
+        )
+      ).uri,
+    ),
+  );
   address.searchParams.set("sslmode", "verify-full");
   const owner = hide(address.href);
   hide(decodeURIComponent(address.password));
@@ -109,7 +125,9 @@ async function install(label, base, target) {
   const app = await target.as("aidar_app");
   await target.ready();
   record(`${label}: passwords of aidar_migrator and aidar_app set by the Neon API`, "PASSED");
-  step(`${label}: second bootstrap, the roles still match the design`, base, [CLI, "bootstrap"], { AIDAR_DB_URL: target.owner });
+  step(`${label}: second bootstrap, the roles still match the design`, base, [CLI, "bootstrap"], {
+    AIDAR_DB_URL: target.owner,
+  });
   step(`${label}: migrations as aidar_migrator`, base, [CLI, "migrate"], { AIDAR_DB_URL: migrator });
   step(`${label}: release check as aidar_migrator`, base, [CLI, "check"], { AIDAR_DB_URL: migrator });
   return { app, migrator };
@@ -119,10 +137,14 @@ function conformance(label, base, { app, migrator }) {
   const check = `${label}: conformance suite, Neon adapter`;
   const file = join(base, "provider-result.json");
   rmSync(file, { force: true });
-  const tests = run(base, ["node_modules/.bin/vitest", "run", "--project", "PROVIDER", "--reporter=json", `--outputFile=${file}`], {
-    AIDAR_NEON_TEST_APP_URL: app,
-    AIDAR_NEON_TEST_MIGRATOR_URL: migrator,
-  });
+  const tests = run(
+    base,
+    ["node_modules/.bin/vitest", "run", "--project", "PROVIDER", "--reporter=json", `--outputFile=${file}`],
+    {
+      AIDAR_NEON_TEST_APP_URL: app,
+      AIDAR_NEON_TEST_MIGRATOR_URL: migrator,
+    },
+  );
   let result;
   try {
     result = JSON.parse(readFileSync(file, "utf8"));
@@ -133,7 +155,13 @@ function conformance(label, base, { app, migrator }) {
   for (const suite of result.testResults) {
     if (suite.message) console.log(clean(suite.message).slice(0, 1500));
     for (const t of suite.assertionResults) {
-      const why = t.status === "passed" ? "" : `\n         ${clean((t.failureMessages ?? []).join("\n")).split("\n").slice(0, 12).join("\n         ")}`;
+      const why =
+        t.status === "passed"
+          ? ""
+          : `\n         ${clean((t.failureMessages ?? []).join("\n"))
+              .split("\n")
+              .slice(0, 12)
+              .join("\n         ")}`;
       console.log(`  ${t.status} ${Math.round(t.duration ?? 0)} ms ${clean(t.title)}${why}`);
     }
   }
@@ -148,12 +176,14 @@ async function upgrade(project) {
   conformance("upgrade, previous version", PREVIOUS, logins);
   const env = { AIDAR_DB_URL: logins.migrator };
   const drop = ["--input-type=module", "-e", DROP_TEST_SCHEMA];
-  step("upgrade: rows of AI clients added with the previous version", PREVIOUS, [CLIENT_ROWS, "add"], env);
   step("upgrade: test schema removed, synthetic rows kept", CURRENT, drop, env);
-  step("upgrade: bootstrap of the new version changes nothing", CURRENT, [CLI, "bootstrap"], { AIDAR_DB_URL: target.owner });
+  step("upgrade: synthetic slice added with the previous version", PREVIOUS, [ROWS, "add", COPY], env);
+  step("upgrade: bootstrap of the new version changes nothing", CURRENT, [CLI, "bootstrap"], {
+    AIDAR_DB_URL: target.owner,
+  });
   step("upgrade: new migrations as aidar_migrator", CURRENT, [CLI, "migrate"], env);
   step("upgrade: release check as aidar_migrator", CURRENT, [CLI, "check"], env);
-  step("upgrade: rows of AI clients carried over", CURRENT, [CLIENT_ROWS, "look"], env);
+  step("upgrade: every row of the previous version is still there", CURRENT, [ROWS, "compare", COPY], env);
   conformance("upgrade", CURRENT, logins);
 }
 async function fresh(project) {
@@ -166,9 +196,13 @@ async function main() {
     record("Neon key", "BLOCKED", "not stored");
     return finish();
   }
-  const refusal = await nn("/projects?limit=100").then(() => "", (e) => e.message);
+  const refusal = await nn("/projects?limit=100").then(
+    () => "",
+    (e) => e.message,
+  );
   const project = hide(projectFromScopeRefusal(refusal));
-  if ((await nn(`/projects/${project}`)).project.name !== "aidar-test") throw new Error("the key is scoped to another project");
+  if ((await nn(`/projects/${project}`)).project.name !== "aidar-test")
+    throw new Error("the key is scoped to another project");
 
   for (const scenario of [upgrade, fresh]) {
     try {
@@ -180,4 +214,7 @@ async function main() {
   finish();
 }
 
-main().catch((e) => { record("run", "FAILED", e.message); finish(); });
+main().catch((e) => {
+  record("run", "FAILED", e.message);
+  finish();
+});
