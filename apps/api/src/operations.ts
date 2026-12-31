@@ -1,5 +1,12 @@
 // Every database function that this Worker calls. A test compares the list with the migrated database.
-import type { ClientsData, ConnectionOfferData, IdentifiedBy, SessionData } from "@aidar/contracts";
+import type {
+  ClientsData,
+  ConnectionOfferData,
+  IdentifiedBy,
+  SessionData,
+  SourceChoiceData,
+  SourcePreviewData,
+} from "@aidar/contracts";
 import { anonymousOperation, principalOperation } from "@aidar/data-access";
 import type { Current, Issues } from "./http.ts";
 
@@ -20,6 +27,19 @@ export type Stored<Data> = { outcome: "committed" | "replay" | "held"; data: Dat
 export type Refused = { outcome: "not_found" | "conflict_key" | "denied" } | { outcome: "invalid"; issues: Issues };
 /** The repetition key of a write, and the SHA-256 of what was asked, in hexadecimal. */
 export type Repeatable = { request_key: string; fingerprint: string };
+
+/** Folders whose place the provider has to be asked for before a choice can be weighed. */
+export type Look = {
+  outcome: "look";
+  provider: string;
+  connection_id: string;
+  /** new: not selected yet. known: the root of its drive was reached before. */
+  folders: { root_ref: string; drive_ref: string; new: boolean; known: boolean }[];
+  denied: { target_ref: string; drive_ref: string }[];
+};
+/** chain: the folders above, the nearest first. It ends before the root of the drive, or at a folder that is excluded. */
+export type Found = { root_ref: string; drive_ref: string; chain: string[]; failure: string | null };
+export type WeighedSource = { id: string; choice: SourceChoiceData; found?: Found[] | undefined };
 
 export type SignIn = {
   issuer: string;
@@ -127,6 +147,16 @@ export const OPERATIONS = {
     Repeatable & { id: string; expected_version: number; reason: string; note?: string },
     Stored<object> | Refused | { outcome: "stale_version"; current: Current }
   >("api.close_exception", "write"),
+  listSources: principalOperation<object, Frame<object>>("api.list_sources", "read"),
+  // It does the change and takes it back, so it is no read for the database.
+  previewSource: principalOperation<WeighedSource, Frame<SourcePreviewData> | Look | Refused>(
+    "api.preview_source",
+    "write",
+  ),
+  changeSource: principalOperation<
+    Repeatable & WeighedSource & { expected_version: number; digest: string; confirmed: string[] },
+    Stored<object> | Look | Refused | { outcome: "stale_version"; current: Current; preview: SourcePreviewData }
+  >("api.change_source", "write"),
   setWriter: principalOperation<
     Repeatable & { function: string; client: string | null; expected_version: number },
     Stored<object> | Refused | { outcome: "stale_version"; current: Current }

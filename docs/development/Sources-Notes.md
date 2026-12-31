@@ -1,40 +1,32 @@
 # Sources and knowledge notes: steps from KD-01
 
-Notes of development thread B: how far the steps are, where the code adds to the design, and what is left. The design is pull request 2 at a43a95a (`docs/rc9`). The code stands on the common branch at 63f57ef. Synthetic data and simulated providers only.
+Notes of development thread B: how far the steps are, where the code adds to the design, and what is left. The design is pull request 2 at 8da4a8e (`docs/rc9`). The code stands on the common branch at 05fdbe3. Synthetic data and simulated providers only.
 
-## State on 30 December 2026: stopped by the Owner in the middle of KD-01
+## State on 31 December 2026: KD-01 is built and waits for the independent review
 
-KD-01 is not finished and is not ready for a review. No later step has begun. Work goes on only when the Owner says so.
+The Owner continued the work on 31 December 2026 and set a gate at the end of every stage. KD-01 is the whole part of this thread in stage 1. After its review the thread stops until the Owner approves the next stage.
 
-| Part of KD-01 | State |
+| Part of KD-01 | Where |
 | --- | --- |
-| Neutral title for a marked event (R-N10), migration 0050 | Built, tests pass |
-| Account registry, scope rules, folder purposes, withdrawal in the transaction of the change, migration 0051 | Built, tests pass |
-| Sweep folder by folder, with exclusions, inner selected folders and special locations, on the simulated drive | Built, tests pass |
-| Contract of the three source routes: list, preview, change | Shapes, texts and generated files are there, contract tests pass |
-| The three source routes themselves | **Not built.** They answer `CAPABILITY_BLOCKED` |
-| `apps/api/test/sources.handler.test.ts` | Written first, for the routes. **All 20 tests fail**, because the routes are not built. This is expected and the file is not skipped |
-| Inbox folders first when jobs are claimed (Data Design 08, rule 8) | Not built |
+| Neutral title for a marked event (R-N10) | Migration 0050 |
+| Account registry, scope rules, folder purposes, withdrawal in the transaction of the change | Migration 0051 |
+| Sweep folder by folder, with exclusions, inner selected folders and special locations, on the simulated drive | Migration 0051, `apps/worker/src/sweep.ts` |
+| Contract of the three source routes: list, preview, change | `packages/contracts/src/knowledge` |
+| The three source routes | Migration 0052, `apps/api/src/source-folders.ts`, `handlers.ts` |
+| Shared drives and shortcuts refused by a reason of their own | `apps/worker/src/drive.ts` |
+| Inbox folders first when jobs are claimed (Data Design 08, rule 8) | Migration 0052 |
 
-### Checks at this point, all in the development container
-
-| Check | Result |
-| --- | --- |
-| Format, lint, type check, generated contract files in step | PASSED |
-| All suites without the file above | PASSED, 1248 tests in 57 files |
-| `sources.handler.test.ts` | FAILED, 20 of 20, see above |
-| Real provider, unattended run, physical device, Neon test project | NOT_RUN |
+Tests: `apps/api/test/sources.handler.test.ts` (the 20 that were written first, and 5 more), `ops/db/test/scope`, `sweep`, `source-choice` and `source-scale.db.test.ts`, `apps/worker/test/sweep.handler` and `drive.unit.test.ts`. The results on GitHub stand in the pull request. Real provider, unattended run, physical device and the Neon test project: NOT_RUN.
 
 ### Next action
 
-1. Migration `0052` with `api.list_sources`, `api.preview_source` and `api.change_source`, the operations and handlers, and the `If-Match` header, until the 20 tests pass.
-2. In the drive reader: `supportsAllDrives` and `driveId` for a shared drive, and a reason of its own for a shortcut. The simulator knows shared drives already.
-3. The claim order. It needs a column on `ops.job` and an edit of `ops.claim_jobs`, both of thread A, so agree on it first.
-4. Database tests for the routes, one full run on GitHub, then the independent review.
+1. The independent review of KD-01, at most three rounds, only blocking findings are fixed.
+2. Stop. XO-01, KD-03 and the later steps start only after the Owner approves the next stage.
+3. When the branch joins the common branch, after its rebase on it, the migrations 0050, 0051 and 0052 get the numbers 0030, 0031 and 0032.
 
-After KD-01: XO-01, KD-03, KD-04, KD-02, XO-06, XO-04, KD-07, KD-08, KD-05. XO-01 needs the fix of thread A for a run that is recorded as complete although a source with a health mark was not read. In KD-03 the handling of files that are in the trash or no longer listed waits for a decision of the Owner (pull request 2, row A-78, B14).
+For KD-03 the Owner decided on 30 December 2026 (pull request 2, row A-78, B14): an item in the trash never counts as found, neither by a listing nor by the question by ID. XO-01 builds on the correction of closed runs in migration 0022 of thread A.
 
-## Design of the source routes, for whoever builds them
+## Design of the source routes
 
 1. Only the owner of a source sees or changes it. For everybody else it is not found. A removed source is not listed.
 2. A preview applies the choice inside a subtransaction, counts what is withdrawn, and rolls back. A change locks the source, compares version and digest, and applies the same code for real. So the two can not differ.
@@ -46,11 +38,16 @@ After KD-01: XO-01, KD-03, KD-04, KD-02, XO-06, XO-04, KD-07, KD-08, KD-05. XO-0
 
 ## Additions and choices so far
 
-1. Migrations 0050 and 0051 have provisional numbers. They get their final ones when they join the common branch.
+1. Migrations 0050, 0051 and 0052 have provisional numbers, see Next action.
 2. They change parts of other threads: `source.drive_item.parent_ref`, and in place `life.record_buckets`, `api.close_exception`, `api.open_original` and the readers of a title. `packages/contracts` has a new optional field `refusal` on an operation.
 3. `scope_rule` has a third kind, `selected`: the boundary that the sweep of an outer folder sees, also when the inner folder belongs to somebody's health.
 4. A root that is missing or not readable is stopped as unverified. A refused credential and an outage are tried again.
 5. A sweep that stops a root raises the version of its source.
+6. The claim order needs no column. Migration 0052 edits `ops.claim_jobs` of thread A in place: jobs of a folder with an active Inbox purpose come first, then by due time. For it `aidar_ctx` may read three columns of `source.folder_binding`, with one line in `CONTROL_POLICIES`.
+7. A sweep locks the connection before its folder, in the same order as a change of a person, so the two can not block each other.
+8. A preview runs in a transaction that may write, because it applies the choice and takes it back. It leaves no row, no receipt and no job.
+9. A health folder that the caller may not write for stays as it is in an unchanged choice. It can not be changed or left out. The whole source can be disconnected, and then the row of that folder stays (point 4 below).
+10. What a hundred new rules withdraw is withdrawn once for all of them, and without the compiler of the planner. Before that, 100 exclusions on 20,000 items passed the limit of 8 seconds for a statement.
 
 ## Logged, not blocking
 
@@ -63,3 +60,8 @@ After KD-01: XO-01, KD-03, KD-04, KD-02, XO-06, XO-04, KD-07, KD-08, KD-05. XO-0
 7. Too many folders or exclusions answer `issue.out_of_range`, not a reason of their own.
 8. Replacing an outer folder by one inside it withdraws the files until the next sweep.
 9. `private_folders` as a confirmation for OneDrive is an own reading of the design.
+10. **Before a real drive is connected:** one change that withdraws very many files at once is limited by the 8 seconds of a statement. In the development container 19,500 files took 4.6 seconds, nearly all of it in the triggers of each evidence row. Above the limit the change is refused as a whole and nothing is stored. On the Neon test project the limit is not measured.
+11. An exclusion with a wrong drive reference is stored as it was sent. It is not compared with the drive.
+12. The jobs of a removed folder stay in the queue and end at once, once a day.
+13. One test of the interface, "shows its evidence in a sheet that closes back onto the record", failed three times in a row and then passed 15 times without a change. Its helper waits for a request of the browser that never reports its end. Thread C has a correction for the icon of the tab in `apps/web/test/phone.ts` (pull request 9), which fits the symptom. This branch does not change `apps/web`.
+14. At the joining, for thread A: a foreign key from `source.intake` to `source.folder_binding`, and a comparison rule in `drill.ts` for every restricting column of the new tables.

@@ -313,6 +313,67 @@ describe("a choice of folders", () => {
   });
 });
 
+describe("the way up of a folder", () => {
+  const reasonOf = async (choice: Any, name = "SRC-A-GD2") => (await preview(name, choice)).folders.at(-1).reason;
+  const withFolder = async (...args: Parameters<typeof folder>) => {
+    const choice = choiceOf(await source("SRC-A-GD2"));
+    choice.folders.push(folder(...args));
+    return choice;
+  };
+  const account = () => drive.account(`simulated.${id("SRC-A-GD2")}`);
+
+  it("may have as many steps as a sweep follows, and not one more", async () => {
+    for (let level = 1; level <= 21; level += 1)
+      account().addFolder(`deep${level}`, level === 1 ? "main" : `deep${level - 1}`);
+    expect(await reasonOf(await withFolder("deep20"))).toBe(null);
+    expect(await reasonOf(await withFolder("deep21"))).toBe("incomplete_ancestry");
+  });
+
+  it("ends at the root of the drive and not at a folder that the request calls so", async () => {
+    account().addFolder("hidden");
+    account().addFolder("hidden-child", "hidden");
+    const choice = await withFolder("hidden-child", { drive_ref: "hidden" });
+    choice.exclusions.push(exclusion("hidden"));
+    expect(await reasonOf(choice)).toBe("incomplete_ancestry");
+  });
+
+  it("is refused when it leads through a shared drive or a folder that is gone", async () => {
+    account().put({
+      ...{ id: "team", parent: "team-drive", name: "team", revision: "", modified: NOW, mimeType: FOLDER },
+      driveId: "team-drive",
+    });
+    account().addFolder("in-team", "team");
+    account().addFolder("orphan", "nowhere");
+    expect(await reasonOf(await withFolder("in-team"))).toBe("shared_drive");
+    expect(await reasonOf(await withFolder("orphan"))).toBe("incomplete_ancestry");
+  });
+
+  it("is not needed for an exclusion, also when a folder was stopped and the provider is away", async () => {
+    const set = (state: string) =>
+      stack.admin.query("update source.drive_binding set state = $1 where drive_binding_id = $2", [
+        ...[state, id("SRC-A-GD2/Inbox")],
+      ]);
+    await set("unverified");
+    const choice = choiceOf(await source("SRC-A-GD2"));
+    choice.exclusions.push(exclusion("letters"));
+    drive.fail(500);
+    const before = drive.requests();
+    expect((await preview("SRC-A-GD2", choice)).folders).toMatchObject([{ result: "accepted" }]);
+    expect(drive.requests()).toBe(before + 1);
+    account().addFolder("SRC-A-GD2.Inbox");
+    await save("SRC-A-GD2", () => {});
+    expect((await source("SRC-A-GD2")).folders[0].state).toBe("active");
+  });
+
+  it("cannot be read for an account without a reader, so a new folder of it waits", async () => {
+    const choice = choiceOf(await source("SRC-A-OD1"));
+    expect((await preview("SRC-A-OD1", choice)).withdraws).toBe(0);
+    choice.folders.push(folder("letters"));
+    const response = await a.post(`/api/v1/sources/${id("SRC-A-OD1")}/preview`, choice);
+    expect(await refused(response)).toEqual([503, "UNAVAILABLE"]);
+  });
+});
+
 describe("a change that takes something away", () => {
   it("counts what an exclusion withdraws before and after, and the original does not open any more", async () => {
     const root = "SRC-A-GD1.Insurance";
@@ -371,6 +432,10 @@ describe("a change that takes something away", () => {
     const path = `/api/v1/sources/${id("SRC-A-GD1")}/policy`;
     const bare = await a.fetch(path, { method: "PATCH", body });
     expect(await refused(bare)).toEqual([422, "INVALID", ["if-match", "issue.missing"]]);
+    for (const version of ["*", "0", 'W/"1"', '"1", "2"']) {
+      const odd = await a.fetch(path, { method: "PATCH", body, headers: { "if-match": version } });
+      expect(await refused(odd)).toEqual([422, "INVALID", ["if-match", "issue.bad_format"]]);
+    }
   });
 });
 

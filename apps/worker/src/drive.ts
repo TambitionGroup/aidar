@@ -14,7 +14,15 @@ export type DrivePage = { items: DriveItem[]; folders: { ref: string; special: s
 /** parent: null for the root of a drive, and for a folder without exactly one parent. */
 export type DriveFolder = { parent: string | null; special: string | null };
 export type DriveFailure =
-  "unavailable" | "not_permitted" | "not_readable" | "missing" | "cursor_expired" | "not_connected" | "out_of_scope";
+  | "unavailable"
+  | "not_permitted"
+  | "not_readable"
+  | "missing"
+  | "shortcut"
+  | "shared_drive"
+  | "cursor_expired"
+  | "not_connected"
+  | "out_of_scope";
 export class DriveError extends Error {
   readonly reason: DriveFailure;
   constructor(reason: DriveFailure) {
@@ -23,7 +31,7 @@ export class DriveError extends Error {
   }
 }
 export type DriveReader = {
-  /** The place of an ordinary folder. A file, a shortcut and a folder in the bin are missing. */
+  /** The place of an ordinary folder of the account itself. A file and a folder in the bin are missing. */
   readFolder(ref: string): Promise<DriveFolder>;
   /** A page of the direct children of a folder that was verified in this run. */
   readPage(folder: string, cursor: string | null): Promise<DrivePage>;
@@ -36,6 +44,7 @@ export type Send = (
 const PAGE_SIZE = 100;
 const ANSWER_WITHIN_MS = 10_000;
 const NATIVE = "application/vnd.google-apps.";
+const SHORTCUT = `${NATIVE}shortcut`;
 const FIELDS = "id,name,mimeType,trashed,parents,headRevisionId,modifiedTime,size,md5Checksum";
 
 type File = {
@@ -44,6 +53,7 @@ type File = {
   mimeType: string;
   trashed?: boolean;
   parents?: string[];
+  driveId?: string;
   headRevisionId?: string;
   modifiedTime: string;
   size?: string;
@@ -53,7 +63,7 @@ type FileList = { files: File[]; nextPageToken?: string; incompleteSearch?: bool
 
 const isFolder = ({ mimeType }: File) => mimeType === `${NATIVE}folder`;
 /** A shortcut points somewhere else. It is never followed. */
-const isDocument = (file: File) => !isFolder(file) && file.mimeType !== `${NATIVE}shortcut`;
+const isDocument = (file: File) => !isFolder(file) && file.mimeType !== SHORTCUT;
 
 export function googleDrive(send: Send, origin: string, token: string): DriveReader {
   async function get<Answer>(path: string, query: Record<string, string>): Promise<Answer> {
@@ -83,7 +93,12 @@ export function googleDrive(send: Send, origin: string, token: string): DriveRea
 
   return {
     async readFolder(ref) {
-      const file = await get<File>(`/${encodeURIComponent(ref)}`, { fields: "id,mimeType,trashed,parents" });
+      const file = await get<File>(`/${encodeURIComponent(ref)}`, {
+        fields: "id,mimeType,trashed,parents,driveId",
+        supportsAllDrives: "true", // otherwise a folder of a shared drive would look like one that is gone
+      });
+      if (file.driveId) throw new DriveError("shared_drive");
+      if (file.mimeType === SHORTCUT && !file.trashed) throw new DriveError("shortcut");
       if (file.trashed || !isFolder(file)) throw new DriveError("missing");
       return { parent: file.parents?.length === 1 ? (file.parents[0] as string) : null, special: null };
     },
@@ -112,4 +127,10 @@ export function googleDrive(send: Send, origin: string, token: string): DriveRea
       };
     },
   };
+}
+
+/** The reader of one account. Only one is built, and only against a simulator. Any other drive stays visible as a gap. */
+export function openDrive(simulator: string | null, account: { provider: string; connection_id: string }): DriveReader {
+  if (simulator === null || account.provider !== "google_drive") throw new DriveError("not_connected");
+  return googleDrive((url, init) => fetch(url, init), simulator, `simulated.${account.connection_id}`);
 }

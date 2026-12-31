@@ -33,7 +33,7 @@ const isZone = (zone: string) => {
   }
 };
 /** RFC 6761 keeps .test free of real hosts. Real drives need a token for each connection, and no step stores one yet. */
-const isSimulator = (text: string) =>
+export const isSimulator = (text: string) =>
   URL.canParse(text) && new URL(text).origin === text && /^https:\/\/[a-z0-9.-]+\.test$/.test(text);
 
 /** Null while the handler is switched off. A malformed setting is an error that names only the setting. */

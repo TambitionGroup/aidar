@@ -42,7 +42,7 @@ const unverified = () => new Stop({ reason: "incomplete_ancestry" });
 type Read = (ref: string) => Promise<DriveFolder>;
 /** A folder that is gone, or that lies where this sweep must not read. */
 const isGone = (error: unknown) =>
-  error instanceof DriveError && (error.reason === "missing" || error.reason === "not_readable");
+  error instanceof DriveError && ["missing", "not_readable", "shortcut", "shared_drive"].includes(error.reason);
 
 /** The folders from the selected one up to the root of its drive. */
 async function wayUp({ root_item_ref, drive_ref, denied, allowed }: Scan, read: Read): Promise<string[]> {

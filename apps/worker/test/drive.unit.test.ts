@@ -116,12 +116,18 @@ describe("the place of a Google Drive folder", () => {
     expect(simulator.requests()).toBe(1);
   });
 
-  it("is not known for a file, a shortcut, a folder in the bin or one that is gone", async () => {
+  it("is not known for a file, a folder in the bin or one that is gone", async () => {
     put("A");
-    put("LINK", { mimeType: "application/vnd.google-apps.shortcut" });
     put("OLD", { trashed: true, mimeType: "application/vnd.google-apps.folder" });
-    for (const ref of ["A", "LINK", "OLD", "MISSING"])
+    for (const ref of ["A", "OLD", "MISSING"])
       await expect(drive().readFolder(ref)).rejects.toMatchObject({ reason: "missing" });
+  });
+
+  it("is refused by its own name for a shortcut and for a folder of a shared drive", async () => {
+    put("LINK", { mimeType: "application/vnd.google-apps.shortcut" });
+    put("TEAM", { mimeType: "application/vnd.google-apps.folder", driveId: "TEAM-DRIVE" });
+    await expect(drive().readFolder("LINK")).rejects.toMatchObject({ reason: "shortcut" });
+    await expect(drive().readFolder("TEAM")).rejects.toMatchObject({ reason: "shared_drive" });
   });
 
   it("has no parent when the service names none or more than one", async () => {

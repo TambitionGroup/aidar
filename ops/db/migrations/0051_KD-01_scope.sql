@@ -91,7 +91,7 @@ grant select, insert (tenant_id, folder_binding_id, connection_id, drive_binding
 grant insert (parent_ref), update (parent_ref) on source.drive_item to aidar_app;
 grant update (folder_ref, waiting) on source.scan_checkpoint to aidar_app;
 grant update (row_version, account_alias) on source.connection to aidar_app;
-grant update (root_chain) on source.drive_binding to aidar_app;
+grant insert (root_chain), update (root_chain) on source.drive_binding to aidar_app;
 grant select (row_version) on source.connection to aidar_export;
 grant select (root_chain) on source.drive_binding to aidar_export;
 grant select (parent_ref) on source.drive_item to aidar_export;
@@ -128,8 +128,9 @@ $$;
 -- Takes the authority from everything that the policy of now does not allow: a source that ended, a folder that is no
 -- longer selected or has no purpose, and whatever lies in an excluded folder or in one that is gone. It never gives any
 -- authority back. That is done by a sweep, which finds the same revision again in a folder that is allowed.
+-- Without the compiler of the planner, which takes longer here than the statement itself.
 create function source.withdraw(p_tenant uuid, p_connection uuid) returns void
-language sql set search_path = pg_catalog, source, pg_temp as $$
+language sql set search_path = pg_catalog, source, pg_temp set jit = off as $$
   with recursive closed (drive_ref, ref) as (
     (select r.drive_ref, r.target_ref from source.scope_rule r
      where r.tenant_id = p_tenant and r.connection_id = p_connection and r.kind = 'exclude' and r.ended_at is null
@@ -229,6 +230,8 @@ begin
     select new.tenant_id, new.connection_id, new.drive_binding_id, 'exclude', new.drive_ref, new.root_item_ref, 'former_folder'
     where exists (select 1 from source.drive_binding b where b.tenant_id = new.tenant_id and b.connection_id = new.connection_id
                   and b.drive_ref = new.drive_ref and b.state <> 'removed' and coalesce(b.root_item_ref = any (new.root_chain), true))
+      and not exists (select 1 from source.drive_binding b where b.tenant_id = new.tenant_id and b.connection_id = new.connection_id
+                      and b.drive_ref = new.drive_ref and b.root_item_ref = new.root_item_ref and b.state <> 'removed') -- selected again at once
     on conflict do nothing;
   else
     insert into source.scope_rule (tenant_id, connection_id, drive_binding_id, kind, drive_ref, target_ref)
@@ -274,7 +277,16 @@ begin
   if tg_table_name in ('drive_binding', 'folder_binding') then
     perform source.set_classes(new.tenant_id, new.connection_id, v_new);
   end if;
-  perform source.withdraw(new.tenant_id, new.connection_id);
+  if tg_table_name <> 'scope_rule' then perform source.withdraw(new.tenant_id, new.connection_id); end if;
+  return null;
+end $$;
+
+-- A choice may bring a hundred rules at once. What they take away is taken once for all of them.
+create function source.follow_rules() returns trigger
+language plpgsql set search_path = pg_catalog, source, pg_temp as $$
+begin
+  perform source.withdraw(x.tenant_id, x.connection_id)
+  from (select distinct r.tenant_id, r.connection_id from changed r where r.kind <> 'selected') x;
   return null;
 end $$;
 
@@ -290,6 +302,10 @@ create trigger follow_change after update of state on source.folder_binding for 
   execute function source.follow_policy();
 create trigger follow after insert or update of ended_at on source.scope_rule for each row when (new.kind <> 'selected')
   execute function source.follow_policy();
+create trigger follow_inserted after insert on source.scope_rule referencing new table as changed for each statement
+  execute function source.follow_rules();
+create trigger follow_updated after update on source.scope_rule referencing new table as changed for each statement
+  execute function source.follow_rules();
 
 create trigger epoch after update of state, health_subject_id on source.connection for each row
   when (old.state is distinct from new.state or old.health_subject_id is distinct from new.health_subject_id)
@@ -325,7 +341,7 @@ begin
          b.health_subject_id, c.provider, b.drive_ref, b.root_item_ref into strict s
   from ops.job j join source.drive_binding b on b.drive_binding_id = j.object_id
   join source.connection c on c.connection_id = b.connection_id
-  where j.job_id = access.ctx_principal() for share of b, c;
+  where j.job_id = access.ctx_principal() for share of c, b;           -- in the order of a person's change, which locks c first
   return s;
 end $$;
 
@@ -601,7 +617,7 @@ end $$;
 
 grant execute on function source.classes_of(source.drive_binding), source.ruled(uuid, uuid, text, text), source.withdraw(uuid, uuid),
   source.set_classes(uuid, uuid, text[]), source.keep_version(), source.keep_binding(), source.keep_boundary(), source.follow_policy(),
-  source.current_sweep(), source.next_due(source.sweep, timestamptz), source.settle_sweep(source.sweep, text, timestamptz),
+  source.follow_rules(), source.current_sweep(), source.next_due(source.sweep, timestamptz), source.settle_sweep(source.sweep, text, timestamptz),
   api.begin_sweep(jsonb), api.record_page(jsonb), api.pause_sweep(jsonb), api.stop_sweep(jsonb) to aidar_app;
 
 ------------------------------------------------------------------------------------------------------------------------

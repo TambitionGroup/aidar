@@ -1,15 +1,22 @@
 // What each operation of a signed-in person does with a request that the router has already checked. One handler makes
 // one call to the database. The rules about data stand in the database function, not here.
-import { CONTRACT, type ConnectionDecisionData, type Operation, OUTCOMES } from "@aidar/contracts";
+import {
+  CONTRACT,
+  type ConnectionDecisionData,
+  type Operation,
+  OUTCOMES,
+  type SourceChoiceData,
+} from "@aidar/contracts";
 import type { Principal } from "@aidar/data-access";
 import { decideRequest, describeRequest } from "./authorization.ts";
 import { identityOf } from "./client-identity.ts";
 import type { App } from "./config.ts";
 import { sha256, toHex } from "./credential.ts";
-import { invalid, json, Refusal, redirect, versioned } from "./http.ts";
+import { errorBody, invalid, json, Refusal, readVersion, redirect, versioned } from "./http.ts";
 import { type Frame, OPERATIONS, type Read, type Refused, type Repeatable, type Stored } from "./operations.ts";
 import { originalAddress } from "./original.ts";
 import { forgetSession } from "./sign-in.ts";
+import { withPlaces } from "./source-folders.ts";
 
 export type Call = {
   app: App;
@@ -172,6 +179,31 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
       result,
       ({ note_revision_id }) => `/api/v1/meetings/claims?note_revision_id=${encodeURIComponent(note_revision_id)}`,
     );
+  },
+  async listSources({ app, person }) {
+    return answer((await app.data.call(person, OPERATIONS.listSources, {})).result);
+  },
+  async previewSource({ app, person, params, body }) {
+    const input = { id: params.id as string, choice: body as SourceChoiceData };
+    const result = await withPlaces(
+      app,
+      async (found) => (await app.data.call(person, OPERATIONS.previewSource, { ...input, found })).result,
+    );
+    if ("outcome" in result && result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async changeSource({ app, request, person, params, body, repeatable }) {
+    const { digest, confirmed, ...choice } = body as SourceChoiceData & { digest: string; confirmed: string[] };
+    const expected_version = readVersion(request);
+    const input = { ...repeatable, id: params.id as string, choice, digest, confirmed, expected_version };
+    const result = await withPlaces(
+      app,
+      async (found) => (await app.data.call(person, OPERATIONS.changeSource, { ...input, found })).result,
+    );
+    // The person sees at once what would happen now.
+    if (result.outcome === "stale_version")
+      return json({ ...errorBody(refused(result)), preview: result.preview }, OUTCOMES.STALE_VERSION.http);
+    return written(result, () => "/api/v1/sources");
   },
   async closeException({ app, person, params, body, repeatable }) {
     const input = body as { expected_version: number; reason: string; note?: string };
