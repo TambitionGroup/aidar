@@ -6,6 +6,45 @@ import { loadFixtures } from "@aidar/fixtures";
 import type pg from "pg";
 import { idOf, put } from "./seed.ts";
 
+/** The tables that the slice fills and tests. */
+export const SLICE_TABLES = [
+  "health.diagnostic_reports",
+  "health.examination",
+  "health.lab_results",
+  "health.panel",
+  "health.report_revision",
+  "knowledge.decision",
+  "knowledge.edge_basis",
+  "knowledge.edge_version",
+  "knowledge.node",
+  "knowledge.node_version",
+  "knowledge.suppression",
+  "knowledge.typed_edge",
+  "life.claim_decision",
+  "life.event",
+  "life.event_evidence",
+  "life.event_version",
+  "life.meeting_claim",
+  "life.obligation",
+  "life.proposal",
+  "life.proposal_revision",
+  "life.reminder",
+  "report.daily_log",
+  "source.connection",
+  "source.coverage",
+  "source.drive_binding",
+  "source.drive_item",
+  "source.evidence",
+  "source.folder_binding",
+  "source.item_revision",
+  "source.locator",
+  "source.meeting_binding",
+  "source.meeting_revision",
+  "source.scan_checkpoint",
+  "source.scope_rule",
+  "source.source_event",
+];
+
 /** The workspace that receives the records of a fixture workspace. */
 export type Place = { tenant: string; account: string; self: string };
 export type Places = Record<"WS-A" | "WS-B", Place>;
