@@ -1,7 +1,7 @@
 // W-03: the run protocol of an external operator (External Operator Contracts 02 and 03, Data Design 08 "Who writes a
 // coverage row", 09 "Refused writes"): context, submission, coverage, closing, and the receipt of each.
 import { createHash, randomUUID } from "node:crypto";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Actor, idOf } from "./seed.ts";
 import { type Places, seedSources } from "./slice-seed.ts";
 import { callApi, connectClient, keepSessions, useDatabase } from "./suite.ts";
@@ -381,6 +381,102 @@ describe("close_run", () => {
   it("closes the 09:00 slot with gaps, because one folder failed and one was never read", async () => {
     const { data } = await write(operator, "close_run", run({ local_time: "09:00" }));
     expect(data.state).toBe("closed_with_gaps");
+  });
+  describe("with a calendar that belongs to the health record of one person", () => {
+    const CALENDAR = "Outlook calendar • Personal primary";
+    let outsider: Buffer; // reads mail, and may not know that this calendar exists
+    let nurse: Buffer; // may read and write for that person
+    beforeAll(async () => {
+      const person = db.seed.subjects["S-A3"] as string;
+      await db.admin.query("update source.connection set health_subject_id = $1 where connection_id = $2", [
+        person,
+        id("SRC-A-CAL"),
+      ]);
+      outsider = await connectClient(db.admin, a, ["aidar.context", "aidar.events.write"]);
+      const scopes = ["aidar.context", "aidar.events.write", "aidar.health.read", "aidar.health.write"];
+      nurse = await connectClient(db.admin, a, scopes, { read: [person], add: [person] });
+    });
+    afterAll(async () => {
+      await db.admin.query("update source.connection set health_subject_id = null where connection_id = any ($1)", [
+        [id("SRC-A-CAL"), id("SRC-A-GMAIL")],
+      ]);
+      await makeWriter(operator);
+    });
+    const makeWriter = (verifier: Buffer) =>
+      db.admin.query(
+        `update access.writer_role set client_grant_id = (select client_grant_id from access.client_token where verifier = $1)
+         where tenant_id = $2 and function in ('mail_event', 'mail_slot')`,
+        [verifier, a.tenant],
+      );
+    /** The slot starts anew: no run of it, and every folder of it read until the evening before. */
+    async function fresh(verifier: Buffer) {
+      await makeWriter(verifier);
+      await db.admin.query("delete from ops.run where slot_local_time = '08:00'");
+      await db.admin.query(
+        `update source.coverage set verified_through = '2027-02-11T22:00:00-05:00', range_marker = null, last_outcome = 'completed',
+           last_outcome_at = '2027-02-11T22:00:00-05:00' where connection_id = any ($1)`,
+        [[id("SRC-A-OUTLOOK"), id("SRC-A-CAL")]],
+      );
+    }
+    const mail = async (verifier: Buffer) => {
+      for (const folder of ["inbox", "sent", "junk"]) await write(verifier, "report_coverage", at0800(folder));
+    };
+    const calendar = (verifier: Buffer, change: Report = {}) =>
+      write(verifier, "report_coverage", { ...at0800("calendar"), source_alias: CALENDAR, ...change });
+    const closing = async (verifier: Buffer) => (await write(verifier, "close_run", run())).data.state;
+
+    it("never answers closed when that calendar was not read, also to a client that does not see it", async () => {
+      for (const verifier of [outsider, nurse]) {
+        await fresh(verifier);
+        await mail(verifier);
+        expect(await closing(verifier)).toBe("closed_with_gaps");
+      }
+    });
+    it("answers closed when that calendar was read too, and keeps no trace of it in the run", async () => {
+      await fresh(nurse);
+      await mail(nurse);
+      expect((await calendar(nurse)).outcome).toBe("committed");
+      expect(await closing(nurse)).toBe("closed");
+      const { rows } = await db.admin.query("select coverage from ops.run where slot_local_time = '08:00'");
+      expect(Object.keys(rows[0].coverage)).toHaveLength(3);
+    });
+    it("answers closed with gaps when the reading of that calendar failed", async () => {
+      await fresh(nurse);
+      await mail(nurse);
+      expect((await calendar(nurse, { outcome: "failed" })).outcome).toBe("committed");
+      expect(await closing(nurse)).toBe("closed_with_gaps");
+    });
+    it("counts a message of a health mailbox that was not read", async () => {
+      await makeWriter(outsider);
+      const event = () => run({ kind: "mail_event", local_time: null });
+      await db.admin.query("delete from ops.run where kind = 'mail_event'");
+      await db.admin.query("update source.coverage set open_failures = 0 where mode = 'event'");
+      await db.admin.query("update source.connection set health_subject_id = $1 where connection_id = $2", [
+        db.seed.subjects["S-A3"],
+        id("SRC-A-GMAIL"),
+      ]);
+      await db.admin.query(
+        "update source.coverage set open_failures = 1 where connection_id = $1 and folder_class = 'inbox'",
+        [id("SRC-A-GMAIL")],
+      );
+      expect((await write(outsider, "close_run", event())).data.state).toBe("closed_with_gaps");
+      await db.admin.query("delete from ops.run where kind = 'mail_event'");
+      await db.admin.query("update source.coverage set open_failures = 0 where mode = 'event'");
+      expect((await write(outsider, "close_run", event())).data.state).toBe("closed");
+    });
+  });
+  it("closes a slot with gaps when the last range left a hole before it", async () => {
+    await db.admin.query("delete from ops.run where slot_local_time = '08:00'");
+    for (const folder of ["inbox", "sent", "junk"]) await write(operator, "report_coverage", at0800(folder));
+    await write(operator, "report_coverage", {
+      ...at0800("calendar"),
+      source_alias: "Outlook calendar • Personal primary",
+    });
+    await db.admin.query(
+      "update source.coverage set verified_through = '2027-02-12T07:00:00-05:00' where connection_id = $1 and folder_class = 'junk'",
+      [id("SRC-A-OUTLOOK")],
+    );
+    expect((await write(operator, "close_run", run())).data.state).toBe("closed_with_gaps");
   });
   it("closes a brief with gaps as long as Aidar holds no edition", async () => {
     const stamp = "2027-02-12T06:05:00-05:00";

@@ -61,6 +61,8 @@ export const CONTROL_POLICIES = new Set([
   "ops.tenant_clock ctx_update aidar_ctx w",
   "ops.receipt ctx_read aidar_ctx r",
   "ops.receipt ctx_insert aidar_ctx a",
+  "source.connection ctx_read aidar_ctx r",
+  "source.coverage ctx_read aidar_ctx r",
   "ops.tombstone ctx_insert aidar_ctx a",
   "ops.revocation_journal ctx_insert aidar_ctx a",
 ]);

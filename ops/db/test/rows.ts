@@ -14,6 +14,9 @@ const MORE: Record<string, () => Row> = {
   "life.proposal_item": () => ({ object_ref: "sample-1" }),
   "life.trip": () => ({ kind: "journey", booking_ref: randomUUID() }),
   "life.urgent_notice_event": () => ({ kind: "raised", to_state: "open" }),
+  "health.medication_use": () => ({ medicine: "Sample medicine" }),
+  "health.question_sheet": () => ({ topic_ref: "sample/1" }),
+  "health.health_period": () => ({ period_start: "2027-01-04T05:00:00Z", period_end: "2027-01-05T05:00:00Z" }),
   "knowledge.wiki_evidence": () => ({ fact_kind: "event", fact_id: randomUUID(), fact_revision: 1 }),
 };
 
@@ -64,7 +67,8 @@ export class Rows {
     for (const name of names) if (!(name in row) && name in this.fixed) row[name] = this.fixed[name];
     for (const link of links) {
       const open = link.columns.filter((name) => names.has(name) && !(name in row));
-      if (open.length === 0) continue;
+      // A key with an empty column is not tested, so it asks for no row.
+      if (open.length === 0 || link.columns.some((name) => !names.has(name) && !(name in row))) continue;
       const target: Row = {};
       for (const [i, name] of link.columns.entries()) if (name in row) target[link.targets[i] as string] = row[name];
       const parent = await this.make(link.table, target);
@@ -100,10 +104,13 @@ export function statement(table: string, row: Row): { text: string; values: unkn
 
 function sample({ type, checks }: Column): unknown {
   const text = checks.join(" ");
-  const first = /ANY \(ARRAY\['([^']+)'/.exec(text)?.[1] ?? /= '([^']+)'::text/.exec(text)?.[1];
+  const first = [/ANY \(ARRAY\['([^']+)'/, /ANY \('\{([^,}]+)/, /= '([^']+)'::text/]
+    .map((x) => x.exec(text)?.[1])
+    .find(Boolean);
   if (type === "text" && first && !text.includes("jsonb_typeof")) return first;
   if (type === "text" && text.includes("^[A-Z]{3}$")) return "CAD";
   if (type === "text" && text.includes("SVC-")) return "SVC-13";
+  if (type === "text" && text.includes("^MR-")) return "MR-01";
   if (type === "text" && text.includes("[a-z")) return "sample";
   if (type === "text") return `Sample ${randomBytes(4).toString("hex")}`;
   if (type === "jsonb") return text.includes("'array'") ? "[]" : "{}";

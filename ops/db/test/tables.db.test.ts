@@ -42,8 +42,29 @@ const CHILDREN: Record<string, string> = {
   "knowledge.wiki_authored_section": "knowledge.wiki_subject",
   "knowledge.wiki_evidence": "knowledge.wiki_subject",
 };
+/** Class H tables of the Mapping and of Aidar, with every version of a record as a row of its own. */
+const VERSIONED = [
+  ...["allergies_intolerances", "assessments", "conditions", "encounters", "immunizations", "medical_devices"],
+  ...["observations", "procedures", "subject_attributes", "medications", "medication_use", "prescriptions"],
+  ...["dispensations", "interaction_check", "providers", "organizations", "affiliations", "contacts", "appointments"],
+  ...["appointment_events", "care_plans", "inbound_messages", "orders_referrals", "tasks", "dental_findings"],
+  ...["dental_tooth_register", "dental_treatment_events", "dental_expense_links", "rehab_sessions"],
+  ...["vision_measurements", "coverage_plans", "benefits", "expenses", "claims", "payments", "tax_claim_selections"],
+  ...["record_links", "label_equivalence", "absence_statement", "tracked_test", "topic", "topic_page"],
+  ...["question_sheet", "family_exclusion"],
+].map((name) => `health.${name}`);
+/** The other class H tables: one person in subject_id, and no row without that person's rights. */
+const HEALTH = [
+  ...VERSIONED,
+  ...["health.report_edition", "health.review", "health.review_result", "health.sync_slot", "health.health_batch"],
+  ...["health.health_sample", "health.health_period", "health.historical_evidence"],
+];
+/** Loaded once. The runtime role writes nothing there. */
+const READ_ONLY = ["health.historical_evidence"];
 /** Tables of this step that only grow. */
 const GROW_ONLY = [
+  ...VERSIONED,
+  ...["health.report_edition", "health.health_sample", "health.health_period", "health.historical_evidence"],
   ...["life.proposal_item", "life.proposal_decision", "life.record_version", "life.urgent_notice_event"],
   "knowledge.wiki_authored_section",
 ];
@@ -70,6 +91,14 @@ async function seen(client: pg.Client, table: string): Promise<string[]> {
   const columns = await keyColumns(table);
   return keysOf((await client.query(`select ${columns.join(", ")} from ${table}`)).rows, columns);
 }
+/** What the database itself answers to a row, whoever writes it. */
+async function answerTo(table: string, row: Row): Promise<string> {
+  const { text, values } = statement(table, row);
+  await db.admin.query("begin");
+  const answer = await errorOf(db.admin, text, values);
+  await db.admin.query("rollback");
+  return `${table} ${answer}`;
+}
 /** One row each for nobody, for a person with rights, for one without, and for both together. */
 const MARKS = (): Record<string, Row> => ({
   nobody: {},
@@ -89,12 +118,12 @@ describe("every table of the design", () => {
       `select n.nspname || '.' || c.relname as name from pg_class c join pg_namespace n on n.oid = c.relnamespace
        where n.nspname in ('source', 'life', 'health', 'report', 'knowledge', 'family') and c.relkind = 'r'`,
     );
-    const named = [...SLICE_TABLES, ...ROOTS, ...Object.keys(CHILDREN)];
+    const named = [...SLICE_TABLES, ...ROOTS, ...Object.keys(CHILDREN), ...HEALTH];
     expect(rows.map((row) => row.name).filter((name) => !named.includes(name))).toEqual([]);
   });
 
   it("has a register row, forced row security and an index for each foreign key", async () => {
-    const wanted = [...ROOTS, ...Object.keys(CHILDREN)].sort();
+    const wanted = [...ROOTS, ...Object.keys(CHILDREN), ...HEALTH].sort();
     const { rows } = await db.admin.query(
       `select t as name, c.relforcerowsecurity as forced, exists (select 1 from ops.export_object o where o.table_name = c.oid) as registered
        from unnest($1::text[]) t left join pg_class c on c.oid = to_regclass(t) order by t collate "C"`,
@@ -173,10 +202,9 @@ describe("a table with a health marker", () => {
         { health_subject_id: a3, health_also: [] },
         { health_subject_id: a3, health_also: [a4, a3] },
       ]) {
-        const { text, values } = statement(table, await mine.values(table, { ...markOf(table, mark), ...mark }));
-        await db.admin.query("begin");
-        expect(`${table} ${await errorOf(db.admin, text, values)}`).toBe(`${table} 23514`);
-        await db.admin.query("rollback");
+        expect(await answerTo(table, await mine.values(table, { ...markOf(table, mark), ...mark }))).toBe(
+          `${table} 23514`,
+        );
       }
     }
   });
@@ -199,6 +227,117 @@ describe("a table with a health marker", () => {
       [x, y],
       [x, y],
     ]);
+  });
+});
+
+describe("a table of the health record", () => {
+  it.each(HEALTH)("%s shows and takes a row only with the rights for its person", async (table) => {
+    const columns = await keyColumns(table);
+    const of = (id: string) => ({ subject_id: person(id) });
+    const key = async (rows: Rows, id: string) => keysOf([await rows.make(table, of(id))], columns)[0] as string;
+    const [shown, refused, foreign] = [await key(mine, "S-A3"), await key(mine, "S-A4"), await key(theirs, "U-B1")];
+    const [good, bad, other] = [
+      statement(table, await mine.values(table, of("S-A3"))),
+      statement(table, await mine.values(table, of("S-A4"))),
+      statement(table, await theirs.values(table, of("U-B1"))),
+    ];
+    await asPrincipal(db.app, session("U-A1"), async () => {
+      const rows = await seen(db.app, table);
+      expect(rows).toContain(shown);
+      for (const hidden of [refused, foreign]) expect(rows).not.toContain(hidden);
+      expect(await errorOf(db.app, good.text, good.values)).toBe(READ_ONLY.includes(table) ? "42501" : "no error");
+      expect(await errorOf(db.app, bad.text, bad.values)).toBe("42501");
+      expect(await errorOf(db.app, other.text, other.values)).toBe("42501");
+    });
+    // Every purpose but health, and the right to write without the right to read.
+    for (const [scopes, people] of [
+      [["aidar.context", "aidar.events.write"], {}],
+      [["aidar.context", "aidar.health.write"], { add: [person("S-A3")] }],
+    ] as const) {
+      const client = await grantClient(db.admin, who("U-A1"), [...scopes], people);
+      await asPrincipal(db.app, ["client", client.verifier, "mcp:tool"], async () => {
+        expect(await seen(db.app, table)).toEqual([]);
+      });
+    }
+  });
+
+  it.each(VERSIONED)("%s shows its highest version, and never an earlier one instead", async (table) => {
+    const base = { subject_id: person("S-A3"), legacy_instance: "test" };
+    const row = (legacy_id: string, row_version: number, more: Row = {}) =>
+      mine.make(table, { ...base, legacy_id, row_version, ...more });
+    const revoked = async () => (await mine.make("source.evidence", { availability: "revoked" })).evidence_id;
+    await row("corrected", 1);
+    await row("corrected", 3, { verification_status: "uncertain_reading" });
+    await row("reported", 1, { verification_status: "reported_by_member" });
+    await row("wrong", 1);
+    await row("wrong", 2, { verification_status: "entered_in_error" });
+    const key = (await keyColumns(table))[1] as string;
+    const other = await row("other", 1);
+    await row("replaced", 1);
+    await row("replaced", 2, { superseded_by: other[key] });
+    await row("lost", 1);
+    await row("lost", 2, { primary_source_id: await revoked() });
+    await row("statement_lost", 1);
+    await row("statement_lost", 2, { statement_evidence_id: await revoked() });
+    await mine.make(table, { ...base, subject_id: person("S-A4"), legacy_id: "refused" });
+    await asPrincipal(db.app, session("U-A1"), async () => {
+      const read = async (view: string, columns: string) =>
+        (
+          await db.app.query(
+            `select ${columns} from ${table}_${view} where legacy_instance = 'test' order by legacy_id collate "C"`,
+          )
+        ).rows.map((x) => Object.values(x).join(" "));
+      expect(await read("current", "legacy_id, row_version")).toEqual(["corrected 3", "other 1", "reported 1"]);
+      expect(await read("state", "legacy_id, row_version, state, reason")).toEqual([
+        "corrected 3 uncertain ",
+        "lost 2 no_current_value source_unavailable",
+        ...["other 1 valid ", "replaced 2 no_current_value replaced", "reported 1 valid "],
+        "statement_lost 2 no_current_value source_unavailable",
+        "wrong 2 no_current_value entered_in_error",
+      ]);
+    });
+    const twice = await mine.values(table, { ...base, legacy_id: "corrected", row_version: 3 });
+    expect(await answerTo(table, twice)).toBe(`${table} 23505`);
+  });
+
+  it("keeps a record under its own person", async () => {
+    const other = await mine.make("health.conditions", { subject_id: person("S-A4") });
+    const binding = await mine.make("access.device_binding", { subject_id: person("S-A4") });
+    const report = await mine.make("health.report_revision", { subject_id: person("S-A4") });
+    for (const [table, row] of [
+      ["health.conditions", { superseded_by: other.condition_id }],
+      ["health.sync_slot", { binding_id: binding.binding_id }],
+      ["health.health_batch", { binding_id: binding.binding_id }],
+      ["health.observations", { report_revision_id: report.report_revision_id }],
+    ] as [string, Row][]) {
+      const values = { ...(await mine.values(table, { subject_id: person("S-A3") })), ...row };
+      expect(await answerTo(table, values)).toBe(`${table} 23503`);
+    }
+  });
+
+  it.each([
+    ["health.tax_claim_selections", { choice: "use" }],
+    ["health.tax_claim_selections", { choice: "do_not_use", claimed_tax_year: 2026 }],
+    ["health.benefits", { used_stated: 10, used_currency: "CAD" }],
+    ["health.topic", { state: "merged" }],
+    ["health.topic_page", { pieces: JSON.stringify(Array(21).fill({})) }],
+    ["health.interaction_check", { checked_by: "assistant" }],
+    ["health.conditions", { onset_on: "2020-01-01" }],
+    ["health.conditions", { onset_on_precision: "year" }],
+    ["health.observations", { verification_status: "verified" }],
+    [
+      "health.medication_use",
+      {
+        ...{ started_on: "2026-05-17", started_on_precision: "day" },
+        ...{ stopped_on: "2026-05-16", stopped_on_precision: "day" },
+      },
+    ],
+    ["health.review_result", { section_code: "MR-13" }],
+    ["health.report_edition", { kind: "translation" }],
+  ] as [string, Row][])("%s refuses %o", async (table, row) => {
+    expect(await answerTo(table, await mine.values(table, { subject_id: person("S-A3"), ...row }))).toBe(
+      `${table} 23514`,
+    );
   });
 });
 
@@ -261,10 +400,8 @@ describe("a row under a root row", () => {
       const change = "update life.proposal set state = 'approved' where proposal_id = $1";
       expect((await db.app.query(change, [other.proposal_id])).rowCount).toBe(0);
     });
-    await db.admin.query("begin");
-    const nobody = statement("life.proposal", await mine.values("life.proposal", { kind: "rule" }));
-    expect(await errorOf(db.admin, nobody.text, nobody.values)).toBe("23514");
-    await db.admin.query("rollback");
+    const nobody = await mine.values("life.proposal", { kind: "rule" });
+    expect(await answerTo("life.proposal", nobody)).toBe("life.proposal 23514");
   });
 });
 
@@ -283,11 +420,9 @@ describe("a business key", () => {
 
 describe("an urgent notice", () => {
   it("names a person exactly when it is not about a vehicle", async () => {
-    await db.admin.query("begin");
     for (const wrong of [{ kind: "vehicle_safety", health_subject_id: person("S-A3") }, { kind: "reported_symptom" }]) {
-      const { text, values } = statement("life.urgent_notice", await mine.values("life.urgent_notice", wrong));
-      expect(await errorOf(db.admin, text, values)).toBe("23514");
+      const row = await mine.values("life.urgent_notice", wrong);
+      expect(await answerTo("life.urgent_notice", row)).toBe("life.urgent_notice 23514");
     }
-    await db.admin.query("rollback");
   });
 });
