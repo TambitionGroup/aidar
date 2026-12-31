@@ -573,6 +573,9 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N218 | L160. An event never moves the position, so each press at Gmail reads again everything since the last one. | The newest mail can need several presses | XO-08 |
 | N219 | L161. A started run holds every connector of the account with its write tools, and reading only is an instruction and not a limit, while it reads mail of strangers. | A mail could mislead the run into an action | Before CP-14: the setup removes every other connector and switches off the tools that send, change or delete, where the product allows it. What it does not allow goes to the Owner before the task is made. |
 | N220 | L162. The start call carries the headers anthropic-version and a dated anthropic-beta. | The call fails when the vendor changes them | XO-08: named in one place in the code as values that can change |
+| N221 | L163. get_context does not give slots_from to a slot run. | The first slot run does not know where to start, so its range may move nothing and the gap stays visible | XO-01, before XO-03: get_context returns the start for a source that was never verified |
+| N222 | L164. That a range includes the instant at which the last one ended is written for a reading on request only. | A slot run could skip a second message of the same time | XO-01, before XO-03: said for every reading of mail |
+| N223 | L165. It is not said that a connection that is connected again keeps its slots_from. | None while the row stays | KD-01 or F-05, whichever writes the row first |
 
 ### Where this track stopped
 
@@ -583,13 +586,14 @@ The pause of 30 December 2026 ended on 31 December 2026 with a new way of workin
 | Reviewed and passed | All rows of section 08 up to A-79 with the fixes that belong to them, except the two below. A-67 is a question to the Owner and not a rule to review. |
 | Not passed, with the Owner: B5 | A-65 with BB-01. The end of a calendar or task change is not built from it (PA-02, XO-05). |
 | Not passed in review, closed by decision of the Owner: B14 | A-78, only rule 13 on items in the trash, with CD-01. It was not reviewed again. The acceptance case of KD-03 checks it, status NOT_RUN. |
-| Stage 1, rows A-80 to A-83 | A-80, A-81 and A-83 passed round 1. A-82 did not, with one blocking point (B15), which DA-01 fixes. Round 2 is asked. |
+| Stage 1, rows A-80 to A-83 | Reviewed and passed. A-80, A-81 and A-83 in round 1 at a0be3d9. A-82 in round 2 at 7c15192, with DA-01. This track has stopped and waits for the gate of stage 1. |
 
 The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. All other items of this section wait for the step in their last column.
 
 | Before | Items |
 | --- | --- |
-| F-05 | N213 to N217 |
+| F-05 | N213 to N217, N223 |
+| XO-01 | N221, N222 |
 | XO-08, CP-14 | N218, N219, N220 |
 | KD-03 | N210, N211 |
 | PA-02 | N199, N200, N202, N209. For calendar and task changes also B5, N67, N125, N145, N147, N164, N165, N196 |
