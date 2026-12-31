@@ -446,6 +446,28 @@ describe("close_run", () => {
       expect((await calendar(nurse, { outcome: "failed" })).outcome).toBe("committed");
       expect(await closing(nurse)).toBe("closed_with_gaps");
     });
+    it("answers closed with gaps when a later reading of that calendar failed", async () => {
+      await fresh(nurse);
+      await mail(nurse);
+      await calendar(nurse);
+      await db.admin.query(
+        `update source.coverage set last_outcome = 'failed', last_outcome_at = last_outcome_at + interval '1 minute'
+         where connection_id = $1 and folder_class = 'calendar'`,
+        [id("SRC-A-CAL")],
+      );
+      expect(await closing(nurse)).toBe("closed_with_gaps");
+    });
+    it("asks the run itself about a folder without a health marker, not the last state of the folder", async () => {
+      await fresh(nurse);
+      await mail(nurse);
+      await calendar(nurse);
+      const { rowCount } = await db.admin.query(
+        "update ops.run set coverage = coverage - ($1 || '/junk') where slot_local_time = '08:00' and coverage ? ($1 || '/junk')",
+        [id("SRC-A-OUTLOOK")],
+      );
+      expect(rowCount).toBe(1);
+      expect(await closing(nurse)).toBe("closed_with_gaps");
+    });
     it("counts a message of a health mailbox that was not read", async () => {
       await makeWriter(outsider);
       const event = () => run({ kind: "mail_event", local_time: null });
