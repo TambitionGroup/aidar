@@ -347,6 +347,7 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | A-81 | The same instruction: the Microsoft registration | The code answered at another callback than the registered one and refused organizational accounts. Nothing watched the end of the client secret. | Would stop every live sign-in | The code follows the registration. Only openid is requested. A notice from 60 days before the end. Risks of one registration for three projects, and a prepared move to an own one. | ACS 03 to 06. API 04, 05B. Matrix 07. |
 | A-82 | The same instruction: one-tap mail reading, with decision OD-A11 | No way to have the mail read at once from Home | New requirement | One press stores one request and starts the person's own external task once. The run gets its work from Aidar and reports as a slot does. Aidar holds no mailbox permission. | Operator Contracts 01 to 06, 08 to 11, R10. API 02 to 05C, 06 to 09. Data Design 06, 08, 17. TA ARC-11, 08A. Matrix 08. |
 | A-83 | The same message: a gate after each stage | The plan went on without waiting | Change of the way of working | Seven stages with their threads, depth, and what the Owner sees and decides at each gate. New steps F-05, XO-08 and CP-14. | Plan 01, 02, 02A, 04, 06 to 11 |
+| DA-01 | Round 1 of A-80 to A-83, B15, with L159 | The first reading of a source that was never verified set slots_from to three days before the press. Older unread mail then lay behind a verified position, with no gap. | Blocking, mail lost without a sign | slots_from is the time of the activation, for every mail and calendar class, and no reading changes it. A first reading starts there or three days back, whichever is earlier. The next range includes the instant at which the last one ended. | Operator Contracts R10 points 5 and 6, 10. Data Design 08 rules 1, 2 and 6, 17. API 07. |
 
 ## 09 / Logged for the next version
 
@@ -564,6 +565,14 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N210 | L151. The question about what a sweep did not see also takes items that are already marked as removed. | Every deleted file is asked about in every sweep, and the sweeps grow | KD-03 |
 | N211 | L152. The question waits until every folder of the root is listed. One folder that keeps failing holds back every withdrawal by a sweep in that root. | The source reads as not verified, so it is visible | KD-03 |
 | N212 | L153. A file is available only when it is in a selected folder and was seen. Nothing is said about evidence that was taken over from the present systems and whose folder is not selected. | Such evidence could be hidden after the migration | Before the migration loader is built |
+| N213 | L154. A function with one more parameter is a new function in PostgreSQL. | A call without the list could stay possible | F-05: its migration drops the old signatures of begin_request, complete_sign_in, exchange_code, rotate_refresh and claim_jobs |
+| N214 | L155. The extra confirmation at a rollback is documented for the Deployments API only. | A removed person gets in again until the list is pasted | F-05: the deployment notes do not rely on it |
+| N215 | L156. A test environment on a workers.dev address needs workers_dev true there. | Wording. preview_urls stays false everywhere. | F-05 |
+| N216 | L157. The refused page shows what stands after # in the address, so a prepared link can show the entry of a stranger. | A stranger could be admitted, to an own empty workspace | F-05: the page shows only an entry that came from Aidar's own redirect |
+| N217 | L158. Identity rows from before the list have no digest. | Their accounts are refused | F-05: its migration fills them |
+| N218 | L160. An event never moves the position, so each press at Gmail reads again everything since the last one. | The newest mail can need several presses | XO-08 |
+| N219 | L161. A started run holds every connector of the account with its write tools, and reading only is an instruction and not a limit, while it reads mail of strangers. | A mail could mislead the run into an action | Before CP-14: the setup removes every other connector and switches off the tools that send, change or delete, where the product allows it. What it does not allow goes to the Owner before the task is made. |
+| N220 | L162. The start call carries the headers anthropic-version and a dated anthropic-beta. | The call fails when the vendor changes them | XO-08: named in one place in the code as values that can change |
 
 ### Where this track stopped
 
@@ -574,12 +583,14 @@ The pause of 30 December 2026 ended on 31 December 2026 with a new way of workin
 | Reviewed and passed | All rows of section 08 up to A-79 with the fixes that belong to them, except the two below. A-67 is a question to the Owner and not a rule to review. |
 | Not passed, with the Owner: B5 | A-65 with BB-01. The end of a calendar or task change is not built from it (PA-02, XO-05). |
 | Not passed in review, closed by decision of the Owner: B14 | A-78, only rule 13 on items in the trash, with CD-01. It was not reviewed again. The acceptance case of KD-03 checks it, status NOT_RUN. |
-| Stage 1, rows A-80 to A-83 | In independent review. The result is in the pull request of this track. |
+| Stage 1, rows A-80 to A-83 | A-80, A-81 and A-83 passed round 1. A-82 did not, with one blocking point (B15), which DA-01 fixes. Round 2 is asked. |
 
 The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. All other items of this section wait for the step in their last column.
 
 | Before | Items |
 | --- | --- |
+| F-05 | N213 to N217 |
+| XO-08, CP-14 | N218, N219, N220 |
 | KD-03 | N210, N211 |
 | PA-02 | N199, N200, N202, N209. For calendar and task changes also B5, N67, N125, N145, N147, N164, N165, N196 |
 | PA-01 | N64, N141, N194, N201 |
