@@ -151,6 +151,7 @@ end $$;
 -- The arguments: how the table takes a marker, its own ID, the columns with a foreign key, each with its table, the other
 -- columns, and whether the row comes last. What was written for the row itself, such as the statement of an entry, is a part
 -- of it and gives it nothing. It reads in statements of its own, after access.require_route took the marker lock.
+-- A row that goes on from an earlier one (previous_id) has the marker of that one. What both name gives it nothing more.
 create function ops.take_marker() returns trigger
 language plpgsql set search_path = pg_catalog, ops, pg_temp as $$
 declare
@@ -161,11 +162,16 @@ declare
   v_all   uuid[];
   v_found record;
   v_ref   text;
+  v_same  text[] := '{}';
 begin
   -- aidar_ctx writes about accounts, clients, sources and jobs, and its functions pass the marker of a source.
   if current_user = 'aidar_ctx' then return new; end if;
+  if v_row ->> 'previous_id' is not null then
+    select array_agg(b.key) into v_same from life.obligation o, jsonb_each_text(jsonb_build_object('case_id', o.case_id, 'repeat_evidence_id', o.repeat_evidence_id)) b
+    where o.tenant_id = new.tenant_id and o.obligation_id = (v_row ->> 'previous_id')::uuid and b.value = v_row ->> b.key;
+  end if;
   foreach v_ref in array string_to_array(tg_argv[2], ',') loop
-    continue when v_row ->> split_part(v_ref, ' ', 1) is null;
+    continue when v_row ->> split_part(v_ref, ' ', 1) is null or split_part(v_ref, ' ', 1) = any (v_same);
     v_found := ops.marker_at(split_part(v_ref, ' ', 2), new.tenant_id, (v_row ->> split_part(v_ref, ' ', 1))::uuid);
     if v_found.persons is null and tg_table_schema <> 'ops' then
       raise exception 'a record that a new row of % names is not open to the caller', tg_table_name using errcode = '42501';

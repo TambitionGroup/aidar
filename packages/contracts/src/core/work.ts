@@ -169,7 +169,11 @@ const changes = object({
   what: Text.optional(),
   type: DateType.nullable().optional(),
   due: LocalDate.nullable().optional(),
-  remind_on: LocalDate.nullable().optional().describe("Moving it never moves the due date, nor the other way round"),
+  remind_on: LocalDate.nullable()
+    .optional()
+    .describe(
+      "Moving it never moves the due date. A new due date gets a reminder of its own, as many days before as the old one",
+    ),
   amount: Money.nullable().optional(),
   priority: Priority.nullable().optional(),
   waiting: object({
@@ -227,9 +231,11 @@ export const ItemReceipt = object({
   disposition: z.enum(["corrected", "done", "cancelled", "reopened", "withdrawn", "confirmed"]),
   next_item: NextItem.nullable().describe("The next date of an item that repeats, made by this step"),
   no_next_item: z
-    .enum(["does_not_repeat", "already_there"])
+    .enum(["does_not_repeat", "already_there", "at_provider"])
     .nullable()
-    .describe("Why done or cancel made none. Null when one was made, and for the other steps"),
+    .describe(
+      "Why done or cancel made none. at_provider: the task repeats there, and its next date comes with the next reading. Null when one was made, and for the other steps",
+    ),
   next_item_kept: NextItem.nullable().describe("For reopen: the next item stays, because somebody changed it"),
   ended_changes: z.array(EndedChange).max(50),
   provider_task: object({ source_alias: Label, title: Title })

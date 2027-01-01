@@ -10356,7 +10356,7 @@
                     ]
                   },
                   "remind_on": {
-                    "description": "Moving it never moves the due date, nor the other way round",
+                    "description": "Moving it never moves the due date. A new due date gets a reminder of its own, as many days before as the old one",
                     "anyOf": [
                       {
                         "type": "string",
@@ -26661,14 +26661,15 @@
                 "type": "string",
                 "enum": [
                   "does_not_repeat",
-                  "already_there"
+                  "already_there",
+                  "at_provider"
                 ]
               },
               {
                 "type": "null"
               }
             ],
-            "description": "Why done or cancel made none. Null when one was made, and for the other steps"
+            "description": "Why done or cancel made none. at_provider: the task repeats there, and its next date comes with the next reading. Null when one was made, and for the other steps"
           },
           "next_item_kept": {
             "anyOf": [
