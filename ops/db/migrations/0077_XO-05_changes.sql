@@ -422,7 +422,7 @@ declare
   n life.external_target;
 begin
   if v_now ->> 'task_ref' = v_ref then
-    v_now := life.task_reading(v_now, c.provider) || jsonb_build_object('about', v_now ->> 'about_health' = 'yes' or ops.health_words(life.clean_words(v_now ->> 'title', 300)));
+    v_now := life.task_reading(v_now, c.provider) || jsonb_build_object('about', v_now ->> 'about_health' = 'yes');
     n := life.find_task(c.connection_id, v_ref, v_now);
   elsif not f ? 'completed_at' then
     v_now := null;                                               -- not the task that was asked about
@@ -575,7 +575,7 @@ begin
       if x.item ->> 'link' is not null and life.task_link(c.provider, x.item ->> 'link') is null then v_links := v_links || to_jsonb(x.at); end if;
       if not v_old then
         v_reading := life.task_reading(x.item, c.provider);
-        v_reading := v_reading || jsonb_build_object('about', x.item ->> 'about_health' = 'yes' or ops.health_words(v_reading ->> 'title'));
+        v_reading := v_reading || jsonb_build_object('about', x.item ->> 'about_health' = 'yes');
         v_word := life.place_task(c, x.item ->> 'task_ref', v_reading, v_read, v.verified_through is null, v_receipt);
         if v_word = 'waits' then
           v_state := v_state || jsonb_build_object('left', (v_state ->> 'left')::integer + 1);

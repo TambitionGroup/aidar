@@ -668,9 +668,9 @@ describe("after any order of lists and answers", () => {
 });
 
 describe("a task about health", () => {
-  it("is marked with the person of the source, also by its title alone", async () => {
+  it("is marked with the person of the source", async () => {
     await list(MON, [
-      task("a", WED, null, { title: "Dentist" }),
+      task("a", WED, null, { title: "Dentist", about_health: "yes" }),
       task("b", WED, null, { about_health: "yes" }),
       task("c", WED),
     ]);
@@ -681,7 +681,12 @@ describe("a task about health", () => {
   });
   it("is stored nowhere from a client without the health rights, and the list is held", async () => {
     await useClient(blind);
-    const answer = await list(MON, [task("a", WED, null, { title: "Dentist" }), task("c", WED)], {}, blind);
+    const answer = await list(
+      MON,
+      [task("a", WED, null, { title: "Dentist", about_health: "yes" }), task("c", WED)],
+      {},
+      blind,
+    );
     expect(answer.data).toMatchObject({
       new: 1,
       held: [{ entry: 1, reason: "no_health_right" }],
@@ -693,9 +698,9 @@ describe("a task about health", () => {
       expect(JSON.stringify(await sql(`select * from ${table}`))).not.toContain("Dentist");
   });
   it("is held in the same way when Aidar holds it for somebody whom the client may not read", async () => {
-    await list(MON, [task("a", WED, null, { title: "Dentist" })]);
+    await list(MON, [task("a", WED, null, { title: "Dentist", about_health: "yes" })]);
     await useClient(blind);
-    const answer = await list(MON, [task("a", WED, null, { title: "Dr" })], evening, blind);
+    const answer = await list(MON, [task("a", WED, null, { title: "Dr", about_health: "yes" })], evening, blind);
     expect(answer.data.held).toHaveLength(1);
     expect(await sql("select count(*)::integer as n from life.obligation")).toEqual([{ n: 1 }]);
   });

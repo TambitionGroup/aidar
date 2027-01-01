@@ -250,6 +250,13 @@ describe("report_tasks", () => {
     const receipt = await home.tools("get_receipt", { lookup: { request_key: call?.args.request_key } });
     expect(receipt.data.result).toMatchObject({ held: [{ entry: 1 }], links_left_out: [2] });
   });
+  it("counts a word about health in a title, also when the client says no", async () => {
+    const home = await household();
+    home.list.put(task("t-1", "2027-02-15", { title: "Dentist" }), task("t-2", "2027-02-15"));
+    await slot(home);
+    const call = home.calls.find((one) => one.name === "report_tasks");
+    expect(call?.answer.data).toMatchObject({ new: 1, held: [{ entry: 1 }] });
+  });
   it("refuses another list and a field that no task has", async () => {
     const home = await household();
     home.list.put(task("t-1", "2027-02-15"));

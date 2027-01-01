@@ -83,7 +83,7 @@ export const TOOL_CALLS: Record<string, ToolCall> = {
     ),
   report_tasks: async (app, client, input, repeatable) =>
     written(
-      (await app.data.call(client, OPERATIONS.reportTasks, { ...repeatable, input: input })).result,
+      (await app.data.call(client, OPERATIONS.reportTasks, { ...repeatable, input: withHealthWords(input) })).result,
     ),
   claim_mail_read: async (app, client, input, repeatable) => {
     const { result } = await app.data.call(client, OPERATIONS.claimMailRead, { ...repeatable, input });
