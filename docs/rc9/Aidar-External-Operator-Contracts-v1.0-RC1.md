@@ -67,6 +67,7 @@ Request keys are deterministic so that a second delivery of the same thing repla
 | Claim of a reading on request | Not built from its content. A new random value for each claim, repeated only when the answer to that claim was lost. |
 | Coverage of a reading on request | role, read request ID, connection, folder class |
 | Event coverage | role, binding, provider event or message reference, number of the attempt. The first attempt is 1. The number of a later one comes from open_messages of get_context. |
+| Range of a source in mode event | role, the word range, binding, folder class, the reference of the notification or message that started the run, number of the attempt. The first attempt is 1. Before a later one the operator asks get_receipt for the key: a completed range is not read again, and after any other outcome the number rises by one. |
 | Closing of a run | role, kind of run, local date, and the slot hour, the edition, the reference of the notification or the read request ID |
 | Brief edition | scope, local date, edition |
 | Effect report | effect ID, attempt number |
@@ -176,7 +177,7 @@ So both buttons wake a Claude task. The Gmail event of R1 stays with its own ope
 
 ### Urgent marks in R1, R5 and R7
 
-When the source itself marks a result as critical or an instruction as urgent, the operator copies that mark with its words and its locator into urgent_mark (API 05B). It does so even when it cannot complete the rest of the finding. It never derives a mark from a value, a range, a flag or its own reading, and it can neither close nor change a notice. When it has read a newer revision completely and the mark is gone, it reports urgent_mark_absent and a person decides. R1 and R2 have no health.write, so a health mark in a mail is HELD with the reason no_health_right and Aidar shows a line without content that opens the original.
+When the source itself marks a result as critical or an instruction as urgent, the operator copies that mark with its words and its locator into urgent_mark (API 05B). It does so even when it cannot complete the rest of the finding. It never derives a mark from a value, a range, a flag or its own reading, and it can neither close nor change a notice. When it has read a newer revision completely and the mark is gone, it reports urgent_mark_absent and a person decides. A marked mail that is no renewal is sent with event null and the mark alone. R1 and R2 have no health.write, so a health mark in a mail is HELD with the reason no_health_right and Aidar shows a line without content that opens the original.
 
 ### R5 Inbox intake
 
