@@ -2,7 +2,7 @@
 
 Personal super assistant • Knowledge, daily decisions and evidence
 
-AIDAR-BRD-1.0-RC9 • 30 December 2026 • Tambition Technologies Group Inc.
+AIDAR-BRD-1.0-RC9 • 31 December 2026 • Tambition Technologies Group Inc.
 
 Public design draft • RC9 candidate against RC8 • Reconciled with OPH V5.0 and PAA V3.4 R10-C01 • Business approval pending
 
@@ -12,7 +12,7 @@ Public design draft • RC9 candidate against RC8 • Reconciled with OPH V5.0 a
 
 ### Business outcomes
 
-- GOV-01 | Deliver an installable, responsive international PWA at aidar.tambition.com. Support public self-registration and private use by multiple unrelated households. Implement all personal assistant and health functions inside Aidar. No runtime calls to PAA or OPH projects after cutover.
+- GOV-01 | Deliver an installable, responsive international PWA at `<production-host>`. Support public self-registration and private use by multiple unrelated households. Implement all personal assistant and health functions inside Aidar. No runtime calls to PAA or OPH projects after cutover.
 - GOV-02 | A user can check the day, follow up a waiting item, correct a record, review a family timeline within an existing grant and open the supporting original. Each journey must work with persistent records. A visual prototype or a link directory cannot earn acceptance.
 - GOV-03 | The same authorized records and business rules follow a user between ChatGPT and Claude. Availability of an AI service may affect new processing. It must not prevent viewing existing data, correcting permitted fields or tracing evidence.
 - GOV-04 | Preserve source provenance, user corrections, long-term case memory and portable history. Demonstrate one business effect per event across replays, channels and cutover.
@@ -28,20 +28,23 @@ Public design draft • RC9 candidate against RC8 • Reconciled with OPH V5.0 a
 | Baseline rule | OPH V5.0 and PAA V3.4 R10-C01 are the effective baselines. Both stay in live use until the Owner authorizes the switch. PAA R10-C02 is a candidate and a design input only. Aidar work never changes their rules, data, files, workbooks, prompts or schedules. |
 | Conflict rule | When sources conflict, record the conflict and apply the higher source. A baseline function is never dropped to resolve one. |
 | Owner authorizations | Spending, production deployment, DNS, merging to main, production access, production schedules, real clinical use, live data migration and retiring PAA or OPH each need the Owner's explicit authorization. No document in this set grants one. |
+| Access rule | Only accounts on the Owner's access list may enter (ID-07). Public registration stays a later target and needs a new Owner decision. |
+| Stage rule | Delivery runs in stages. All work stops after each stage until the Owner says to go on (GOV-06). |
 
 ### Reading guide
 
-RC8 retains the PAA and OPH baselines, the iPhone-first journeys and the original source exclusions. Only Graphiti temporal knowledge, Personal Wiki and Granola meeting continuity are in the enhancement scope. Retain Apple Health automated uploads via iPhone Shortcuts as a separate existing requirement. PAA V3.4 R10 and OPH V5.0 are functional baselines only. See appendices A–H.
+RC8 retains the PAA and OPH baselines, the iPhone-first journeys and the original source exclusions. Only Graphiti temporal knowledge, Personal Wiki and Granola meeting continuity are in the enhancement scope. Retain Apple Health automated uploads via iPhone Shortcuts as a separate existing requirement. PAA V3.4 R10 and OPH V5.0 are functional baselines only. See appendices A–I.
 
 02–06 cover users, sign-in, assistants and the two screens. 07–13 define the daily service and PAA work. 14–17 cover OPH, rights and international operation. 18–22 set reliability, transition and acceptance. The appendices trace inherited controls without including private source locations.
 
-RC9 changes no RC8 requirement. Each of the 213 RC8 IDs keeps its text and meaning. RC9 adds 34 requirements, each in a block titled Added in RC9 at the end of its section. It also adds the reconciliation summary in 01B, a fourth column and two crosswalks in the service catalogue (07), the baseline parity checks in 21H, and appendices F to H. The Baseline Traceability Matrix RC9 traces every baseline function to a requirement, module, data structure, interface, surface and test. The Baseline Gap and Conflict Register RC9 lists what is missing, what conflicts and what changes form.
+RC9 keeps the text of each of the 213 RC8 requirements, with one exception: GOV-01 shows a placeholder where RC8 names the production host (CON-013). Four of them, GOV-01, ID-01, ID-02 and AI-05, are read with the access list of ID-07, which the Owner asked for later (CON-011). RC9 adds 38 requirements, each in a block titled Added in RC9 at the end of its section. It also adds the reconciliation summary in 01B, a fourth column and two crosswalks in the service catalogue (07), the baseline parity checks in 21H, and appendices F to H. The Baseline Traceability Matrix RC9 traces every baseline function to a requirement, module, data structure, interface, surface and test. The Baseline Gap and Conflict Register RC9 lists what is missing, what conflicts and what changes form.
 
 ### Added in RC9
 
-From the project instructions. Sources and matrix rows are in appendix H.
+From the project instructions, and for GOV-06 from the Owner's instruction of 31 December 2026. Sources and matrix rows are in appendix H.
 
 - GOV-05 | Trace every function of OPH V5.0 and PAA V3.4 R10-C01 to a requirement, module, data structure, interface, surface and test in the Baseline Traceability Matrix. Record each gap, conflict and change of form in the Baseline Gap and Conflict Register. Never drop a baseline function, and never guess where a source is missing.
+- GOV-06 | Deliver in the stages of the Development Plan. At the end of each stage all work stops, and the Owner gets one short report: what passed and in which evidence class, what did not pass, what is left, and which decisions wait. Work on the next stage starts only on the Owner's own words. A missing real provider is reported as BLOCKED and does not hold a gate. Going on to a stage authorizes none of the actions that need the Owner's explicit authorization.
 
 ## 01A / RC8 decisions and iPhone acceptance
 
@@ -76,16 +79,16 @@ Read at header level only: the statistics workbook template (GAP-005). Not read,
 
 | Coverage | Meaning | OPH V5.0 | PAA R10-C01 | PAA R10-C02 |
 | --- | --- | --- | --- | --- |
-| COVERED | RC8 already requires it | 66 | 83 | 0 |
-| COVERED_RC9 | Required once the RC9 additions are counted | 10 | 70 | 0 |
-| CHANGED | Kept, with a deliberate change of form recorded as a discrepancy or a conflict | 24 | 16 | 0 |
+| COVERED | RC8 already requires it | 65 | 83 | 0 |
+| COVERED_RC9 | Required once the RC9 additions are counted | 10 | 68 | 0 |
+| CHANGED | Kept, with a deliberate change of form recorded as a discrepancy or a conflict | 25 | 18 | 0 |
 | CONFLICT | Sources conflict. The higher source is applied and the function is kept | 4 | 1 | 0 |
 | GAP | No requirement, transfer rule or interface existed. Recorded as a gap | 1 | 0 | 0 |
 | OUT_OF_SCOPE | Outside Aidar by an existing boundary | 0 | 1 | 0 |
 | CANDIDATE | Exists only in the R10-C02 candidate. Conditional, never parity | 0 | 0 | 5 |
 | Total | | 105 | 171 | 5 |
 
-Each row of the Baseline Traceability Matrix names the requirement, module, data structure, interface, surface, test and fixture. 156 rows name an interface of Technical Architecture RC6. 41 rows name a tool that only the draft of the architecture track has. 83 rows had none there. They take the route that API and MCP Contracts RC1 gives for their surface, and they keep GAP-007 until the architecture track confirms the fields that route returns. 1 row is a storage rule with no interface. Every test is NOT_RUN.
+Each row of the Baseline Traceability Matrix names the requirement, module, data structure, interface, surface, test and fixture. 155 rows name an interface of Technical Architecture RC6. 45 rows name a route or a tool that only the draft of the architecture track has. 80 rows had none there. They take the route that API and MCP Contracts RC1 gives for their surface, and they keep GAP-007 until the architecture track confirms the fields that route returns. 1 row is a storage rule with no interface. Every test is NOT_RUN.
 
 ### Conflicts and how RC9 applies the higher source
 
@@ -99,18 +102,22 @@ Each row of the Baseline Traceability Matrix names the requirement, module, data
 | CON-006 | One 06:00 mail sweep against push and hourly slots | RC8 timing is applied. IN-02 and RC9 IN-08 keep the coverage rules. Technical Architecture RC7 TIME-05 and TIME-07 state how: a slot proves a contiguous range, one Gmail event proves only its own message, and ages are computed from stored dates. The proof for Gmail sent and junk stays in GAP-008. | MAIL-01, MAIL-03, IN-02, IN-08 |
 | CON-007 | Current health value when the latest version is withdrawn | The architecture reading is right and is adopted. RC9 OPH-13 states the order: latest version first, then the test, with no fallback to an earlier version. OPH-11 keeps its text and is read with OPH-13. BPC-OPH-06 and FX-HEALTH-CALC now expect no current value. Mapping RC2 checks the count of current rows by the same rule. | OPH-13, OPH-11, TKG-04, TKG-06 |
 | CON-008 | A fresh sign-in before closing an account | RC8 is the higher source and is applied. A valid session is enough. The closure stays protected by the typed word, by the fourteen days in which nothing is deleted (PAR-41), and by a visible notice with Cancel during that time. When the session has expired, the person signs in at the common entrance as usual. An extra sign-in for this one action would need an Owner decision. The notice stands inside Aidar only. The Owner decides, together with PAR-41, whether that is enough. | ID-05, ID-06, PUB-02, PUB-05 |
-| CON-009 | Confirming in Aidar what was said in a conversation | The confirmation is built first, because an assistant can mishear or take words from a mail or a page, and a proposal can be undone without a trace in the facts. Whether some kinds may later be written at once is a choice of the Owner, before the switch from PAA and OPH. Options: A, always confirm. B, confirm by default, with a switch for each kind and assistant that starts off and exists for facts, dates and open items only, never for health, money, completion, rules or calendar changes. C, write at once as today. This track recommends B. Without a decision A applies. Whether the PAA rule is active is part of GAP-003. | RULE-01, KNOW-04, KNOW-06, ENTRY-01, ENTRY-02, ENTRY-03, OPH-07, ACT-11 |
-| CON-010 | Sending, sharing, booking and paying on request in a conversation | Interim rule, which keeps the function as it is: the assistant does it with its own connection when the person asks for it, under the confirmation of that product. Aidar starts none of it, forbids none of it, and keeps what the person says was done as reported. The Owner decides before the switch. Options: A, keep it so. B, each such action goes through a proposal that the person approves in Aidar, and an operator carries it out. C, never. That drops the OPH function. This track recommends A. Without a decision A applies. None of the options needs a new paid service. B needs additional work in the architecture and in the operator. | ACT-05, ENTRY-03, DOM-01, FAM-01, VISIT-04, OPH-07 |
+| CON-009 | Confirming in Aidar what was said in a conversation | The confirmation is built first, because an assistant can mishear or take words from a mail or a page, and a proposal can be undone without a trace in the facts. Whether some kinds may later be written at once is a choice of the Owner, before the switch from PAA and OPH. Options: A, always confirm. B, confirm by default, with a switch for each kind and assistant that starts off and exists for facts, dates and open items only, never for health, money, completion, rules or calendar changes. C, write at once as today. This track recommends B. Without a decision A applies. Whether the PAA rule is active is part of GAP-003. | RULE-01, KNOW-04, KNOW-06, KNOW-07, ENTRY-01, ENTRY-02, ENTRY-03, OPH-07, ACT-11 |
+| CON-010 | Sending, sharing, booking, paying and deleting for good on request in a conversation | Interim rule, which keeps the function as it is: the assistant does it with its own connection when the person asks for it, under the confirmation of that product. It deletes a mail, a file or a calendar entry for good only on explicit words that name the item, never as part of a clean-up. Aidar starts none of it, forbids none of it, and keeps what the person says was done as reported. The Owner decides before the switch. Options: A, keep it so. B, each such action goes through a proposal that the person approves in Aidar, and an operator carries it out. C, never. That drops the OPH function and the deletion that PAA allows. This track recommends A. Without a decision A applies. None of the options needs a new paid service. B needs additional work in the architecture and in the operator. | ACT-05, ENTRY-03, DOM-01, FAM-01, VISIT-04, OPH-07, MEM-04 |
+| CON-011 | Free entry after a sign-in against the access list | The newest instruction of the Owner is the higher source and is applied. RC9 ID-07 states the list. The four RC8 lines keep their text and are read with it: a successful sign-in is enough for a listed account, and the entry on the list is the one condition beside it. Everything else of ID-01 and ID-02 stays, so Aidar asks for no password, code, document or second identity. Several unrelated accounts remain possible, each with its own private workspace. Public registration is a later target and needs a new Owner decision. AT-01 and AT-02 run with listed accounts, and both also show what an account that is not listed gets. | GOV-01, ID-01, ID-02, ID-07, AI-05, PUB-05 |
+| CON-012 | A press in Aidar that starts an external task | The decision of the Owner is the higher source and is applied as one narrow exception, RC9 MAIL-07: only a press of the signed-in person, only the own task, one start for each press and no repeat by Aidar. The mail rules of RC8 stay as they are. A press is the explicit request that MAIL-02 allows, and no routine check. It is no slot. A mail button is no chat link, so AI-03 holds. Aidar still holds no token of a mailbox and calls no mail interface. | MAIL-01, MAIL-02, MAIL-03, MAIL-07, AI-03, ENTRY-03 |
+| CON-013 | The production host in public text | RC9 shows a placeholder in GOV-01. This is the only change in an RC8 requirement line. New text of this track names no real host. The older files are a fixed baseline and stay as they are. Whether they and the history are cleaned is for the Owner. This track recommends to leave them, because a clean history needs a rewrite of the whole repository and the name becomes public with the first use of the address. | GOV-01, PUB-04, RULE-02 |
 
 ### What remains open
 
 | Who closes it | Items |
 | --- | --- |
-| Architecture and capability track | GAP-008 Sent and junk mail coverage under push-only Gmail is unproven. GAP-021 A change that is taken back before it was ever written at a provider. |
+| Architecture and capability track | GAP-008 Sent and junk mail coverage under push-only Gmail is unproven. GAP-022 The start of the external task and its limits are unproven. |
 | iPhone UX track | None. |
 | Owner's private sources, at binding | GAP-001 Text of the 62 inherited PAA checks is not available. GAP-002 The 111-item PAA business-requirement list is not available. GAP-003 Private live-requirement rows are not available. GAP-004 Contents of the eight OPH local rules are not available. |
 | Migration step | GAP-006 Installed headers and values of both systems are unverified. GAP-015 Vehicle workbook tab headers are known only in part. |
-| Owner, before the switch from PAA and OPH | CON-009 Confirming in Aidar what was said in a conversation. CON-010 Sending, sharing, booking and paying on request in a conversation. |
+| Owner, at the end of stage 1 | CON-013 The production host in public text. GAP-021 A change that is taken back before it was ever written at a provider. |
+| Owner, before the switch from PAA and OPH | CON-009 Confirming in Aidar what was said in a conversation. CON-010 Sending, sharing, booking, paying and deleting for good on request in a conversation. |
 | Owner, before public registration opens | GAP-018 No retention period for audit rows that reference revoked evidence. |
 | Requirements track, next version | GAP-019 Eight acceptance cases have no synthetic fixture. |
 
@@ -118,7 +125,7 @@ Items closed by RC9 itself, and discrepancies kept by design, are in the Baselin
 
 ### Decisions taken from the architecture track
 
-RC9 was written beside the architecture track's draft (pull request 2 at commit 0d5687b: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
+RC9 was written beside the architecture track's draft (pull request 2 at commit 7bf0355: Technical Architecture RC7, Data Design RC1, API and MCP Contracts RC1). That draft is not part of this document. Where it settled a point this document depends on, the decision is recorded here.
 
 | Point | Decision | Recorded as |
 | --- | --- | --- |
@@ -131,7 +138,15 @@ RC9 was written beside the architecture track's draft (pull request 2 at commit 
 | An expense entered without a receipt | In no actual total. Listed under Seen, but not counted, with its own sum per currency. It counts once when its receipt arrives | VOC-27, FX-FINVEH |
 | Similar entries, personal export, account closure | Three days, 24 hours and fourteen days, as reference values | PAR-39 to PAR-41 |
 | What the person says in an external AI client | Written once as a reported entry of the Daily Log, with the client named. It changes no fact, item, amount, count or approval, and the person can confirm, correct or withdraw it. Everything else that both live systems accept in a conversation starts there as a proposal and waits for the person: a changed fact, a finished item, a deadline, a case, an expense, a stated fact, a health statement, a family change, a rule, a calendar change, a report or an analysis to keep. Appendix I lists every request | KNOW-06, MEM-01, PAR-42, GAP-020, CON-009 |
-| What the person asks an external AI client to do outside Aidar: send, share, book, pay, or change a permission | Aidar starts none of these and does not forbid them. The assistant does them with its own connection, under the confirmation of that product. What the person says was done is kept as reported | ACT-05, CON-010 |
+| What the person asks an external AI client to do outside Aidar: send, share, book, pay, change a permission, or delete a mail, a file or a calendar entry for good | Aidar starts none of these and does not forbid them. The assistant does them with its own connection, under the confirmation of that product. What the person says was done is kept as reported | ACT-05, CON-010 |
+| Who may enter | The access list replaces the limit on the number of accounts and the setting for Microsoft account types. The page for an account that is not listed shows the person their own entry | ID-07, CON-011 |
+| Callback address of both providers | /auth/{provider}/callback. The code follows the registration, because the registration is shared | ID-08 |
+| Microsoft permissions in the registration | The sign-in asks for the scope openid only. The permissions for profile, mail and lasting access are there and are not requested | ID-08 |
+| End of the client secret | A line on Home for the Owner from 60 days before the date, and under Needs attention from 30 days before | ID-08, PAR-44 |
+| What a press on a mail button does | It stores one request and starts the person's own external task once. Every other rule on operators stays | MAIL-07, CON-012, GAP-022, PAR-43 |
+| How a case ends | A person closes it with the day, the result and the outcome in words. An assistant can only propose it. Open items stay open | KNOW-07 |
+| How a shared family space begins | A person creates it in Aidar, and another joins with a link for one use or through the shared folder | FAM-01, DIS-027 |
+| Delivery | Seven stages with an Owner gate after each | GOV-06 |
 | A source-marked urgent notice in the counts | One member of due today and of the attention total until a person closes it. Never overdue | NUM-03, FX-URGENT |
 | Nothing is known in a health field | Shown only from a dated statement by a person or a source, and never from an empty table | OPH-12, FX-FIELD-STATE |
 | Run summaries of real-provider proofs | Kept privately. Only status, evidence class, commit and time are published | DIS-022 |
@@ -141,6 +156,10 @@ RC9 was written beside the architecture track's draft (pull request 2 at commit 
 | ID | Section | Subject | Source |
 | --- | --- | --- | --- |
 | GOV-05 | 01 | Trace every baseline function; never drop one | Project instructions sections 2 and 3 |
+| GOV-06 | 01 | Stages with an Owner gate after each | Owner's instruction of 31 December 2026 |
+| ID-07 | 02 | Access list, closed by default | Owner's instruction of 31 December 2026 |
+| ID-08 | 02 | Microsoft sign-in with a shared registration | Owner's instruction of 31 December 2026 |
+| MAIL-07 | 09A | Mail buttons on Home that wake the external AI | Owner's decision of 31 December 2026 on the mail buttons |
 | NUM-03 | 04 | Attention total is a distinct union | Launch directive and case AT-03; PAA 04 s10 (brief sections 1 to 3); MED-07 and DOM-09 |
 | BRIEF-03 | 08 | Canonical edition, capture record and retrieval | PAA 04 s8, s18 |
 | BRIEF-04 | 08 | Brief item marks: observed, carried forward, prior edition, not verified | PAA 04 s10; PAA 08 S4 |
@@ -198,6 +217,13 @@ RC9 was written beside the architecture track's draft (pull request 2 at commit 
 | Service operator | See minimum operational status. No routine right to private mail, health content or household data. |
 
 - ID-05 | Preserve existing owner, member, authorized writer, action approval and audit semantics. Confirming a cancellation or sharing a family record is a business decision, never an extra identity challenge. Unknown rights leave only the affected material unavailable.
+
+### Added in RC9
+
+From the Owner's instruction of 31 December 2026. It is newer than RC8 and wins where the two differ (CON-011). Sources and matrix rows are in appendix H.
+
+- ID-07 | Only an account on the access list ALLOWED_USERS may use Aidar. An entry names the provider and the stable account identifier of the validated sign-in, never a mail address, a domain or a pattern. When the list is missing, empty or without a valid entry, nobody gets in. Test the list on the server at sign-in and on every protected way in: app, API, AI client, widget, device and background job. An account that is not listed gets no account, workspace, session or row. Its page shows that person their own entry to give to the Owner. Removing an entry takes effect with the first request under the changed list and deletes nothing. The access returns with the entry. The Owner keeps the list in the Cloudflare Dashboard. No admin console, database table or KV store holds it. Every listed account has the same version of Aidar and its own private workspace. Read GOV-01, ID-01, ID-02 and AI-05 with this rule. To open registration to everybody needs a new Owner decision.
+- ID-08 | Microsoft sign-in uses the one registration that Aidar shares with two other projects of the Owner. Accept personal and organizational accounts, and let ID-07 decide who may enter. Use the authorization code flow on the server with PKCE, state and nonce, and validate issuer, audience, expiry and signature. Request the scope for sign-in only and keep no Microsoft token, although the registration holds further permissions. The callback address of the code equals the registered one exactly. No credential or token reaches the code in the browser. Only the Owner enters the client secret, directly in the secret store. Warn the Owner at least 30 days before it ends. No project changes the permissions, addresses, account types or credentials of the registration without the Owner's approval. Keep Google sign-in. A registration for Aidar alone is planned and not started. Real hosts, client and tenant identifiers stay out of the public repository, with placeholders in their place. Microsoft sign-in is called working only after one complete real sign-in has passed.
 
 ## 03 / AI choice and responsibility
 
@@ -408,7 +434,7 @@ Added in RC9. Many inherited functions belong to no single service. They are rea
 
 | Function group | Entry point | Requirements |
 | --- | --- | --- |
-| Source coverage, intake dispositions, attachments and sent mail | Sources, Inbox, Activity | IN-01 to IN-10, MAIL-01 to MAIL-06, ACT-08 |
+| Source coverage, intake dispositions, attachments, sent mail and the mail buttons | Home, Sources, Inbox, Activity | IN-01 to IN-10, MAIL-01 to MAIL-07, ACT-08 |
 | Daily Log, run history and closing | Daily Log, Activity | LOG-01, LOG-02, REL-01 to REL-05 |
 | Open items, the standing write-back obligation and waiting items | Tasks | ACT-01, ACT-02, ACT-08, ACT-09 |
 | Calendar, task list, effects and targets | Agenda, Tasks, Activity | ACT-03 to ACT-07, REL-01, REL-02 |
@@ -511,6 +537,12 @@ From the baseline reconciliation. Sources and matrix rows are in appendix H.
 - MAIL-04 | Process only new, changed or unresolved items. Keep independent folder and account progress. Cover overnight mail and missed prior intervals at 08:00. A verified empty check advances coverage. Failed or delayed runs retain gaps. Suppress overlapping checks and duplicate effects through clock changes. Show actual completion and next check.
 - MAIL-05 | Submit business facts when extracted. Keep arrival, processing and commit times separate. Refresh Home, detail and material Daily Log entries after verified receipt. Preserve provenance and one business effect across all retries. Quiet intervals generate no artificial Daily Log entries.
 - MAIL-06 | Keep the 06:00 Morning Brief and one closing Watch. Show the last verified Outlook cutoff, next check at 08:00, Gmail evidence and known gaps. No forced mail reads for the brief. Later results affect live views only. Apply junk review within authorized trigger coverage and disclose unsupported folders. No automatic expansion of mailbox permissions.
+
+### Added in RC9
+
+From the Owner's decision of 31 December 2026 (CON-012). Sources and matrix rows are in appendix H.
+
+- MAIL-07 | Home has one button for Outlook and one for Gmail. Each appears when the signed-in person owns an active mail connection of that provider, and works for that person only. One press wakes the person's own external AI once to read the mail of that provider that Aidar has not covered yet. Aidar asks for no permission to a mailbox, reads no mail itself and never repeats a press or a start by itself. The result appears after the AI has read, with the time up to which the mail is covered. A request that was not started, not begun or not finished, or whose start got no answer, is shown as that and never as read. A press is the explicit request of MAIL-02 and works at any hour. It replaces no slot, a missed slot stays visible, and no message counts twice. The run sends, deletes, moves and marks nothing. A press uses a subscription that is already held, and paid extra use stays switched off. The buttons are called working only after one real press has passed.
 
 ## 09B / Unified Drive Inbox
 
@@ -1090,7 +1122,7 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | BPC-OPH-16 OPH check mail and statements | Mail is read only for the sender, folder or period the member names. An attachment enters intake. A statement by the member is logged as a note, one source per conversation day, once the member has confirmed it in Aidar. Nothing is sent, moved, deleted or marked. |
 | BPC-OPH-17 OPH health finance | Each invoice counts once. Patient payments, insurer payments and write-offs stay apart. Approved is not paid. The outstanding amount follows the inherited formula. Totals are per currency. The member decides tax claims. |
 | BPC-OPH-18 OPH family shared space | The shared space holds summaries only. The restricted topics are added only on the member's request. Rows marked revoked or withdrawn are left out of views. No inheritance calculation is made. |
-| BPC-OPH-19 OPH family instances | Create or join uses the existing space. Rows are only added. A correction to another member's row is the next version plus a change-log row. Each row records its writer. Two rows for one person merge only after the member confirms. |
+| BPC-OPH-19 OPH family instances | A person creates or joins a space in Aidar, and an existing space or folder is shown first and used. Rows are only added. A correction to another member's row is the next version plus a change-log row. Each row records its writer. Two rows for one person merge only after the member confirms. |
 | BPC-OPH-20 OPH system check and issues | The system check reports its five items. The full check adds row counts, double entries, orphan sources and unregistered workbooks. Issues keep type and status, never block work, and rejected fixes stay visible. |
 | BPC-OPH-21 OPH reports and answers | The processing report has its fixed parts with urgent findings first. An answer is drawn from the view, then the row, then the source, and cites file and page. A question or a report creates no processing run. |
 | BPC-OPH-22 OPH rules and versions | A standing preference becomes a local rule. A new rule version is recorded beside the earlier ones and touches no data. A new assistant is connected by adding the rules and running the system check, with no import. |
@@ -1119,7 +1151,7 @@ Verify event delivery, unattended writes, approvals and time windows independent
 | BPC-PAA-21 PAA memberships and offers | Membership details and categories are kept. Offer reminders fire once per milestone and revision. The four annual-fee evidence kinds stay separate and a fee reminder exists only for a supported next charge date. |
 | BPC-PAA-22 PAA points and documents | Each points expiry date has one reminder row. Nothing is redeemed, transferred or bought. A travel document is identified without its number, reminded at the inherited lead days, and its expiry says nothing about entry permission. |
 | BPC-PAA-23 PAA contracts and people | Contracts keep term, rate and notice period. An invoice stays open until settlement evidence. One waiting item exists per outstanding ask. The contact cadence applies to the confirmed list only and any verified exchange resets it. |
-| BPC-PAA-24 PAA memory, cases and experience | An important memory is marked only on an inherited criterion. A fact captured from conversation is written once and read back. Each kind of record named in KNOW-06 can start in a conversation, at least as a proposal that changes nothing until the person confirms it. One living case exists per matter. An experience is written only after a case closes with a real outcome. Nothing is deleted for good without the explicit act of the person. |
+| BPC-PAA-24 PAA memory, cases and experience | An important memory is marked only on an inherited criterion. A fact captured from conversation is written once and read back. Each kind of record named in KNOW-06 can start in a conversation, at least as a proposal that changes nothing until the person confirms it. One living case exists per matter. Only a person closes a case, with its result and outcome, and that ends none of its open items. An experience is written only after a case closes with a real outcome. Nothing is deleted for good without the explicit act of the person. |
 | BPC-PAA-25 PAA review calendar | The weekly, monthly, year-end and March reviews run on their inherited days with their inherited content. Weekly and monthly summaries are separate derived reports that never change a daily original. |
 | BPC-PAA-26 PAA vehicle costs | Vehicle intake matches the inherited fields. Completed work is never inferred from a quote, a recommendation, an appointment or a promotion, and a preauthorization is not a transaction. Fuel, parking and other costs keep their rules. Only paid and verified rows enter totals. |
 | BPC-PAA-27 PAA maintenance and safety | Each component has one rule with source, interval, last work and next due. Status follows the inherited bands and a stale odometer is stated. A safety concern goes first. A model-level recall check never clears a vehicle. Alerts are not repeated. |
@@ -1367,8 +1399,10 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | PAR-38 | Financial-product monitors | Every morning. The limit and the close band of each product are owner configuration. The baseline rulebook gives no number for the band. Until one is set, show the distance to the limit and say that the close check is not set. Set the bands before live use | DOM-10, RULE-01 |
 | PAR-39 | Similar expense entry | Same currency and amount, at most three days apart. The person decides whether it is one purchase. RC9 default, not from a baseline | DOM-03, REL-01 |
 | PAR-40 | Personal export | Ready for 24 hours after the request. One open request per account. RC9 default, not from a baseline | PUB-02 |
-| PAR-41 | Account closure wait | Nothing is deleted for fourteen days, and the owner of the workspace can cancel. RC9 default, not from a baseline. The Owner confirms it before public registration opens | PUB-02 |
+| PAR-41 | Account closure wait | Nothing is deleted for fourteen days, and the owner of the workspace can cancel. RC9 default, not from a baseline. The Owner confirms it before public registration opens, which is closed for now (ID-07) | PUB-02 |
 | PAR-42 | Statements through one AI client | At most 50 a day for each client, statements, proposed entries and proposed corrections together. Aidar refuses more on that day and says that nothing was saved. The day is the local calendar day of the workspace. The number is a default of the architecture draft, not from a baseline | KNOW-06, MEM-01 |
+| PAR-43 | Mail buttons | At most 20 presses in a local day and 50 messages in one run, the oldest first. A request that nobody has taken up is shown as not begun after 15 minutes and can be taken up for 60. A run has 30 minutes. These numbers are defaults of the architecture draft, not from a baseline | MAIL-07 |
+| PAR-44 | Notice before the client secret ends | A line on Home from 60 days before the date, under Needs attention from 30 days before, and after the date that it has ended. A date that is missing shows the line at once. The Owner also keeps a reminder in the own calendar | ID-08 |
 
 ## H / RC9 provenance and candidate capabilities
 
@@ -1379,6 +1413,10 @@ Show four safe counts on a small tile. Add an optional next time on medium. On l
 | ID | Source | Matrix rows that need it |
 | --- | --- | --- |
 | GOV-05 | Project instructions sections 2 and 3 | None. Not a baseline function |
+| GOV-06 | Owner's instruction of 31 December 2026 | None. Not a baseline function |
+| ID-07 | Owner's instruction of 31 December 2026 | None. Not a baseline function |
+| ID-08 | Owner's instruction of 31 December 2026 | None. Not a baseline function |
+| MAIL-07 | Owner's decision of 31 December 2026 on the mail buttons | None. Not a baseline function |
 | NUM-03 | Launch directive and case AT-03; PAA 04 s10 (brief sections 1 to 3); MED-07 and DOM-09 | None. Not a baseline function |
 | BRIEF-03 | PAA 04 s8, s18 | BF-PAA-075, BF-PAA-076, BF-PAA-077, BF-PAA-078, BF-PAA-167 |
 | BRIEF-04 | PAA 04 s10; PAA 08 S4 | BF-PAA-071 |
@@ -1441,7 +1479,7 @@ RC8 words some of these as retained. The project instructions make R10-C02 a des
 | SAY-08 | Ask for a full check | OPH | BF-OPH-048 | CHANGED | get_system_check | It repairs nothing, and there is no workbook to register |
 | SAY-09 | Ask for a rebuild of the linked notes | PAA | BF-PAA-168 | CHANGED | The assistant names the screen | A note is made from the present facts each time it is opened, so no rebuild is needed |
 | SAY-10 | Have the inbox processed | OPH, PAA | BF-OPH-013; BF-PAA-008 | KEPT | claim_intake, submit_findings, submit_health_revision |  |
-| SAY-11 | Have the mail of a sender, a folder or a period checked, or a sweep by stated conditions | OPH, PAA | BF-OPH-032; BF-PAA-165; BF-PAA-166 | KEPT | submit_event, report_coverage in mode message, submit_findings |  |
+| SAY-11 | Have the mail of a sender, a folder or a period checked, or a sweep by stated conditions | OPH, PAA | BF-OPH-032; BF-PAA-165; BF-PAA-166 | KEPT | submit_event, report_coverage in mode message, submit_findings | Only the client that holds the writer role for that source can hand in what it read. Another one is refused |
 | SAY-12 | State an event, a decision or a review, also for a case | PAA | BF-PAA-058; BF-PAA-093; BF-PAA-125; BF-PAA-126 | KEPT | record_statement | Written at once, as reported through the assistant |
 | SAY-13 | State that a fact, a date or an amount that Aidar holds is different, or that an open item is done | PAA | BF-PAA-125; BF-PAA-129 | CHANGED | memory_propose | Waits for the person in Aidar |
 | SAY-14 | State a deadline, an open item, a case, an expense or an odometer reading | PAA | BF-PAA-002; BF-PAA-125 | CHANGED | propose_entry | Waits for the person in Aidar |
@@ -1456,22 +1494,23 @@ RC8 words some of these as retained. The project instructions make R10-C02 a des
 | SAY-23 | Start a topic to follow, or have its page brought up to date | OPH | BF-OPH-041 | CHANGED | propose_entry | Waits for the person in Aidar. The page of a topic has editions |
 | SAY-24 | State a reference fact: a points balance, a membership, a contact, a contract or an invoice, a new vehicle, the purpose of a trip | PAA | BF-PAA-125; BF-PAA-129; BF-PAA-148; BF-PAA-151 | CHANGED | propose_entry | Waits for the person in Aidar. Shown as stated, never as verified |
 | SAY-25 | Keep a topic out of the family record | OPH | BF-OPH-101 | CHANGED | propose_entry | Waits for the person in Aidar. Kept in the private record of the member |
-| SAY-26 | Add a relative or a relationship, or merge two rows of one person | OPH | BF-OPH-099; BF-OPH-104 | CHANGED | propose_entry | Waits for the person in Aidar. The person who confirms needs the editor role |
+| SAY-26 | Add, correct or withdraw a relative or a relationship, or merge two rows of one person | OPH | BF-OPH-099; BF-OPH-104 | CHANGED | propose_entry | Waits for the person in Aidar. The person who confirms needs the editor role |
 | SAY-27 | Merge or stop a topic | OPH | BF-OPH-041 | CHANGED | propose_entry | Waits for the person in Aidar |
-| SAY-28 | Decide what is claimed for tax, or keep an experience | OPH, PAA | BF-OPH-093; BF-PAA-058 | CHANGED | propose_entry | Waits for the person in Aidar |
+| SAY-28 | Decide what is claimed for tax, or keep an experience | OPH, PAA | BF-OPH-093; BF-PAA-058; BF-PAA-127 | CHANGED | propose_entry | Waits for the person in Aidar |
 | SAY-29 | Change, pause or retire a rule or a monitor | OPH, PAA | BF-OPH-046; BF-PAA-160 | CHANGED | propose_entry | Waits for the person in Aidar. Only a person who may activate the rule can ask for it. A limit counts as checked only with the date that the person gives |
 | SAY-30 | Answer a question that the intake asked | OPH | BF-OPH-075 | CHANGED | propose_entry | Waits for the person in Aidar |
 | SAY-31 | Ask for a calendar entry or a task about nothing that Aidar holds | OPH, PAA | BF-OPH-044; BF-PAA-092 | CHANGED | propose_entry | The approval uses the event that Aidar already holds for that entry, or shows similar ones, and writes a new event only when there is none |
 | SAY-32 | Have a task of the provider marked as completed | PAA | BF-PAA-083 | CHANGED | propose_entry | Waits for the person in Aidar. It names the date of its occurrence. The approval also ends the open item of Aidar |
 | SAY-33 | Change the priority or the waiting state of an open item, or cancel it | PAA | BF-PAA-067 | CHANGED | memory_propose | Waits for the person in Aidar |
 | SAY-34 | Have one named file read or filed | OPH, PAA | BF-OPH-022; BF-PAA-042 | CHANGED | claim_intake with the name or the reference | A file in an Inbox destination needs no confirmation, because the file is the evidence. One in another allowed place waits until a person says in Aidar whose it is and whether it concerns health. A move or a rename still needs its approval |
-| SAY-35 | Have a named calendar event read and recorded | OPH | BF-OPH-044 | KEPT | submit_event with the health mark |  |
-| SAY-36 | Have an old text file converted into a document | OPH | BF-OPH-052 | CHANGED | claim_intake reads it as it is | No second document is made, because the records stand in the database |
-| SAY-37 | Create or join the shared family record | OPH | BF-OPH-103 | CHANGED | The screen Family | It is done in Aidar only |
+| SAY-35 | Have a named calendar event read and recorded | OPH | BF-OPH-044 | KEPT | submit_event with the health mark | Only the client that holds the writer role for that source can do it. Another one is refused |
+| SAY-36 | Have an old text file converted into a document | OPH | BF-OPH-052 | CHANGED | claim_intake reads it as it is | Nobody converts it. No second document is needed, because the records stand in the database |
+| SAY-37 | Create or join the shared family record | OPH | BF-OPH-103 | CHANGED | The assistant names the screen Family | A person does it in Aidar. Joining works with a link for one use or through the shared folder |
 | SAY-38 | Have an analysis, or a report about a vehicle, made and kept | PAA | BF-PAA-170 | CHANGED | propose_entry | The conversation shows it at once. The edition to keep waits for the person in Aidar. A report can also be kept on its screen |
 | SAY-39 | Correct or withdraw a condition of a relative | OPH | BF-OPH-100 | CHANGED | propose_entry | Waits for the person in Aidar. The person who confirms needs the editor role |
 | SAY-40 | State a visit that took place, or something about one's own health that fits no other kind | OPH | BF-OPH-033 | CHANGED | propose_entry | Waits for the person in Aidar. Shown as reported. What fits no other kind stands on no list, card or visit sheet |
-| SAY-41 | Have something deleted for good | PAA | BF-PAA-171 | CHANGED | The assistant names the screen | A person forgets an entry in Aidar after a preview of what goes and what stays. Aidar deletes nothing at a provider |
-| SAY-42 | Have something sent, shared, booked or paid, or a permission changed, outside Aidar | OPH | BF-OPH-009 | KEPT | The assistant with its own connection. record_statement keeps what the person says was done | Aidar starts none of it. The Owner decides whether it stays so (CON-010) |
+| SAY-41 | Have something deleted for good | PAA | BF-PAA-171 | CHANGED | The assistant names the screen | A person forgets an entry in Aidar after a preview of what goes and what stays. Aidar deletes nothing at a provider. For an item at a provider see SAY-42 |
+| SAY-42 | Have something sent, shared, booked or paid, a permission changed, or a mail, a file or a calendar entry deleted for good, outside Aidar | OPH, PAA | BF-OPH-009; BF-PAA-171 | KEPT | The assistant with its own connection. record_statement keeps what the person says was done | Aidar starts none of it. A deletion for good needs explicit words that name the item. The Owner decides whether it stays so (CON-010) |
+| SAY-43 | Say that a case is finished, with its result and outcome, correct that, or open the case again | PAA | BF-PAA-126 | CHANGED | memory_propose | Waits for the person in Aidar. Closing a case ends none of its open items |
 
 Whatever is not in this list was not found as a request in a baseline. A new one is added here first.

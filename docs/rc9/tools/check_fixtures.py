@@ -586,6 +586,7 @@ def check_ahl(fx, allfx):
 
 
 def check_mail(fx, allfx):
+    check_mail_buttons(fx, allfx)
     msgs = fx["messages"]
     kinds = {"filed record", "open item", "event entry", "no action"}
     counts = {}
@@ -923,7 +924,89 @@ def check_client_allow(fx, allfx):
         check(e["rows_with_a_switch"] == r["asked"][1:] and e["the_new_access"] == r["chosen"] and set(r["chosen"]) <= set(r["asked"]) and e["the_present_access_afterwards"] == e["after_refuse"] == r["present"], f"{name}: {r['id']} leaves the present access alone")
 
 
+LIST_ENTRY = re.compile(r"(google):([A-Za-z0-9_-]{1,255})|(microsoft):([0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}):([A-Za-z0-9_-]{1,255})")
+
+
+def read_access_list(text):
+    """BRD ID-07. Returns the valid entries and the number of malformed ones. Nothing but a valid entry lets anybody in."""
+    valid, bad = [], 0
+    for part in re.split(r"[\n,;]", text or ""):
+        part = part.strip()
+        if not part:
+            continue
+        m = LIST_ENTRY.fullmatch(part)
+        if not m:
+            bad += 1
+        elif m.group(1):
+            valid.append(("google", None, m.group(2)))
+        else:
+            valid.append(("microsoft", m.group(4).lower(), m.group(5)))
+    return valid, bad
+
+
+def check_tenants(fx, allfx):
+    al = fx["access_list"]
+    valid, bad = read_access_list(al["list"])
+    check(len(valid) == al["valid_entries"] and bad == al["malformed_entries"], "FX-TENANTS access list: number of entries")
+    signs = {p["id"]: p["sign_in"] for p in fx["people"]}
+    for c in al["sign_ins"]:
+        key = (c["provider"], c["tenant"].lower() if "tenant" in c else None, c["subject"])
+        check((key in valid) == c["admitted"], f"FX-TENANTS access list: {c['id']}")
+        if c["admitted"]:
+            check(signs[c["who"]] == c["provider"], f"FX-TENANTS access list: provider of {c['id']}")
+    check(sum(c["admitted"] for c in al["sign_ins"]) == len(valid), "FX-TENANTS access list: every valid entry is used once")
+    for c in al["closed_lists"]:
+        check(len(read_access_list(c["list"])[0]) == al["closed_lists_admit"] == 0, f"FX-TENANTS closed list: {c['case']}")
+    sn = fx["client_secret_notice"]
+    end = date.fromisoformat(sn["ends_on"])
+    for c in sn["cases"]:
+        left = (end - date.fromisoformat(c["today"])).days
+        want = "ended" if left < 0 else "needs attention" if left <= sn["attention_from_days"] else "line" if left <= sn["line_from_days"] else "none"
+        check(left == c["days_left"] and want == c["shown"], f"FX-TENANTS secret notice on {c['today']}")
+    check(sn["attention_from_days"] >= 30, "FX-TENANTS secret notice: at least 30 days before (BRD ID-08)")
+
+
+def press_state(c, lim):
+    """State of one press on a mail button, a number of minutes after it."""
+    at, claimed, done = c["state_at"], c.get("claimed_after"), c.get("reported_after")
+    if c["start_answer"] in ("refused", "limited", "unavailable"):
+        return "not_started"
+    if claimed is not None and claimed <= at:
+        if done is not None and done <= at:
+            return "done_with_gaps" if c["waiting_messages"] > lim["messages_a_run"] else "done"
+        return "not_finished" if at >= claimed + lim["run_minutes"] else "reading"
+    if c["start_answer"] == "unknown":
+        return "uncertain"
+    return "not_begun" if at >= lim["not_begun_after_minutes"] else "asked"
+
+
+def check_mail_buttons(fx, allfx):
+    mb, lim = fx["mail_buttons"], fx["mail_buttons"]["limits"]
+    owner = {w["id"]: w["owner"] for w in allfx["FX-TENANTS"]["workspaces"]}
+    shown = {u: set() for u in mb["shown"]}
+    for src in allfx["FX-TENANTS"]["sources"]:
+        if src["kind"] == "mail":
+            shown[owner[src["workspace"]]].add("google" if "GMAIL" in src["id"] else "microsoft")
+    check({u: sorted(v) for u, v in shown.items()} == mb["shown"], "FX-MAIL buttons: shown to the owner of a mail connection only")
+    for c in mb["presses"]:
+        check(press_state(c, lim) == c["state"], f"FX-MAIL buttons: state of {c['id']}")
+        check(c["requests"] == 1 and c["starts"] == 1, f"FX-MAIL buttons: one request and one start for {c['id']}")
+        if "read" in c:
+            check(c["read"] == min(c["waiting_messages"], lim["messages_a_run"]) and c["more"] == (c["waiting_messages"] > c["read"]), f"FX-MAIL buttons: messages of {c['id']}")
+    check({c["state"] for c in mb["presses"]} == {"asked", "not_begun", "reading", "done", "done_with_gaps", "not_finished", "not_started", "uncertain"}, "FX-MAIL buttons: every state appears")
+    check(all(c["requests"] == c["starts"] == 0 for c in mb["without_a_request"]), "FX-MAIL buttons: nothing is started without a request")
+    gm = mb["with_the_ordinary_reading"][0]
+    told = {n["for"] for n in fx["gmail_notifications"] if n["times"] > 0}
+    every = {n["for"] for n in fx["gmail_notifications"]}
+    check(set(gm["already_held"]) == told and set(gm["reads"]) == every and gm["new_records"] == len(every - told), "FX-MAIL buttons: a message counts once")
+    sl = mb["with_the_ordinary_reading"][1]
+    check(sl["slots_missed_before"] == sl["slots_missed_after"] == sum("does not fire" in f["at"] for f in fx["outlook_slots"]["firings_on_2027-03-13"]), "FX-MAIL buttons: a press is no slot")
+    ids = [c["id"] for k in ("presses", "without_a_request", "with_the_ordinary_reading", "never") for c in mb[k]]
+    check(ids == [f"MB-{n}" for n in range(1, 15)], "FX-MAIL buttons: fourteen cases")
+
+
 EXTRA_CHECKS = {
+    "FX-TENANTS": check_tenants,
     "FX-FINVEH": check_finveh, "FX-DATES": check_dates, "FX-HEALTH-CALC": check_health_calc, "FX-OPH-INTAKE": check_oph_intake,
     "FX-TWO-CLOCK-CONFLICT": check_two_clock, "FX-AHL": check_ahl, "FX-MAIL": check_mail, "FX-FAMILY": check_family,
     "FX-SEARCH-SET": check_search, "FX-MEETING": check_meeting, "FX-DAY-0212": check_day, "FX-PAA-PARITY": check_parity,

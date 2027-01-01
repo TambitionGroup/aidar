@@ -1,6 +1,6 @@
 # Aidar | Shared IDs and Synthetic Fixtures
 
-AIDAR-IDS-1.0-RC9 • 30 December 2026 • Tambition Technologies Group Inc.
+AIDAR-IDS-1.0-RC9 • 31 December 2026 • Tambition Technologies Group Inc.
 
 Public design draft • Requirements and traceability track • For reuse by the architecture, UX, development and test tracks
 
@@ -11,7 +11,7 @@ This file fixes the identifiers and the synthetic test data that every Aidar tra
 | Item | Value |
 | --- | --- |
 | Design baseline | Repository TambitionGroup/aidar, branch docs/rc7-health-meetings-photos-wiki, head ede85bf8f26d721188772ea8c5f21d46859f93b4, verified 30 December 2026 |
-| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit 0d5687b. |
+| Governing documents | Business Requirements V1.0 RC9 (revises RC8), Acceptance Register V1.0 RC9, Migration Plan V1.0 RC3, Migration Mapping V1.0 RC2. Technical Architecture V1.0 RC6 is the RC8 baseline. The architecture track proposes Technical Architecture V1.0 RC7 with Data Design RC1 and API and MCP Contracts RC1 in draft pull request 2, read here at commit 7bf0355. |
 | Functional baselines | OPH V5.0 and PAA V3.4-R10-C01 (effective). PAA R10-C02 is a candidate and a design input only. |
 | Machine-readable fixtures | Aidar-Synthetic-Fixtures-v1.0-RC9.json in this folder |
 | Traceability | Aidar-Baseline-Traceability-Matrix-v1.0-RC9.csv and Aidar-Baseline-Gap-and-Conflict-Register-v1.0-RC9.csv in this folder. Section 08A gives their conventions. |
@@ -58,9 +58,9 @@ Rules of use:
 
 ## 03 / Business requirement families
 
-RC8 holds 213 numbered requirements in 44 families. RC9 keeps every one with the same ID, text and meaning. RC9 adds 34 requirements, for 247 in all. Each addition takes the next free number of its family and sits in a block titled Added in RC9 at the end of its BRD section.
+RC8 holds 213 numbered requirements in 44 families. RC9 keeps every one with the same ID and text. GOV-01 alone shows a placeholder for the production host (CON-013), and GOV-01, ID-01, ID-02 and AI-05 are read with ID-07 (CON-011). RC9 adds 38 requirements, for 251 in all. Each addition takes the next free number of its family and sits in a block titled Added in RC9 at the end of its BRD section.
 
-RC9 additions: GOV-05; NUM-03; BRIEF-03 to BRIEF-05; LOG-02; IN-08 to IN-10; ACT-08 to ACT-11; DATE-04, DATE-05; DOM-07 to DOM-10; KNOW-06, KNOW-07; STAT-03; TKG-06, TKG-07; CARE-04 to CARE-06; PUB-06, PUB-07; REL-05; OPH-13; RULE-04 to RULE-06. Their subjects and sources are in BRD 01B and appendix H.
+RC9 additions: GOV-05, GOV-06; ID-07, ID-08; MAIL-07; NUM-03; BRIEF-03 to BRIEF-05; LOG-02; IN-08 to IN-10; ACT-08 to ACT-11; DATE-04, DATE-05; DOM-07 to DOM-10; KNOW-06, KNOW-07; STAT-03; TKG-06, TKG-07; CARE-04 to CARE-06; PUB-06, PUB-07; REL-05; OPH-13; RULE-04 to RULE-06. Their subjects and sources are in BRD 01B and appendix H.
 
 | Family | BRD section | RC8 range | Subject |
 | --- | --- | --- | --- |
@@ -179,6 +179,7 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | access.device_binding | Paired iPhone Shortcut uploader | CONFIRMED, TA 13E |
 | access.client_grant | One authorization of one external AI client by one user | ARCH |
 | access.writer_role | The one client that writes for one function of an account, chosen by the person, or taken by a newly connected client when the function has none | ARCH, TA MCP-03, ENTRY-02, ENTRY-03 |
+| access.operator_task | The external task of a person that a press on a mail button starts, with its encrypted token. One for each account, never exported | ARCH, MAIL-07 |
 | access.export_request, access.closure_request | State of a personal export and of an account closure | ARCH, PUB-02 |
 
 ### source
@@ -196,6 +197,7 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | source.meeting_revision | One revision of an authorized meeting note | CONFIRMED, TA 08B |
 | source.meeting_binding | Authorized meeting workspace, folder or note scope, with its epoch | ARCH, TA 08B |
 | source.filing | One filed document revision: classification, document date, service, counterparty and an optional business event | ARCH. Replaces the source.record name this track first proposed (GAP-009) |
+| source.read_request | One press on a mail button and what became of it | ARCH, MAIL-07 |
 
 ### life
 
@@ -247,6 +249,7 @@ An entity ID is the logical name namespace.record. The architecture track owns t
 | Entity ID | Meaning | Status |
 | --- | --- | --- |
 | family.shared_space, family.visibility | One shared family space and its effective access | TA 05 |
+| family.join_link | A link for one use with which one person enters a family space | ARCH, FAM-01 |
 | family.family_members | People in the shared summary | MAP |
 | family.family_relationships | Directed relationships | MAP |
 | family.family_medical_history | Family-relevant conditions | MAP |
@@ -294,8 +297,8 @@ Naming decisions. The architecture track settled these in Data Design RC1. They 
 - ops.run and ops.run_log both stay. Inherited PAA run history loads into ops.run. Inherited OPH run history loads one ops.run row and one ops.run_log row (DIS-004).
 - A filed-evidence index row becomes source.drive_item, source.item_revision and source.filing. It becomes life.event only for a verified occurrence. Cloud documents reads source.filing (GAP-009).
 - Six names added with the matrix are CONFIRMED in Data Design RC1 section 02: life.vehicle_notice, report.monitor_result, report.period_summary, report.notes_export, report.trip_summary and report.vehicle_dashboard (GAP-017).
-- Twenty-two names of Data Design RC1 section 02 at commit 0d5687b are registered here with status ARCH. They hold urgent notices, statements that nothing is known, proposal revisions, entered records, account requests, interaction checks, tracked tests, the page of a topic, the editions of a report, what is kept out of the family record, the writer of a function, a kept report or analysis outside health, and a pin. knowledge.pin has no matrix row, because it comes from BRD MEM-04 and not from a baseline. health.interaction_check serves the RC8 case AT-44 and has no matrix row, because no baseline function in the matrix names such a check. No earlier name changed its meaning.
-- The MCP tool record_statement and its scope aidar.statements.write are named here as in API and MCP Contracts RC1 sections 06 and 07. The tool writes report.daily_log and needs no name of its own in this section (KNOW-06, MEM-01, PAR-42). The tool propose_entry has the same scope, and so has memory_propose for what a person says. It writes life.proposal, and the record that follows an approval has its own name above (GAP-020). The scope aidar.family.read lets search_records return the shared family record of one named space. No tool writes with it.
+- Twenty-five names of Data Design RC1 section 02 at commit 7bf0355 are registered here with status ARCH. They hold urgent notices, statements that nothing is known, proposal revisions, entered records, account requests, interaction checks, tracked tests, the page of a topic, the editions of a report, what is kept out of the family record, the writer of a function, a kept report or analysis outside health, a pin, the two records behind a mail button, and the link into a family space. knowledge.pin has no matrix row, because it comes from BRD MEM-04 and not from a baseline. health.interaction_check serves the RC8 case AT-44 and has no matrix row, because no baseline function in the matrix names such a check. No earlier name changed its meaning.
+- The MCP tool record_statement and its scope aidar.statements.write are named here as in API and MCP Contracts RC1 sections 06 and 07. The tool writes report.daily_log and needs no name of its own in this section (KNOW-06, MEM-01, PAR-42). The tool propose_entry has the same scope, and so has memory_propose for what a person says. It writes life.proposal, and the record that follows an approval has its own name above (GAP-020). The scope aidar.family.read lets search_records return the shared family record of one named space. No tool writes with it. The tool claim_mail_read gives a run the open request of its person (MAIL-07). The access list is the setting ALLOWED_USERS and no entity (ID-07).
 
 ## 07 / Modules
 
@@ -309,8 +312,8 @@ The UX track owns screens, navigation and layout. These keys name what the requi
 
 | Key | Surface required by the BRD | Main requirements |
 | --- | --- | --- |
-| SUR-SIGNIN | Public page with product mark and the two sign-in choices | ID-01, LAUNCH head note |
-| SUR-HOME | Today: scope, date, freshness, counts, next decision, brief, changes, agenda, deadlines, service summaries | HOME-01 to HOME-06, NUM-01 to NUM-03 |
+| SUR-SIGNIN | Public page with product mark and the two sign-in choices. For an account that is not on the access list: that it is not listed, and its own entry to copy | ID-01, ID-07, ID-08, LAUNCH head note |
+| SUR-HOME | Today: scope, date, freshness, counts, next decision, brief, changes, agenda, deadlines, service summaries, the mail buttons with their last result, and for the Owner the notice on the client secret | HOME-01 to HOME-06, NUM-01 to NUM-03, MAIL-07, ID-08 |
 | SUR-ATTENTION | The exact filtered set behind one count | NUM-01, DETAIL-01 |
 | SUR-WORKSPACE | Search results and evidence map around one case | LAUNCH-01 to LAUNCH-04 |
 | SUR-DETAIL | Level two: record, versions, decisions, evidence panel, original | DETAIL-01 to DETAIL-05 |
@@ -335,10 +338,10 @@ The UX track owns screens, navigation and layout. These keys name what the requi
 | SUR-VISIT-BRIEF | One-tap factual Visit Brief with print and PDF | VISIT-01 to VISIT-04 |
 | SUR-AMI | Gated medical review and its 12 sections | AMI-01 to AMI-11 |
 | SUR-HEALTH-SYNC | Apple Health sync status and gaps | AHL-01 to AHL-04 |
-| SUR-FAMILY | Family Tree and History Summary within the shared space | FAM-01 to FAM-03 |
+| SUR-FAMILY | Family Tree and History Summary within the shared space. Create, join, share and leave a space | FAM-01 to FAM-03 |
 | SUR-STATS | Statistics, comparisons and periodic reviews | STAT-01 to STAT-03 |
 | SUR-MONITORS | Product and market monitors: each value against its limits, over the mornings | DOM-06, DOM-10, HOME-04 |
-| SUR-SOURCES | Accounts, scope, exclusions, coverage, mail and operator status | SCOPE-01 to SCOPE-04, SKIP-01 to SKIP-05, IN-02 |
+| SUR-SOURCES | Accounts, scope, exclusions, coverage, mail and operator status, and the set-up of the task that a mail button starts | SCOPE-01 to SCOPE-04, SKIP-01 to SKIP-05, IN-02, MAIL-07 |
 | SUR-RULES | Live rules, paused functions, capability register | RULE-01, RULE-04 to RULE-06, ACT-07, COST-05 |
 | SUR-ACTIVITY | Runs, receipts, exceptions, audit | REL-03, FAM-04 |
 | SUR-SETTINGS | Language, zone, theme, density, privacy, retention, closure | PUB-01, PUB-02, VIS-01 |
@@ -379,7 +382,7 @@ The Baseline Traceability Matrix has one row per baseline function. A function i
 | RULE_OR_STORAGE | A storage or governance rule. It has no interface and is tested through its records. |
 | TO_DEFINE | No interface can be named yet |
 
-Register statuses: RESOLVED_IN_RC9, BY_DESIGN, FOR_ARCHITECTURE, FOR_UX, NEEDS_PRIVATE_SOURCE, OPEN (closed at the migration step), OWNER_BEFORE_SWITCH (an Owner decision needed before the switch from PAA and OPH), OWNER_LATER (an Owner decision that is not needed before development) and NEXT_VERSION (logged for the next version). Coverage and test status are different things. Every test is NOT_RUN.
+Register statuses: RESOLVED_IN_RC9, BY_DESIGN, FOR_ARCHITECTURE, FOR_UX, NEEDS_PRIVATE_SOURCE, OPEN (closed at the migration step), OWNER_AT_GATE (an Owner decision at the end of stage 1), OWNER_BEFORE_SWITCH (an Owner decision needed before the switch from PAA and OPH), OWNER_LATER (an Owner decision that is not needed before development) and NEXT_VERSION (logged for the next version). Coverage and test status are different things. Every test is NOT_RUN.
 
 The Acceptance Register RC9 keeps the twelve RC8 columns, with every value of the 83 RC8 cases unchanged, and appends these columns on the right.
 
@@ -388,11 +391,11 @@ The Acceptance Register RC9 keeps the twelve RC8 columns, with every value of th
 | Case_Class, Origin | ACCEPTANCE or BASELINE_PARITY, and the release that introduced the case |
 | Journeys_and_Scenes | Journeys and day scenes of section 05. OPS, ALL and PARITY are explained there. |
 | Requirements_In_Cited_Sections | RC8 requirement IDs found in the BRD sections the case cites. Derived mechanically. A range across two section numbers means the main sections and its two ends. |
-| RC9_Additions_Proved | RC9 requirement additions this case proves. Every addition except GOV-05 has at least one case. GOV-05 is proved by the traceability self-check and the independent design review. |
-| RC9_Evidence_Addendum | Evidence RC9 adds to an RC8 case without changing its RC8 text. Used by AT-03 and AT-90 only. |
+| RC9_Additions_Proved | RC9 requirement additions this case proves. Every addition except GOV-05 and GOV-06 has at least one case. GOV-05 is proved by the traceability self-check and the independent design review, GOV-06 by the report at each gate. |
+| RC9_Evidence_Addendum | Evidence RC9 adds to an RC8 case without changing its RC8 text. Used by AT-01 to AT-03, AT-17, AT-21, AT-23 and AT-90. |
 | Baseline_Functions | Matrix rows whose Tests column names the case |
 | Fixtures, Fixtures_On_Matrix_Rows | Fixtures that list the case in section 09, then other fixtures named on the matrix rows of the case |
-| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit 0d5687b |
+| Increment_Arch_Draft, Steps_Arch_Draft | Increment and steps from the architecture track's Migration, Recovery and Test Approach RC1, section 08, as read at commit 7bf0355 |
 | Evidence_Class_Named_In_Case | An evidence class only where the case text itself names one. Blank means none is named, and the evidence classes of that plan apply when the case is run. |
 | RC8_Enhancement | The RC8 enhancement that the case proves: Graphiti temporal knowledge, Personal Wiki or Granola meetings. Filled for the fifteen cases the launch directive names: AT-36, AT-70 to AT-72, AT-76, AT-77 and AT-83 to AT-91. AT-91 covers all three. Its text names the meeting and the Wiki history, and the two-clock model is exercised through that history, which is this track's reading. |
 
@@ -402,7 +405,7 @@ All values are invented. The JSON file is the binding definition. EXACT fixtures
 
 | ID | Content | Level | Main cases |
 | --- | --- | --- | --- |
-| FX-TENANTS | Two unrelated households with similar display names, people, family spaces and source aliases | EXACT | AT-01, AT-02, AT-18, AT-52 |
+| FX-TENANTS | Two unrelated households with similar display names, people, family spaces and source aliases. One access list with five malformed entries, who gets in, what a removal does, and the days of the notice on the client secret | EXACT | AT-01, AT-02, AT-18, AT-52 |
 | FX-HOME-0412 | BRD section 05, Monday 12 April 2027 08:35. Items A to E, 7 memberships, 5 distinct items, agenda, widget payloads | EXACT | AT-03, AT-63 |
 | FX-RENEWAL | One home insurance renewal across mail, Google Drive and OneDrive, with a rejected false link and a same-name file in another household | EXACT | AT-04, AT-15, AT-26, AT-37, AT-51, AT-57 |
 | FX-NORTHWIND | Two-clock fixture of BRD 13H with versions, intervals, boundary queries and the revocation variants | EXACT | AT-83, AT-36, AT-90 |
@@ -418,7 +421,7 @@ All values are invented. The JSON file is the binding definition. EXACT fixtures
 | FX-HEALTH-CALC | Medicine run-out estimates, the health invoice balance and the current-row rule, with expected values. Health expenses of three invoices: receipts by patient and insurer, claims, benefits, service and payment year, tax choices, and four refund cases with the receipts from patient and insurer | EXACT | AT-17, BPC-OPH-06, BPC-OPH-08, BPC-OPH-10, BPC-OPH-17 |
 | FX-FAMILY | One shared family space of five invented member rows with directed relationships, a confirmed merge, a correction, a withdrawn row and a revoked row | OUTLINE | AT-18, AT-27, AT-43, AT-60, BPC-OPH-18, BPC-OPH-19 |
 | FX-AHL | One device binding with two daily slots, one week with a missed slot, the slot table across both clock changes of 2027, and twelve batches: first upload, replay, correction, phone and watch overlap, empty read, measured zero, recovery, a held sample, a revoked pairing, sleep across the clock change, a duplicate workout, and a snapshot beside samples | OUTLINE | AT-66, AT-68, AT-69 |
-| FX-MAIL | One synthetic mail day of thirteen messages across inbox, junk and sent with one disposition each, a prior backlog, Gmail notifications that repeat, reorder and go missing, and the fifteen Outlook slots across a clock change | OUTLINE | AT-12, AT-21 to AT-24, BPC-PAA-02, BPC-PAA-03, BPC-PAA-33 |
+| FX-MAIL | One synthetic mail day of thirteen messages across inbox, junk and sent with one disposition each, a prior backlog, Gmail notifications that repeat, reorder and go missing, and the fifteen Outlook slots across a clock change. The mail buttons: who sees them, and fourteen cases of a press with the starts, the state and what is counted | OUTLINE | AT-12, AT-21 to AT-24, BPC-PAA-02, BPC-PAA-03, BPC-PAA-33 |
 | FX-DUPLICATE | Ten duplicate and conflict pairs across mail, uploads, drives, households, people and assistants, and one interrupted run, with the expected link, revision or question | OUTLINE | AT-06 to AT-08, AT-28, BPC-PAA-06 |
 | FX-FINVEH | One month of vehicle and money evidence with a hold, a transfer, a linked fee and rebate, a partial receipt, a quote and an unverified row. Expected totals. A variant with an expense that was entered without a receipt | EXACT | AT-14, BPC-PAA-26 to BPC-PAA-29 |
 | FX-DATES | Fifteen dated rows, one settled and one that enters reminder status later, and seven derived checks, one per inherited date type, with the expected reminder dates, lead windows and flags, and four task and agenda cases | EXACT | AT-13, AT-14, BPC-OPH-15, BPC-PAA-14, BPC-PAA-15, BPC-PAA-18 to BPC-PAA-23 |

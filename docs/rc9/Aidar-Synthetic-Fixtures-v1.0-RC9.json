@@ -12,7 +12,7 @@
     "verified_on": "2026-12-30",
     "requirements": "AIDAR-BRD-1.0-RC9 (revises RC8)",
     "architecture": "Technical Architecture V1.0 RC6 (sections cited as TA nn)",
-    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit 0d5687b",
+    "architecture_draft": "Technical Architecture V1.0 RC7, Data Design RC1 and API and MCP Contracts RC1 of the architecture track, draft pull request 2 at commit 7bf0355",
     "acceptance": "Acceptance Register V1.0 RC9 (83 active AT cases with unchanged IDs, and 58 baseline parity checks BPC-OPH-01 to 24 and BPC-PAA-01 to 34)"
   },
   "conventions": {
@@ -71,6 +71,8 @@
           "ID-01",
           "ID-03",
           "ID-05",
+          "ID-07",
+          "ID-08",
           "FAM-01",
           "PUB-03"
         ]
@@ -310,6 +312,154 @@
           "note": "Holds a file with the same name as a household A file. It must never appear in household A results."
         }
       ],
+      "access_list": {
+        "note": "Invented entries. The two tenants and every subject are synthetic. An entry is a line of the setting ALLOWED_USERS, separated by a line break, a comma or a semicolon.",
+        "list": "google:syn-a1\n microsoft:aaaaaaaa-0001-4001-8001-00000000000a:syn-a2 ; microsoft:bbbbbbbb-0002-4002-8002-00000000000b:Syn_B1,avery.chen@example.com\ngoogle:*\nmicrosoft:syn-b1\ngoogle:\nall",
+        "valid_entries": 3,
+        "malformed_entries": 5,
+        "sign_ins": [
+          {
+            "id": "AL-1",
+            "who": "U-A1",
+            "provider": "google",
+            "subject": "syn-a1",
+            "admitted": true,
+            "why": "Listed"
+          },
+          {
+            "id": "AL-2",
+            "who": "U-A2",
+            "provider": "microsoft",
+            "tenant": "AAAAAAAA-0001-4001-8001-00000000000A",
+            "subject": "syn-a2",
+            "admitted": true,
+            "why": "A personal account. The tenant is compared without regard to upper and lower case"
+          },
+          {
+            "id": "AL-3",
+            "who": "U-B1",
+            "provider": "microsoft",
+            "tenant": "bbbbbbbb-0002-4002-8002-00000000000b",
+            "subject": "Syn_B1",
+            "admitted": true,
+            "why": "An organizational account"
+          },
+          {
+            "id": "AL-4",
+            "who": "a stranger",
+            "provider": "microsoft",
+            "tenant": "bbbbbbbb-0002-4002-8002-00000000000b",
+            "subject": "syn_b1",
+            "admitted": false,
+            "why": "The subject is compared exactly"
+          },
+          {
+            "id": "AL-5",
+            "who": "a stranger",
+            "provider": "microsoft",
+            "tenant": "bbbbbbbb-0002-4002-8002-00000000000b",
+            "subject": "syn-a2",
+            "admitted": false,
+            "why": "The subject of U-A2 in another tenant is another account"
+          },
+          {
+            "id": "AL-6",
+            "who": "U-A1 with a second account",
+            "provider": "microsoft",
+            "tenant": "aaaaaaaa-0001-4001-8001-00000000000a",
+            "subject": "syn-a1",
+            "admitted": false,
+            "why": "Each provider account has its own entry. Nothing is joined"
+          },
+          {
+            "id": "AL-7",
+            "who": "a stranger named Avery Chen",
+            "provider": "google",
+            "subject": "syn-x1",
+            "mail": "avery.chen@example.com",
+            "admitted": false,
+            "why": "An address in the list is a malformed entry and lets nobody in. A name or an address is never compared"
+          }
+        ],
+        "not_listed": {
+          "made": "No account, workspace, session or row.",
+          "page": "Says that the account is not listed and shows this person the own entry to copy. The entry reaches no server and no log."
+        },
+        "closed_lists": [
+          {
+            "list": null,
+            "case": "The setting is missing"
+          },
+          {
+            "list": "",
+            "case": "Empty"
+          },
+          {
+            "list": "none",
+            "case": "The first value that the Owner enters"
+          },
+          {
+            "list": "google:*;all",
+            "case": "Malformed entries only"
+          }
+        ],
+        "closed_lists_admit": 0,
+        "removal": {
+          "case": "The entry of U-A1 leaves the list while U-A1 has a session, an AI client, a widget, a device and a waiting job.",
+          "refused_with_the_next_request": [
+            "app session",
+            "API route",
+            "AI client access token",
+            "AI client code exchange and refresh",
+            "widget",
+            "device upload",
+            "mail button"
+          ],
+          "waiting_job": "Waits. It reads nothing and counts no attempt.",
+          "data": "Kept and unread. Nothing is deleted.",
+          "others": "U-A2 and U-B1 notice nothing. What U-A1 shared in FAM-A stays visible to U-A2.",
+          "entry_returns": "Sessions and grants that have not reached their own end work again."
+        }
+      },
+      "client_secret_notice": {
+        "ends_on": "2027-06-30",
+        "line_from_days": 60,
+        "attention_from_days": 30,
+        "shown_to": "The first valid entry of the list, here U-A1. Nobody else sees it.",
+        "cases": [
+          {
+            "today": "2027-04-30",
+            "days_left": 61,
+            "shown": "none"
+          },
+          {
+            "today": "2027-05-01",
+            "days_left": 60,
+            "shown": "line"
+          },
+          {
+            "today": "2027-05-30",
+            "days_left": 31,
+            "shown": "line"
+          },
+          {
+            "today": "2027-05-31",
+            "days_left": 30,
+            "shown": "needs attention"
+          },
+          {
+            "today": "2027-06-30",
+            "days_left": 0,
+            "shown": "needs attention"
+          },
+          {
+            "today": "2027-07-01",
+            "days_left": -1,
+            "shown": "ended"
+          }
+        ],
+        "date_missing": "The line is shown at once and says that the date is not known."
+      },
       "expected": [
         "U-A1 and U-B1 register and return independently. Neither sees any record, count, suggestion or name of the other (AT-01, AT-02).",
         "U-A2 sees only the shared summaries of FAM-A, never the private health root of U-A1 or S-A3 (AT-18).",
@@ -5960,6 +6110,7 @@
           "MAIL-04",
           "MAIL-05",
           "MAIL-06",
+          "MAIL-07",
           "ACT-08"
         ]
       },
@@ -6195,6 +6346,179 @@
         "incremental": "Only new, changed or unresolved items are processed again. One receipt per business effect.",
         "stored": "Minimal structured facts and a provider reference. No message body and no attachment payload.",
         "brief": "The 06:00 edition of 2027-03-14 shows the last verified Outlook cutoff, the next check at 08:00 and the Gmail gap. No mail is read for the brief."
+      },
+      "mail_buttons": {
+        "rule": "One button for each provider at which the signed-in person owns an active mail connection. One press gives one stored request and at most one start of the person's own external task (BRD MAIL-07, PAR-43).",
+        "shown": {
+          "U-A1": [
+            "google",
+            "microsoft"
+          ],
+          "U-A2": [],
+          "U-B1": []
+        },
+        "limits": {
+          "presses_a_day": 20,
+          "messages_a_run": 50,
+          "not_begun_after_minutes": 15,
+          "can_be_claimed_for_minutes": 60,
+          "run_minutes": 30
+        },
+        "presses": [
+          {
+            "id": "MB-1",
+            "case": "Outlook at 23:10. The run begins after 2 minutes and reports after 6",
+            "start_answer": "sent",
+            "claimed_after": 2,
+            "reported_after": 6,
+            "waiting_messages": 4,
+            "requests": 1,
+            "starts": 1,
+            "state_at": 10,
+            "state": "done",
+            "read": 4,
+            "more": false,
+            "note": "At night, because the person asked. The 22:00 slot and the 08:00 slot of the next day stay as they are."
+          },
+          {
+            "id": "MB-2",
+            "case": "Two presses at the same moment",
+            "start_answer": "sent",
+            "presses": 2,
+            "claimed_after": null,
+            "requests": 1,
+            "starts": 1,
+            "state_at": 1,
+            "state": "asked",
+            "note": "The second press gets the request that is already open."
+          },
+          {
+            "id": "MB-3",
+            "case": "The same press is sent again with the same key",
+            "start_answer": "sent",
+            "presses": 2,
+            "claimed_after": 1,
+            "reported_after": null,
+            "requests": 1,
+            "starts": 1,
+            "state_at": 5,
+            "state": "reading"
+          },
+          {
+            "id": "MB-4",
+            "case": "No run takes the request",
+            "start_answer": "sent",
+            "claimed_after": null,
+            "requests": 1,
+            "starts": 1,
+            "state_at": 15,
+            "state": "not_begun",
+            "note": "A new press is possible and ends this request. Aidar starts nothing by itself."
+          },
+          {
+            "id": "MB-5",
+            "case": "The run begins and never reports",
+            "start_answer": "sent",
+            "claimed_after": 3,
+            "reported_after": null,
+            "requests": 1,
+            "starts": 1,
+            "state_at": 33,
+            "state": "not_finished"
+          },
+          {
+            "id": "MB-6",
+            "case": "The vendor refuses the start",
+            "start_answer": "refused",
+            "claimed_after": null,
+            "requests": 1,
+            "starts": 1,
+            "state_at": 1,
+            "state": "not_started"
+          },
+          {
+            "id": "MB-7",
+            "case": "The start gets no answer",
+            "start_answer": "unknown",
+            "claimed_after": null,
+            "requests": 1,
+            "starts": 1,
+            "state_at": 1,
+            "state": "uncertain",
+            "note": "It is not repeated. A run may still arrive."
+          },
+          {
+            "id": "MB-8",
+            "case": "70 messages wait",
+            "start_answer": "sent",
+            "claimed_after": 1,
+            "reported_after": 20,
+            "waiting_messages": 70,
+            "requests": 1,
+            "starts": 1,
+            "state_at": 25,
+            "state": "done_with_gaps",
+            "read": 50,
+            "more": true,
+            "note": "The oldest first. Home says up to which time the mail is covered. The person can press again."
+          }
+        ],
+        "without_a_request": [
+          {
+            "id": "MB-9",
+            "case": "The task starts although nobody pressed",
+            "requests": 0,
+            "starts": 0,
+            "expected": "The run finds no open request and reads nothing."
+          },
+          {
+            "id": "MB-10",
+            "case": "Press number 21 of the local day",
+            "requests": 0,
+            "starts": 0,
+            "expected": "Refused until the next local day."
+          },
+          {
+            "id": "MB-11",
+            "case": "U-A1 is no longer on the access list",
+            "requests": 0,
+            "starts": 0,
+            "expected": "Refused as an ended session. Nothing is woken (BRD ID-07)."
+          }
+        ],
+        "with_the_ordinary_reading": [
+          {
+            "id": "MB-12",
+            "case": "Gmail on 2027-03-13 after the three notifications",
+            "reads": [
+              "ML-G1",
+              "ML-G2",
+              "ML-G3",
+              "ML-G4"
+            ],
+            "already_held": [
+              "ML-G1",
+              "ML-G2",
+              "ML-G3"
+            ],
+            "new_records": 1,
+            "expected": "ML-G4, which was never notified, arrives now. The other three get a receipt that names the record that exists. They add no event and no count."
+          },
+          {
+            "id": "MB-13",
+            "case": "Outlook at 13:20 after the 13:00 slot did not fire",
+            "slots_missed_before": 1,
+            "slots_missed_after": 1,
+            "expected": "The mail of that hour is read. The slot still counts as missed and stays visible."
+          }
+        ],
+        "never": [
+          {
+            "id": "MB-14",
+            "case": "The connector of the run could also send or delete",
+            "expected": "The run sends, deletes, moves and marks nothing. Until step CP-14 this is an instruction to the assistant and no proof (GAP-022)."
+          }
+        ]
       },
       "reserved_ids": "The owning track may add messages ML-O9, ML-G5 and ML-S3 onward."
     },
