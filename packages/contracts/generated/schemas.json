@@ -483,6 +483,7 @@
                       "issue.set_up_needed",
                       "issue.several_items",
                       "issue.size_differs",
+                      "issue.sorted_by_person",
                       "issue.source_unavailable",
                       "issue.still_named",
                       "issue.target_needed",
@@ -37882,9 +37883,10 @@
           "type": "string",
           "enum": [
             "pages_missing",
+            "cannot_read",
             "no_health_right",
-            "source_unavailable",
-            "cannot_read"
+            "owner_needed",
+            "source_unavailable"
           ]
         },
         "results": {
@@ -38928,7 +38930,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Null when it cannot be known"
+              "description": "A file without pages has one. Null when it is not known, and then the file waits"
             },
             "read": {
               "type": "integer",
@@ -39329,7 +39331,7 @@
           "description": "Empty when the file says nothing to record. One document at most"
         },
         "health_found": {
-          "description": "The file is about the health of a person. Send it also when you have no access to health",
+          "description": "The file is about the health of a person. Send it also when you have no access to health. Facts about health go through submit_health_revision only",
           "type": "boolean"
         },
         "cannot_read": {

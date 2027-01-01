@@ -168,7 +168,7 @@ describe("submit_findings", () => {
       ],
     };
     expect(ok("FindingsReceipt", receipt)).toBe(true);
-    for (const reason of ["pages_missing", "no_health_right", "source_unavailable", "cannot_read"])
+    for (const reason of ["pages_missing", "cannot_read", "no_health_right", "owner_needed", "source_unavailable"])
       expect([reason, ok("FindingsReceipt", { ...receipt, disposition: "held", reason, results: [] })]).toEqual([
         reason,
         true,

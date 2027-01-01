@@ -217,10 +217,10 @@ const Finding = z.discriminatedUnion("kind", [
     "A mark of the source itself, also when nothing else of the page can be read",
   ),
 ]);
-const Pages = object({ total: Total.nullable().describe("Null when it cannot be known"), read: Total }).refine(
-  ({ total, read }) => total === null || read <= total,
-  "more pages read than there are",
-);
+const Pages = object({
+  total: Total.nullable().describe("A file without pages has one. Null when it is not known, and then the file waits"),
+  read: Total,
+}).refine(({ total, read }) => total === null || read <= total, "more pages read than there are");
 export const SubmitFindingsInput = object({
   request_key: RequestKey,
   intake_id: Id,
@@ -235,7 +235,9 @@ export const SubmitFindingsInput = object({
   health_found: z
     .boolean()
     .optional()
-    .describe("The file is about the health of a person. Send it also when you have no access to health"),
+    .describe(
+      "The file is about the health of a person. Send it also when you have no access to health. Facts about health go through submit_health_revision only",
+    ),
   cannot_read: z
     .enum(["protected", "damaged", "unsupported", "no_access"])
     .optional()
@@ -255,7 +257,7 @@ export const FindingsReceipt = object({
     .enum(["filed", "nothing_to_record", "held"])
     .describe("held: the file waits. A finding can wait by itself while the file is filed"),
   reason: z
-    .enum(["pages_missing", "no_health_right", "source_unavailable", "cannot_read"])
+    .enum(["pages_missing", "cannot_read", "no_health_right", "owner_needed", "source_unavailable"])
     .optional()
     .describe("Only with held"),
   results: z
