@@ -836,7 +836,7 @@ set local role aidar_ctx;
 
 /* The changes that this client may carry out now, and the checks that it is asked for. A change about the health of somebody whom
    the client may not read and write is not told at all. With an effect ID only this one, and only once in two minutes. */
-create function access.pending_changes(p_effect uuid) returns jsonb
+create function access.pending_changes(p_effect text) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, access, pg_temp as $$
 declare
   c_page  constant integer := 50;
@@ -852,7 +852,7 @@ begin
     and w.held_until > v_now - interval '10 minutes';
   with work as (
     select o.effect_id, null::integer as check_no, o.recorded_at as at from life.open_change o
-    where o.tenant_id = access.ctx_tenant() and o.state = 'prepared' and v_from is null and (p_effect is null or o.effect_id = p_effect)
+    where o.tenant_id = access.ctx_tenant() and o.state = 'prepared' and v_from is null and (p_effect is null or o.effect_id::text = p_effect)
     union all
     select k.effect_id, k.check_no, k.asked_at from life.effect_check k
     where k.tenant_id = access.ctx_tenant() and k.checked_at is null and k.asked_at > v_now - interval '30 days' and p_effect is null
@@ -878,7 +878,7 @@ begin
       jsonb_build_object('more', coalesce(max(k.n) > c_page, false)) into v_actions, v_checks, v_work from known k;
   if p_effect is not null and v_actions <> '[]' then
     -- Two runs of the same client do not write the same change at the same time.
-    update life.effect e set asked_at = v_now where e.tenant_id = access.ctx_tenant() and e.effect_id = p_effect and e.state = 'prepared' and e.ended_at is null
+    update life.effect e set asked_at = v_now where e.tenant_id = access.ctx_tenant() and e.effect_id::text = p_effect and e.state = 'prepared' and e.ended_at is null
       and coalesce(e.asked_at <= v_now - interval '2 minutes', true);
     if not found then v_actions := '[]'; end if;
   end if;
@@ -921,10 +921,10 @@ declare
   e record;
   t life.external_target;
 begin
-  select x.external_target_id, c.connection_id, c.kind, c.provider, c.list_ref into f from life.effect x
+  select x.effect_id, x.external_target_id, c.connection_id, c.kind, c.provider, c.list_ref into f from life.effect x
     join life.external_target o on o.tenant_id = x.tenant_id and o.external_target_id = x.external_target_id and o.purpose in ('calendar', 'task')
     join source.connection c on c.tenant_id = x.tenant_id and c.connection_id::text = o.target_ref and c.owner_account_id = access.ctx_actor()
-  where x.tenant_id = access.ctx_tenant() and x.effect_id = (i ->> 'effect_id')::uuid and x.writeback_kind is null;
+  where x.tenant_id = access.ctx_tenant() and x.effect_id::text = i ->> 'effect_id' and x.writeback_kind is null;
   if not found then return '{"outcome": "not_found"}'; end if;
   if f.list_ref is distinct from i ->> 'list_ref' then return ops.issue('["list_ref"]', 'issue.other_list'); end if;
   if v_did in ('refused', 'not_possible') and r ->> 'why' is null then return ops.issue('["report", "why"]', 'issue.missing'); end if;
@@ -941,7 +941,7 @@ begin
     union select r -> p -> 'found' -> 'now' ->> 'task_ref' from unnest('{before,readback}'::text[]) p where r -> p -> 'found' -> 'now' ->> 'task_ref' is not null order by 1) x;
   select * into strict t from life.external_target o where o.tenant_id = access.ctx_tenant() and o.external_target_id = f.external_target_id for update;
   select x.effect_id, x.attempted_action as a, x.state, x.error_class, x.recorded_at, x.read_at, x.wrote, x.ended_at is not null as ended, x.late_open, x.before_state, x.provider_readback into strict e
-    from life.effect x where x.tenant_id = access.ctx_tenant() and x.effect_id = (i ->> 'effect_id')::uuid for update;
+    from life.effect x where x.tenant_id = access.ctx_tenant() and x.effect_id = f.effect_id for update;
   foreach v_part in array array['before', 'readback'] loop
     if jsonb_typeof(r -> v_part) = 'object' and life.found_here(t, r -> v_part -> 'found', e.a) is not true then
       return ops.issue(jsonb_build_array('report', v_part, 'found'), 'issue.not_allowed');
@@ -1069,7 +1069,7 @@ language sql stable security definer set search_path = pg_catalog, access, pg_te
   left join access.writer_role w on w.tenant_id = access.ctx_tenant() and w.account_id = access.ctx_actor() and w.function = 'effects'
   left join access.client_grant g on g.tenant_id = w.tenant_id and g.client_grant_id = w.client_grant_id
 $$;
-grant execute on function access.pending_changes(uuid), access.take_effect_report(jsonb, uuid), access.coming_target(uuid, jsonb), access.effect_writer(uuid[]) to aidar_app;
+grant execute on function access.pending_changes(text), access.take_effect_report(jsonb, uuid), access.coming_target(uuid, jsonb), access.effect_writer(uuid[]) to aidar_app;
 set local role aidar_ddl;
 revoke create on schema access from aidar_ctx;
 
@@ -1091,7 +1091,7 @@ begin
     perform ops.audit(c_operation, 'request', null, 'denied', 'not_writer');
     return '{"outcome": "denied"}';
   end if;
-  return ops.frame(ops.clock_now(), access.pending_changes((p ->> 'effect_id')::uuid));
+  return ops.frame(ops.clock_now(), access.pending_changes(p ->> 'effect_id'));
 end $$;
 
 /* Every client of the account may report, because a report writes nothing at a provider and the truth must not be lost. */
@@ -1162,7 +1162,7 @@ begin
   perform ops.swap_text('api.get_context(jsonb)', $t$'position', case when c.kind <> 'calendar'$t$, $t$'position', case when c.kind = 'mail'$t$);
   perform ops.swap_text('api.get_context(jsonb)', $t$v.verified_through is null and c.kind <> 'calendar'$t$, $t$v.verified_through is null and c.kind = 'mail'$t$);
   perform ops.swap_text('api.get_context(jsonb)', $t$c.kind in ('mail', 'calendar')$t$, $t$c.kind in ('mail', 'calendar', 'tasks')$t$);
-  perform ops.swap_text('api.get_context(jsonb)', $t$when 'report_calendar' then$t$, $t$when 'report_tasks' then 'mail_slot' = any (v_roles) when 'report_calendar' then$t$);
+  perform ops.swap_text('api.get_context(jsonb)', $t$when 'report_calendar' then$t$, $t$when 'list_pending_actions' then 'effects' = any (v_roles) when 'report_tasks' then 'mail_slot' = any (v_roles) when 'report_calendar' then$t$);
   perform ops.swap_text('api.report_coverage(jsonb)', $t$c.kind in ('mail', 'calendar')$t$, $t$c.kind in ('mail', 'calendar', 'tasks')$t$);
   perform ops.swap_text('api.report_coverage(jsonb)', $t$c.kind not in ('mail', 'calendar')$t$, $t$c.kind not in ('mail', 'calendar', 'tasks')$t$);
   perform ops.swap_text('api.report_coverage(jsonb)', $t$v.folder_class = 'calendar' and v_outcome <> 'failed'$t$, $t$v.folder_class in ('calendar', 'tasks') and v_outcome <> 'failed'$t$);

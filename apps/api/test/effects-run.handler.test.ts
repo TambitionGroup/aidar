@@ -198,17 +198,17 @@ describe("a run of the operator of approved changes", () => {
 
   it("completes one occurrence of a task, and never the next one", async () => {
     await home.open([], [task("t-1", MON, { repeats: { words: "every week" } }), task("t-2")]);
-    const complete = (ref: string, repeats: boolean) =>
+    const complete = (ref: string, repeats: boolean, time: string) =>
       home.sql.approve({
-        ...{ source: home.source.tasks, ref, action: "complete", at: at("08:20") },
+        ...{ source: home.source.tasks, ref, action: "complete", at: at(time) },
         ...{ expect: { title: `Task ${ref}`, day: MON, time: null }, occurrence: { on: MON, time: null, repeats } },
       });
-    const [weekly, once] = [await complete("t-1", true), await complete("t-2", false)];
+    const [weekly, once] = [await complete("t-1", true, "08:20"), await complete("t-2", false, "08:21")];
     expect((await home.run("08:25")).done).toEqual([
       [weekly.effect, "written", "verified"],
       [once.effect, "written", "verified"],
     ]);
-    const again = await complete("t-1", true);
+    const again = await complete("t-1", true, "08:27");
     expect((await home.run("08:30")).done).toEqual([[again.effect, "already_there", "verified"]]);
     expect(home.tasks.writes).toBe(2);
     const open = home.tasks.list();

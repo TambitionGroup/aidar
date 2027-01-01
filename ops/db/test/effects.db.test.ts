@@ -192,6 +192,7 @@ describe("the approved changes", () => {
     expect(await ids("10:07")).toEqual([]);
     expect((await waiting(at("10:07"))).data.actions).toHaveLength(2);
     expect(await ids("10:08")).toEqual([effect]);
+    expect((await waiting(at("10:08"), "effect-of-nobody")).data.actions).toEqual([]);
     await end(effect, "withdrawn", at("10:10"));
     expect(await ids("10:11")).toEqual([]);
   });
@@ -370,7 +371,8 @@ describe("the report of an attempt", () => {
     const other = await connectClient(db.admin, b, WRITES);
     const readback = read("10:06", after());
     expect(await attempt(effect, "written", at("10:07"), { readback }, other)).toEqual({ outcome: "not_found" });
-    expect(await attempt(randomUUID(), "written", at("10:07"), { readback })).toEqual({ outcome: "not_found" });
+    for (const unknown of [randomUUID(), "effect-of-nobody"])
+      expect(await attempt(unknown, "written", at("10:07"), { readback })).toEqual({ outcome: "not_found" });
     expect((await attempt(effect, "written", at("10:07"), { readback }, blind)).data.state).toBe("verified");
   });
 

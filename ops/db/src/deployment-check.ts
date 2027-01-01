@@ -102,7 +102,6 @@ const CONTEXT_RIGHTS = [
   "life.effect UPDATE before_state provider_readback state error_class receipt_id late_open asked_at read_at wrote",
   "life.effect_check SELECT tenant_id effect_id check_no asked_at checked_at outcome",
   "life.effect_check UPDATE checked_at outcome readback receipt_id",
-  "life.open_change SELECT *",
 ];
 const IN_THIS_WORKSPACE = "(tenant_id = ( SELECT access.ctx_tenant() AS ctx_tenant))";
 const OF_A_FAILED_JOB = "((kind = 'job_failed'::text) AND (object_kind = 'job'::text))";

@@ -596,6 +596,55 @@ describe("what else can happen to a list", () => {
     await list(MON, [task("a")], { outcome: "failed" });
     expect(await gaps()).toEqual(["failed"]);
   });
+  it("takes report_coverage only when nothing could be listed", async () => {
+    const report = (outcome: string) =>
+      callApi<Any>(
+        db.app,
+        ["client", operator, "mcp:report_coverage"],
+        "api.report_coverage",
+        (() => {
+          const input = {
+            ...{
+              request_key: randomUUID(),
+              source_alias: alias,
+              folder_class: "tasks",
+              outcome,
+              read_at: at(MON, "08"),
+            },
+            ...{ trigger: { slot: { local_date: MON, local_time: "08:00" } }, interval: null },
+            report: { mode: "range", start_position: null, end_position: null },
+            counts: { filed_record: 0, open_item: 0, event_entry: 0, no_action: 0 },
+          };
+          return { request_key: input.request_key, fingerprint: "0".repeat(64), input };
+        })(),
+        { now: at(MON, "08", "09"), mode: "write" },
+      );
+    const [{ account_alias: alias }] = await sql("select account_alias from source.connection where kind = 'tasks'");
+    expect(await report("completed")).toEqual({
+      outcome: "invalid",
+      issues: [{ path: ["outcome"], reason: "issue.not_allowed" }],
+    });
+    expect((await report("failed")).data).toMatchObject({ last_outcome: "failed", verified_through: null });
+  });
+  it("is named by get_context with its slot and without a position", async () => {
+    const context = async (day: string) =>
+      (
+        await callApi<Any>(
+          db.app,
+          ["client", operator, "mcp:get_context"],
+          "api.get_context",
+          {},
+          { now: at(day, "08") },
+        )
+      ).data;
+    const sources = async (day: string) =>
+      (await context(day)).boundaries.filter((x: Any) => x.folder_class === "tasks");
+    const before = await sources(MON);
+    await list(MON, [task("a", MON)]);
+    const after = await sources(TUE);
+    expect(before).toMatchObject([{ binding: run.binding(), position: null, last_outcome: null, list_ref: null }]);
+    expect(after).toMatchObject([{ position: null, last_outcome: "completed", list_ref: "220474322" }]);
+  });
 });
 
 /** A provider with tasks that repeat. It knows what became of every occurrence. */

@@ -28,7 +28,7 @@ it("names every function that the application role may call without a context", 
   const { rows } = await suite.admin.query(
     `select p.oid::regproc::text as name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
      where n.nspname in ('access', 'api') and has_function_privilege('aidar_app', p.oid, 'execute')
-       and pg_get_function_arguments(p.oid) like 'p jsonb%' order by 1`,
+       and pg_get_function_arguments(p.oid) like 'p jsonb%' order by p.oid::regproc::text collate "C"`,
   );
   expect(rows.map((row) => row.name)).toEqual(ALL.map((operation) => operation.name).sort());
 });
