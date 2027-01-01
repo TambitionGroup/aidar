@@ -355,9 +355,37 @@ describe("an entry that is missing", () => {
     await openItem(all[4].event_id);
     await gone(await list(DAY, entries.slice(0, 3), near("10")), "10");
     expect((await held(db.admin)).slice(3).map((x) => [x.state, x.last_reading])).toEqual([
-      ["confirmed", { present: false }],
-      ["confirmed", { present: false }],
+      ["confirmed", expect.objectContaining({ present: false, title: "Entry e-4" })],
+      ["confirmed", expect.objectContaining({ present: false, title: "Entry e-5" })],
     ]);
+  });
+  it.each(["gone", "cancelled"])("follows its calendar again when it was %s and is listed again", async (how) => {
+    await list(DAY, entries);
+    const all = await held(db.admin);
+    const [item, mine] = [all[4].event_id, all[3].event_id];
+    await openItem(item, NEXT);
+    await openItem(mine);
+    await write(mine, { title: "My own words" });
+    if (how === "gone") await gone(await list(DAY, entries.slice(0, 3), near("10")), "10");
+    else
+      await list(
+        DAY,
+        [...entries.slice(0, 3), ...entries.slice(3).map((x) => ({ ...x, status: "cancelled" }))],
+        near("10"),
+      );
+    expect((await held(db.admin)).slice(3).map((x) => [x.state, x.last_reading.present])).toEqual([
+      ["confirmed", false],
+      ["confirmed", false],
+    ]);
+    const moved = entries.slice(3).map((x) => entry(x.entry_ref as string, LATER, "15:00", { title: "New title" }));
+    await list(DAY, [...entries.slice(0, 3), ...moved], near("11"));
+    const start = new Date(`${LATER}T15:00:00-04:00`);
+    expect(await event(item)).toMatchObject({ title: "New title", starts_at: start });
+    expect(await sql("select due_on::text from life.obligation where event_id = $1", [item])).toEqual([
+      { due_on: LATER },
+    ]);
+    // What a person wrote stays, and the other fields follow.
+    expect(await event(mine)).toMatchObject({ title: "My own words", starts_at: start });
   });
   it("ends its reminder, and both come back when it is listed again", async () => {
     await list(DAY, entries);
@@ -517,6 +545,37 @@ describe("too much that is gone", () => {
     await list(DAY, [...many(24), ...later], { hour: "13" });
     expect(await openLines()).toEqual([]);
   });
+  it.each([
+    ["ends partial", { outcome: "partial" }],
+    ["has only begun", { outcome: "begun" }],
+  ])(
+    "waits for the person also when a look-up of the earlier list comes after a later one that %s",
+    async (_, { outcome }) => {
+      await list(DAY, many(8));
+      const answer = await list(DAY, many(8).slice(6), near("10"));
+      expect((await gone(answer, "10")).data.question).toBe(true);
+      if (outcome === "partial") await list(DAY, [], { ...near("11"), outcome });
+      else {
+        const window = { kind: "near", first_day: DAY, last_day: "2027-04-20" };
+        const report = {
+          mode: "list",
+          window,
+          read_started_at: at(DAY, "11"),
+          part: 1,
+          entries: many(8).slice(6),
+          last: null,
+        };
+        expect((await run.part(DAY, "11", report)).outcome).toBe("committed");
+      }
+      await check(
+        DAY,
+        "10",
+        answer.data.missing.entries.map((m: Any) => ask(m, "cannot_read")),
+      );
+      expect((await held(db.admin)).map((x) => x.state)).toEqual(Array(8).fill("confirmed"));
+      expect(await openLines()).toMatchObject([{ kind: "calendar_emptied" }]);
+    },
+  );
   it("is not answered again after it was settled", async () => {
     await list(DAY, many(6));
     await gone(await list(DAY, [], near("10")), "10");
