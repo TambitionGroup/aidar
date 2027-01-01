@@ -394,7 +394,7 @@ async function settings(account) {
 async function cpu(account) {
   const query = `query($a: string, $s: string, $from: string, $to: string) { viewer { accounts(filter: {accountTag: $a}) {
     workersInvocationsAdaptive(limit: 1, filter: {scriptName: $s, datetime_geq: $from, datetime_leq: $to}) {
-      sum { requests errors } quantiles { cpuTimeP50 cpuTimeP99 } } } } }`;
+      sum { requests errors } quantiles { cpuTimeP50 cpuTimeP90 cpuTimeP99 cpuTimeP999 } } } } }`;
   const to = new Date();
   const variables = { a: account, s: SCRIPT, from: new Date(to - 24 * 3600e3).toISOString(), to: to.toISOString() };
   const init = {
@@ -405,8 +405,10 @@ async function cpu(account) {
   const { body } = await cf("/graphql", init);
   const row = body.data?.viewer?.accounts?.[0]?.workersInvocationsAdaptive?.[0];
   if (!row) return record("CPU time of the last 24 hours", "BLOCKED", "no numbers yet");
-  const { cpuTimeP50, cpuTimeP99 } = row.quantiles;
-  const text = `${row.sum.requests} requests, ${row.sum.errors} errors, p50 ${(cpuTimeP50 / 1000).toFixed(2)} ms, p99 ${(cpuTimeP99 / 1000).toFixed(2)} ms`;
+  const { cpuTimeP50, cpuTimeP90, cpuTimeP99, cpuTimeP999 } = row.quantiles;
+  const times = { p50: cpuTimeP50, p90: cpuTimeP90, p99: cpuTimeP99, "p99.9": cpuTimeP999 };
+  const ms = Object.entries(times).map(([name, us]) => `${name} ${(us / 1000).toFixed(2)} ms`);
+  const text = `${row.sum.requests} requests, ${row.sum.errors} errors, ${ms.join(", ")}`;
   record("CPU time of the last 24 hours", "PASSED", text);
 }
 

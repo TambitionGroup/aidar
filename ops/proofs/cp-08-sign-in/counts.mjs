@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 
 const pg = createRequire(join(process.cwd(), "package.json"))("pg");
-const TABLES = ["access.account", "access.identity", "access.tenant", "access.session"];
+const TABLES = ["access.account", "access.identity", "access.tenant", "access.session", "ops.audit_event"];
 // The tenant that Microsoft publishes for all personal accounts.
 const PERSONAL = "https://login.microsoftonline.com/9188040d-6c67-4c5b-b112-36a304b66dad/v2.0";
 
@@ -24,11 +24,12 @@ try {
             (select count(*) from access.session where revoked_at is null)::int as sessions_open`,
     [PERSONAL],
   );
-  console.log(
-    Object.entries(rows[0])
-      .map(([name, n]) => `${name} ${n}`)
-      .join(", "),
+  const audit = await c.query(
+    `select action || ' ' || outcome || coalesce(' ' || reason_code, '') as name, count(*)::int as n
+     from ops.audit_event group by 1 order by 1`,
   );
+  const said = [...Object.entries(rows[0]), ...audit.rows.map((row) => [`audit ${row.name}`, row.n])];
+  console.log(said.map(([name, n]) => `${name} ${n}`).join(", "));
 } catch (error) {
   console.log(`database error ${error.code ?? "without a code"}`);
   process.exitCode = 1;
