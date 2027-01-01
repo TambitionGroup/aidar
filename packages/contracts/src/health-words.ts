@@ -227,13 +227,18 @@ const word = (text: string) => (text.endsWith("*") ? `${escaped(text.slice(0, -1
 const LATIN = new RegExp(`(?<![a-z])(?:${[...WORDS.trim().split(/\s+/), ...PHRASES].map(word).join("|")})(?![a-z])`);
 const HAN = new RegExp(CHINESE.map((text) => escaped(text.toLowerCase())).join("|"));
 
-/** Whether a word of the fixed health vocabulary stands in this text. The text goes nowhere. */
-export function namesHealth(text: string): boolean {
-  // Characters that nobody sees would hide a word.
+/** The text as a person sees it, without characters that nobody sees, in small letters: with its accents, and without. */
+export function readable(text: string): { wide: string; plain: string } {
   const wide = text
     .normalize("NFKC")
     .replace(/\p{Cf}/gu, "")
     .toLowerCase();
   const plain = wide.normalize("NFD").replace(/\p{M}/gu, "");
-  return LATIN.test(plain.replace(/[_\s]+/g, " ")) || HAN.test(wide);
+  return { wide, plain: plain.replace(/[_\s]+/g, " ") };
+}
+
+/** Whether a word of the fixed health vocabulary stands in this text. The text goes nowhere. */
+export function namesHealth(text: string): boolean {
+  const { wide, plain } = readable(text);
+  return LATIN.test(plain) || HAN.test(wide);
 }

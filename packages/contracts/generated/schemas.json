@@ -719,6 +719,10 @@
                         }
                       ]
                     },
+                    "on": {
+                      "description": "How the switch of a client stands",
+                      "type": "boolean"
+                    },
                     "amounts": {
                       "description": "The amounts of an event as they are now",
                       "maxItems": 50,

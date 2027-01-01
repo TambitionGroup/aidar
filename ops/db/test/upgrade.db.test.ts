@@ -80,6 +80,11 @@ beforeAll(async () => {
     const { contract_id } = await rows.make("life.contract", { counterparty: name, health_subject_id });
     await rows.make("life.invoice", { counterparty: name, contract_id, health_subject_id: person });
   }
+  const evidence = await rows.make("source.evidence", { kind: "user_statement", stated_by: account });
+  for (const [title, health_subject_id] of [["Results", person] as const, ["Dentures", null] as const]) {
+    const { proposal_id } = await rows.make("life.proposal", { state: "proposed", health_subject_id });
+    await rows.make("life.proposal_revision", { proposal_id, title, content: {}, evidence_id: evidence.evidence_id });
+  }
   await keepSessions(db.admin);
   await upgrade(db.database);
 }, 120_000);
@@ -157,4 +162,17 @@ it("lets a person correct the item of a case after the upgrade", async () => {
     const answer = await send(ids[title] as string, { action: "correct", changes: { due: "2027-04-09" } });
     expect([title, answer.outcome, answer.issues]).toEqual([title, "committed", undefined]);
   }
+});
+
+it("knows for whom the words of a proposal were written, so that an approval after a marking is asked for again", async () => {
+  const { rows } = await db.admin.query(
+    "select title, made_under from life.proposal_revision where title in ('Results', 'Dentures') order by 1",
+  );
+  expect(rows).toEqual([
+    { title: "Dentures", made_under: [] },
+    { title: "Results", made_under: [db.seed.subjects["S-A3"]] },
+  ]);
+  expect((await db.admin.query("select distinct reported_through from source.evidence")).rows).toEqual([
+    { reported_through: null },
+  ]);
 });

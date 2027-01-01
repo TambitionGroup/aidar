@@ -145,9 +145,13 @@ export const OPERATIONS = {
     "read",
   ),
   getActivity: principalOperation<
-    { group: string; until: string | null; cursor: string | null },
+    { group: string; until: string | null; cursor: string | null; client: string | null },
     Frame<object> | StaleCursor
   >("api.activity", "read"),
+  setEntrySwitch: principalOperation<
+    Repeatable & { client: string },
+    Stored<{ client: string }> | Refused | { outcome: "stale_version"; current: Current }
+  >("api.set_entry_switch", "write"),
   listAttention: principalOperation<
     { snapshot: string; bucket: string; cursor: string | null },
     Frame<object> | StaleCursor
@@ -158,7 +162,7 @@ export const OPERATIONS = {
     | { outcome: "open"; provider: string; ref: string }
     | NotFound
     | { outcome: "disconnected" | "moved" | "no_permission" }
-  >("api.open_original", "read"),
+  >("api.open_original", "write"),
   getExamination: principalOperation<
     { subject: string; id: string; cursor: string | null },
     Frame<object> | NotFound | StaleCursor
@@ -180,6 +184,12 @@ export const OPERATIONS = {
     Repeatable & { id: string },
     Stored<{ id: string }> | Refused | { outcome: "stale_version"; current: Current }
   >("api.change_item", "write"),
+  listProposals: principalOperation<Record<string, string>, Frame<object> | StaleCursor>("api.list_proposals", "read"),
+  getProposal: principalOperation<{ id: string }, Frame<object> | NotFound>("api.get_proposal", "read"),
+  decideProposal: principalOperation<
+    Repeatable & { id: string },
+    Stored<{ proposal_id: string }> | Refused | { outcome: "stale_version"; current: Current }
+  >("api.decide_proposal", "write"),
   setHealthMarker: principalOperation<
     Repeatable & { kind: string; id: string },
     | (Stored<{ kind: string; id: string }> & { case: string | null })

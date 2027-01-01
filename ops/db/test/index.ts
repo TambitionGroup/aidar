@@ -4,6 +4,8 @@ export * from "./day-seed.ts";
 export * from "./drill.ts";
 export * from "./mail-read.ts";
 export * from "./northwind-seed.ts";
+export { standIns } from "./part-b.ts";
+export { proposalRows } from "./proposal-calls.ts";
 export * from "./seed.ts";
 export * from "./slice-seed.ts";
 export * from "./suite.ts";

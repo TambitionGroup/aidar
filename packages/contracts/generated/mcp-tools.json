@@ -1276,6 +1276,10 @@
                               }
                             ]
                           },
+                          "on": {
+                            "description": "How the switch of a client stands",
+                            "type": "boolean"
+                          },
                           "amounts": {
                             "description": "The amounts of an event as they are now",
                             "maxItems": 50,
@@ -2462,6 +2466,10 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "on": {
+                            "description": "How the switch of a client stands",
+                            "type": "boolean"
                           },
                           "amounts": {
                             "description": "The amounts of an event as they are now",
@@ -4053,6 +4061,10 @@
                               }
                             ]
                           },
+                          "on": {
+                            "description": "How the switch of a client stands",
+                            "type": "boolean"
+                          },
                           "amounts": {
                             "description": "The amounts of an event as they are now",
                             "maxItems": 50,
@@ -5184,6 +5196,10 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "on": {
+                            "description": "How the switch of a client stands",
+                            "type": "boolean"
                           },
                           "amounts": {
                             "description": "The amounts of an event as they are now",
@@ -6368,6 +6384,10 @@
                               }
                             ]
                           },
+                          "on": {
+                            "description": "How the switch of a client stands",
+                            "type": "boolean"
+                          },
                           "amounts": {
                             "description": "The amounts of an event as they are now",
                             "maxItems": 50,
@@ -7433,6 +7453,10 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "on": {
+                            "description": "How the switch of a client stands",
+                            "type": "boolean"
                           },
                           "amounts": {
                             "description": "The amounts of an event as they are now",
@@ -9168,6 +9192,10 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "on": {
+                            "description": "How the switch of a client stands",
+                            "type": "boolean"
                           },
                           "amounts": {
                             "description": "The amounts of an event as they are now",
@@ -11629,6 +11657,10 @@
                               }
                             ]
                           },
+                          "on": {
+                            "description": "How the switch of a client stands",
+                            "type": "boolean"
+                          },
                           "amounts": {
                             "description": "The amounts of an event as they are now",
                             "maxItems": 50,
@@ -13336,6 +13368,10 @@
                               }
                             ]
                           },
+                          "on": {
+                            "description": "How the switch of a client stands",
+                            "type": "boolean"
+                          },
                           "amounts": {
                             "description": "The amounts of an event as they are now",
                             "maxItems": 50,
@@ -14638,6 +14674,10 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "on": {
+                            "description": "How the switch of a client stands",
+                            "type": "boolean"
                           },
                           "amounts": {
                             "description": "The amounts of an event as they are now",
@@ -16343,6 +16383,10 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "on": {
+                            "description": "How the switch of a client stands",
+                            "type": "boolean"
                           },
                           "amounts": {
                             "description": "The amounts of an event as they are now",

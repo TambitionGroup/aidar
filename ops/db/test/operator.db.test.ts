@@ -3,6 +3,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { emptyList } from "./calendar-run.ts";
+import { proposalRows } from "./proposal-calls.ts";
 import { type Actor, idOf } from "./seed.ts";
 import { type Places, seedSources } from "./slice-seed.ts";
 import { callApi, connectClient, everybody, keepSessions, useDatabase } from "./suite.ts";
@@ -372,6 +373,22 @@ describe("close_run", () => {
     return { ...input, report: { ...input.report, last: { ...input.report.last, ...change } } };
   };
 
+  it("writes down which appointment ended without a confirmation, under its own receipt", async () => {
+    const person = db.seed.actors["U-A1"] as Actor;
+    const proposal_id = await proposalRows(db.admin, person).proposal({
+      ...{ kind: "appointment", title: "Dentist", expires_at: "2027-02-11T09:00:00-05:00" },
+    });
+    const closed = await write(operator, "close_run", run({ local_date: "2027-02-11", local_time: "22:00" }));
+    expect(closed.outcome).toBe("committed");
+    const { rows } = await db.admin.query(
+      `select p.state, d.decision, d.actor_kind, d.receipt_id, (select count(*)::integer from report.daily_log l where l.object_id = p.proposal_id) as lines
+       from life.proposal p join life.proposal_decision d using (tenant_id, proposal_id) where p.proposal_id = $1`,
+      [proposal_id],
+    );
+    expect(rows).toEqual([
+      { ...{ state: "dropped", decision: "drop", actor_kind: "client" }, receipt_id: closed.data.receipt_id, lines: 1 },
+    ]);
+  });
   it("closes a slot once, and only without gaps when every folder of the slot was read", async () => {
     for (const folder of ["inbox", "sent", "junk"]) await write(operator, "report_coverage", at0800(folder));
     await write(operator, "report_calendar", calendar0800());

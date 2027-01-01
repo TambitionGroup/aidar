@@ -37,7 +37,13 @@ type Exam = Row & { rows: Row[]; report: Row & { revisions: Row[] } };
 const event = (record: string, who: Actor = a) =>
   callApi<Frame<Detail>>(db.app, ["user", who.session, "rest:getEvent"], "api.get_event", { id: record }, { now: AT });
 const open = (record: string, who: Actor = a) =>
-  callApi(db.app, ["user", who.session, "rest:openOriginal"], "api.open_original", { id: record }, { now: AT });
+  callApi(
+    db.app,
+    ["user", who.session, "rest:openOriginal"],
+    "api.open_original",
+    { id: record },
+    { now: AT, mode: "write" },
+  );
 const exam = (record: string, who: Actor = a, subject = a.self, cursor: string | null = null) =>
   callApi<Frame<Exam>>(
     db.app,
@@ -179,6 +185,22 @@ describe("other records", () => {
 });
 
 describe("the original", () => {
+  const audited = async () =>
+    (
+      await db.admin.query(
+        "select tenant_id as tenant, object_kind as kind, object_id as id, outcome, reason_code as reason from ops.audit_event where action = 'open_original' order by occurred_at, row_xid",
+      )
+    ).rows;
+  it("writes one audit row with the ID for an opened one and for a refused one, and nothing about where it is", async () => {
+    await open(id("evidence/DOC-QUOTE/2"));
+    await open(id("evidence/DOC-QUOTE/2"), b);
+    await open("not-an-id");
+    expect(await audited()).toEqual([
+      { tenant: a.tenant, kind: "evidence", id: id("evidence/DOC-QUOTE/2"), outcome: "committed", reason: null },
+      { tenant: b.tenant, kind: "evidence", id: null, outcome: "denied", reason: "not_found" },
+      { tenant: a.tenant, kind: "evidence", id: null, outcome: "denied", reason: "not_found" },
+    ]);
+  });
   it("gives the reference at the provider, and also for a place inside the document", async () => {
     expect(await open(id("evidence/DOC-QUOTE/2"))).toEqual({
       ...{ outcome: "open", provider: "google_drive", kind: "drive", ref: "DOC-QUOTE" },
@@ -201,6 +223,9 @@ describe("the original", () => {
       `update ${change.split(" set ")[0]} set ${back} where ${column} = $1`,
     );
     if (outcome === "disconnected") await reconnect(db.admin, id(name));
+    expect((await audited()).at(-1)).toMatchObject({
+      ...{ id: id("evidence/DOC-QUOTE/2"), outcome: "denied", reason: outcome },
+    });
   });
 });
 

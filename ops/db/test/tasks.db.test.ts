@@ -414,6 +414,9 @@ describe("changes that no provider has yet", () => {
         changes_provider: true,
       });
       await rowsOf(as).make("life.proposal_revision", { proposal_id, revision_no: 1 });
+      await rowsOf(as).make("life.proposal_decision", {
+        ...{ proposal_id, decision_no: 1, revision_no: 1, decision: "approve", actor_kind: "user" },
+      });
       const attempt = (attempt_no: number, state: string, more: Row) =>
         rowsOf(as).make("life.effect", {
           ...{
