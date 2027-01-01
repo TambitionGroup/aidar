@@ -199,6 +199,14 @@ describe("a file that was not read to its end", () => {
     expect((await box.claim(plain, { provider_ref: "half" })).data.disposition).toBe("leased");
   });
 
+  it("of which no page is counted is not read either, and is not closed with nothing to record", async () => {
+    const lease = await claimed("uncounted");
+    const answer = await box.submit(plain, lease, { pages: { total: 0, read: 0 }, findings: [] });
+    expect(answer).toMatchObject({ outcome: "held", data: { reason: "pages_missing" } });
+    expect(await box.entry("uncounted")).toMatchObject({ state: "partial" });
+    expect((await box.claim(plain, { provider_ref: "uncounted" })).data.disposition).toBe("leased");
+  });
+
   it("is kept with the reason when nothing could be read", async () => {
     const lease = await claimed("locked");
     const answer = await box.submit(plain, lease, { pages: { total: null, read: 0 }, cannot_read: "protected" });

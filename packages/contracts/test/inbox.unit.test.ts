@@ -153,6 +153,9 @@ describe("submit_findings", () => {
     expect(ok("SubmitFindingsInput", { ...input, pages: { total: 2, read: 3 } })).toBe(false);
     expect(ok("SubmitFindingsInput", { ...input, pages: { total: null, read: 3 } })).toBe(true);
   });
+  it("does not take a file without a page, which would pass for one that was read", () => {
+    expect(ok("SubmitFindingsInput", { ...input, findings: [], pages: { total: 0, read: 0 } })).toBe(false);
+  });
   it("can say that the file is about health, and that it could not be read", () => {
     expect(ok("SubmitFindingsInput", { ...input, findings: [], health_found: true })).toBe(true);
     const unread = { ...input, findings: [], pages: { total: null, read: 0 } };
