@@ -140,7 +140,7 @@ export const ROLES: readonly Role[] = [
       "Read each monitor of brief at the source_address of its item. Send the value with the unit and the time of the source, verified true only when you read it at that address in that unit, or missing_reason. Send no change, distance, state or flag, because Aidar computes them.",
       "Name no limit condition and never suggest a trade.",
       "State in MB-12 the last verified boundary of Outlook and the next slot.",
-      "Send publish_brief once, with at most 60 KB. INVALID with record_gone or health_part names the place and the ID of a record that cannot stand there. Nothing was stored: gather again and send the corrected edition with the same request_key. CONFLICT_KEY means that an edition exists. Never try another key.",
+      "Send publish_brief once, with at most 60 KB. INVALID with record_gone or health_part names the place and the ID of a record that cannot stand there. Nothing was stored: call get_context again for a new cutoff, gather again and send the corrected edition with the same request_key. CONFLICT_KEY means that an edition exists. Never try another key.",
       "Read the edition back with search_records and the filter brief, and compare it word for word.",
       "Send each state of the delivery as evidence of its own: requested, accepted, delivered, archived, verified. A state without evidence is null. verified is the time at which the comparison was exact.",
       "Close the run with kind morning_brief. An edition with a gap closes with gaps, and missing can then be empty.",

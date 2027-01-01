@@ -42,7 +42,7 @@ Further reasons to stop:
 7. Read each monitor of brief at the source_address of its item. Send the value with the unit and the time of the source, verified true only when you read it at that address in that unit, or missing_reason. Send no change, distance, state or flag, because Aidar computes them.
 8. Name no limit condition and never suggest a trade.
 9. State in MB-12 the last verified boundary of Outlook and the next slot.
-10. Send publish_brief once, with at most 60 KB. INVALID with record_gone or health_part names the place and the ID of a record that cannot stand there. Nothing was stored: gather again and send the corrected edition with the same request_key. CONFLICT_KEY means that an edition exists. Never try another key.
+10. Send publish_brief once, with at most 60 KB. INVALID with record_gone or health_part names the place and the ID of a record that cannot stand there. Nothing was stored: call get_context again for a new cutoff, gather again and send the corrected edition with the same request_key. CONFLICT_KEY means that an edition exists. Never try another key.
 11. Read the edition back with search_records and the filter brief, and compare it word for word.
 12. Send each state of the delivery as evidence of its own: requested, accepted, delivered, archived, verified. A state without evidence is null. verified is the time at which the comparison was exact.
 13. Close the run with kind morning_brief. An edition with a gap closes with gaps, and missing can then be empty.
