@@ -1075,6 +1075,27 @@ The page of a case lists its entries with their part: timeline, decision, obstac
 | Asked for in an AI client | It waits in section 16.5 with the open items and the result. |
 | The outcome | It is what the person says. It is no verified fact and no evidence. |
 
+**What the case taught.** A block of the same page, directly below the result and the outcome and above the entries. It is there when the case is closed, and as long as an experience stands on it. An open case that never had one shows no block. It is another thing than a log entry of kind experience.
+
+| Element | Rule | Requirement |
+| --- | --- | --- |
+| Offered after the closing | The page of the closed case shows "What did this case teach?" with Add and Not now. Not now saves nothing and asks no more. | KNOW-07 |
+| Offered later | The button "Add what it taught" stands in the block as long as the case is closed and has no active experience. After the result "given up" neither is offered, because there is no outcome to learn from. | KNOW-07 |
+| The person gives | How it was done, how long things took, what to do again or not, what to watch for, each in own words. At least one of the four. Beside "How long things took" stand the dates of the entries. Aidar computes nothing into the field. | KNOW-07 |
+| Also, when wanted | Up to ten reminders for the next time, each with words and a date or none, and the day on which to check it again. The form says before saving what each one becomes: "More than 30 days ahead: a reminder. Otherwise: an open item." A past date is refused at its field. | KNOW-07, DATE-01 |
+| Shown | The parts that were given, the reminders with their dates, the check day, and "As you said it". A part that was not given is left out. Without a check day: "No day to check it again. The monthly review lists it." | KNOW-07 |
+| Change | Every part, on the same form with the present text. "A changed reminder moves or ends only what is still open." The earlier version stays in the history. | DETAIL-05 |
+| Withdraw | With a reason. "Its open reminders end and its open items are cancelled. What was done stays done." Afterwards a new one can be added when the case is closed. | ACT-05 |
+
+| The case | What the block says and offers |
+| --- | --- |
+| Corrected | After saving: "You changed how this case ended. Is what it taught still right?" Keep it as it is, Change, Withdraw. Keep it as it is writes nothing. The result "given up" withdraws nothing by itself. |
+| Open again | "The case was opened again. This comes from the earlier closing." Change and Withdraw. The line stays until the next closing. |
+| Closed again | The question of a corrected case, in place of "What did this case teach?". The line is gone with the closing, whatever the person answers. |
+| Withdrawn | "The case was withdrawn." Withdraw only |
+
+There is no button to confirm. An experience is what the person says, and it stands until the person changes or withdraws it.
+
 ## 17 / Meetings (SCR-MEETING-BRIEF, SCR-MEETING-REVIEW)
 
 ### 17.1 Meeting Brief
@@ -2455,6 +2476,7 @@ The review of `8e1eb5a`, which passed in round 1, logged L47 to L50. L51 to L58 
 | L69 | Which kinds have a switch, and what an assistant can know | Sections 16.4 and 21.11 |
 | L70 | Sign out stood at the bottom of two long pages and was not found | Section 21.12. Two taps from Today, and first on All of Aidar and in Settings. |
 | L71 | More than three marked mails of one mailbox, and the question about the sender (N298 of the architecture track) | Section 03.7, in words. Not drawn. |
+| L72 | What a closed case taught had a contract and no place on a page (D-L15 of the phone development track) | Section 16.7, in words. Not drawn. |
 
 The phone development track found that rule N4 contradicts rules S7 and S8 on the Health tab (point U3 of its review in draft pull request 9). Settled in section 02.3: the tab is absent for an account without any health right.
 

@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | `Aidar-UX-Specification-v1.0-RC1.md` | The design: principles, navigation, Today at 390 x 844, states, themes, densities, tables and charts, two languages, accessibility, iPad and desktop, widget, notifications, the 13 services, brief, log and product monitors, agenda, proposals and tasks, meetings, knowledge, search, Health, Inbox, Sources, Activity, Statistics, Rules and Settings. Section 00.1 gives the build order. | Every rule with its requirement |
 | `Aidar-UX-Screen-Catalogue-v1.0-RC1.md` | The screen IDs (`SCR-*`), their mock routes, and the mapping to all 56 surface keys (`SUR-*`) of the Shared IDs, section 08. Closes gap GAP-016. | Which screen serves which surface, and which are drawn |
-| `Aidar-UX-Screen-Data-Contract-v1.0-RC1.csv` | 209 rows: per screen and block, the surface keys, requirements, the route of the architecture draft, the fields the screen needs, the fixture, and what the contract does not yet name | Matching screens to data and API |
+| `Aidar-UX-Screen-Data-Contract-v1.0-RC1.csv` | 210 rows: per screen and block, the surface keys, requirements, the route of the architecture draft, the fields the screen needs, the fixture, and what the contract does not yet name | Matching screens to data and API |
 | `Aidar-UX-Owner-Day-Walkthrough-v1.0-RC1.md` | The seven scenes of fixture FX-DAY-0212 and the trip step DAY-T1, from Friday morning to Saturday morning, with path, taps, what is read, the fixture answer and the journeys PWA-01 to PWA-09 | The Owner's day, and the script for the day simulation |
 | `Aidar-UX-Research-Notes-2026-12-30.md` | Platform facts R1 to R4 with source, date and what was read word for word | Why a rule about install, push, badge, widget or accessibility is what it is |
 | `mockups/` | Viewable mockups in plain HTML, CSS and JavaScript, with 84 screenshots | Seeing the design |
@@ -54,8 +54,8 @@ Open `mockups/index.html` in a browser. There is no build step, no server and no
 | Wishes for the requirements track | 0 | Specification 22.2. Q1 to Q11 are answered. |
 | Points for the architecture track | 3 | Specification 22.3, A32 and A34 before CP-05, A33 before KD-09. A1 to A31 and A35 are answered. |
 | Review points still open, each with the step it is due before | 7 | Specification 22.4: L31, L32, L34, L48, L49, L56, L59. L11 to L19 are logged in the review record of PR 4. |
-| Data blocks the contracts name only in part | 3 of 209 | Data Contract, column `In_Arch_Contract` = PARTLY |
-| Data blocks the contracts do not name | 0 of 209 | Data Contract, column `In_Arch_Contract` = NO |
+| Data blocks the contracts name only in part | 3 of 210 | Data Contract, column `In_Arch_Contract` = PARTLY |
+| Data blocks the contracts do not name | 0 of 210 | Data Contract, column `In_Arch_Contract` = NO |
 | Screens specified and not drawn | 0 of 47 | Screen Catalogue 03. Parts that are not drawn: Specification 22.5. |
 | The close band of each real product | Owner setting | Until it is set the screen shows the distance and says that the close check is not set |
 | Tests that need the Owner's devices | 5 | Research Notes 05 |
