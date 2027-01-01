@@ -29,7 +29,7 @@
       lead: { id: 'M1', st: 'due', chip: 'Decide before 10:00', tag: 'Work calendar', title: 'Two work events overlap from 10:30 to 10:45',
         why: 'Northwind weekly review 10:00 to 10:45 and the client call 10:30 to 11:00 are both confirmed.',
         next: 'Decide which to attend, or ask to move one.', primary: 'Review the overlap', href: 'agenda', secondary: 'Defer', ev: 2 },
-      appt: { time: '10:00', title: 'Northwind weekly review', tag: 'Work', st: 'due', icon: 'clock', note: 'Overlaps the client call from 10:30.', prepare: true },
+      appt: { time: '10:00', title: 'Northwind weekly review', tag: 'Work', st: 'due', icon: 'clock', note: 'Overlap from 10:30 to 10:45.', prepare: true },
       actions: [
         { n: 2, title: 'Home insurance renewal: revised quote', sub: 'Reported by mail 06:40, not yet verified on the drive. Decision due 12 Apr.', icon: 'bell', color: 'var(--ink2)', href: 'renewal' },
         { n: 3, title: 'Reconnect Google Drive • Household', sub: 'Connection expired. Until then its documents are unknown.', icon: 'slash', color: 'var(--st-unavailable-fg)', href: 'services' }
@@ -57,7 +57,7 @@
       lead: { id: 'PROP-PREP', st: 'approval', chip: 'Your approval', tag: 'Proposal · Tasks', title: 'Move the preparation task from 10:15 to 11:15',
         why: 'The organizer moved the client call to 11:30. Nothing has been written to the task list.',
         next: 'Approve, choose another time, or decline.', primary: 'Approve', secondary: 'Decline', ev: 1 },
-      appt: { time: '10:00', title: 'Northwind weekly review', tag: 'Work', st: 'ok', icon: 'check', note: 'No overlap now. The client call moved to 11:30.', prepare: true },
+      appt: { time: '10:00', title: 'Northwind weekly review', tag: 'Work', st: 'ok', icon: 'check', note: 'No overlap now. Call at 11:30.', prepare: true },
       actions: [
         { n: 2, title: 'Home insurance renewal: revised quote', sub: 'Reported by mail 06:40, not yet verified on the drive. Decision due 12 Apr.', icon: 'bell', color: 'var(--ink2)', href: 'renewal' },
         { n: 3, title: 'Reconnect Google Drive • Household', sub: 'Connection expired. Until then its documents are unknown.', icon: 'slash', color: 'var(--st-unavailable-fg)', href: 'services' }
@@ -80,6 +80,7 @@
       fx: 'FX-DAY-0212 · DAY-07', day: 'feb13',
       date: 'Saturday, 13 February 2027', time: '07:30', zone: 'EST', person: 'Avery Chen', scope: 'Personal',
       verified: 'Verified 07:25 · 9 of 9 sources · full coverage', cov: null,
+      signinNotice: '<b>Microsoft sign-in ends in 24 days.</b> Renew it.',
       total: 3, totalSt: null, sub: 'Distinct items, verified 07:25',
       counts: { overdue: 0, due: 0, waiting: 1, approval: 1, reminders: 0, agenda: 1, writes: 1, failures: 1 },
       lead: { id: 'PROP-PREP', st: 'failed', chip: 'Write failed · not retried', tag: 'Proposal · Tasks', title: 'The preparation task was not moved',

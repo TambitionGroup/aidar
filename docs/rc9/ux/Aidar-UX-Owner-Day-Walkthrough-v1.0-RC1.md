@@ -90,7 +90,7 @@ Journeys and cases: PWA-01 (AT-03, AT-31, AT-57, AT-63, AT-87), PWA-02 (AT-03, A
 | The person reads | Value |
 | --- | --- |
 | First decision | "Move the preparation task from 10:15 to 11:15". A proposal. Nothing is written to the task list. Approve, or Decline. |
-| Next appointment | 10:00 Northwind weekly review. No overlap now. The client call moved to 11:30. |
+| Next appointment | 10:00 Northwind weekly review. No overlap now. Call at 11:30. |
 | What changed while you were away | 09:05 the organizer moved the client call from 10:30 to 11:30, seen in the Outlook calendar snapshot of 09:05. 09:05 the overlap no longer exists and its history is kept. 09:06 the proposal. |
 | Counters | Union 2, marked partial. Overdue 0, Due today 0, Waiting 1, Approvals 1, Reminders 1, Agenda 3, Write-back 1, Failures 0. Fixture facts. |
 | Insurance quote | Still "reported by mail, not yet verified on the drive" |

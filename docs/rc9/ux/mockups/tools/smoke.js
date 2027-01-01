@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
-['tokens', 'ui', 'data', 'i18n', 'screens-home', 'screens-more', 'screens-ops', 'screens-care', 'screens-access', 'screens-links', 'screens-said', 'screens-facts', 'app'].forEach((f) => require(path.join(root, 'js', f + '.js')));
+['tokens', 'ui', 'data', 'i18n', 'screens-home', 'screens-more', 'screens-ops', 'screens-care', 'screens-access', 'screens-links', 'screens-said', 'screens-facts', 'screens-mail', 'app'].forEach((f) => require(path.join(root, 'js', f + '.js')));
 const A = globalThis.AidarMock;
 const css = fs.readFileSync(path.join(root, 'css', 'aidar.css'), 'utf8');
 const known = new Set((css.match(/\.[a-zA-Z][\w-]*/g) || []).map((c) => c.slice(1)));
@@ -112,7 +112,16 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       if (!/Revision 1 stays in force/.test(c) || !/Keep revision 1/.test(c) || /Drops /.test(c)) note(where, 'a waiting correction hides the approved appointment or gives it a drop date');
     }
     /* sign-in and the pages that allow an AI client (Specification 21.3, 21.8) */
-    if (['signin', 'allow', 'allow-more'].includes(screen)) {
+    /* mail on request: one button per provider, never a start from a busy one, no button without a mail account */
+    if (screen === 'home') {
+      const row = (html.match(/<section class="mbs"[\s\S]*?<\/section>/) || [''])[0];
+      if (scenario === 'first' ? row : (row.match(/class="mb"/g) || []).length !== 2) note(where, 'mail buttons are missing, or stand without a mail account');
+      if (['day02', 'urgent'].includes(scenario) && !/<a class="mb" href="#\/mail-read"/.test(row)) note(where, 'a busy mail button could start a second run');
+      if (scenario === 'offline' && (row.match(/disabled/g) || []).length !== 2) note(where, 'a mail button works offline');
+    }
+    if (screen === 'mail-setup' && scenario !== 'first') ['paid extra usage', 'an instruction and no lock', 'Saving starts nothing', 'The token itself ends only when you delete it in Claude'].forEach((t) => { if (!html.includes(t)) note(where, 'the setup does not say "' + t + '"'); });
+    if (screen === 'signin-refused' && (/@|Avery|Morgan|Riley|Assistant [A-Z]/.test(html) || !html.includes('class="acct"'))) note(where, 'the refused page names a person or lacks the number');
+    if (['signin', 'signin-refused', 'allow', 'allow-more'].includes(screen)) {
       if (/class="tabbar|class="side"|href="#\/(?!signin)/.test(html)) note(where, 'a page outside the session leads into Aidar');
       if (/<input|type="password"/.test(html)) note(where, 'asks for something to be typed');
     }

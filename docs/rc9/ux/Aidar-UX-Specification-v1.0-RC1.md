@@ -3,13 +3,13 @@
 | Field | Value |
 | --- | --- |
 | Document ID | AIDAR-UX-1.0-RC1 |
-| Date | 2026-12-30 |
-| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The closing of L20 to L28, the rules that follow the contracts at `060fa6c` and the four screens drawn last passed at `877028f`. The surface keys and fixtures of the requirements track, Health expenses with the values of the fixture, L29, L30, L33 and L35, and the answers to A27 to A30 passed at `c5e3bcc`. A statement made in an AI client (A31), the client that does the daily work, the states of a claim, of a link and of an interaction check, and L36 to L39 passed at `fd33731`. The entries, rules and health statements that start in an AI client and wait for the person, the page that records something urgent, a new rule, and L42 passed at `1310a2f`. The changes after it are not reviewed yet: facts that a person states, the state of an open item, changes of a record, a calendar or a task (sections 14.1, 16.3 to 16.5), a person's own health facts, topics, kept reports, tests to follow and changes of the family record (sections 20.3, 20.13, 20.15 to 20.17), the question about a named file (section 21.1), and L44 to L46. Builder checks only. No acceptance case has been run. |
+| Date | 2027-01-01 |
+| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The closing of L20 to L28, the rules that follow the contracts at `060fa6c` and the four screens drawn last passed at `877028f`. The surface keys and fixtures of the requirements track, Health expenses with the values of the fixture, L29, L30, L33 and L35, and the answers to A27 to A30 passed at `c5e3bcc`. A statement made in an AI client (A31), the client that does the daily work, the states of a claim, of a link and of an interaction check, and L36 to L39 passed at `fd33731`. The entries, rules and health statements that start in an AI client and wait for the person, the page that records something urgent, a new rule, and L42 passed at `1310a2f`. What a person states, changes and asks for without a document (rows A-49 to A-58 of the architecture track) passed at `8e1eb5a`. The changes after it are not reviewed yet: the mail buttons and their setup (sections 03.1 and 21.9), the page for an account that is not on the access list (section 21.3), the notice on the end of Microsoft sign-in (section 21.10), and rule N4 on the Health tab. Builder checks only. No acceptance case has been run. |
 | Track | iPhone-first UX and functional design |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4`, verified 2026-12-30 |
-| Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `6af9165`, which passed its review (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9) |
+| Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `6af9165`, which passed its review (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9). For the access list, the Microsoft registration and the mail buttons also ID-07, ID-08 and MAIL-07 at `9f5d811`, which is in review. |
 | Fixtures used | `Aidar-Synthetic-Fixtures-v1.0-RC9.json` at `6af9165` (27 fixtures). The mockups do not show FX-URGENT, FX-FIELD-STATE and FX-CLIENT-ALLOW, which are newer. They keep their own values (section 22.1: U8, U16, U19). |
-| Contracts read | API and MCP Contracts V1.0 RC1 of the architecture track, draft pull request 2 at `82e2e16`, with the Data Design and the Development Plan of the same commit. That commit passed its review. The latest part, rows A-49 to A-58, covers what a person states, changes and asks for without a document. Sections 03.7, 14.1, 16.3 to 16.5, 20.3, 20.6, 20.8, 20.10, 20.13, 20.15 to 20.17, 21.1, 21.3, 21.6 and 21.8 follow it. They also follow three points that the architecture track logged and will add to the contracts: N131, N135 and N136. |
+| Contracts read | API and MCP Contracts V1.0 RC1 of the architecture track, draft pull request 2 at `82e2e16`, with the Data Design and the Development Plan of the same commit. That commit passed its review. The latest part, rows A-49 to A-58, covers what a person states, changes and asks for without a document. Sections 03.7, 14.1, 16.3 to 16.5, 20.3, 20.6, 20.8, 20.10, 20.13, 20.15 to 20.17, 21.1, 21.3, 21.6 and 21.8 follow it. They also follow three points that the architecture track logged and will add to the contracts: N131, N135 and N136. Sections 03.1, 21.2, 21.3, 21.9 and 21.10 follow rows A-80 to A-83 at `7bf0355`, which passed their review. Rows A-59 to A-79 are not drawn yet. Their points come with the build step that needs them. |
 | Companion files | Screen Catalogue, Owner Day Walkthrough, Screen Data Contract (CSV), Research Notes, and the mockups in `mockups/` |
 
 All data in this document and in the mockups is invented. The repository is public: no real personal, family, medical or financial data, no account or folder identifier and no baseline source text appears here.
@@ -40,11 +40,13 @@ The Development Plan of the architecture track (`82e2e16`) builds the screens in
 | --- | --- | --- |
 | W-05 | SCR-SIGNIN, SCR-HOME, SCR-ATTENTION, SCR-DETAIL, SCR-EVIDENCE, SCR-NOT-FOUND | 02 to 07, 21.3 |
 | Before a real AI client is connected (CP-03, CP-04) | SCR-ALLOW, the list of clients in SCR-SOURCES, and the sentences of SCR-CLIENT | 21.2, 21.3, 21.8 |
+| F-05 | The page for an account that is not listed (SCR-SIGNIN/not-listed), the changed text of SCR-SIGNIN, and the notice on the end of Microsoft sign-in (SCR-SIGNIN/ends) | 21.3, 21.10 |
 | PA-01 | SCR-INBOX with "Add a record" and the question about a named file | 21.1 |
 | PA-02 | SCR-PROPOSALS, SCR-TASKS, SCR-AGENDA; before this step, facts that a person states and the state of an open item | 14.1, 16 |
 | PA-03 | SCR-BRIEF, SCR-MONITORS | 15.1, 15.3 |
 | PA-04 | SCR-LOG, SCR-ACTIVITY | 15.2, 21.4 |
 | PA-05 | SCR-MENU, SCR-SERVICE | 14 |
+| XO-08, then CP-14 with the real task | The two mail buttons on SCR-HOME, SCR-SOURCES/mail-read, SCR-SOURCES/mail-setup | 03.1, 21.9 |
 | KD-09, CP-05 | A statement made in an AI client: SCR-CLIENT, the entry in SCR-LOG, the list in SCR-ACTIVITY, the changes in SCR-PROPOSALS | 15.2, 16.4, 16.5, 21.3, 21.4 |
 | UX-06 | SCR-KNOWLEDGE, SCR-WIKI, SCR-HISTORY, SCR-GRAPH | 18 |
 | OP-01 | SCR-HEALTH, SCR-HEALTH-PROFILE; before this step, the health facts that a person reports | 20.1, 20.7, 20.8, 20.17 |
@@ -119,7 +121,7 @@ HUB-01 asks for Home, search, Morning Brief, Daily Log, tasks, agenda, knowledge
 | N1 | A count opens its list. A row opens its detail. A specific alert opens its record directly. | DETAIL-01, VIS-04 |
 | N2 | Back returns to the same list or to the same scroll position on Today, with the same filters and selection. | DETAIL-01, LAUNCH-04 |
 | N3 | The detail shows its place in the list ("2 of 5"), with Previous and Next. | DETAIL-01 |
-| N4 | The tab bar stays visible on every screen except under the evidence sheet and during an upload. No tab is hidden or disabled. An empty area explains why it is empty. | Research Notes R4 |
+| N4 | The tab bar stays visible on every screen except under the evidence sheet and during an upload. No tab is ever disabled, and none is hidden because its area is empty: an empty area explains why. There is one exception. A signed-in person who holds no health right for anybody has no Health tab: four tabs, no gap, no lock and no sentence about it. A hidden tab would otherwise be a hint that S8 forbids. `GET /session` decides it, for the account and not for the chosen scope. Everybody holds the right to their own record, so a new, empty workspace has the tab. | Research Notes R4; for the exception PUB-03 and rules S7 and S8, which are requirements and stand above the guideline |
 | N5 | A deep link to a permitted record opens it. A link to a record outside the person's scope shows "Not found" with no hint about what it was. | HUB-01, PUB-03, GRAPH-08 |
 | N6 | An outgoing link (mail, drive, airline site, TaxFinanceAI, Balnexa, ChatGPT, Claude) carries no search term and no record content. The link says where it goes and has an external-link mark. | VIS-04, LAUNCH-03 |
 | N7 | A tab badge is used only for the union count on Today. No other tab carries a badge. | Research Notes R4, NUM-03 |
@@ -148,11 +150,12 @@ The order below is fixed. It follows HOME-01 and HOME-02 and the first-viewport 
 | 2 | Notices | Only when one applies, in this order: an urgent notice (03.7), the offline notice (03.5), the coverage line. The coverage line names the source and says "unknown, not zero". It opens Sources. | 50 |
 | 3 | Attention block | Union count as the large figure, then eight counters in a 4 x 2 grid: Overdue, Due today, Waiting, Approvals, Reminders, Agenda, Write-back, Failures | 167 |
 | 4 | Lead card | Item 1 of the ordered list: status, Evidence link with its count, title and tag, Why now, Next, one primary and one secondary action | 219 |
-| 5 | Next appointment | Time, title, conflict note if any, Prepare | 88 |
+| 5 | Next appointment | Time, title, conflict note if any, Prepare | 64 |
+| 5a | Mail buttons | Read Outlook, Read Gmail, each with its last reading, and the way to the results. Only for a provider at which the signed-in person owns a mail connection (section 21.9). | 44 |
 | 6 | Next actions | Items 2 and 3 of the ordered list. May start below the fold. | Below |
 | | Tab bar | Five tabs, 56 px, plus the 34 px bottom safe area | 90 |
 
-Heights are for the seeded morning in comfortable density, English, measured in Chromium at 390 x 844. The bottom of block 5 is at 736 px and the tab bar starts at 753 px. The automated check in `mockups/tools/shots.js` confirms that block 5 ends above the tab bar in 7 scenarios x 3 themes x 3 densities x 2 languages. In the eighth, with an urgent notice, block 5 may run below the tab bar in standard and comfortable density. The notice, the counts and the first decision never do.
+Heights are for the seeded morning in comfortable density, English, measured in Chromium at 390 x 844. The bottom of block 5 is at 713 px and the tab bar starts at 753 px. The automated check in `mockups/tools/shots.js` confirms that block 5 ends above the tab bar in 7 scenarios x 3 themes x 3 densities x 2 languages. In the eighth, with an urgent notice, block 5 may run below the tab bar in standard and comfortable density. The notice, the counts and the first decision never do. Block 5a ends above the tab bar too, in compact and standard density. In comfortable density, with an urgent notice and with the notice on the end of Microsoft sign-in it may run below.
 
 VIS-02 says "aim for one viewport for the priority overview" and "never shrink text to force a fit". The design meets it by dropping optional second lines in compact density, never by reducing a font size.
 
@@ -1738,6 +1741,7 @@ A record is corrected or marked as wrong with its history, as everywhere (DETAIL
 | Scope preview | Built from the folder choices without scanning a drive | SCOPE-03 |
 | Exclusions | Personal Vault cannot be switched on. A denied folder wins over an included child. | SKIP-01, SKIP-03 |
 | Mail | Gmail: push only, coverage unverified when a notification is missed. Outlook: fifteen hourly slots, the last verified slot and the next check. | MAIL-01 to MAIL-06, fixture FX-MAIL |
+| Mail buttons on Today | Table: each button, the task it wakes with the client whose name the results carry, and whether it is set up. "Aidar has no right to either mailbox." Setup opens section 21.9. | MAIL-07 |
 | External AI clients | Table: client with its address and last use; how many areas it reads and writes, since when; health per person, "Not included" when none. The name carries no mark. A client whose address is not checked says "Not checked", and a program on the device says "A program on this device". A client opens its areas in the words of section 21.8. One button per client takes the access away as a whole, effective from its next request. "For less, take it away and allow the client again." First use: "None. A client appears here after it asked and you allowed it." | ENTRY-01, SCOPE-02 |
 
 **Who does the daily work.** One client writes for each kind of work, so that nothing is written twice (ENTRY-02, ENTRY-03).
@@ -1747,12 +1751,13 @@ A record is corrected or marked as wrong with its history, as everywhere (DETAIL
 | Each new mail, Gmail | mail_event | "New Gmail does not arrive in Aidar." |
 | Hourly mail, Outlook | mail_slot | "New Outlook mail does not arrive in Aidar." |
 | Morning Brief | morning_brief | "No brief is written." |
+| Mail on request, the two buttons on Today | mail_request | "A press starts nothing and says so." |
 | Approved changes to calendar, tasks and files | effects | "What you approve is not carried out. It waits." |
 
 The table has the work, the client that does it and since when, and the other connected clients that could do it. "Change who does it" opens one kind of work with three answers: this client, another one that could do it, or nobody. When another device changed it meanwhile, both are shown and nothing is saved.
 
 1. Only the person changes it. No client can.
-2. A new client takes each kind of work that nobody does and that it is allowed to do, unless the person left it open. A client that is connected already never takes it by itself.
+2. A new client takes each kind of work that nobody does and that it is allowed to do, unless the person left it open. A client that is connected already never takes it by itself. Mail on request is the exception: only the setup of the mail buttons names its client (section 21.9).
 3. When the access of the client ends, nobody does the work until the person names one or allows a new client. The question after "Take away" names the work that stops.
 4. A change of the client changes no coverage. What the earlier client left unfinished stays shown as unfinished.
 
@@ -1760,7 +1765,8 @@ The table has the work, the client that does it and since when, and the other co
 
 | Screen | Content | Requirement |
 | --- | --- | --- |
-| SCR-SIGNIN | The table below | ID-01 to ID-06, HUB-01 |
+| SCR-SIGNIN | The table below | ID-01 to ID-08, HUB-01 |
+| SCR-SIGNIN/not-listed | The account is not on the access list. The table after the cases of SCR-SIGNIN. | ID-07 |
 | SCR-EMPTY | First use: an empty private workspace with what can be done without any connection. No questionnaire. | ID-01, ID-04 |
 | SCR-NOT-FOUND | "This link does not open anything in your account." No hint about what it was. | PUB-03, GRAPH-08 |
 | SCR-CLIENT | In ChatGPT or Claude: the same records through the shared contracts. The tables at the end of this section. | ENTRY-01 to ENTRY-03 |
@@ -1769,7 +1775,7 @@ Sign-in has no tab bar, no search and no link into Aidar. It names no person, al
 
 | Block of SCR-SIGNIN | Content |
 | --- | --- |
-| First card | "Your day, your files, your records in one place." Continue with Google and Continue with Microsoft, the same size and weight. "First time here? The same buttons open a new, empty workspace for you." "Use the same one each time. Google and Microsoft open two separate workspaces, also with the same mail address." |
+| First card | "Your day, your files, your records in one place." Continue with Google and Continue with Microsoft, the same size and weight. "Only accounts that the owner of this Aidar has listed get in. On your first visit you get an empty workspace of your own." "Use the same one each time. Google and Microsoft open two separate workspaces, also with the same mail address." |
 | What signing in does | Table: what Aidar learns (that it is you); mail, files and calendar stay closed; Aidar asks for no password, code or PIN; work done by AI needs the person's own paid ChatGPT or Claude plan, and without one everything can be added, searched and corrected by hand |
 | Language | English or Simplified Chinese, before the sign-in. The link to the privacy page. |
 
@@ -1782,6 +1788,20 @@ Sign-in has no tab bar, no search and no link into Aidar. It names no person, al
 | A link was opened | "Sign in to open this link." Nothing says what it leads to. | The record, or SCR-NOT-FOUND |
 | The address of the urgent entry was opened | "If this is severe, sudden or getting worse, get medical help now. Aidar alerts nobody." | Record something urgent (section 20.16) |
 | No connection | "You are offline. Aidar needs a connection to sign in." | The same page |
+| The account is not on the access list | Nothing above the buttons. The page below opens instead. | The page below |
+
+**An account that is not on the access list (SCR-SIGNIN/not-listed).** Google or Microsoft confirmed the person, and the list of the owner does not hold the account. Like Sign-in, the page has no tab bar, no search and no link into Aidar, and names nobody. English and Simplified Chinese.
+
+| Block | Content |
+| --- | --- |
+| First card | "This Microsoft account may not use this Aidar." That the provider confirmed the person, and that the owner decides who gets in. "Your account number" in a box with fixed-width type, Copy the number, Use another account. |
+| How to get in | Table, step and who: copy the number (the person), give it to the owner in person or in a way in which the owner knows who it is (the person), add it to the list (the owner), sign in again with the same account (the person) |
+| Good to know | The number is no password. Aidar did not save this try. An earlier record is not deleted, and the phone no longer holds a copy. |
+
+1. The number is the entry of the list: the provider and its identifier of the account. The page never shows or asks for a mail address.
+2. The page shows a number only when it came from the sign-in of Aidar itself a moment ago. Opened from a link or after a reload it says "Sign in to see your number.". Otherwise a prepared link could put the number of a stranger before the person (N216).
+3. The number leaves the address bar at once, and no server and no log receives it.
+4. When an entry is removed while Aidar is open, the next request ends the session: "You were signed out. Sign in to go on." This page follows after that sign-in. No sentence says why an entry is missing.
 
 **The same records in an AI client (SCR-CLIENT).** This is no screen of the web app. The mockup is a picture of a conversation, fixture FX-RENEWAL on 12 April, with "Assistant A" of section 21.2. It fixes what a person must be able to read there, not how the client looks.
 
@@ -2007,6 +2027,83 @@ Before the sign-in the page shows nothing of the request (section 21.3). A logo 
 
 Requirements: ENTRY-01 to ENTRY-03, ID-04, ID-05, SCOPE-02. The MCP authorization specification of 25 November 2025 requires that the host that receives the answer is shown, and asks for an extra warning when that host is only the device itself.
 
+### 21.9 Mail buttons (SCR-HOME, SCR-SOURCES/mail-read, SCR-SOURCES/mail-setup)
+
+Two buttons on Today, Read Outlook and Read Gmail. A press wakes the person's own task in Claude once. The task reads the mail of that provider that Aidar has not covered yet and hands the result to Aidar. Aidar holds no right to a mailbox and reads no mail itself (MAIL-07, ENTRY-02).
+
+**On Today.** One row below the next appointment: both buttons, then the way to the results. Each button has two lines: its name, and the last reading as a symbol with a word and a time. A count of mails is the most that stands there, never a sender, a subject or an account. Without a mail connection at a provider its button is absent. Without any, the row is absent.
+
+| State | On the button | A press |
+| --- | --- | --- |
+| Not set up | "Set up first" | Opens the setup. Nothing starts. |
+| Never read | "Not read yet" | Asks for the first reading |
+| asked | "Asked 09:12" | Opens the results. No second start. |
+| reading | "Reading now" | The same |
+| done | "09:12 · 2 mails", or "· no mail" | Asks for a new reading |
+| done_with_gaps, more is left | "Only to Thu 18:20" | Goes on from there |
+| done_with_gaps, a part was left out | "Gaps, 09:10" | Asks again. The results show how far each account is covered. Sources names the folder and its open failures. |
+| not_begun, 15 minutes without a sign | "Not begun, 09:12" | Ends the old request and asks again. The page says to look at the run first, because it may wait for an answer. |
+| not_finished | "Stopped, 09:12" | Reads the rest. What arrived stays. |
+| not_started | "Not started, 09:12" | Asks again. The results give the reason. |
+| uncertain | "Not certain, 09:12" | Opens the results. After 15 minutes the person can ask again. |
+
+1. The time of a finished reading is the time up to which the mail is covered. Every other time is the time of the press. With two accounts at one provider the earlier covered time counts.
+2. A press gives one request. While it is open the button leads to its page, so a second press cannot start a second run. Aidar never starts again by itself.
+3. A state other than done is never worded as read, and a number that is not reported is a dash or "Not yet", never a zero (NUM-02).
+4. Offline both buttons are off and keep their last line. The reason stands in the offline notice (section 06.5).
+5. The buttons repair nothing. A missed slot or notification stays visible in Mail and intake and in Sources, and no message shows "press the button" as its answer (MAIL-01 to MAIL-03).
+
+**Results, SCR-SOURCES/mail-read.**
+
+| Block | Content |
+| --- | --- |
+| Read now | The same two buttons, and what a press does in two sentences |
+| Notice | Only when the last press started nothing: which provider, when, the reason, that Aidar did not try again, and that the regular reading goes on |
+| Last reading, side by side | Table with Outlook beside Gmail: pressed, state, mails read, new or changed entries, held for the person, mail covered to per account, and the run with a link into Claude. No sender, subject or text. The entries stand in the Daily Log. |
+| What a press does | Table with Outlook beside Gmail: what is read (Outlook inbox, sent and junk; Gmail inbox), from which point, 50 mails at most with the oldest first, one run of the plan, that the regular reading goes on, and that nothing changes in the mailbox |
+
+| Reason why nothing started | Sentence |
+| --- | --- |
+| refused | "Claude refused the start. The token has ended, or the task was deleted or switched off. Look at the setup." |
+| limited | "The limit of your AI plan is reached. Aidar buys nothing and does not try again." |
+| unavailable | "Claude does not answer properly now. Nothing was started." |
+| uncertain | "Aidar does not know whether the run began. It never starts a second one for the same press. A run that comes late takes this request." |
+| no_mail_connection | "You have no connected account at this provider." |
+| no_reader | "The AI client of the setup has no access any more. Choose one in the setup." |
+| RATE_LIMITED | "You have pressed 20 times today. Tomorrow you can press again. The regular readings go on." |
+
+**Setup, SCR-SOURCES/mail-setup.** One task in Claude serves both buttons. The page opens from Sources and from a button that says "Set up first".
+
+| Block | Content |
+| --- | --- |
+| Now | Set up since, the client whose name the results carry, the last start, and "Kept encrypted. Aidar never shows it again." for the token. Replace and Remove. Absent before the first setup. |
+| Warning | "The task can do more than read." It holds the connectors that the person leaves in it, also their tools to send and delete. The text from Aidar tells it to read only, and that is an instruction and no lock (GAP-022). |
+| 1. Make the task in Claude | Five steps with their reason: a scheduled task in the cloud without a timetable; the text from Aidar, with a button to copy it; only the connectors Outlook, Gmail and Aidar, and no tool that sends, changes or deletes where Claude lets one switch it off; the trigger API with its address and token, which Claude shows once; usage credits, the paid extra usage, stay switched off |
+| 2. Enter it here | Address, token, client. Save. "Saving starts nothing, because each start uses your plan. Your first press shows whether it works." |
+| What it costs | One press is one run of the plan that the person has. 0 more while paid extra usage is off. 20 presses a day, 50 mails a run. |
+| When you remove it | Aidar deletes address and token. "The token itself ends only when you delete it in Claude." |
+
+1. Aidar cannot see whether paid extra usage is off, and the page says so. It never claims that a press is free in every case.
+2. The address is refused when it has another form, before anything is stored. A client that may not add mail events cannot be chosen.
+3. The steps name pages of another product. They were read in its documentation on 1 January 2027, and no task was made. The names of its buttons can change, so XO-08 reads them again and CP-14 proves them.
+
+### 21.10 End of Microsoft sign-in (SCR-SIGNIN/ends)
+
+The Microsoft registration works with a client secret that ends on a fixed day. Only the first account of the access list sees the notice (ID-08).
+
+| Days left | Line on Today | Place |
+| --- | --- | --- |
+| 60 to 31 | "Microsoft sign-in ends in 45 days. Renew it in time." | A line of its own above the next actions |
+| 30 to 0 | "Microsoft sign-in ends in 24 days. Renew it." | With the notices above the counts, and on top of Needs attention |
+| Past the day | "Microsoft sign-in has ended. Renew it now." | The same |
+| The date is missing or is no date | "Aidar does not know when Microsoft sign-in ends. Enter the date." | The same |
+
+The line opens a page with three blocks: the day and what it means; a table of what stops (new Microsoft sign-ins, also in the other projects that use the registration) and what goes on (Google sign-in, sessions until their own end, the records, the reading of Outlook mail); and the renewal in its order: make a second secret, enter it in each project, try one sign-in in each, enter the new date, delete the old secret last.
+
+1. The line is in no count, because it is no item of the day.
+2. Aidar has no field for the secret. The page says never to type it into Aidar, a chat or a mail.
+3. The page says that the line helps only when Aidar is opened, and asks for a reminder in the own calendar.
+
 ## 22 / UX-derived values and open points
 
 ### 22.1 Values this track invented for the mockups
@@ -2036,8 +2133,9 @@ These are illustrations. They are not fixture facts and no test may rely on them
 | U21 | Graph: "Since Mon 12 Apr 08:05", the breadcrumb, the neighbour limit of eight | Graph | FX-RENEWAL gives the records and the links |
 | U22 | AI client: the conversation, the call at 08:30, the date of 15 April, version 6 of the renewal | Conversational client | FX-RENEWAL gives the record and its amounts |
 | U23 | Medical review: the contact recorded on 11 Feb, as an example of a reason | Medical review, reference block | FX-AMI has the rule and not this case |
-| U24 | The two log entries that Assistant A reported on 10 and 12 March, and Assistant A as the client of all four kinds of daily work since 3 Feb | Activity, Sources | No fixture |
+| U24 | The two log entries that Assistant A reported on 10 and 12 March, and Assistant A as the client of the daily work since 3 Feb, and since 9 Feb for mail on request | Activity, Sources | No fixture |
 | U26 | Everything on the pages drawn for rows A-49 to A-58: the seven stated facts and the museum pass, the open item with its closed items, the changes of 13 March, the nine reported health facts with "Migraine again", the texts and editions of the topic, the four kept reports, the relatives Quinn Chen and Q. Chen, the topics kept out, the added tests, and the file "Scan 0313.pdf". The 2,000 Aurora Air points that expire on 30 June are the fixture's. | Said by you, Tasks/item, Changes, Reported by you, Topic, Health report, Change the family record, Result history, Inbox, Health | No fixture for these kinds yet |
+| U27 | The readings on request with their times and counts, the setup of 9 February, the account number of zeros and words, and the end of the Microsoft secret on 9 March 2027 | Today, Mail read on request, Mail buttons setup, Account not on the list, Microsoft sign-in ends | FX-MAIL and FX-TENANTS have such cases since `9f5d811`, on other days. The states and limits follow them. |
 | U25 | All entries that wait on 13 March: the parking permit, the wiper blades, the rule about bills, the reading, the water stain, the tire change, the two symptoms, Tablet B, Substance A, the contact without a telephone number and the aunt; the library card and the symptom in the conversation of 12 April | Said in an AI client, Said, not confirmed, Record something urgent, Rules, Conversational client | No fixture for `propose_entry` yet |
 
 ### 22.2 Points for the requirements track
@@ -2176,6 +2274,10 @@ L29 to L35 come from the review of `877028f`, which passed in round 1, and L36 t
 | L45 | The page that allows a client left out task changes, and that Read includes the rules about health | Section 21.8. Both are named. |
 | L46 | The Health home named what waits without the safety text | Section 20.1. The text stands first in the block while something of section 03.7 waits. |
 
+The review of `8e1eb5a`, which passed in round 1, logged L47 to L50. They are drawn with the step that needs them.
+
+The phone development track found that rule N4 contradicts rules S7 and S8 on the Health tab (point U3 of its review in draft pull request 9). Settled in section 02.3: the tab is absent for an account without any health right.
+
 The others are open.
 
 | No. | Due | Open point |
@@ -2183,31 +2285,36 @@ The others are open.
 | L31 | Before CP-03 | Section 21.8 describes one present access. A client can hold several, one per installation. List each one, and let the person choose which one the addition replaces, or add beside them. |
 | L32 | Before CP-03 | The medical review switch per person is specified and not drawn. |
 | L34 | Before the timeline is built | The visit of 12 February opens the Profile and not the visit. The row does not show its source, or which source stands first (MED-05). |
+| L47 | Before PA-02 | Which version a corrected record change carries is not shown (section 16.5). |
+| L48 | Before OP-03 | "1 statement waits" is specified for Medicines, the profile and the emergency card, and not drawn there. |
+| L49 | Before OP-07 | The cards for a relative and for a relationship show no Save, Correct and Reject (section 20.15). |
+| L50 | Before PA-02 | Both buttons "Keep this one" of a change that was written late should name their value (section 16.5). |
 
 ### 22.5 Not drawn in this release
 
-Every screen is drawn. Parts that are specified and not drawn: the sheet "Add a record", the cold start without a connection, the pairing steps of Apple Health, the sheet that changes who does the daily work, the correction and withdrawal of a record that a person entered, the sheet that closes an unfiled urgent line, and the notice of a requested account closure on every page. The Chinese interface is drawn for the shell, the first viewport of Today and Sign-in only. Landscape on a phone, 200 percent zoom and the reduced-motion variant are specified and not drawn. No physical device has been used.
+Every screen is drawn. Parts that are specified and not drawn: the sheet "Add a record", the cold start without a connection, the pairing steps of Apple Health, the sheet that changes who does the daily work, the correction and withdrawal of a record that a person entered, the sheet that closes an unfiled urgent line, and the notice of a requested account closure on every page. The Chinese interface is drawn for the shell, the first viewport of Today, Sign-in and the page for an account that is not listed only. The line on Microsoft sign-in is drawn at 24 days only, and the four-tab bar of an account without a health right is not drawn. Landscape on a phone, 200 percent zoom and the reduced-motion variant are specified and not drawn. No physical device has been used.
 
 ## 23 / What was checked
 
 These are checks by the builder of the mockups. They are not an independent review and they are not acceptance evidence. Acceptance cases stay NOT_RUN.
 
-| Check | Tool | Result on 2026-12-30 |
+| Check | Tool | Result on 2027-01-01 |
 | --- | --- | --- |
-| Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 5664 renders | All checks pass |
+| Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 6048 renders | All checks pass |
 | Allow an AI client: health starts off and stands apart, the answer repeats the switches, the receiving address and both buttons are shown, no person without a right is named. The mark of a client stands at its address and never at its name. A client that asks for more meets the same notice, the whole access and the end of the request, and only the health right that it asked for. Sign-in names no client. These pages have no tab bar and no link into Aidar. | Same | All checks pass |
 | Graph: map and list hold the same links. Timeline: the numbers per year and in the filter equal the rows. Expenses: every sum, every state of a claim and every "left" of a benefit is calculated and equals the expected answers of FX-HEALTH-CALC, and two currencies are never added. AI client: no approval is offered, nothing hints at health, a statement of the person reads as reported and changes nothing else, a new date is saved for review, and every empty answer has the neutral line. A disputed link is listed and counted as disputed. The seven states of a claim are those of the contract, and a payment without a claim is assigned to none. | Same | All checks pass |
 | Entries that wait: the severe symptom stands first, Confirm waits while a field is missing, the general list has no health word, the guidance stands first on both health pages, a condition that may be felt now stands with the symptoms and cannot be confirmed without the answer, the urgent entry chooses nobody, shows nothing that waits and cannot record before a person is chosen or without a connection, and no AI client offers a confirmation | Same | All checks pass |
 | Facts, changes and reports of rows A-49 to A-58: each page has its safety or limiting sentences, the number of reported facts and the figure of changed records follow from the rows, and the safety text stands above what waits on the Health home | Same | All checks pass |
+| Mail buttons: one per provider, none without a mail account, off while offline, and a busy one opens its page and starts nothing. The setup names the paid extra usage, the tools of the task and the end of the token. The page for an account that is not listed names nobody and leads nowhere into Aidar. | Same | All checks pass |
 | Markup: tables, chart labels, links, no undefined class | Same | All checks pass |
 | Offline copy names the disconnected source and never claims full coverage. An urgent notice stands above the counts and opens its item; no other scenario shows one. The Visit Brief names every section, shows all 12 result rows with source and status, and never says "none". | Same | All checks pass |
 | The 16 cases of the product monitors give the state and the distance of the fixture | Same | All checks pass |
 | Intake never prints an unconditional "no urgent finding" while a file is not fully read, and its two numbers match the file list. The card and the profile show a gap beside a recorded entry. | Same | All checks pass |
 | Privacy: no health value, meeting text or household B name on Today, the widget or the attention list; no household A name in the first-use scenario | Same | All checks pass |
-| First viewport of Today: the next-appointment row ends above the tab bar | `mockups/tools/shots.js`, Chromium at 390 x 844, 8 scenarios x 3 themes x 3 densities x 2 languages; one exception for the urgent notice, section 03.1 | All checks pass |
-| Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 59 screens x 2 densities | All checks pass, 262 checks |
+| First viewport of Today: the next-appointment row ends above the tab bar | `mockups/tools/shots.js`, Chromium at 390 x 844, 8 scenarios x 3 themes x 3 densities x 2 languages; one exception for the urgent notice, section 03.1. The mail buttons end above it in compact and standard density, with the exceptions of section 03.1. | All checks pass |
+| Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 63 screens x 2 densities | All checks pass, 270 checks |
 | Contrast | Computed from `tokens.js` | Section 07.2 |
 | Chart palette, colour-vision separation | Palette validator of the chart method | Pass on bg and panel |
-| Visual review of the 75 screenshots | By eye | Faults found and fixed are listed in `mockups/README.md` |
+| Visual review of the 80 screenshots | By eye | Faults found and fixed are listed in `mockups/README.md` |
 
 Not checked: a real iPhone or iPad, Safari, VoiceOver, 200 percent zoom, landscape, the Scriptable widget on a device.

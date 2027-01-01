@@ -88,9 +88,17 @@
 /* ---- next appointment ---- */
 .nxt { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px var(--pad); }
 .nxt-time { flex: none; font-family: var(--font-fig); font-size: 22px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums lining-nums; }
+.nxt-time .tag { display: table; margin: 5px auto 0; font-family: var(--font-sans); font-weight: 400; }
 .nxt-b { flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; }
 .nxt-t { font-size: 15px; font-weight: 600; line-height: 1.25; }
 .nxt-s { font-size: 12px; line-height: 1.3; color: var(--ink2); }
+.mbs { display: flex; gap: 8px; }
+.mb { flex: 1; min-width: 0; min-height: 44px; padding: 4px 10px; border: 1px solid var(--line2); border-radius: var(--radius-s); background: var(--panel); color: var(--ink); text-align: left; text-decoration: none; display: flex; flex-direction: column; justify-content: center; gap: 1px; cursor: pointer; }
+.mb-t { font-size: 14px; font-weight: 600; line-height: 1.25; }
+.mb-s { display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 1.3; }
+.mb[disabled] { color: var(--ink2); background: var(--panel2); border-style: dashed; cursor: default; }
+.mb-more { flex: none; width: 44px; align-items: center; padding: 0; color: var(--ink2); }
+.acct { padding: 10px 12px; border: 1px solid var(--line2); border-radius: var(--radius-s); background: var(--panel2); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 
 /* ---- list rows ---- */
 .li { display: flex; align-items: flex-start; gap: 10px; min-height: var(--row); padding: 7px 0; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }

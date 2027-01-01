@@ -3,8 +3,8 @@
 | Field | Value |
 | --- | --- |
 | Document ID | AIDAR-UX-SCR-1.0-RC1 |
-| Date | 2026-12-30 |
-| Status | The versions at `72a5137`, `03007bc`, `46421f0`, `877028f`, `c5e3bcc`, `fd33731` and `1310a2f` passed their independent review. This revision adds seven views and is not reviewed yet. |
+| Date | 2027-01-01 |
+| Status | The versions at `72a5137`, `03007bc`, `46421f0`, `877028f`, `c5e3bcc`, `fd33731`, `1310a2f` and `8e1eb5a` passed their independent review. This revision adds four views and the mail buttons on Today and is not reviewed yet. |
 | Purpose | Publishes the screen IDs of the UX track and maps each one to the surface keys of Shared IDs section 08. Closes GAP-016. |
 | Read with | UX Specification V1.0 RC1, Screen Data Contract V1.0 RC1 (CSV), the mockups in `mockups/` |
 | Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `6af9165`, draft pull request 1, which passed its review |
@@ -56,6 +56,8 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 | SCR-LOG | Daily Log | `#/log` | SUR-LOG | 15.2 | 30 |
 | SCR-SEARCH | Search and workspace | `#/search` | SUR-WORKSPACE | 19 | 31 |
 | SCR-SOURCES | Sources and coverage | `#/sources` | SUR-SOURCES | 21.2 | 32 |
+| SCR-SOURCES/mail-read | Mail read on request, results | `#/mail-read` | SUR-HOME, SUR-SOURCES | 21.9 | 76 |
+| SCR-SOURCES/mail-setup | Setup of the mail buttons | `#/mail-setup` | SUR-SOURCES | 21.9 | 77 |
 | SCR-WIDGET | Home Screen widget, three sizes | `#/widget` | SUR-WIDGET | 12 | 34 |
 | SCR-TASKS | Tasks and dates | `#/tasks` | SUR-TASKS | 16.3 | 43 |
 | SCR-TASKS/item | One open item, its states, and the closed items | `#/task-item` | SUR-TASKS | 16.3 | 71 |
@@ -81,6 +83,8 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 | SCR-FAMILY | Family health space | `#/family` | SUR-FAMILY | 20.15 | 57 |
 | SCR-FAMILY/change | Change the family record | `#/family-change` | SUR-FAMILY | 20.15 | 75 |
 | SCR-SIGNIN | Sign-in | `#/signin` | SUR-SIGNIN | 21.3 | 58, 61 |
+| SCR-SIGNIN/not-listed | Account not on the access list | `#/signin-refused` | SUR-SIGNIN | 21.3 | 78, 79 |
+| SCR-SIGNIN/ends | End of Microsoft sign-in, for the owner | `#/signin-end` | SUR-HOME | 21.10 | 80 |
 | SCR-ALLOW | Allow an AI client | `#/allow` | SUR-ALLOW-CLIENT | 21.8 | 59 |
 | SCR-ALLOW/more | Allow an AI client, one that has access asks for more | `#/allow-more` | SUR-ALLOW-CLIENT | 21.8 | 60 |
 | SCR-GRAPH | Cross-drive graph and its list | `#/graph` | SUR-GRAPH | 18.4 | 62 |
@@ -105,8 +109,8 @@ Every surface key of Shared IDs section 08 appears once in this table.
 
 | Surface key | Screen ID | Status |
 | --- | --- | --- |
-| SUR-SIGNIN | SCR-SIGNIN | DRAWN |
-| SUR-HOME | SCR-HOME, SCR-EMPTY; the monitors section opens SCR-MONITORS | DRAWN |
+| SUR-SIGNIN | SCR-SIGNIN, SCR-SIGNIN/not-listed | DRAWN |
+| SUR-HOME | SCR-HOME, SCR-EMPTY; the mail buttons open SCR-SOURCES/mail-read, and the notice for the owner opens SCR-SIGNIN/ends; the monitors section opens SCR-MONITORS | DRAWN |
 | SUR-ATTENTION | SCR-ATTENTION | DRAWN |
 | SUR-WORKSPACE | SCR-SEARCH | DRAWN |
 | SUR-DETAIL | SCR-DETAIL, SCR-EVIDENCE | DRAWN |
@@ -154,7 +158,7 @@ Every surface key of Shared IDs section 08 appears once in this table.
 | SUR-HEALTH-SYNC | SCR-HEALTH-SYNC; status line on SCR-HEALTH | DRAWN |
 | SUR-FAMILY | SCR-FAMILY | DRAWN |
 | SUR-STATS | SCR-STATS; charts on SCR-SERVICE and SCR-LOG | DRAWN |
-| SUR-SOURCES | SCR-SOURCES; a new AI client is allowed on SCR-ALLOW | DRAWN |
+| SUR-SOURCES | SCR-SOURCES, SCR-SOURCES/mail-read, SCR-SOURCES/mail-setup; a new AI client is allowed on SCR-ALLOW | DRAWN |
 | SUR-RULES | SCR-RULES | DRAWN |
 | SUR-ACTIVITY | SCR-ACTIVITY | DRAWN |
 | SUR-SETTINGS | SCR-SETTINGS; appearance controls on SCR-STATES | DRAWN |
@@ -168,7 +172,7 @@ Count: 56 surface keys (43 single keys and the 13 service keys). 46 are drawn in
 
 | Screen ID | States drawn | States specified and not drawn |
 | --- | --- | --- |
-| SCR-HOME | Partial coverage (seeded, day02), full coverage (next, s05), verified quiet, first use, offline with the coverage gap kept, urgent notice first | Failed refresh, sign-in expired, no health access, two urgent notices |
+| SCR-HOME | Partial coverage (seeded, day02), full coverage (next, s05), verified quiet, first use, offline with the coverage gap kept, urgent notice first; mail buttons: read, no new mail, reading, not started, off while offline, absent without a mail account; Microsoft sign-in ends in 24 days | Failed refresh, sign-in expired, no health access, two urgent notices |
 | SCR-ATTENTION | Full, partial with a note, urgent notice at position 1, first use | Stale |
 | SCR-DETAIL | Verified with missing evidence, deferral, reported by mail and then verified, a changed trip, an urgent notice with the text for a newer report without the mark | Stale-version refusal, conflict between sources |
 | SCR-EVIDENCE | Three sources, one suggested link | Original cannot be opened |
@@ -187,9 +191,9 @@ Count: 56 surface keys (43 single keys and the 13 service keys). 46 are drawn in
 | SCR-BRIEF | Delivered, with one unverified source | Withheld item notice; partial later edition |
 | SCR-LOG | Completed, waiting, failed, deferred, pending, approval; counts at three times of the day; an entry that an AI client reported, with and without a named time, confirmed, corrected and withdrawn, as a reference | Correction linked to its predecessor |
 | SCR-SEARCH | Strongest match with one gap; one source excluded by settings | No results; delayed indexing; health redirect |
-| SCR-SIGNIN | First visit and return, in English and Chinese; the six cases as a reference | None |
+| SCR-SIGNIN | First visit and return, in English and Chinese; the cases as a reference; an account that is not listed, in English and Chinese; the end of Microsoft sign-in with its four levels as a reference | Number copied; opened without a number |
 | SCR-ALLOW | First request with health asked for and off; one that has access asks for more; health switched on, a client that Aidar cannot recognize, and the cases after the answer as a reference | Health not asked for; medical review asked for |
-| SCR-SOURCES | One disconnected source; connected and never read; state per folder class; two AI clients, one with health; who does each kind of daily work, and what stands there when nobody does | Daily work left open by the person; paused; cleanup in progress |
+| SCR-SOURCES | One disconnected source; connected and never read; state per folder class; two AI clients, one with health; who does each kind of daily work, and what stands there when nobody does; mail on request: last reading done, running and not started, its eleven button states and seven reasons as a reference; the setup made, its messages as a reference | Daily work left open by the person; paused; cleanup in progress |
 | SCR-WIDGET | Fresh, stale | Private start tile; partial with a dash |
 | SCR-TASKS | Open, waiting, no date; 14 dated items; changed bill; planning checks; vehicle estimate; one item that waits, the closed items, and an item where the word of the person is not enough | Overdue item; lapsed and retired dates; Todoist not available |
 | SCR-PROPOSALS | Awaits you; approved and failed at the provider; found in mail; list approved as one revision; a correction that waits beside the approved appointment; what each item of a list allows after the approval, as a reference; what was said in an AI client: nothing missing, a field missing, a similar record, a rule, a calendar change; a change beside the present value, a record that changed meanwhile, not yet at the provider, what a withdrawal puts back, written late | Superseded revision; expired after seven days; duplicate found before the write |
@@ -314,3 +318,8 @@ Files are in `mockups/screenshots/`. They are produced by `mockups/tools/shots.j
 | 73-health-topic | SCR-HEALTH-SUMMARIES/topic | Sat 13 Mar 2027, UX-derived (U26) |
 | 74-kept-health-reports | SCR-HEALTH-SUMMARIES/report | Sat 13 Mar 2027, UX-derived (U26) |
 | 75-change-the-family-record | SCR-FAMILY/change | Sat 13 Mar 2027, UX-derived (U26) |
+| 76-mail-read-on-request | SCR-SOURCES/mail-read | day02, UX-derived (U27) |
+| 77-mail-buttons-setup | SCR-SOURCES/mail-setup | seeded, UX-derived (U27) |
+| 78-account-not-listed | SCR-SIGNIN/not-listed | no session, UX-derived (U27) |
+| 79-account-not-listed-zh | SCR-SIGNIN/not-listed | Simplified Chinese |
+| 80-microsoft-sign-in-ends | SCR-SIGNIN/ends | next, UX-derived (U27) |

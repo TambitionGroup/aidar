@@ -23,6 +23,7 @@
     '<b>You are offline.</b> Copy of 07:05, not current.': '<b>您处于离线状态。</b>这是 07:05 的副本，并非最新。',
     '<b>Google Drive • Household</b> off since Wed 21:00.': '<b>Google Drive • Household</b> 自周三 21:00 起断开。',
     '<b>Urgent notice in Health.</b> Open it now.': '<b>健康中有一条紧急通知。</b>请立即打开。',
+    '<b>Microsoft sign-in ends in 24 days.</b> Renew it.': '<b>Microsoft 登录将在 24 天后失效。</b>请立即续期。',
     /* attention block */
     'Needs attention': '需要关注', 'Nothing needs attention': '没有需要关注的事项',
     'Known items. One drive is unverified.': '已知事项。一个云盘尚未核实。',
@@ -58,8 +59,8 @@
     /* next appointment */
     'Next appointment': '下一项日程', 'Prepare': '会前准备', 'Work': '工作', 'Family': '家庭',
     'Family event': '家庭活动', 'Appointment': '预约',
-    'Overlaps the client call from 10:30.': '10:30 起与客户电话重叠。',
-    'No overlap now. The client call moved to 11:30.': '现在已无重叠。客户电话已改到 11:30。',
+    'Overlap from 10:30 to 10:45.': '10:30 至 10:45 重叠。',
+    'No overlap now. Call at 11:30.': '现在已无重叠。电话在 11:30。',
     'No conflicts today.': '今日无冲突。', 'The only event today. No conflicts.': '今日唯一的日程，无冲突。',
     'No conflict. A proposal would move the 14:00 work event to 15:00.': '无冲突。有一项提议拟将 14:00 的工作日程改到 15:00。',
     /* next actions */

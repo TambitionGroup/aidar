@@ -47,11 +47,15 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
       const small = [...document.querySelectorAll('.app a, .app button')].filter((el) => { const b = el.getBoundingClientRect(); return b.top < tab && b.bottom > 0 && b.width > 0 && (b.height + grow(el, 'top', 'bottom') < 43.5 || b.width + grow(el, 'left', 'right') < 43.5); }).map((el) => (el.className || el.tagName) + ' ' + Math.round(el.getBoundingClientRect().width) + 'x' + Math.round(el.getBoundingClientRect().height));
       const wide = [...document.querySelectorAll('.app *')].filter((el) => el.getBoundingClientRect().right > 390.5 && !el.closest('svg')).length;
       const tiny = [...document.querySelectorAll('.app *')].filter((el) => el.children.length === 0 && el.textContent.trim() && !el.closest('svg') && parseFloat(getComputedStyle(el).fontSize) < 12).length;
-      return { tab, bottom: last.getBoundingClientRect().bottom, small, wide, tiny, hdr: q('.hdr').getBoundingClientRect().height };
+      const mail = q('section[aria-label="Read mail now"]');
+      return { tab, mail: mail ? mail.getBoundingClientRect().bottom : 0, bottom: last.getBoundingClientRect().bottom, small, wide, tiny, hdr: q('.hdr').getBoundingClientRect().height };
     }, below);
     checks++;
     const where = [scenario, theme, density, lang].join('/');
     if (r.bottom > r.tab + 0.5) problems.push(where + ': first viewport overflows by ' + Math.round(r.bottom - r.tab) + 'px');
+    /* the two mail buttons stand above the tab bar too; only Comfortable, an urgent notice or the sign-in notice may push them down */
+    if (r.mail > r.tab + 0.5 && density !== 'comfortable' && !['urgent', 'next'].includes(scenario)) problems.push(where + ': the mail buttons run below the tab bar by ' + Math.round(r.mail - r.tab) + 'px');
+    if ((scenario === 'first') !== (r.mail === 0)) problems.push(where + ': the mail buttons are missing, or stand without a mail account');
     if (r.small.length) problems.push(where + ': tap targets under 44px: ' + [...new Set(r.small)].slice(0, 4).join(', '));
     if (r.wide) problems.push(where + ': ' + r.wide + ' elements overflow the 390px width');
     if (r.tiny) problems.push(where + ': ' + r.tiny + ' text elements under 12px');
@@ -61,7 +65,7 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
   jobs = [];
 
   /* 2. Every screen: no horizontal overflow, no text under 12px, no undersized targets, at 390px. */
-  const screens = ['home', 'attention', 'item', 'evidence', 'renewal', 'trip', 'agenda', 'meeting', 'review', 'knowledge', 'wiki', 'history', 'health', 'exam', 'trend', 'visit', 'notice', 'inbox', 'services', 'service', 'brief', 'log', 'search', 'sources', 'states', 'widget', 'monitors', 'tasks', 'proposals', 'activity', 'stats', 'rules', 'settings', 'profile', 'intake', 'meds', 'due', 'ami', 'card', 'summaries', 'sync', 'family', 'signin', 'allow', 'allow-more', 'graph', 'timeline', 'expenses', 'client', 'said', 'said-health', 'urgent-entry', 'said-change', 'stated', 'task-item', 'own-health', 'topic', 'report', 'family-change'];
+  const screens = ['home', 'attention', 'item', 'evidence', 'renewal', 'trip', 'agenda', 'meeting', 'review', 'knowledge', 'wiki', 'history', 'health', 'exam', 'trend', 'visit', 'notice', 'inbox', 'services', 'service', 'brief', 'log', 'search', 'sources', 'states', 'widget', 'monitors', 'tasks', 'proposals', 'activity', 'stats', 'rules', 'settings', 'profile', 'intake', 'meds', 'due', 'ami', 'card', 'summaries', 'sync', 'family', 'signin', 'allow', 'allow-more', 'graph', 'timeline', 'expenses', 'client', 'said', 'said-health', 'urgent-entry', 'said-change', 'stated', 'task-item', 'own-health', 'topic', 'report', 'family-change', 'signin-refused', 'signin-end', 'mail-read', 'mail-setup'];
   for (const screen of screens) for (const density of ['compact', 'comfortable']) jobs.push(async () => {
     const o = { screen, density, view: 'full', theme: density === 'compact' ? 'grace' : 'winter' };
     const { ctx, page } = await open(o);
@@ -122,7 +126,8 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
       ['62-graph', { screen: 'graph', view: 'full' }], ['63-health-timeline', { screen: 'timeline', view: 'full' }], ['64-health-expenses', { screen: 'expenses', view: 'full' }], ['65-ai-client', { screen: 'client', view: 'full' }],
       ['66-said-in-an-ai-client', { screen: 'said', view: 'full' }], ['67-health-statements-waiting', { screen: 'said-health', view: 'full' }], ['68-record-something-urgent', { screen: 'urgent-entry', view: 'full' }],
       ['69-changes-you-asked-for', { screen: 'said-change', view: 'full' }], ['70-said-by-you', { screen: 'stated', view: 'full' }], ['71-one-open-item', { screen: 'task-item', view: 'full' }], ['72-reported-by-you', { screen: 'own-health', view: 'full' }],
-      ['73-health-topic', { screen: 'topic', view: 'full' }], ['74-kept-health-reports', { screen: 'report', view: 'full' }], ['75-change-the-family-record', { screen: 'family-change', view: 'full' }]
+      ['73-health-topic', { screen: 'topic', view: 'full' }], ['74-kept-health-reports', { screen: 'report', view: 'full' }], ['75-change-the-family-record', { screen: 'family-change', view: 'full' }],
+      ['76-mail-read-on-request', { screen: 'mail-read', scenario: 'day02', view: 'full' }], ['77-mail-buttons-setup', { screen: 'mail-setup', view: 'full' }], ['78-account-not-listed', { screen: 'signin-refused', view: 'full' }], ['79-account-not-listed-zh', { screen: 'signin-refused', lang: 'zh' }], ['80-microsoft-sign-in-ends', { screen: 'signin-end', scenario: 'next', view: 'full' }]
     ];
     await pool(list.map(([name, o]) => async () => {
       const { ctx, page } = await open(o, 2);

@@ -137,8 +137,8 @@
   function nextAppt(ctx, sc) {
     var a = sc.appt;
     if (!a) return '';
-    return '<section class="panel nxt" aria-label="Next appointment"><span class="nxt-time num">' + a.time + '</span>' +
-      '<a class="nxt-b" href="#/agenda" style="text-decoration: none; color: inherit"><span class="nxt-t" style="display: block">' + e(T(ctx, a.title)) + ' <span class="tag">' + e(T(ctx, a.tag)) + '</span></span>' +
+    return '<section class="panel nxt" aria-label="Next appointment"><span class="nxt-time num">' + a.time + '<span class="tag">' + e(T(ctx, a.tag)) + '</span></span>' +
+      '<a class="nxt-b" href="#/agenda" style="text-decoration: none; color: inherit"><span class="nxt-t" style="display: block">' + e(T(ctx, a.title)) + '</span>' +
       '<span class="nxt-s rowx" style="gap: 4px; align-items: flex-start; color: var(--st-' + a.st + '-fg)">' + U.ico(a.icon, 13) + '<span>' + e(T(ctx, a.note)) + '</span></span></a>' +
       (a.prepare ? U.btn(T(ctx, 'Prepare'), { small: true, href: '#/meeting', aria: 'Prepare meeting: open the Meeting Brief for this occurrence' }) : '<span class="li-c">' + U.ico('chev', 18) + '</span>') + '</section>';
   }
@@ -203,7 +203,7 @@
         ['Outlook calendar • Personal primary', 'Operator snapshots', ok + thr],
         ['Google Drive • Household', 'Selected folders', gap ? U.st('unavailable', 'Off', { plain: true }) + '<span class="cell-s">since Wed 21:00</span>' : ok + thr],
         ['OneDrive • Personal', 'Selected folders, read-only', ok + thr]
-      ] }) + '</div>' + U.asof((gap ? 'Full coverage through ' + vt + ' except Google Drive • Household.' : 'Full coverage through ' + vt + '.') + ' Four more sources are listed in Sources.'));
+      ] }) + '</div>' + '<div class="rowx wrap" style="margin-top: 8px">' + U.more('Mail read on request', '#/mail-read') + '</div>' + U.asof((gap ? 'Full coverage through ' + vt + ' except Google Drive • Household.' : 'Full coverage through ' + vt + '.') + ' Four more sources are listed in Sources.'));
   }
 
   function healthSec(ctx, sc) {
@@ -285,7 +285,8 @@
      Offline and the gap share one box, so the next appointment stays above the tab bar. */
   function coverage(ctx, sc) {
     return (sc.urgent ? strip(ctx, 'overdue', sc.urgent.html, sc.urgent.href, 'Urgent notice in Health. Opens the notice.') : '') +
-      (sc.offline ? strip(ctx, 'stale', [sc.offline].concat(sc.cov ? sc.cov.brief : []), 'sources') : sc.cov ? strip(ctx, sc.cov.kind, sc.urgent ? sc.cov.brief : sc.cov.html, 'sources') : '');
+      (sc.offline ? strip(ctx, 'stale', [sc.offline].concat(sc.cov ? sc.cov.brief : []), 'sources') : sc.cov ? strip(ctx, sc.cov.kind, sc.urgent ? sc.cov.brief : sc.cov.html, 'sources') : '') +
+      (sc.signinNotice ? strip(ctx, 'partial', sc.signinNotice, 'signin-end') : '');
   }
 
   function firstSteps() {
@@ -299,7 +300,7 @@
 
   S.home = function (ctx) {
     var sc = scen(ctx);
-    var top = coverage(ctx, sc) + attention(ctx, sc) + decision(ctx, sc) + nextAppt(ctx, sc) + nextActions(ctx, sc), rest;
+    var top = coverage(ctx, sc) + attention(ctx, sc) + decision(ctx, sc) + nextAppt(ctx, sc) + A.homeParts.mailRow(ctx, sc) + nextActions(ctx, sc), rest;
     if (sc.first) {
       rest = firstSteps();
     } else if (sc.quiet) {
@@ -621,7 +622,7 @@
         ] }) + U.asof('A source is verified only when each of its folders is. One failed folder makes the counts partial, although another folder is current.')) +
         U.sec('Connected, never read', '', '<dl class="kv"><dt>OneDrive • Archive</dt><dd>Knowledge off, no Inbox. Aidar reads nothing here.</dd><dt>Excluded folders</dt><dd>Personal Vault, phone photo sync, old albums, 1 private folder</dd></dl>' +
           '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Add a source', { small: true, icon: 'plus' }) + U.btn('Folders and exclusions', { small: true }) + '</div>') +
-        A.clientsBlock(ctx)
+        A.mailReaderBlock() + A.clientsBlock(ctx)
     };
   };
 

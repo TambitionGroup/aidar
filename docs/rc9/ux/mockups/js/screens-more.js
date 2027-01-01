@@ -477,6 +477,8 @@
     summaries: { title: 'Summaries', tab: 'health', back: 'health', h: 'No summary yet', p: 'A summary is made when you ask for it, from the records that exist at that moment.' },
     sync: { title: 'Apple Health sync', tab: 'health', back: 'health', h: 'No iPhone is paired', p: 'Choose the types and the times, read what is sent, then pair this iPhone with the Shortcut. The pairing code is shown once.', a: [['Pair this iPhone', 'settings']] },
     family: { title: 'Family space', tab: 'health', back: 'health', h: 'You are in no family space', p: 'A space opens when someone shares its folder with you. A family name gives nobody access.' },
+    'mail-read': { title: 'Mail read on request', h: 'No mail account is connected', p: 'The buttons “Read Outlook” and “Read Gmail” appear on Today after you connect an account of your own.', a: [['Connect mail', 'sources']] },
+    'mail-setup': { title: 'Mail buttons, setup', back: 'sources', h: 'Connect mail first', p: 'The buttons wake a task in your own Claude account. They need a connected mail account and an AI client that you allowed.', a: [['Connect mail', 'sources']] },
     none: { title: 'Not found', chip: 'Nothing to open', h: 'This link does not open anything in your account', p: 'The record may have been removed, or the link may belong to another account. Aidar does not say which.', a: [['Go to Today', 'home']] }
   };
   var KINDS = [['mail', 'Mail', 'Gmail or Outlook. Aidar says honestly how often it can read each one.'], ['cal', 'Calendar', 'Read through your calendar operator. Aidar never writes without your approval.'], ['list', 'Tasks', 'Todoist. Writes are proposals until you approve them.'], ['cloud', 'Drives', 'Google Drive or OneDrive. You pick the folders; indexing starts off.'], ['mic', 'Meeting notes', 'Granola, one folder at a time, on demand.'], ['heart', 'Apple Health', 'An iPhone Shortcut uploads on a schedule you set.']];
@@ -487,7 +489,7 @@
   /* The screen to draw for this context. Every viewport goes through here. */
   A.screenFor = function (ctx) {
     var sc = A.scen(ctx), f = S[ctx.screen] || S.home, d;
-    if (!sc.first || ['signin', 'allow', 'allow-more', 'client', 'urgent-entry'].indexOf(ctx.screen) >= 0 || ctx.screen === 'home' || ctx.screen === 'states' || ctx.screen === 'settings') return f(ctx);
+    if (!sc.first || ['signin', 'signin-refused', 'allow', 'allow-more', 'client', 'urgent-entry'].indexOf(ctx.screen) >= 0 || ctx.screen === 'home' || ctx.screen === 'states' || ctx.screen === 'settings') return f(ctx);
     if (ctx.screen === 'services') {
       return { hdr: { title: 'All of Aidar', sub: '13 services · nothing set up yet' }, tab: 'home',
         body: '<section class="panel" style="padding-top: 2px; padding-bottom: 2px">' + D.services.map(function (s, i) {

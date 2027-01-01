@@ -13,12 +13,12 @@
     ['services', 'All of Aidar'], ['service', 'Service workspace'], ['brief', 'Morning Brief'], ['log', 'Daily Log'], ['search', 'Search'], ['sources', 'Sources'], ['states', 'State designs'], ['widget', 'Widget'],
     ['tasks', 'Tasks and dates'], ['task-item', 'One open item'], ['proposals', 'Proposals'], ['said', 'Said in an AI client, waiting'], ['said-change', 'Changes you asked for'], ['stated', 'Facts said by you'], ['monitors', 'Product and market monitors'], ['activity', 'Activity and Run Log'], ['stats', 'Statistics'], ['rules', 'Rules and approvals'], ['settings', 'Settings'],
     ['profile', 'Health profile'], ['intake', 'Health intake'], ['meds', 'Medicines'], ['due', 'Due and follow-up'], ['ami', 'Medical review'], ['card', 'Emergency card'], ['summaries', 'Health summaries'], ['sync', 'Apple Health sync'], ['family', 'Family space'], ['said-health', 'Health statements that wait'], ['urgent-entry', 'Record something urgent'], ['own-health', 'Health facts reported by you'], ['topic', 'One health topic'], ['report', 'Kept health reports'], ['family-change', 'Change the family record'],
-    ['signin', 'Sign-in'], ['allow', 'Allow an AI client'], ['allow-more', 'AI client asks for more'], ['client', 'The same records in an AI client']
+    ['signin', 'Sign-in'], ['signin-refused', 'Account not on the list'], ['signin-end', 'Microsoft sign-in ends'], ['mail-read', 'Mail read on request'], ['mail-setup', 'Mail buttons, setup'], ['allow', 'Allow an AI client'], ['allow-more', 'AI client asks for more'], ['client', 'The same records in an AI client']
   ];
   A.scenarioList = [['seeded', 'Fri 12 Feb 07:10 · seeded morning'], ['day02', 'Fri 12 Feb 09:20 · during work'], ['next', 'Sat 13 Feb 07:30 · next morning'], ['s05', 'Mon 12 Apr 08:35 · five items'], ['quiet', 'Sun 14 Feb 08:00 · verified quiet'], ['first', 'First use · nothing connected'], ['offline', 'Offline · stale copy'], ['urgent', 'Urgent notice · during work']];
 
   function homeColumns(ctx, sc, n) {
-    var top = P.coverage(ctx, sc) + P.attention(ctx, sc) + P.decision(ctx, sc) + P.nextAppt(ctx, sc) + P.nextActions(ctx, sc), c;
+    var top = P.coverage(ctx, sc) + P.attention(ctx, sc) + P.decision(ctx, sc) + P.nextAppt(ctx, sc) + P.mailRow(ctx, sc) + P.nextActions(ctx, sc), c;
     if (sc.first) c = [top, P.firstSteps()];
     else if (sc.quiet) c = [top + P.changed(ctx, sc), P.brief(ctx, sc) + P.services(ctx, sc)];
     else if (n === 3) c = [top + P.changed(ctx, sc), P.brief(ctx, sc) + P.agenda(ctx, sc) + P.tasks(ctx, sc) + P.mail(ctx, sc), P.health(ctx, sc) + P.inbox() + P.knowledge() + P.services(ctx, sc) + P.log() + P.monitors()];

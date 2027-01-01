@@ -18,7 +18,7 @@
       bare: true, hdr: { title: 'Aidar', sub: L('Your personal assistant', '您的个人助理') },
       body:
         U.sec(L('Your day, your files, your records in one place.', '您的日程、文件与记录，集中在一处。'), '', '<div class="stack">' + wide(L('Continue with Google', '使用 Google 继续'), { kind: 'primary' }) + wide(L('Continue with Microsoft', '使用 Microsoft 继续'), { kind: 'primary' }) + '</div>' +
-          '<p class="small" style="margin-top: 10px">' + L('First time here? The same buttons open a new, empty workspace for you.', '第一次使用？同样的按钮会为您打开一个新的空白工作区。') + '</p>' +
+          '<p class="small" style="margin-top: 10px">' + L('Only accounts that the owner of this Aidar has listed get in. On your first visit you get an empty workspace of your own.', '只有此 Aidar 的所有者列入名单的账号才能进入。首次登录时，您会得到一个属于自己的空白工作区。') + '</p>' +
           '<p class="small muted" style="margin-top: 6px">' + L('Use the same one each time. Google and Microsoft open two separate workspaces, also with the same mail address.', '请每次使用同一种登录方式。即使邮箱地址相同，Google 与 Microsoft 也会打开两个独立的工作区。') + '</p>') +
         U.sec(L('What signing in does', '登录意味着什么'), '', U.tbl({ cls: 'tbl-last', caption: L('What signing in does', '登录意味着什么'), cols: [{ h: L('Question', '问题'), w: 36 }, { h: L('Answer', '说明'), w: 64 }], rows: [
           [L('What Aidar learns', 'Aidar 得知什么'), L('That it is you. Google or Microsoft checks this, not Aidar.', '仅确认是您本人。由 Google 或 Microsoft 核实，而非 Aidar。')],
@@ -29,7 +29,7 @@
         U.sec(L('Language', '语言'), '', U.seg(['English', '简体中文'], zh ? 1 : 0) + '<div class="rowx wrap" style="margin-top: 4px">' + U.more(L('Privacy', '隐私说明'), '#/signin') + '</div>') +
         U.sec('What this page can say', '<span>design reference</span>', U.tbl({ cls: 'tbl-last', caption: 'States of the sign-in page', cols: [{ h: 'Case', w: 36 }, { h: 'Shown above the buttons', w: 64 }], rows: [
           ['Stopped at the provider', 'Sign-in was not finished. Nothing was created.'], ['Provider does not answer', 'Microsoft does not answer now. Try again in a few minutes.' + sub('The hint names no second account.')],
-          ['Session ended', 'You were signed out. Sign in to go on.' + sub('Then the page that was open returns.')], ['An AI client sent you', 'An AI client asks for access to your Aidar. Sign in first. You decide on the next page.' + sub('No name stands here. Only a client that Aidar has registered itself is named before the sign-in.')], ['No connection', 'You are offline. Aidar needs a connection to sign in.'], ['A link was opened', 'Sign in to open this link.' + sub('Nothing says what it leads to.')]
+          ['Account not on the list', 'Opens a page of its own, with the account number to hand to the owner.'], ['Session ended', 'You were signed out. Sign in to go on.' + sub('Then the page that was open returns.')], ['An AI client sent you', 'An AI client asks for access to your Aidar. Sign in first. You decide on the next page.' + sub('No name stands here. Only a client that Aidar has registered itself is named before the sign-in.')], ['No connection', 'You are offline. Aidar needs a connection to sign in.'], ['A link was opened', 'Sign in to open this link.' + sub('Nothing says what it leads to.')]
         ] }))
     };
   };
@@ -126,6 +126,7 @@
   A.writers = [
     ['mail_event', 'Each new mail', 'Gmail', 'Assistant A', [], 'New Gmail does not arrive in Aidar.'],
     ['mail_slot', 'Hourly mail', 'Outlook, 08:00 to 22:00', 'Assistant A', [], 'New Outlook mail does not arrive in Aidar.'],
+    ['mail_request', 'Mail on request', 'The two buttons on Today', 'Assistant A', [], 'A press starts nothing and says so.'],
     ['morning_brief', 'Morning Brief', '06:00', 'Assistant A', [], 'No brief is written.'],
     ['effects', 'Approved changes', 'Calendar, tasks and files', 'Assistant A', [], 'What you approve is not carried out. It waits.']
   ];
@@ -135,8 +136,8 @@
       ['Assistant A' + sub('assistant-a.example') + sub('used today 06:58'), 'Reads 4 areas, writes 6' + sub('since 3 Feb'), U.st('partial', 'Adds', P1) + sub('Avery. No reading.')], ['Assistant B' + sub('assistant-b.example') + sub('used Thu 18:20'), 'Reads 2 areas' + sub('since 8 Feb'), U.st('unavailable', 'Not included', P1)]
     ] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Take away: Assistant A', { small: true }) + U.btn('Take away: Assistant B', { small: true }) + '</div>' + U.asof('Access ends as a whole, from the next request of the client. For less, take it away and allow the client again. A new one asks on a page of its own.')) +
       U.sec('Who does the daily work', '<span>' + A.writers.length + ' kinds of work</span>', U.tbl({ cls: 'tbl-last', caption: 'The one client that writes for each kind of daily work', cols: [{ h: 'Work', w: 40 }, { h: 'Done by', w: 32 }, { h: 'Could do it', w: 28 }], rows: A.writers.map(function (w) {
-        return [w[1] + sub(w[2]), w[3] + sub('since 3 Feb'), w[4].length ? w[4].join(', ') : mut('No other')];
+        return [w[1] + sub(w[2]), w[3] + sub(w[0] === 'mail_request' ? 'since 9 Feb' : 'since 3 Feb'), w[4].length ? w[4].join(', ') : mut('No other')];
       }) }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Change who does it', { small: true }) + '</div>' + U.asof('One client for each kind of work, so nothing is written twice. Only you change it. When its access ends, nobody does the work until you name another client.')) +
-      U.sec('When nobody does it', '<span>design reference</span>', U.tbl({ cls: 'tbl-last', caption: 'What a kind of work without a client shows', cols: [{ h: 'Work', w: 40 }, { h: 'Shown', w: 60 }], rows: A.writers.map(function (w) { return [w[1], U.st('unavailable', 'Nobody', P1) + sub(w[5])]; }) }) + U.asof('Left open by you: it stays open, also when a new client is allowed. Otherwise the next new client that may do it takes it.'));
+      U.sec('When nobody does it', '<span>design reference</span>', U.tbl({ cls: 'tbl-last', caption: 'What a kind of work without a client shows', cols: [{ h: 'Work', w: 40 }, { h: 'Shown', w: 60 }], rows: A.writers.map(function (w) { return [w[1], U.st('unavailable', 'Nobody', P1) + sub(w[5])]; }) }) + U.asof('Left open by you: it stays open, also when a new client is allowed. Otherwise the next new client that may do it takes it. Mail on request is the exception: only the setup of the mail buttons names its client.'));
   };
 })(typeof window !== 'undefined' ? (window.AidarMock = window.AidarMock || {}) : (globalThis.AidarMock = globalThis.AidarMock || {}));
