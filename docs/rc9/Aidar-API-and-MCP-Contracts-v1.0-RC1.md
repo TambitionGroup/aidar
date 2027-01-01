@@ -152,10 +152,11 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 
 | Endpoint | Source | Contract | Surface |
 | --- | --- | --- | --- |
-| GET /inbox | TA 15 | Destinations, intake states, exceptions, provider link, revision, next action | SUR-INBOX |
+| GET /inbox | TA 15 | Destinations, intake states, exceptions, provider link, revision, next action. With intake_id one file by its entry, in every state. Empty when there is none or the caller may not see it, without a difference. | SUR-INBOX |
+| GET /inbox/{binding}/open | NEW | Redirects to this Inbox folder at the provider. Only for the owner of the source, for a health folder with the right to it, otherwise NOT_FOUND. The address is built from the stored reference and is no bearer link. Reasons of a failure and the audit row as for GET /evidence/{id}/open. | SUR-INBOX |
 | POST /uploads | TA 09 | folder_binding_id, name, MIME type, size, Idempotency-Key. Opens a session at the provider for one new file in that Inbox folder. Not available to a client. Section 05C. | SUR-INBOX |
 | POST /uploads/{id}/complete | TA 09 | Provider reference. The server reads the file at the provider before it accepts. Returns the item, its revision, the receipt and the intake link. Section 05C. | SUR-INBOX |
-| POST /inbox/{binding}/check | NEW | Check now. Runs that binding's reconciliation inside this request (TA JOB-06). | SUR-INBOX |
+| POST /inbox/{binding}/check | NEW | Check now. Runs that binding's reconciliation inside this request (TA JOB-06). The Inbox page also calls it once when it is opened, for each active Inbox folder of the account whose last look is two minutes old or older. It shows first what Aidar holds and then what the look found. GET /inbox itself starts nothing and writes nothing. | SUR-INBOX |
 | POST /mail-reads | NEW | A press on a mail button of Home. Body: provider, google or microsoft. Idempotency-Key. Stores one read request and starts the external task of this person once. Section 05C, Mail reading on request. | SUR-HOME |
 | GET /mail-reads/{id} | NEW | The state of one own request | SUR-HOME, SUR-SOURCES |
 | PUT /mail-reader, DELETE /mail-reader | NEW | The task that a press starts: its address, its token and the connected client that it uses. The token is written and never returned. DELETE removes both. | SUR-SOURCES |
@@ -1277,7 +1278,7 @@ Nothing is leased before it is known whose the item is and whether it concerns h
 | The reference is not registered, and a folder of this account cannot be listed by Aidar now | NOT_FOUND as below, with a coverage gap, so the sentence says that not every source could be read. It does not say that the file lies there. |
 | An archive file (zip and the like) | Registered and HELD with archive. Aidar and the operator unpack nothing. The person puts the files of it into the Inbox one by one. |
 | A file that Aidar or an operator made (an export, a kept report, a copy that a change wrote) | HELD with generated_file. It is no original and supports nothing. The person can say that it is one (POST /intake/{id}/decisions). It is recognised by its digest or its provider reference in a readback, and by nothing else. The step that first makes such a file adds it to what is compared. Until then nothing sets this state. |
-| The name fits several items | INVALID with several_items and at most five of them, with label and folder class. The person says which one. A name is searched only among the registered items that this client may see. |
+| The name fits several items | INVALID with several_items and at most five of them, each with label, folder class, provider_ref and intake_id. intake_id is null for a file outside the Inbox that nobody has named yet. The next call then names it by provider_ref. The person says which one. A name is searched only among the registered items that this client may see. |
 | Outside the allowed roots, excluded, or not found | NOT_FOUND, the same for all three |
 | A file that exists only in the conversation | The tool has no field for it. The assistant asks the person to put it into the Inbox. |
 
