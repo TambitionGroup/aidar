@@ -405,6 +405,9 @@ describe("a record that a person entered", () => {
       { due_on: "2027-05-08", state: "open" },
       { due_on: "2027-05-08", state: "done" },
     ]);
+    // No version tells how a marker came, and that the item stands beside an event.
+    const silent = ["health_taken", "person_wrote", "key_row", "beside_event_id"];
+    expect(versions.flatMap((row) => Object.keys(row.fields)).filter((key) => silent.includes(key))).toEqual([]);
     // What the record said before its first change came without a statement, and says so.
     const earlier = await rows.make("life.obligation", deadline);
     await write("obligation", earlier.obligation_id, 1, { state: "done" }, "corrected", null, done);

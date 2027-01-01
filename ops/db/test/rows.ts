@@ -15,6 +15,8 @@ const MORE: Record<string, () => Row> = {
   }),
   "source.evidence": () => ({ kind: "operator_readback" }),
   "source.meeting_binding": () => ({ folder_ref: "sample-folder" }),
+  "source.coverage": () => ({ mode: "event" }),
+  "source.upload": () => ({ started_at: "2027-01-04T05:00:00Z", expires_at: "2027-01-05T05:00:00Z" }),
   "life.proposal": () => ({ kind: "appointment", changes_provider: false }),
   "life.proposal_item": () => ({ object_ref: "sample-1" }),
   "life.trip": () => ({ kind: "journey", booking_ref: randomUUID() }),
@@ -38,6 +40,7 @@ const MORE: Record<string, () => Row> = {
 const ALSO: Record<string, string[]> = {
   "knowledge.case_link": ["evidence_id"],
   "knowledge.experience": ["lessons"],
+  "ops.job": ["account_id"], // its default asks the context
   "ops.version_history": ["actor", "actor_kind"],
   "ops.permission_history": ["actor", "actor_kind"],
 };
