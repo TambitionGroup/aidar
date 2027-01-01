@@ -60,15 +60,20 @@ Request keys are deterministic so that a second delivery of the same thing repla
 
 | Write | request_key built from |
 | --- | --- |
-| Event from mail | role, account alias, provider message reference, attachment reference if any, extraction revision. The revision rises by one when the same message is read again, and for the one repeated submission with received_at (API 05, submit_event). |
-| Slot coverage | role, account alias, folder class, policy version, local date, slot hour |
+| Event from mail | role, binding, provider message reference, attachment reference if any, extraction revision. The revision rises by one when the same message is read again, and for the one repeated submission with received_at (API 05, submit_event). |
+| Slot coverage | role, binding, folder class, policy version, local date, slot hour |
 | Coverage of a reading on request | role, read request ID, connection, folder class |
-| Event coverage | role, account alias, provider event or message reference, number of the attempt. The first attempt is 1. The number of a later one comes from open_messages of get_context. |
+| Event coverage | role, binding, provider event or message reference, number of the attempt. The first attempt is 1. The number of a later one comes from open_messages of get_context. |
+| Closing of a run | role, kind of run, local date, and the slot hour, the edition, the reference of the notification or the read request ID |
 | Brief edition | scope, local date, edition |
 | Effect report | effect ID, attempt number |
 | Meeting claims | binding, note reference, revision digest |
 | Intake findings | intake ID, expected revision, lease generation |
 | Statement in a conversation, or a proposal made from one | Not built from its content. A new random value (UUID) for each thing that the person says, repeated only to send that statement again. |
+
+The binding is the connection ID from get_context. An alias can be changed and can hold characters that a key does not allow. Of a reference with more than 120 characters the last 120 go into the key. The payload holds the whole reference, so two messages with the same key would give CONFLICT_KEY and never a silent REPLAY.
+
+A second run of the same slot has another reading time, so its reports would conflict with the first ones. Therefore the operator of a slot asks get_receipt for the key of the closing before it reads, and ends when it is known. Before it reads a folder class it asks for the key of its coverage report, and leaves the class out when it is known, whatever the outcome was. What the first report did not cover stays a gap, and the next slot starts there.
 
 On a timeout the operator calls get_receipt with the same key before anything else. An unknown provider write is reconciled by exact provider identity. Automatic retries of an ambiguous provider write: zero (TA section 06 step 5).
 
