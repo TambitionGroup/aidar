@@ -199,6 +199,11 @@ export class Browser {
   }
 }
 
+/** The value with another tag. The last character of a tag holds two bits that count for nothing, so a change at the end
+ *  can leave the tag as it was, about once in a thousand runs. The first character always counts. */
+export const withAnotherTag = (sealed: string): string =>
+  sealed.replace(/\.(.)(?=[^.]*$)/, (_, first) => (first === "x" ? ".y" : ".x"));
+
 export const pkce = () => {
   const verifier = randomBytes(32).toString("base64url");
   return { verifier, challenge: createHash("sha256").update(verifier).digest("base64url") };
