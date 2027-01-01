@@ -241,6 +241,30 @@ The run before it, 53067580531, ended with an error of the workflow file: a wron
 
 Not covered on Neon: the new api functions, rows in the tables of files received and chosen folders, and the time of one change that withdraws very many files against the limit of 8 seconds for a statement. That time is NOT_RUN here and is needed before a real drive is connected.
 
+### Repeat with the access list of F-05 and the run protocol of XO-01
+
+Run on GitHub at commit 72b70db, 1 January 2027 UTC, workflow run 53084578109. Code under test: commit 0497a1e of PR 10, which joins both steps, with the new migrations 0033 and 0034. Its full run on GitHub, 53084472228, passed too. A later fix commit needs a repeat.
+
+| Part | Upgrade from 2fddc7d | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0032 with the old version, then 0033 and 0034 with the new one | PASSED, 0002 to 0034 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 25 of 25 before and 26 of 26 after | PASSED, 26 of 26 |
+| Rows of the old version | PASSED, see below | Not applicable |
+
+The 26th test is new in the version under test: with an empty access list nobody gets in.
+
+The upgrade started with 260 rows in 53 tables. Two changes of old rows are intended, and the run checks both values instead of leaving them out:
+
+| Change | Checked | Result |
+| --- | --- | --- |
+| 0033 gives each identity a digest | The digest is computed again from issuer and subject, 3 identities | PASSED |
+| 0034 gives a start to connected mail and calendar sources that had none | The start equals the time at which the source was connected, 3 rows | PASSED |
+| Every other old value | Equal before and after. The change stamp of a row is left out | PASSED |
+
+Not covered on Neon: the new api functions beyond the conformance suite, and a sign-in with a real Google or Microsoft account.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
