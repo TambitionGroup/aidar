@@ -21,6 +21,7 @@ import {
   Waiting,
 } from "../parts.tsx";
 import { MAIL_SETUP } from "../route.ts";
+import { useUnsent } from "../sheet.tsx";
 import { type Copy, isUnsure, keyOf } from "../store.ts";
 import type { TextKey } from "../text.ts";
 import type { Clients, MailButton, MailButtons, MailReader, Sources } from "../types.ts";
@@ -466,6 +467,7 @@ function Enter({ reader, labels, choices, tell, close }: FormProps) {
   const { t } = useApp().text;
   const [address, setAddress] = useState("");
   const [token, setToken] = useState("");
+  useUnsent(Boolean(address || token));
   const client = useClient({ reader, choices });
   const { change, idle, online } = useChange({ tell, close });
   const [heading, addressId, tokenId] = [useId(), useId(), useId()];

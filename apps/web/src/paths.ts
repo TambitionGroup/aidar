@@ -9,6 +9,7 @@ export const PATHS = {
   inbox: "M4 13.5 6.5 5h11L20 13.500V19H4zM4 13.500h4.500a3.5 3.5 0 0 0 7 0H20",
   search: "M17 10.500a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0zM15.5 15.500l5 5",
   chevron: "m9 5 7 7-7 7",
+  down: "m6 9 6 6 6-6",
   back: "m15 5-7 7 7 7",
   close: "M6 6l12 12M18 6 6 18",
   external: "M14 4h6v6M20 4l-9 9M18 13.500V20H4V6h6.5",

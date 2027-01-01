@@ -21,6 +21,15 @@ const ANSWERS: [TextKey, TextKey][] = [
   ["q_ai", "a_ai"],
 ];
 
+/** With both or none named, either of the two may still be signed in. */
+function useProviderNames() {
+  const { t } = useApp().text;
+  return ([only, ...more]: ProviderName[]): string => {
+    if (!only || more.length > 0) return t("google_or_microsoft");
+    return only === "google" ? "Google" : "Microsoft";
+  };
+}
+
 /** The frame of the pages before the sign-in: no tab bar, no search and no way into Aidar. */
 export function Front({ children }: { children: ReactNode }) {
   const { t } = useApp().text;
@@ -45,18 +54,21 @@ export function Front({ children }: { children: ReactNode }) {
 export function SignIn({ address }: { address: URL }) {
   const { store, state, text } = useApp();
   const { t } = text;
+  const nameOf = useProviderNames();
   const problem = problemOf(address.searchParams);
   const route = parseRoute(address);
   const linked = address.pathname !== "/" && address.pathname !== "/home";
   const line = !state.online
     ? t("in_offline")
     : problem
-      ? t(`in_${problem.kind}`, { provider: problem.provider === "google" ? "Google" : "Microsoft" })
-      : state.ended
-        ? t("in_ended")
-        : linked
-          ? t(route.screen === "connect" ? "in_client" : "in_link")
-          : null;
+      ? t(`in_${problem.kind}`, { provider: nameOf([problem.provider]) })
+      : state.left
+        ? t("in_left", { provider: nameOf(state.left) })
+        : state.ended
+          ? t("in_ended")
+          : linked
+            ? t(route.screen === "connect" ? "in_client" : "in_link")
+            : null;
   const query = new URLSearchParams({ zone: Intl.DateTimeFormat().resolvedOptions().timeZone, locale: text.locale });
   if (linked) query.set("return_to", address.pathname + address.search);
   if (store.wantsAnother()) query.set("choose", "account");

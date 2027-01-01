@@ -1,5 +1,6 @@
 // SCR-HOME: what matters now. Every number is the number of the service, and every number opens its list.
 import { useEffect } from "react";
+import { AccountButton } from "../account.tsx";
 import { LogToday, WhatChanged } from "../changes.tsx";
 import { type Count, countView, firstUse } from "../counts.ts";
 import { dayOf, formatDate, formatDay, formatTime, zoneName } from "../format.ts";
@@ -8,7 +9,7 @@ import { MailRow } from "../mail.tsx";
 import { Notices } from "../notices.tsx";
 import { Chip, Header, Link, Outside, Screen, type Tone, toneOf, useApp, useWide } from "../parts.tsx";
 import { attentionPath, type Bucket, briefPath, itemPath } from "../route.ts";
-import { hasPage, ShortRow, targetOf } from "../row.tsx";
+import { hasPage, ShortRow, targetOf, useButton } from "../row.tsx";
 import { SignInLine, signInNotice } from "../sign-in-notice.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
@@ -49,10 +50,7 @@ function Top({ copy: { home } }: { copy: Copy }) {
           <p>{t(state.online ? "counted" : "offline_copy", when)}</p>
           <p>{total === 0 ? t("coverage_none") : `${t("sources_of", { verified, total })} · ${state_of_all}`}</p>
         </div>
-        <p className="scope">
-          {state.session?.display_name}
-          <small>{text.word(home.data.header.scope_key)}</small>
-        </p>
+        <AccountButton />
       </div>
       <div className="header-row">
         <Link to="/search" className="search">
@@ -132,6 +130,7 @@ function Lead({ item }: { item: Item }) {
   const { text } = useApp();
   const { t } = text;
   const target = targetOf(item);
+  const button = useButton();
   return (
     <section className="panel lead" aria-label={t("first_decision")}>
       <div className="lead-top">
@@ -157,7 +156,7 @@ function Lead({ item }: { item: Item }) {
       </p>
       <div className="actions">
         <Link className="button primary" to={target} from="needs_attention">
-          {item.next_action ? text.word(item.next_action.label_key) : t("open")}
+          {button(item)}
         </Link>
       </div>
     </section>

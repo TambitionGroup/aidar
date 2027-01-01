@@ -438,6 +438,9 @@ The contract of all parts comes first, in commits of its own, because the phone 
 | PA02-18 | access.job_listed reads two tables of all workspaces. Settled by PR 2: the table of Data Design 04, rule 5, has the row | None |
 | PA02-19 | In the history of an item whose words are withheld, whom it waits for is withheld also in a version that the person wrote. The row above shows it | Next version |
 | PA02-20 | api.open_original writes no audit row. API 05 and TA SAFE-02 ask for one row for each opening and each refusal, before the redirect (choice 31 of Slice-Notes.md left it for later, and row N314 of PR 2 asks for the same on the folder of the Inbox) | Part C, in any case before live data |
+| PA02-21 | Marking the open item of a repeating series for health leaves the earlier done items readable without health rights, with the same title. A mark never goes from a row to what it points to. The page that marks could offer the earlier items (review R2-1) | Before a second person uses a workspace |
+| PA02-22 | A repetition is at most every 99 in the contracts and every 1000 in the database. Nothing stores more than 99 today (review R2-2) | Before a step takes a repetition from a document |
+| PA02-23 | Removing a Drive folder leaves an open upload in it until it expires (review R2-3, closer.db.test.ts) | KD-02, next version |
 
 | Check of PA-02 part A | Result |
 | --- | --- |
@@ -453,7 +456,8 @@ The contract of all parts comes first, in commits of its own, because the phone 
 | The test that failed by chance | It looked for three digits of a withheld amount in the whole answer, and a random ID held them. The product was right. It and one more test now look at the answer without its IDs, 16 of 16 PASSED |
 | Independent review, round 1 by ChatGPT, 21:18 UTC | NOT PASSED, one blocker. The record names GPT-6.1 Sol, as shown by its environment. The reasoning effort was not visible to it. It ran none of the projects L1 to L4 and names the files that it did not read in full |
 | The blocker, confirmed by a test that failed first | The release before let an open item name the event of a case. The upgrade left the first one there and put a later one beside the event, so neither named its case, and a date could not be corrected. Now every item of a case names the case after the upgrade. Without the row of its case it stands beside the event. No function of the release before wrote such a row, so only a row made another way could be affected |
-| Independent review, round 2 by Sonnet | In pull request 23 |
+| Independent review, round 2 by Sonnet, 21:59 UTC | PASSED at 2dd30e2, no blocking finding. It read the files that round 1 did not read in full, ran 3,311 of 3,311 tests, and searched 448 readings after 844 random steps for a word of a hidden item. Three points logged: PA02-21 to PA02-23 |
+| Joined with the pages of tasks and dates (pull request 24 at 5bc49b0, passed in round 3 of 3) | Three lines of the pages know the state of a withdrawn item. The other changes of thread C for this service come with PA-01 |
 | Neon test project | NOT_RUN |
 | Real providers, unattended runs, physical devices | NOT_RUN |
 

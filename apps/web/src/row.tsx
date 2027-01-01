@@ -1,19 +1,28 @@
 // One item of the ordered list, on Today and in the attention list. The service sets the order and the words.
 import { formatDay, formatTime } from "./format.ts";
 import { Icon } from "./icons.tsx";
+import { wayTo } from "./opens.ts";
 import { Chip, iconOf, Link, Outside, toneOf, useApp } from "./parts.tsx";
 import { activityPath, type Bucket, itemPath, originalAddress, reviewPath } from "./route.ts";
 import type { TextKey } from "./text.ts";
 import type { Item, Unfiled } from "./types.ts";
 
-type Target = Pick<Item, "next_action" | "record_id">;
+type Target = Pick<Item, "next_action" | "record_id" | "opens">;
 /** What these name is no record: a failure and a line of the exceptions. */
 const ELSEWHERE: Record<string, string> = {
   open_failure: "/sources", // what is known about a failure stands with its source
   close_line: activityPath("exceptions"),
 };
 export const hasPage = ({ next_action }: Target): boolean => !(next_action && next_action.kind in ELSEWHERE);
-export function targetOf({ next_action, record_id }: Target): string {
+/** The words on the button of an item. */
+export function useButton() {
+  const { t, word } = useApp().text;
+  return ({ opens, next_action }: Target): string =>
+    opens ? t(`opens_${opens.kind}`) : (next_action && word(next_action.label_key)) || t("open");
+}
+export function targetOf({ next_action, record_id, opens }: Target): string {
+  const named = opens && wayTo(opens);
+  if (named) return named;
   const elsewhere = next_action && ELSEWHERE[next_action.kind];
   if (elsewhere) return elsewhere;
   return next_action?.kind === "review_claim" ? reviewPath("claim", record_id) : itemPath(record_id);

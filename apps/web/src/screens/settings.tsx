@@ -1,10 +1,10 @@
 // SCR-SETTINGS (UX 21.7): what is chosen on this device, what the device keeps, and what comes with a later step.
+import { AccountPanel } from "../account.tsx";
 import { DENSITIES, PLAIN, THEMES } from "../appearance.ts";
 import { LOCALES } from "../locale.ts";
 import { Choice, Link, NotSaved, Panel, Screen, SubHeader, Table, useApp } from "../parts.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
-import { SignOut } from "./menu.tsx";
 
 export function LanguageChoice() {
   const { text, chooseLocale } = useApp();
@@ -44,6 +44,7 @@ export function Settings({ copy: { home } }: { copy: Copy }) {
   const pairs = (rows: [TextKey, TextKey][]) => rows.map(([name, what]) => ({ id: name, cells: [t(name), t(what)] }));
   return (
     <Screen tab="/menu" header={<SubHeader title={t("s_settings")} sub={t("settings_sub")} back="/menu" />}>
+      <AccountPanel />
       <Panel title={t("appearance")}>
         <h3>{t("language")}</h3>
         <LanguageChoice />
@@ -66,14 +67,10 @@ export function Settings({ copy: { home } }: { copy: Copy }) {
           {t("appearance_reset")}
         </button>
       </Panel>
-      <Panel title={t("account")}>
+      <Panel title={t("workspace")}>
         <dl className="pairs">
           <div>
-            <dt>{t("account")}</dt>
-            <dd>{state.session?.display_name ?? "–"}</dd>
-          </div>
-          <div>
-            <dt>{t("workspace")}</dt>
+            <dt>{t("workspace_yours")}</dt>
             <dd>{t(`role_${role}`)}</dd>
           </div>
           <div>
@@ -112,7 +109,6 @@ export function Settings({ copy: { home } }: { copy: Copy }) {
           rows={pairs(LATER)}
         />
       </Panel>
-      <SignOut />
     </Screen>
   );
 }

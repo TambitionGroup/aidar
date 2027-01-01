@@ -1,9 +1,8 @@
 // SCR-MENU, the two areas that are lists of surfaces, and the page that stands in for a surface of a later step.
-import { useState } from "react";
+import { AccountPanel } from "../account.tsx";
 import { Icon, type IconName } from "../icons.tsx";
 import { Link, Name, Panel, Screen, SubHeader, useApp } from "../parts.tsx";
 import { attentionPath, type Bucket, type Hub, type Later, servicePath } from "../route.ts";
-import { navigate } from "../router.ts";
 import type { Copy } from "../store.ts";
 import { ENTRIES, HEALTH, KNOWLEDGE, SERVICE_ICONS, SURFACES, type SurfaceName } from "../surfaces.ts";
 
@@ -51,38 +50,13 @@ function Surfaces({ title, names, brief = false }: SurfacesProps) {
   );
 }
 
-export function SignOut() {
-  const { store, text } = useApp();
-  const { t } = text;
-  const [failed, setFailed] = useState(false);
-  const leave = async () => {
-    setFailed(false);
-    if (await store.signOut()) navigate("/", { replace: true });
-    else setFailed(true);
-  };
-  return (
-    <>
-      <div className="position">
-        <button type="button" className="button" onClick={leave}>
-          {t("sign_out")}
-        </button>
-        <p>{t("sign_out_clears")}</p>
-      </div>
-      {failed && (
-        <p className="line tone-failed" role="alert">
-          {t("sign_out_failed")}
-        </p>
-      )}
-    </>
-  );
-}
-
 export function Menu({ copy: { home } }: { copy: Copy }) {
   const { store, state, text } = useApp();
   const { t } = text;
   const sub = t("menu_sub", { count: SERVICE_ICONS.length, scope: text.word(home.data.header.scope_key) });
   return (
     <Screen tab="/menu" header={<SubHeader title={t("menu")} sub={sub} />}>
+      <AccountPanel />
       <section className="panel list" aria-label={t("services")}>
         <ul>
           {SERVICE_ICONS.map((icon, at) => {
@@ -95,7 +69,6 @@ export function Menu({ copy: { home } }: { copy: Copy }) {
       <button type="button" className="button" onClick={store.refresh} disabled={state.checking}>
         {t("refresh")}
       </button>
-      <SignOut />
     </Screen>
   );
 }

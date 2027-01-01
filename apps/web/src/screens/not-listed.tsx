@@ -100,7 +100,7 @@ function Refusal({ provider, entry, signIn }: Refused & { signIn: () => void }) 
           className="button wide"
           onClick={async () => {
             // Somebody else may still be signed in on this phone. Their pages must not open for the one who was refused.
-            if (await store.signOut(true)) signIn();
+            if (await store.signOut({ another: true })) signIn();
             else setFailed(true);
           }}
         >
