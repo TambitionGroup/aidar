@@ -463,7 +463,8 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
 $$;
 
 /* Applies every reading of this calendar that says that an entry is gone, unless it is too much to be believed. True when a
-   person has to be asked first. A question about more days than this list holds stays open: the list says nothing about them. */
+   person has to be asked first. A question about a day that this list does not hold, before it or after it, stays open: the list
+   says nothing about that day. */
 create function life.settle_gone(v source.coverage, p_force boolean default false) returns boolean
 language plpgsql set search_path = pg_catalog, life, pg_temp as $$
 declare
@@ -479,7 +480,7 @@ begin
   select count(*) into v_left from life.external_target x where x.target_ref = v.connection_id::text and x.purpose = 'calendar' and x.state = 'active' and x.gone_at is not null;
   if v_left = 0 then return false; end if;
   v_gone := v_left + coalesce((v.listing ->> 'applied')::integer, 0);
-  select x.exception_id, (x.detail ->> 'last')::date > (v.listing ->> 'until')::date into v_line, v_wide
+  select x.exception_id, (x.detail ->> 'first')::date < (v.listing ->> 'first')::date or (x.detail ->> 'last')::date > (v.listing ->> 'until')::date into v_line, v_wide
     from ops.exception x where x.state = 'open' and x.kind = 'calendar_emptied' and x.connection_id = v.connection_id;
   if not p_force and (v_wide or v_gone > 10 or v_all >= 4 and v_gone * 2 > v_all) then
     select * into strict c from source.connection x where x.connection_id = v.connection_id;

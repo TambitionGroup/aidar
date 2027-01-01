@@ -533,6 +533,24 @@ describe("too much that is gone", () => {
     const lines = await openLines();
     expect(lines).toMatchObject([{ exception_id: line.exception_id, detail: { held: 24, listed: 12, would_end: 13 } }]);
   });
+  it("is not settled by the list of the next day, which says nothing about the days before it", async () => {
+    const later = Array.from({ length: 20 }, (_, k) =>
+      entry(`l-${k}`, k < 10 ? "2027-04-15" : "2027-04-16", `${10 + (k % 10)}:00`),
+    );
+    await list(DAY, [...many(3), ...later]);
+    await gone(await list(DAY, [], near("10")), "10");
+    expect(await openLines()).toMatchObject([{ detail: { first: DAY, held: 23, would_end: 23 } }]);
+    for (const hour of ["08", "09"]) {
+      const next = await list(NEXT, later, { hour });
+      expect(next.data).toMatchObject({ same: 20, question: true });
+      expect((await held(db.admin)).filter((x) => x.state === "cancelled")).toEqual([]);
+      expect(await openLines()).toMatchObject([{ kind: "calendar_emptied", detail: { first: DAY, would_end: 3 } }]);
+    }
+    const [line] = await openLines();
+    await close("removed_there", line);
+    expect((await held(db.admin)).filter((x) => x.state === "cancelled")).toHaveLength(3);
+    expect(await openLines()).toEqual([]);
+  });
   it("is not settled by a shorter list that does not hold these days", async () => {
     const LATER = "2027-05-05";
     const later = Array.from({ length: 8 }, (_, k) => entry(`l-${k}`, LATER, `${10 + k}:00`));
