@@ -1,7 +1,7 @@
 // What Aidar reads (UX 21.2): each source, each class of its folders, the chosen folders, and what is never read.
 // "Verified" stands only where the service says until when. Everything else has a word of its own.
 import { type ReactNode, useState } from "react";
-import { formatDay } from "../format.ts";
+import { formatDate, formatDay } from "../format.ts";
 import { Chip, Panel, Table, type Tone, useAnswer, useApp, Waiting } from "../parts.tsx";
 import { Refusal, Said } from "../sheet.tsx";
 import { useStep } from "../step.ts";
@@ -113,6 +113,21 @@ function ClassState({ source, one }: { source: Source; one: FolderClass }) {
   return <Until until={until} />;
 }
 
+/** Which days of a calendar the last lists held. An entry after them is not known to be missing. */
+function CalendarDays({ one: { near_until, full_until, full_verified_through } }: { one: FolderClass }) {
+  const { text, place } = useApp();
+  const { t } = text;
+  const day = (value: string) => formatDate(value, place.zone, place.locale, false);
+  return (
+    <>
+      {near_until && <small>{t("src_near_until", { day: day(near_until) })}</small>}{" "}
+      {full_until && full_verified_through && (
+        <small>{t("src_full_until", { day: day(full_until), when: formatDay(full_verified_through, place) })}</small>
+      )}
+    </>
+  );
+}
+
 function FolderState({ source, folder }: { source: Source; folder: Folder }) {
   const { t } = useApp().text;
   if (source.state !== "active") return <Cell tone="unavailable" word={t(`src_state_${source.state}`)} />;
@@ -193,7 +208,8 @@ export function SourceTables({ copy: { home } }: { copy: Copy }) {
             id: source.source_id,
             cells: [
               <>
-                {source.alias} <small>{t(`src_kind_${source.kind}`)}</small>
+                {source.alias}{" "}
+                <small>{[t(`src_kind_${source.kind}`), source.list_name].filter(Boolean).join(", ")}</small>
               </>,
               uses(source),
               <SourceState key="state" source={source} late={late.has(source.source_id)} />,
@@ -218,7 +234,7 @@ export function SourceTables({ copy: { home } }: { copy: Copy }) {
                 </>,
                 t(often(one, source.kind)),
                 <>
-                  <ClassState {...{ source, one }} />
+                  <ClassState {...{ source, one }} /> <CalendarDays one={one} />
                   {one.moved_mail_unknown && <small>{t("src_moved_mail")}</small>}
                 </>,
               ],

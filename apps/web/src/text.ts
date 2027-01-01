@@ -2215,6 +2215,20 @@ const en = {
   ev_not_dated: "No date in the document",
   ev_calls_urgent: "The sender calls it urgent. Marks of this sender do not count.",
   src_class_tasks: "Task list",
+  emp_title: "Did you remove these entries?",
+  emp_gone: "{count} entries are gone from this calendar. Aidar has cancelled nothing.",
+  emp_gone_one: "1 entry is gone from this calendar. Aidar has cancelled nothing.",
+  emp_gone_many: "Many entries are gone from this calendar. Aidar has cancelled nothing.",
+  emp_removed_there: "They were removed there",
+  emp_reading_wrong: "The reading is wrong",
+  emp_removed_there_means:
+    "What only the calendar knew is cancelled. What you wrote yourself, or what has an open item or a case, stays and asks by itself.",
+  emp_reading_wrong_means: "Nothing changes. The calendar is not verified until the next complete reading.",
+  emp_choose: "Choose one of the two answers.",
+  emp_moved: "This line has changed. Close this and look again.",
+  emp_done: "Your answer is recorded.",
+  src_near_until: "Days read to {day}",
+  src_full_until: "Full list to {day}, read {when}",
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -4389,6 +4403,19 @@ const zh: Record<TextKey, string> = {
   ev_not_dated: "文件中没有日期",
   ev_calls_urgent: "发件人称此邮件紧急。此发件人的标记不算数。",
   src_class_tasks: "待办清单",
+  emp_title: "这些日程是您删除的吗？",
+  emp_gone: "此日历中有 {count} 条日程不见了。Aidar 没有取消任何日程。",
+  emp_gone_one: "此日历中有 1 条日程不见了。Aidar 没有取消任何日程。",
+  emp_gone_many: "此日历中有许多日程不见了。Aidar 没有取消任何日程。",
+  emp_removed_there: "是在日历中删除的",
+  emp_reading_wrong: "读取有误",
+  emp_removed_there_means: "只有日历中记载的日程会被取消。您自己写的，或有待办事项或案例的日程会保留，并另行询问您。",
+  emp_reading_wrong_means: "不会有任何变化。在下一次完整读取之前，此日历不算已核实。",
+  emp_choose: "请选择两个答案之一。",
+  emp_moved: "此项已有变化。请关闭此页，再看一次。",
+  emp_done: "您的回答已记录。",
+  src_near_until: "日程已读至 {day}",
+  src_full_until: "完整清单至 {day}，读取于 {when}",
 };
 export const UI: Record<Locale, Record<TextKey, string>> = { en, "zh-CN": zh };
 

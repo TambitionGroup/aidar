@@ -176,6 +176,10 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D53 | A value that stands beside an empty first field (a time without its day, a currency without its amount) is named and not dropped. | A new record would lose it without a word. |
 | D54 | The page of a record (`/record/{kind}/{id}`) leaves out of its correction what a document decides, and names these fields. A correction shows the earlier value beside the new one and needs a reason. | UX 05.2, 14.1 |
 | D55 | While Aidar looks for similar records and saves, no field of the entry can be changed. Who closes the sheet while it still looks takes the save back. Once the entry was sent, the sheet stays until the answer is there, at most 20 seconds for each request. | Review of delivery 4, MF-1: an entry was saved after "Close without saving", and a health mark chosen after Save was not sent. |
+| D56 | The sheet that closes an urgent mark of a mail asks "Should urgent marks of this sender still count?" only after "It was not urgent" and "No such mark in the original". Yes stands at the start, and only No is sent. When the service cannot stop the marks of this sender, nothing is closed and the sheet says so. | UX 03.7: a sender is never silenced without the explicit word of the person. |
+| D57 | The line "3 more items marked urgent in … could not be filed" opens the list of what needs attention. The senders who do not count stand in a table of their own in Sources with "Let count again". | UX 03.7, 21.2. The single mails have no address of their own beyond the three lines. |
+| D58 | The question about a calendar with many entries gone has a sheet of its own in Activity, with its two answers and none chosen. It says first what follows from the chosen one. It answers the number that the person read: once the line has changed, it takes no answer and asks the person to look again. | UX 16.1, ACT-03; L245 of the review of PR 27. |
+| D59 | A calendar in Sources says the days that its last lists held, in words: "Days read to", "Full list to … read …". The name at the provider stands beside its kind. | UX 21.2: the person sees by the name which calendar it is, and an entry after these days is not known to be missing. |
 
 ### Logged, not decided here
 
@@ -197,7 +201,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L14 | When the event cannot be read, Withdraw and Close offer only the plain button and do not say why (L15). A time without a day, or the day of a birthday without its month, is dropped without a word (L16). | Next version |
 | D-L15 | What a case taught is settled (D43). Left: a line of a list that was changed in the form and also elsewhere stays twice, and the form names the list (L17 of the review of PR 24). | Next version |
 | D-L16 | "No" to "Is this the same?" has no place in the contract, so the page has no such button and says that both stay until the person answers (UX 16.1). The question comes back at every visit. | With PA-02 part D |
-| D-L17 | The question about a calendar that is suddenly empty (UX 16.1) has no reading and no answer in the contract yet. | With PA-02 part D |
+| D-L17 | The question about a calendar that is suddenly empty (UX 16.1). | Done with the contract of XO-03 (D58); the rest is D-L32 |
 | D-L18 | The agenda is tested with answers laid over the service. The tests are repeated with `GET /agenda` and the joining of two entries. This page joins only together with that service, because the tab and the count of Home open it. | Before the join, PA-02 part D |
 | D-L19 | Three parts of UX 03.7 have no field in the contract: that a newer report no longer carries the mark (G10), since when a source is not available (G12), and who can close a notice when this person may only read it (G13). The page says in words what holds in each case. | With PA-02 part D or the first health pages |
 | D-L20 | The pages of urgent notices are tested with answers laid over the service (D-L18). Evidence for a contact or a confirmation cannot be linked on the page yet. | Before the join; evidence next version |
@@ -209,3 +213,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L26 | Review of delivery 4: L30 (urgent notices must not leave the list after "Show more") and L33 (a day of repair after the day of confirmation). | Settle with part D |
 | D-L27 | Review of delivery 4: L31, L32 and L34 (words of a correction sheet and of a failed lookup). | Next version |
 | D-L28 | Review of delivery 4, round 2, L35: after an outcome that is not known, the question on leaving still says that the entry was not saved. | Next version |
+| D-L29 | UX 21.2 wants the time since when moved older mail may be missing. The contract gives only yes or no, so the page says it without a time. | Next version, with a field of the sources track |
+| D-L30 | "Corrected" on an urgent notice that rests on a mail does not ask about the sender, because closing a notice has no such field. | With PA-02 part D |
+| D-L31 | Two sentences of UX 03.7 are not built: that a later copy no longer shows the mark, and what each reason changes. | The first before OP-04, the second next version |
+| D-L32 | The question about an emptied calendar stands only in Activity. The agenda and the list of what needs attention lead to it when their readings name it. UX 16.1 also names the number before and the days ahead; the service gives only how many would end. | With PA-02 part D |
