@@ -159,14 +159,18 @@ function scale(label, base, { app, migrator }, owner) {
     }
   };
   const args = ["--config", SCALE];
-  suite(`${label}: 20,000 files and 50,000 index rows, each call under 8 s`, base, args, env, measured);
+  suite(`${label}: 20,000 files and 50,000 index rows, each call under 8 s`, base, args, env, {
+    more: measured,
+    chosen: 5,
+  });
   // One local run of ten took five seconds for the daily run instead of less than one, so this case runs again.
   for (const nth of ["second", "third", "fourth"]) {
     rmSync(times, { force: true });
-    suite(`${label}: 50,000 index rows, ${nth} time`, base, [...args, "daily-run"], env, measured);
+    suite(`${label}: 50,000 index rows, ${nth} time`, base, [...args, "daily-run"], env, { more: measured, chosen: 1 });
   }
 }
-function suite(check, base, args, env, more) {
+/** Every test has to pass. Where a suite is run in part, `chosen` says how many tests that part has. */
+function suite(check, base, args, env, { more, chosen } = {}) {
   const file = join(base, "provider-result.json");
   rmSync(file, { force: true });
   const tests = run(base, ["node_modules/.bin/vitest", "run", ...args, "--reporter=json", `--outputFile=${file}`], env);
@@ -190,8 +194,9 @@ function suite(check, base, args, env, more) {
       console.log(`  ${t.status} ${Math.round(t.duration ?? 0)} ms ${clean(t.title)}${why}`);
     }
   }
-  const good = tests.ok && result.success && result.numTotalTests > 0 && result.numPassedTests === result.numTotalTests;
-  const passed = `${result.numPassedTests} of ${result.numTotalTests} tests passed`;
+  const wanted = chosen ?? result.numTotalTests;
+  const good = tests.ok && result.success && wanted > 0 && result.numPassedTests === wanted;
+  const passed = `${result.numPassedTests} of ${wanted} tests passed`;
   record(check, good ? "PASSED" : "FAILED", more ? `${passed}: ${more()}` : passed);
   if (!good) throw new Stop();
 }
