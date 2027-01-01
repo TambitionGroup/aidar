@@ -7,7 +7,8 @@
     "./neon-http": "./src/neon-http.ts",
     "./identity": "./src/identity.ts",
     "./drive": "./src/drive.ts",
-    "./operator": "./src/operator.ts"
+    "./operator": "./src/operator.ts",
+    "./routine": "./src/routine.ts"
   },
   "dependencies": {
     "@aidar/contracts": "0.0.0",

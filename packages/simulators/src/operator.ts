@@ -1,4 +1,4 @@
-// A simulated external operator that follows the packs R1 and R2, and a simulated mailbox for it. It takes the time and
+// A simulated external operator that follows the packs R1, R2 and R10, and a simulated mailbox for it. It takes the time and
 // the tools from outside and draws nothing at random, so the same mailbox and the same answers give the same calls. It is
 // not evidence about a real AI client, a real mailbox or an unattended run.
 import { CONTRACT, type KeyName, PACK_VERSION, ROLES, requestKey } from "@aidar/contracts";
@@ -134,6 +134,8 @@ class Run {
   date = "";
   hour = "";
   context: Any;
+  /** The request that a run of R10 has claimed. Every write names it. */
+  request: { read_request_id?: string } = {};
   readonly #role: string;
   readonly setting: Setting;
   constructor(role: string, setting: Setting) {
@@ -162,8 +164,12 @@ class Run {
     this.#local(data.zone);
   }
   async ask(name: string, args: object): Promise<Any> {
-    const answer = await this.setting.tools(name, args);
+    return this.#checked(await this.setting.tools(name, args));
+  }
+  #checked(answer: Any): Any {
     if (LOST_ACCESS.includes(answer.code)) throw new Stop(answer.code);
+    if (answer.issues?.some((one: Any) => one.reason === "issue.read_request_ended"))
+      throw new Stop("read_request_ended");
     return answer;
   }
   /** The receipt of a key that was used before, or null. */
@@ -179,8 +185,16 @@ class Run {
     } catch {
       answer = (await this.known(input.request_key)) ?? (await this.setting.tools(name, input));
     }
-    if (LOST_ACCESS.includes(answer.code)) throw new Stop(answer.code);
-    return answer;
+    return this.#checked(answer);
+  }
+  /** Asks for the open request. The same key gives the same answer, so a lost one is simply asked for again. */
+  async claim(request_key: string): Promise<Any> {
+    const ask = () => this.ask("claim_mail_read", { request_key });
+    const { code, data } = await ask().catch((error) => (error instanceof Stop ? Promise.reject(error) : ask()));
+    if (!data) throw new Stop(code);
+    if (data.read_request_id === null) throw new Stop("no_request");
+    this.request = { read_request_id: data.read_request_id };
+    return data;
   }
   problem(code: string): void {
     if (!this.report.problems.includes(code)) this.report.problems.push(code);
@@ -194,6 +208,7 @@ class Run {
       request_key: this.key("mail_event", { binding, reference: message.ref, attachment: "-", revision }),
       source: { binding, message_ref: message.ref, revision: String(revision), received_at: message.at },
       event: message.event,
+      ...this.request,
     } as { request_key: string });
     if (answer.code === "HELD") return "open_item";
     if (!["COMMITTED", "REPLAY"].includes(answer.code)) {
@@ -209,7 +224,7 @@ class Run {
   async close(kind: string, local_time: string | null, event_ref: string): Promise<void> {
     const answer = await this.write("close_run", {
       ...{ request_key: this.key("closing", { kind, date: this.date, event_ref }) },
-      ...{ run: { kind, local_date: this.date, local_time }, evidence: NO_DELIVERY },
+      ...{ run: { kind, local_date: this.date, local_time }, evidence: NO_DELIVERY, ...this.request },
     } as { request_key: string });
     this.closed(answer);
   }
@@ -300,12 +315,7 @@ export function runEvent(setting: Setting, notification: Notification): Promise<
   return guarded(run, async () => {
     await run.start();
     const sources = run.context.boundaries.filter((one: Any) => one.open_messages);
-    for (const { open_messages } of sources) run.report.waiting += open_messages.total;
-    const open = sources
-      .flatMap((source: Any) => source.open_messages.messages.map((message: Any) => ({ source, ...message })))
-      .sort((x: Any, y: Any) => Date.parse(x.last_attempt_at) - Date.parse(y.last_attempt_at));
-    for (const { source, message_ref, next_attempt } of open.slice(0, AT_MOST))
-      if (await readMessage(run, source, message_ref, next_attempt, notification.id)) run.report.waiting--;
+    await readOpen(run, sources, notification.id);
 
     const { binding, folder_class, refs, id } = notification;
     const source = sources.find((one: Any) => one.binding === binding && one.folder_class === folder_class);
@@ -313,6 +323,18 @@ export function runEvent(setting: Setting, notification: Notification): Promise<
     for (const ref of refs ?? [null]) if ((await readMessage(run, source, ref, 1, id)) === false) run.report.waiting++;
     await run.close("mail_event", null, id);
   });
+}
+
+/** Reads the messages again that are open, those first that wait longest. Returns their names. */
+async function readOpen(run: Run, sources: Any[], id: string): Promise<Set<string>> {
+  for (const { open_messages } of sources) run.report.waiting += open_messages.total;
+  const open = sources
+    .flatMap((source: Any) => source.open_messages.messages.map((message: Any) => ({ source, ...message })))
+    .sort((x: Any, y: Any) => Date.parse(x.last_attempt_at) - Date.parse(y.last_attempt_at))
+    .slice(0, AT_MOST);
+  for (const { source, message_ref, next_attempt } of open)
+    if (await readMessage(run, source, message_ref, next_attempt, id)) run.report.waiting--;
+  return new Set(open.map(({ source, message_ref }) => `${source.binding}/${message_ref}`));
 }
 
 /** Reads one message and reports it. Null: this attempt was reported before. */
@@ -331,8 +353,81 @@ async function readMessage(run: Run, source: Any, message_ref: string | null, at
   }
   const answer = await run.write("report_coverage", {
     ...{ request_key, source_alias, folder_class, trigger: { event_ref: id }, read_at: run.setting.now() },
-    ...{ interval: null, report: { mode: "message", message_ref, attempt }, counts, outcome },
+    ...{ interval: null, report: { mode: "message", message_ref, attempt }, counts, outcome, ...run.request },
   } as { request_key: string });
   if (!["COMMITTED", "REPLAY"].includes(answer.code)) run.problem(answer.code);
   return outcome === "completed";
+}
+
+type Listed = { folder: Any; read: Read; start_position: string | null; messages: SimulatedMessage[] };
+/** What is new in a folder that a request names, from its position or by time. What was read on its own is left out. */
+function listNew(run: Run, folder: Any, until: string, again: Set<string>): Listed {
+  const box = run.setting.mailbox.folder(folder.binding, folder.folder_class);
+  let start_position: string | null = folder.position;
+  let read: Read = start_position ? box.list({ position: start_position }, until) : { state: "expired" };
+  if (read.state === "expired") {
+    start_position = null;
+    read = box.list({ since: folder.start_from }, until);
+  }
+  if (read.state === "signed_out") throw new Stop("signed_out");
+  const messages = "messages" in read ? read.messages.filter(({ ref }) => !again.has(`${folder.binding}/${ref}`)) : [];
+  return { folder, read, start_position, messages };
+}
+
+/** Operator R10: one reading because the person has pressed a button. run_id is the random value of this run. */
+export function runReading(setting: Setting, run_id: string): Promise<Report> {
+  const run = new Run("R10", setting);
+  return guarded(run, async () => {
+    await run.start();
+    const { read_request_id, folders, max_messages } = await run.claim(run_id);
+    const open = folders.filter((one: Any) => one.open_messages);
+    const again = await readOpen(run, open, read_request_id);
+
+    // All folders together, the oldest first. What is left begins at the same time in each of them.
+    const read_at = setting.now();
+    const lists: Listed[] = folders.map((folder: Any) => listNew(run, folder, read_at, again));
+    const all = lists.flatMap((list) => list.messages.map((message) => ({ list, message })));
+    const taken = all
+      .sort((x, y) => Date.parse(x.message.at) - Date.parse(y.message.at))
+      .slice(0, max_messages - again.size);
+    const last = taken.at(-1)?.message.at ?? read_at;
+    for (const list of lists) {
+      const messages = taken.filter((one) => one.list === list).map((one) => one.message);
+      await readRange(run, list, messages, { read_at, last });
+    }
+    await run.close("mail_request", null, read_request_id);
+  });
+}
+
+async function readRange(
+  run: Run,
+  { folder, read, start_position, messages: all }: Listed,
+  messages: SimulatedMessage[],
+  { read_at, last }: { read_at: string; last: string },
+): Promise<void> {
+  const { binding, source_alias, folder_class, start_from } = folder;
+  const request = run.request.read_request_id as string;
+  const counts = { ...NOTHING };
+  let outcome: Outcome = read.state === "complete" ? "completed" : "partial";
+  if (read.state === "down") outcome = "failed";
+  for (const { ref } of messages) {
+    const message = run.setting.mailbox.folder(binding, folder_class).message(ref);
+    if (message === "signed_out") throw new Stop("signed_out");
+    const counted = message && (await run.submit(binding, message, 1));
+    if (counted) counts[counted]++;
+    else outcome = "partial";
+  }
+  const more_left = messages.length < all.length;
+  const answer = await run.write("report_coverage", {
+    request_key: run.key("reading_coverage", { request, binding, folder_class }),
+    ...{ source_alias, folder_class, trigger: { event_ref: request }, read_at },
+    interval: outcome === "failed" ? null : { start: start_from, end: more_left ? last : read_at },
+    report: {
+      ...{ mode: "range", start_position },
+      end_position: outcome === "completed" && !more_left && "position" in read ? read.position : null,
+    },
+    ...{ counts, outcome, ...(more_left && { more_left }), ...run.request },
+  } as { request_key: string });
+  if (!["COMMITTED", "REPLAY"].includes(answer.code)) run.problem(answer.code);
+  run.report.folders.push({ source_alias, folder_class, outcome, counts });
 }

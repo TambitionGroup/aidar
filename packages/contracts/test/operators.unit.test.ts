@@ -65,7 +65,7 @@ describe("the roles", () => {
   const ready = ROLES.filter((role) => role.waits_for === null);
   it("are the ten of the contract, and those that can run now", () => {
     expect(ROLES.map((role) => role.id)).toEqual(["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"]);
-    expect(ready.map((role) => role.id)).toEqual(["R1", "R2"]);
+    expect(ready.map((role) => role.id)).toEqual(["R1", "R2", "R10"]);
   });
   it("name scopes, keys and stop conditions, each tool once, and only what the contract has", () => {
     const built = new Set(TOOLS.map((tool) => tool.name));
@@ -114,6 +114,7 @@ describe("a pack", () => {
       ["R1-gmail-event-operator.md", "R1/close/mail_event/2027-03-13/n-8"],
       ["R2-outlook-slot-operator.md", "R2/close/mail_slot/2027-03-13/09"],
       ["R3-brief-author.md", "R3/close/morning_brief/2027-03-13/original"],
+      ["R10-mail-reading-on-request.md", "R10/close/mail_request/2027-03-13/q-2"],
     ] as const)
       expect(files.get(file)).toContain(key);
   });

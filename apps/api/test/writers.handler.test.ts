@@ -53,14 +53,16 @@ describe("GET /clients", () => {
     expect(writers.map((one) => [one.function, one.client, one.version, one.can_write])).toEqual([
       ["mail_event", first, 1, [first, second].sort()],
       ["mail_slot", first, 1, [first, second].sort()],
+      // The writer of a reading on request is the client of the task that the person enters, never one by its connection.
+      ["mail_request", null, 0, [first, second].sort()],
       ["morning_brief", second, 1, [second]],
       ["effects", second, 1, [second]],
     ]);
   });
-  it("lists the four functions also for a person without any client", async () => {
+  it("lists the five functions also for a person without any client", async () => {
     const { clients, writers } = await read(b);
     expect([clients, writers.map((one) => one.client), writers.map((one) => one.version)]).toEqual([
-      ...[[], [null, null, null, null], [0, 0, 0, 0]],
+      ...[[], [null, null, null, null, null], [0, 0, 0, 0, 0]],
     ]);
   });
 });
@@ -82,12 +84,13 @@ describe("PUT /clients/writers/{function}", () => {
     // The same key for another function is another request.
     const other = await refused(a, path("mail_event"), { method: "PUT", body, headers: { "idempotency-key": key } });
     expect(other).toMatchObject({ status: 409, code: "CONFLICT_KEY" });
-    expect((await read(a)).writers.map((one) => one.client)).toEqual([first, second, second, second]);
+    expect((await read(a)).writers.map((one) => one.client)).toEqual([first, second, null, second, second]);
   });
 
   it("leaves a function open", async () => {
     expect((await put(a, "effects", { client: null, expected_version: 1 })).status).toBe(201);
-    expect((await read(a)).writers[3]).toMatchObject({ client: null, left_open: true, version: 2 });
+    const effects = (await read(a)).writers.find((one) => one.function === "effects");
+    expect(effects).toMatchObject({ client: null, left_open: true, version: 2 });
   });
 
   it("refuses with the reason that a person can act on", async () => {

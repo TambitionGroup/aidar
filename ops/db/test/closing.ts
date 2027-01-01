@@ -75,6 +75,8 @@ export const given = async (rows: Rows, actor: Actor, table: string): Promise<Ro
       return { areas: ["life"] };
     case "access.grant":
       return { grantor_account_id: actor.account, grantee_account_id: actor.account };
+    case "access.operator_task":
+      return { task_ref: "trig_SampleTask0001" };
     case "access.subject":
       return { kind: "dependent" };
     case "family.join_link":
@@ -103,6 +105,8 @@ export const given = async (rows: Rows, actor: Actor, table: string): Promise<Ro
       return { account_id: actor.account };
     case "source.coverage":
       return { mode: "event" };
+    case "source.read_request":
+      return { provider: "google", connection_ids: [await id("source.connection", "connection_id")] };
     case "source.upload":
       return { started_at: new Date(Date.now() - 3_600_000), expires_at: new Date(Date.now() + 3_600_000) };
     default:

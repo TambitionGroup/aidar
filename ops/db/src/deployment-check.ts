@@ -87,6 +87,9 @@ export const CONTROL_POLICIES = new Set([
   "access.writer_role ctx_read aidar_ctx r",
   "access.writer_role ctx_insert aidar_ctx a",
   "access.writer_role ctx_update aidar_ctx w",
+  ...["ctx_read aidar_ctx r", "ctx_insert aidar_ctx a", "ctx_update aidar_ctx w", "ctx_end aidar_ctx d"].map(
+    (policy) => `access.operator_task ${policy}`,
+  ),
   "ops.job ctx_read aidar_ctx r",
   "ops.job ctx_update aidar_ctx w",
   // What the owner of a source ends is ended for every row. The policies for a change allow nothing but an end.
