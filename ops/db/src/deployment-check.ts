@@ -739,8 +739,11 @@ export async function findViolations(client: ClientBase, stage: Stage): Promise<
        to_regprocedure('ops.marker_gaps()') is not null as marker,
        exists (select 1 from pg_policy where pg_get_userbyid(polroles[1]) = 'aidar_closer') as closer`,
   );
+  // A bootstrap runs before the first migration, and again in an upgrade, when the functions of aidar_closer have moved.
   const parts: Parts =
-    stage === "migration" ? found[0] : { erase: true, daily: true, marker: true, closer: stage === "release" };
+    stage === "migration"
+      ? found[0]
+      : { erase: true, daily: true, marker: true, closer: stage === "release" || found[0].closer };
   for (const check of CHECKS) {
     if (!check.stages.includes(stage) || (check.needs && !parts[check.needs])) continue;
     const { rows } = await client.query(check.sql, check.values?.(parts) ?? []);

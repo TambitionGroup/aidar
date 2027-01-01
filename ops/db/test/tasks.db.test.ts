@@ -242,6 +242,9 @@ describe("an item about somebody's health", () => {
     };
     const id = await make(values, { marker: [who("U-A1").self, person("S-A3")] });
     await run("life.end_item($1, 'cancelled', null, 'The dose is settled', null, $receipt, 'change_item', true)", [id]);
+    const closed = await task(id);
+    expect(closed.data.row).toMatchObject({ state: "cancelled", closed: { reason: null, self: true } });
+    expect(JSON.stringify([closed, await list("closed")])).not.toMatch(/dose|clinic/i);
     await reopen(id);
     await change(id, { waiting_on: "The clinic" });
     const { data } = await task(id);
@@ -260,7 +263,10 @@ describe("an item about somebody's health", () => {
     for (const [name, persons] of Object.entries({ one: [person("S-A3")], both: [person("S-A3"), who("U-A1").self] }))
       db.seed.actors[name] = (await seedMember(db.admin, who("U-A1"), { "health.read": persons })) as Actor;
     expect(await task(id, { as: "one" })).toEqual({ outcome: "not_found" });
-    expect((await task(id, { as: "both" })).data.row.id).toBe(id);
+    const { data: seen } = await task(id, { as: "both" });
+    expect(seen.row.id).toBe(id);
+    // Reading without writing allows no step.
+    expect(JSON.stringify(seen.steps)).not.toContain("true");
   });
 });
 
@@ -289,6 +295,10 @@ describe("a dated row without an open item", () => {
     await end(id);
     expect((await list()).data.rows.some((one) => one.id === warranty)).toBe(false);
     expect((await task(warranty)).data.row).toMatchObject({ id, state: "done" });
+
+    // A withdrawn item stands for nothing.
+    await run("life.withdraw_item($1, 'Test', null, $receipt, 'change_item')", [id]);
+    expect((await task(warranty)).data.row).toMatchObject({ id: warranty, kind: "date" });
   });
 
   it("is none without both, and none for an entry that is over, cancelled, withdrawn, a case, or made for an item", async () => {

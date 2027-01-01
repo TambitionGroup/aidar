@@ -540,6 +540,19 @@ describe("too much that is gone", () => {
       { closed_reason: "replaced" },
     ]);
   });
+  it("makes no words of the person from the answer, so they are withheld when the calendar is no source any more", async () => {
+    await list(DAY, many(6));
+    await gone(await list(DAY, [], near("10")), "10");
+    const [line] = await openLines();
+    await close("removed_there", line);
+    const withheld = async () =>
+      (await sql("select distinct life.event_withheld(event_id) as is from life.event where state = 'cancelled'")).map(
+        (x) => x.is,
+      );
+    expect(await withheld()).toEqual([false]);
+    await sql("update source.evidence set availability = 'revoked' where connection_id = $1", [run.binding()]);
+    expect(await withheld()).toEqual([true]);
+  });
   it("applies only what no later reading contradicts", async () => {
     await list(DAY, many(6));
     await gone(await list(DAY, [], near("10")), "10");

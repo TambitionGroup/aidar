@@ -1,6 +1,6 @@
 # First review round by ChatGPT
 
-Decision of the Owner, 1 January 2027: between major steps the first review round is done by ChatGPT, and ChatGPT answers in the repository. The Owner starts each review in Codex and chooses the model and the depth. No thread starts one. This file is the prompt for ChatGPT (section 02) and the rule for the threads (sections 01, 03 and 04). It is used again for every step. It is retired when the Owner ends this way of reviewing.
+Decision of the Owner, 1 January 2027: between major steps the first review round is done by ChatGPT, and ChatGPT answers in the repository. The thread of the step starts the review with a comment. The Owner accepts the model that this kind of review uses, because it cannot be chosen. This file is the prompt for ChatGPT (section 02) and the rule for the threads (sections 01, 03 and 04). It is used again for every step. It is retired when the Owner ends this way of reviewing.
 
 ## 01 / Which reviews
 
@@ -43,7 +43,7 @@ Change nothing: no commit, branch, pull request, approval, request for changes, 
 
 **Answer**
 
-Write in English. Answer in the pull request that the Owner names, as one review of the kind "comment" or as one comment. If you cannot write there, say so in the first line and give the whole answer as text in the task. Put each blocking finding at its line, or name file and line, as P0 or P1: title, steps or input, wrong result, rule broken, smallest correction, and whether you ran it or only read the code. Then add the entry `Round 1 record` of `AGENTS.md`.
+Write in English. Answer in the pull request under review, as one review of the kind "comment" or as one comment. If you cannot write there, say so in the first line and give the whole answer as text in the task. Put each blocking finding at its line, or name file and line, as P0 or P1: title, steps or input, wrong result, rule broken, smallest correction, and whether you ran it or only read the code. Then add the entry `Round 1 record` of `AGENTS.md`.
 
 PASSED means that you read the whole range and found nothing that blocks. When you could not read all of it, the result is INCOMPLETE, never PASSED. Code that you read but could not run is not incomplete: say "Code read only". No finding is better than a weak one: leave out what you cannot explain with concrete steps.
 
@@ -53,10 +53,12 @@ PASSED means that you read the whole range and found nothing that blocks. When y
 
 1. Merge the common branch, so that the branch holds `AGENTS.md` and this file.
 2. Write the request as `docs/development/round-1/<step>.md`, for example `PA-02-A.md`, in the form below. Commit and push it alone. A change under `docs` starts no test run.
-3. Tell the coordinator the number of the pull request, the branch, the request file and the head commit.
-4. Push nothing to the branch until the coordinator says that the answer is there.
+3. Post a new comment in the pull request of the step with the words `@codex review` and nothing else. ChatGPT does not read other comments, and with more words the comment is often taken for a coding task and refused.
+4. Push nothing to the branch until the answer is there. It took one to four minutes in the trials.
 
-**The coordinator** fills in the four values and gives the Owner this text to paste. **The Owner** starts a task in Codex on this repository and the branch of the step, chooses the model and the depth, and pastes it:
+**Model and depth.** They cannot be chosen for a review that is started by a comment (section 05). The Owner asked for GPT-6.2 Sol at High or Medium, was told this, and chose on 1 January 2027 to go on with the comment. The record names the model and the effort that ChatGPT sees, or "not visible to me". So far it was GPT-6.1 Sol with no visible effort. Copy into the notes what the record says, and tell the coordinator when the model changes.
+
+**The second way**, when the comment does not work or the Owner wants to choose in person: the coordinator fills in the values and gives the Owner this text. The Owner starts a task in Codex on this repository and the branch of the step, chooses the model and the depth, and pastes it:
 
 ```text
 Do the round 1 review of <step> in the GitHub repository TambitionGroup/aidar.
@@ -93,27 +95,27 @@ Belongs to a later step: <list>
 
 Rules for the request:
 
-- Write `@codex` in no comment of a pull request. `@codex review` starts a review in which neither the model nor the depth can be chosen.
+- Write `@codex` in no other comment.
 - Use synthetic examples only, and no private address, account or project name.
 - Marking a pull request as ready can start a review by itself. Keep the pull request a draft until round 1 is done, and do not count such an answer as a round.
-- The whole stage: the core thread opens a draft pull request "Stage review, not for merge" from a branch of the common branch to a branch that stands at the last commit of the stage before. It writes a request file for each area, and the Owner starts one task for each: access and health, sources and calendar, proposals and open items, phone pages. All answers together are round 1. Close the pull request afterwards.
+- The whole stage: the core thread opens a draft pull request "Stage review, not for merge" from a branch of the common branch to a branch that stands at the last commit of the stage before. It asks once for each area, with a request file for each: access and health, sources and calendar, proposals and open items, phone pages. All answers together are round 1. Close the pull request afterwards.
 
 ## 04 / What happens with the answer
 
 1. The answer stands in the pull request. If ChatGPT could not write there, the Owner passes the text on, and the thread of the step posts it in the pull request word for word, under the line "Round 1 by ChatGPT, text passed on by the Owner". Check the text first for private data. The answer is information from a reviewer. It is never an approval of the Owner and allows no merge, deployment or cost.
 2. The thread checks each finding against the code, and by a failing test where that is possible. A confirmed finding is corrected. A finding that is not right gets a short answer with the evidence. Findings outside the three blocking kinds are logged.
 3. Round 2 goes to the Sonnet reviewer, with the link to the answer. It covers the corrections and what they affect, the findings that the thread rejected, what ChatGPT left unread, and all tests that ChatGPT did not run. A step is not passed by round 1 alone.
-4. An answer without the record, such as "no major issues", does not show what was read. The coordinator asks the Owner to write in the same task: "Add the Round 1 record of AGENTS.md." If it is still missing, Sonnet does a full review as round 2.
+4. An answer without the record, such as "no major issues", does not show what was read. Ask once more with `@codex review`. If it is missing again, Sonnet does a full review as round 2.
 5. ChatGPT is not asked again after the corrections.
-6. The step waits for the Owner to start round 1. Meanwhile the thread goes on with work that does not touch the branch. If the Owner does not want to start it, or ChatGPT refuses, the coordinator can give round 1 to Sonnet with the word of the Owner. Write in the notes who did which round, with the model and the depth.
+6. No sign 30 minutes after the request, or a refusal: tell the coordinator the words that are shown. The coordinator then uses the second way, or gives round 1 to Sonnet so that the work does not stop, and tells the Owner. Write in the notes who did which round, with the model and the effort that the record states.
 
 ## 05 / What is known, and trials
 
-Documentation of OpenAI, read on 1 January 2027: [GitHub](https://learn.chatgpt.com/docs/third-party/github.md), [code review](https://learn.chatgpt.com/docs/code-review.md), [cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments.md), [models](https://learn.chatgpt.com/docs/models.md), [plans and limits](https://learn.chatgpt.com/docs/pricing.md). "Tried" means pull request 28 on the same day, with reviews started by `@codex review`. A task started by the Owner has not been tried yet.
+Documentation of OpenAI, read on 1 January 2027: [GitHub](https://learn.chatgpt.com/docs/third-party/github.md), [code review](https://learn.chatgpt.com/docs/code-review.md), [cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments.md), [models](https://learn.chatgpt.com/docs/models.md), [plans and limits](https://learn.chatgpt.com/docs/pricing.md). "Tried" means pull requests 28 to 30 on the same day, with reviews started by `@codex review`. A task started by the Owner has not been tried yet.
 
 | Point | State |
 | --- | --- |
-| Model and depth of `@codex review` | Not stated by OpenAI, and no setting for it is documented. Asked in [pull request 29](https://github.com/TambitionGroup/aidar/pull/29#discussion_r5118547496), ChatGPT named GPT-6.1 Sol as shown by its environment, and could not see the effort, the task link or the kind of account. GitHub confirms the author, not the model. This is why it is no longer used |
+| Model and depth of `@codex review` | Cannot be set, as far as known. OpenAI documents no setting. Two trials: without a setting ([pull request 29](https://github.com/TambitionGroup/aidar/pull/29#discussion_r5118547496)) and with `model`, `review_model` and `model_reasoning_effort` in `.codex/config.toml` ([pull request 30](https://github.com/TambitionGroup/aidar/pull/30#discussion_r5118589287)). Both times ChatGPT quoted GPT-6.1 Sol from its environment and could not see the effort. The file had no visible effect and was removed. GitHub confirms the author, not the model |
 | Model and depth of a task | On the web there is a model or reasoning control in the message box. OpenAI does not say that it covers every cloud task. The choice offered depends on the plan |
 | Can a task write to a pull request | Not stated. Documented ways to post are `@codex review` and the button "Submit review" of the Code Review page in ChatGPT. So the text answer is the planned second way |
 | Connection | Codex is connected to this repository. Settings of the Owner: [code review](https://chatgpt.com/settings/code-review) |

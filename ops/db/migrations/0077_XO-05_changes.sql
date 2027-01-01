@@ -820,13 +820,6 @@ grant update (provider_object_ref, entry_ref, series_ref, occurrence_on, occurre
 grant select (proposal_id, health_subject_id, health_also, current_revision_no, state) on life.proposal to aidar_ctx;
 grant select (provider, health_also, list_ref, list_name, write_allowed) on source.connection to aidar_ctx;
 grant select on life.open_change to aidar_ctx;
--- The view of 0061 with its columns named: who reads it then needs no right to the columns that only the migration fills.
-create or replace view life.open_change with (security_invoker = true, security_barrier = true) as
-  select c.tenant_id, c.proposal_id, c.revision_no, c.item_no, c.effect_id, c.external_target_id, c.attempt_no, c.writeback_kind, c.state, c.attempted_action, c.recorded_at, c.since
-  from (select f.tenant_id, f.proposal_id, f.revision_no, f.item_no, f.effect_id, f.external_target_id, f.attempt_no, f.writeback_kind, f.state, f.attempted_action, f.recorded_at, f.ended_at,
-      row_number() over w as newest, min(f.recorded_at) over (partition by f.tenant_id, coalesce(f.proposal_id, f.effect_id), f.revision_no, f.item_no) as since
-    from life.effect f window w as (partition by f.tenant_id, coalesce(f.proposal_id, f.effect_id), f.revision_no, f.item_no order by f.attempt_no desc, f.effect_id)) c
-  where c.newest = 1 and c.ended_at is null and c.state <> 'verified';
 grant execute on function life.values_stand(jsonb, jsonb), life.change_seen(jsonb, jsonb), life.found_reading(jsonb, text), life.found_issue(jsonb, text, timestamptz),
   life.found_here(life.external_target, jsonb, jsonb), life.known_words(life.external_target, jsonb, jsonb), life.clean_words(text, integer), life.entry_link(text, text), life.calendar_reading(jsonb, text), life.task_link(text, text), life.task_reading(jsonb, text),
   life.entry_issue(jsonb), life.task_issue(jsonb), life.occurrence_day(jsonb), life.place_text(date, time), life.reading_place(jsonb), life.lock_reference(uuid, text), ops.is_zone(text) to aidar_ctx;
