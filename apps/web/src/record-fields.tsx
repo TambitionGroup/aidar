@@ -53,6 +53,8 @@ function One({
     />
   );
   switch (shape) {
+    case "long":
+      return <Field {...own} long />;
     case "day":
       return <Field {...own} type="date" />;
     case "moment":
@@ -146,7 +148,7 @@ function Rows({
     onChange(packed(next.filter((row) => row.on || row.words || row.amount)));
   };
   return (
-    <fieldset className="field">
+    <fieldset className="field wide rows">
       <legend>{words.label(name)}</legend>
       {[...rows, { on: "" } as Row].map((row, at) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: a line has no name of its own, and its place is its number.
@@ -156,7 +158,12 @@ function Rows({
             value={row[first] ?? ""}
             onChange={(typed) => put(at, { [first]: typed })}
           />
-          <Field label={`${t("f_on")} ${at + 1}`} type="date" value={row.on} onChange={(on) => put(at, { on })} />
+          <Field
+            label={`${words.label("on")} ${at + 1}`}
+            type="date"
+            value={row.on}
+            onChange={(on) => put(at, { on })}
+          />
         </div>
       ))}
     </fieldset>

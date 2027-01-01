@@ -5,7 +5,19 @@ type Name =
   | ("Coverage" | "Session" | "Home" | "Attention" | "EventDetail")
   | ("MeetingBrief" | "Claims" | "ClaimReceipt" | "WikiPage" | "HistoryAnswer")
   | ("Sources" | "Clients" | "ConnectionOffer" | "ConnectionAnswer")
-  | ("DailyLog" | "AmountReceipt" | "Activity" | "ExceptionReceipt" | "Tasks" | "Task" | "ItemReceipt" | "CaseReceipt")
+  | (
+      | "DailyLog"
+      | "AmountReceipt"
+      | "Activity"
+      | "ExceptionReceipt"
+      | "Tasks"
+      | "Task"
+      | "ItemReceipt"
+      | "CaseReceipt"
+      | "RecordReceipt"
+      | "ExperienceReceipt"
+    )
+  | ("Difference" | "DifferenceReceipt")
   | ("Proposals" | "Proposal" | "DecisionReceipt");
 type Of<Key extends Name> = (typeof contract)[Key]["_zod"]["output"];
 export type Envelope<Data> = {
@@ -71,3 +83,8 @@ export type Sources = Envelope<Of<"Sources">>;
 export type Source = Sources["data"]["sources"][number];
 export type CaseReceipt = Of<"CaseReceipt">;
 export type ChangeCaseInput = (typeof contract)["ChangeCaseInput"]["_zod"]["input"];
+export type Difference = Of<"Difference">;
+export type DifferenceReceipt = Of<"DifferenceReceipt">;
+export type AnswerDifferenceInput = (typeof contract)["AnswerDifferenceInput"]["_zod"]["input"];
+export type RecordReceipt = Of<"RecordReceipt">;
+export type ExperienceReceipt = Of<"ExperienceReceipt">;

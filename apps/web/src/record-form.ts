@@ -6,7 +6,7 @@ import type { TextKey } from "./text.ts";
 import type { FieldValue, ProposedField as Given } from "./types.ts";
 
 export type Shape =
-  | ("text" | "day" | "moment" | "number" | "year" | "money" | "yes" | "person" | "service" | "record")
+  | ("text" | "long" | "day" | "moment" | "number" | "year" | "money" | "yes" | "person" | "service" | "record")
   | ("case_part" | "type" | "signed" | "class" | "repeats" | "birthday" | "triggers" | "expiries");
 export type Line = readonly [name: string, shape: Shape, needed?: "needed"];
 const LOG: readonly Line[] = [
@@ -31,12 +31,12 @@ export const FORMS = {
   case_experience: [
     ...([
       ["case", "record", "needed"],
-      ["procedure", "text"],
-      ["lead_times", "text"],
-      ["lessons", "text"],
+      ["procedure", "long"],
+      ["lead_times", "long"],
+      ["lessons", "long"],
     ] as const),
     ...([
-      ["warnings", "text"],
+      ["warnings", "long"],
       ["triggers", "triggers"],
       ["re_verify_on", "day"],
     ] as const),

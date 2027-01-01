@@ -57,7 +57,8 @@ export function ProposalScreen({ id }: { id: string }) {
     setBusy(false);
     if (!sent) return;
     if ("failure" in sent) return setResult({ refused: sent });
-    setOpen(null);
+    // Only the form that was sent is done. One that was opened meanwhile stays.
+    setOpen((now) => (now === open ? null : now));
     setResult({ receipt: sent.value, before });
   }
   return (

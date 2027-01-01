@@ -26,6 +26,7 @@ import type { Detail } from "../types.ts";
 import { WaitingAmounts } from "./amounts.tsx";
 import { isClosed, OlderCopy } from "./answered.tsx";
 import { CaseLine, CaseParts } from "./case.tsx";
+import { Differences } from "./difference.tsx";
 import { NotFound } from "./plain.tsx";
 
 type Event = Detail["data"];
@@ -490,6 +491,7 @@ export function ItemScreen({ id, evidence, from }: Props) {
       ) : (
         <>
           <OlderCopy failure={failure} />
+          <Differences id={id} version={event.row_version} all={event.difference ?? []} shown={question} />
           {event.case ? (
             <CaseParts id={id} version={event.row_version} one={event.case} shown={question} />
           ) : (

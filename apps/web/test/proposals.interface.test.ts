@@ -43,7 +43,7 @@ type Given = {
   listed?: (asked: URLSearchParams) => { data: Proposals["data"]; next?: string };
   one?: () => Proposal["data"] | null;
   event?: () => object;
-  sent?: (body: Body) => Answer;
+  sent?: (body: Body) => Answer | Promise<Answer>;
 };
 type Answer = { status?: number; json: object };
 const receipt = (more: Partial<DecisionReceipt> = {}): DecisionReceipt => ({
@@ -81,7 +81,7 @@ async function opened({ listed, one, event, sent }: Given, options: Parameters<t
     const body = route.request().postDataJSON();
     DecideProposalInput.parse(body);
     decisions.push(body);
-    const answer = sent?.(body) ?? committed();
+    const answer = (await sent?.(body)) ?? committed();
     await route.fulfill({ status: answer.status ?? 200, json: answer.json });
   });
   return { ...made, asked, decisions };
@@ -867,6 +867,31 @@ describe("a write-back list", () => {
     await sheet(page).getByLabel("Receipt attachment").check();
     await button(page, "Make revision 4").tap();
     await expect.poll(() => decisions).toEqual([{ decision: "correct", revision: 3, changes: { left_out: [2] } }]);
+  });
+
+  it("keeps a sheet that was opened while the answer to another decision was on its way", async () => {
+    const items = [item(3, "Letter", { result: "blocked", decisions: ["retry"] })];
+    const late: { answer?: () => void } = {};
+    const { page, open, decisions } = await opened({
+      one: () =>
+        proposal(row("Copies of originals", { kind: "writeback_list", revision: 3, items: 1, stage: "failed" }), {
+          ...{ list: items as unknown as Data["list"], decisions: ["retry", "withdraw"] },
+          stages: stages({ approved: approvedAt }),
+        }),
+      sent: async (body) => {
+        await new Promise<void>((resolve) => {
+          late.answer = resolve;
+        });
+        return committed({ decision: body.decision, stage: "failed", revision: 3 });
+      },
+    });
+    await open("/proposals/p-1");
+    await button(page, "Try again: Letter").tap();
+    await expect.poll(() => decisions.length).toBe(1);
+    await button(page, "Withdraw what is not written").tap();
+    late.answer?.();
+    await page.getByRole("status").waitFor({ state: "attached" });
+    expect(await sheet(page).count()).toBe(1);
   });
 
   it("has a result for each item after the approval, and each button names its item", async () => {

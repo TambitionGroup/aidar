@@ -41,7 +41,8 @@ export function TaskScreen({ id }: { id: string }) {
     if ("failure" in sent) return setResult({ refused: sent });
     // A withdrawn item has no page any more.
     if (sent.value.disposition === "withdrawn") return navigate(tasksPath(), { replace: true });
-    setOpen(null);
+    // Only the form that was sent is done. One that was opened meanwhile stays.
+    setOpen((now) => (now === open ? null : now));
     setResult({ receipt: sent.value });
   }
   return (

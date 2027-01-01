@@ -5,14 +5,15 @@ import { type Part, useDraft } from "../draft.ts";
 import { formatDate, formatShort } from "../format.ts";
 import { recordPath } from "../opens.ts";
 import { Chip, Choice, Link, Note, Panel, Table, useApp } from "../parts.tsx";
-import { Field, Problem, Refusal, type Refused, Said, Sheet, useUnsent } from "../sheet.tsx";
+import { Button, Field, Problem, Refusal, type Refused, Said, Sheet, useUnsent } from "../sheet.tsx";
+import { useStep } from "../step.ts";
 import type { Question } from "../store.ts";
 import type { CaseDetail, CaseReceipt, ChangeCaseInput } from "../types.ts";
 import { CaseItems } from "./case-items.tsx";
+import { type Ask, Taught } from "./taught.tsx";
 
 type Step = ChangeCaseInput extends infer One ? (One extends unknown ? Omit<One, "expected_version"> : never) : never;
 type Closing = NonNullable<CaseDetail["closed"]>;
-type Result = { receipt: CaseReceipt } | { refused: Refused };
 const RESULTS = ["reached", "partly", "not_reached", "given_up"] as const;
 
 function useDay() {
@@ -30,42 +31,32 @@ export function CaseLine({ one: { state, opened_on, closed }, version }: { one: 
 
 type Props = { id: string; version: number; one: CaseDetail; shown: Question };
 export function CaseParts({ id, version, one, shown }: Props) {
-  const { store, state, text } = useApp();
-  const { t } = text;
+  const { t } = useApp().text;
   const [open, setOpen] = useState<"close" | "correct" | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<Result | null>(null);
-  const off = busy || !state.online;
+  const [ask, setAsk] = useState<Ask | null>(null);
+  const { off, receipt, refused, clear, act: send } = useStep<CaseReceipt>(shown);
   async function act(step: Step): Promise<void> {
-    if (off) return;
-    setBusy(true);
-    setResult(null);
     const path = `/api/v1/records/case/${encodeURIComponent(id)}/versions`;
-    const input = { ...step, expected_version: version } as ChangeCaseInput;
-    const sent = await store.send<CaseReceipt>(path, input, shown);
-    setBusy(false);
-    if (!sent) return;
-    if ("failure" in sent) return setResult({ refused: sent });
-    setOpen(null);
-    setResult({ receipt: sent.value });
+    const done = await send(path, { ...step, expected_version: version });
+    if (!done) return;
+    // Only the form that was sent is done. One that was opened meanwhile stays.
+    setOpen((now) => (now === open ? null : now));
+    if (done.disposition === "reopened") setAsk(null);
+    else if (done.experience) setAsk(done.disposition === "corrected" ? "changed" : "closed_again");
+    else setAsk(done.disposition === "closed" ? "first" : null);
   }
-  const refused = result && "refused" in result ? <Refusing refused={result.refused} /> : null;
+  const why = refused && <Refusing refused={refused} />;
   const show = (form: typeof open) => {
     setOpen(form);
-    setResult(null);
+    clear();
   };
-  const form = { one, act, off, refused, close: () => show(null) };
+  const form = { one, act, off, refused: why, close: () => show(null) };
   const closing = open === "close" && one.steps.close;
   const correcting = open === "correct" && one.steps.correct;
   return (
     <>
-      {result && "receipt" in result && (
-        <Said>
-          {t(`case_done_${result.receipt.disposition}`)} {result.receipt.experience && t("case_done_experience")}
-        </Said>
-      )}
-      {!closing && !correcting && refused}
-      <Entries one={one} />
+      {receipt && <Said>{t(`case_done_${receipt.disposition}`)}</Said>}
+      {!closing && !correcting && why}
       {one.closed && (
         <Panel title={t("case_how_closed")}>
           <Closed closed={one.closed} />
@@ -77,6 +68,8 @@ export function CaseParts({ id, version, one, shown }: Props) {
           {one.steps.reopen && <Note>{t("case_reopen_note")}</Note>}
         </Panel>
       )}
+      <Taught {...{ id, one, shown, ask }} answered={() => setAsk(null)} />
+      <Entries one={one} />
       {closing ? (
         <CloseForm {...form} />
       ) : (
@@ -96,14 +89,6 @@ export function CaseParts({ id, version, one, shown }: Props) {
     </>
   );
 }
-function Button({ words, press, off = false }: { words: string; press: () => void; off?: boolean }) {
-  return (
-    <button type="button" className="button" aria-disabled={off || undefined} onClick={() => !off && press()}>
-      {words}
-    </button>
-  );
-}
-
 function Refusing({ refused }: { refused: Refused }) {
   const { t } = useApp().text;
   const { because } = refused.current as { because?: string };
@@ -228,7 +213,7 @@ function ClosingFields({ typed, put }: { typed: Typed; put: Put }) {
           choose={put("result")}
         />
       </div>
-      <Field label={t("case_outcome")} value={typed.outcome} onChange={put("outcome")} />
+      <Field label={t("case_outcome")} value={typed.outcome} onChange={put("outcome")} long />
     </>
   );
 }

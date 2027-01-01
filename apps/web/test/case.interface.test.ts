@@ -1,101 +1,27 @@
 // A case on its page: its entries with their part, closing it with its open items, the closing corrected and the case
 // opened again (UX 16.7; LOG-02, ACT-05, DETAIL-05). The answers are laid over the service, and each change is read as
 // the contract says (synthetic; evidence class simulation).
-import { randomUUID } from "node:crypto";
-import { ChangeCaseInput, EventDetail } from "@aidar/contracts";
-import type { Page } from "playwright-core";
-import { beforeAll, describe, expect, it } from "vitest";
-import { type Browser, pinClock, useStack } from "../../api/test/stack.ts";
+import { describe, expect, it } from "vitest";
 import { recordPath } from "../src/opens.ts";
-import type { CaseDetail, Detail, Home } from "../src/types.ts";
-import { accessibility, newPerson, overflow, smallTargets, textOf, usePhone } from "./phone.ts";
+import {
+  alert,
+  BILL,
+  button,
+  CLOSED,
+  closed_case,
+  done,
+  entry,
+  field,
+  item,
+  lines,
+  open_case,
+  stale,
+  TEST,
+  useCasePage,
+} from "./case-page.ts";
+import { accessibility, overflow, smallTargets, textOf } from "./phone.ts";
 
-const stack = useStack("web_case");
-const phone = usePhone(stack);
-let a: Browser;
-beforeAll(async () => {
-  await pinClock(stack, "2027-03-13T09:00:00-05:00");
-  a = (await newPerson(stack)).browser;
-});
-
-const entry = (title: string, part: string, on: string | null, more: object = {}) =>
-  ({ id: randomUUID(), kind: "event", part, title: { text: title }, on, late: false, ...more }) as never;
-const item = (title: string, due: string | null = null, state: "open" | "waiting" = "open") => ({
-  ...{ id: randomUUID(), title: { text: title }, state, due },
-});
-const BILL = item("Send the bill to the insurer", "2027-03-20");
-const TEST = item("Test the pump after two weeks");
-const open_case = (more: Partial<CaseDetail> = {}): CaseDetail => ({
-  ...{ state: "open", opened_on: "2027-02-02", closed: null, open_items: [BILL, TEST], experience: null },
-  entries: [
-    entry("Pump makes a noise", "timeline", "2027-02-02"),
-    entry("Spare part not in stock", "obstacle", "2027-02-09"),
-    entry("Does the warranty cover the pump?", "open_question", null),
-  ],
-  steps: { close: true, correct: false, reopen: false, add_experience: false },
-  ...more,
-});
-const CLOSED = { on: "2027-03-12", result: "reached", outcome: "The pump was replaced." } as const;
-const closed_case = (more: Partial<CaseDetail> = {}) =>
-  open_case({
-    ...{ state: "closed", closed: CLOSED, open_items: [BILL] },
-    steps: { close: false, correct: true, reopen: true, add_experience: true },
-    ...more,
-  });
-
-// biome-ignore lint/suspicious/noExplicitAny: the body of a change, read by its field.
-type Body = any;
-type Answer = { status?: number; json: object };
-const ID = "case-1";
-type Given = { one: () => { version: number; case: CaseDetail }; sent?: (body: Body) => Answer };
-async function opened({ one, sent }: Given, options: Parameters<typeof phone>[1] = {}) {
-  const made = await phone(a, options);
-  const changes: Body[] = [];
-  await made.context.route(`**/api/v1/events/${ID}`, async (route) => {
-    const home = (await (await a.fetch("/api/v1/home")).json()) as Home;
-    const now = one();
-    const data = EventDetail.parse({
-      ...{ event_id: ID, row_version: now.version, kind: "case", service: null, title: { text: "Dishwasher repair" } },
-      ...{ state: now.case.state, due: null, next_reminder: null, facts: [], comparison: [], evidence: [] },
-      ...{ history: [], receipt_id: null, case: now.case },
-    });
-    await route.fulfill({ json: { ...home, data, next_cursor: null } as Detail });
-  });
-  await made.context.route(`**/api/v1/records/case/${ID}/versions`, async (route) => {
-    const body = ChangeCaseInput.parse(route.request().postDataJSON());
-    changes.push(body);
-    const disposition = { close: "closed", correct: "corrected", reopen: "reopened" }[body.action];
-    const data = { receipt_id: randomUUID(), id: ID, row_version: 5, disposition, experience: null };
-    const done = {
-      ...{ contract: "aidar.v1", code: "COMMITTED" },
-      data: { ...data, committed_at: "2027-03-13T14:00:00Z" },
-    };
-    const answer = sent?.(body) ?? { json: done };
-    await route.fulfill({ status: answer.status ?? 200, json: answer.json });
-  });
-  await made.open(`/item/${ID}`);
-  return { ...made, changes };
-}
-const stale = (fields: object) => ({
-  status: 409,
-  json: {
-    ...{ contract: "aidar.v1", code: "STALE_VERSION", message_key: "code.STALE_VERSION" },
-    current: { row_version: 5, fields },
-  },
-});
-const lines = (page: Page, table: string): Promise<string[][]> =>
-  page
-    .getByRole("table", { name: table, exact: true })
-    .locator("tbody tr")
-    .evaluateAll((all) =>
-      all.map((row) =>
-        // biome-ignore lint/performance/useDomNodeTextContent: the breaks between the lines of a cell count.
-        [...(row as HTMLTableRowElement).cells].map((cell) => cell.innerText.replace(/\s+/g, " ").trim()),
-      ),
-    );
-const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-const field = (page: Page, name: string) => page.getByLabel(name, { exact: true });
-const alert = async (page: Page) => (await page.getByRole("alert").innerText()).replace(/\s+/g, " ").trim();
+const opened = useCasePage("web_case");
 
 describe("an open case", () => {
   it("lists its entries with their part and their day, and leads to each", async () => {
@@ -113,15 +39,12 @@ describe("an open case", () => {
   });
 
   it("is closed with its day, its result and the words of the person, and names the open items that were seen", async () => {
-    let done = false;
+    let closed = false;
     const { page, changes } = await opened({
-      one: () => (done ? { version: 5, case: closed_case() } : { version: 4, case: open_case() }),
+      one: () => (closed ? { version: 5, case: closed_case() } : { version: 4, case: open_case() }),
       sent: () => {
-        done = true;
-        const data = { receipt_id: randomUUID(), id: ID, row_version: 5, disposition: "closed", experience: null };
-        return {
-          json: { contract: "aidar.v1", code: "COMMITTED", data: { ...data, committed_at: "2027-03-13T14:00:00Z" } },
-        };
+        closed = true;
+        return done("closed");
       },
     });
     await button(page, "Close the case").tap();
@@ -235,10 +158,7 @@ describe("a closed case", () => {
       one: () => (again ? { version: 6, case: open_case() } : { version: 5, case: closed_case() }),
       sent: () => {
         again = true;
-        const data = { receipt_id: randomUUID(), id: ID, row_version: 6, disposition: "reopened", experience: null };
-        return {
-          json: { contract: "aidar.v1", code: "COMMITTED", data: { ...data, committed_at: "2027-03-13T14:00:00Z" } },
-        };
+        return done("reopened");
       },
     });
     await button(page, "Reopen").tap();

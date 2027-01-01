@@ -162,6 +162,9 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D39 | An entry that counted is confirmed in the list with the version that the list shows. Correct and Withdraw lead to the page of the item, which has both steps. A fact or a note has no step yet. | One place for each step. Facts and notes get theirs with POST /edges/{id}/decisions in stage 5. |
 | D40 | The form that closes a case opens in the page after a button, not as a sheet, so that each open item of the case can be opened from it. The day is filled with today, as in the drawing. Nothing else is chosen, and a missing part is named on the press instead of a button that is off. | UX 16.7. A button that is off does not say why. |
 | D41 | A correction of the closing sends only what the person typed, by the rule of D24. Reopen is one tap, because nothing is lost: the result and the outcome stay in the history. | UX 16.7, DETAIL-05. |
+| D42 | The page of a record that differs asks "Which one holds?" for each calendar or list by itself. The answer carries the time of the value that the page showed. The button names every field that differs. "Enter another day" comes with the form that corrects a record. | UX 16.6. An answer never takes a value that nobody saw. |
+| D43 | What a case taught has a block of its own on the page of the case. Its question after a closing or a correction stands only until the person answers it or leaves the page, and "Keep it as it is" and "Not now" send nothing. A reminder whose day went by is no fault while it is not touched. | UX 16.7 at 0578d84, KNOW-07. |
+| D44 | An answer closes only the form that was sent. A form that was opened while the answer was on its way stays. | L18 of the review of PR 24. It also made one test fail now and then. |
 
 ### Logged, not decided here
 
@@ -181,4 +184,4 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L12 | A private row opens a proposal without content and with no way to the Health pages, where nothing opens yet (L12 of the review). | Before health entries can be said to a real client |
 | D-L13 | The line "What you said and have not confirmed" adds `numbers.said` and `private_items`. The contract does not say that the two never count the same one (L13). | With part C |
 | D-L14 | When the event cannot be read, Withdraw and Close offer only the plain button and do not say why (L15). A time without a day, or the day of a birthday without its month, is dropped without a word (L16). | Next version |
-| D-L15 | What a case taught (`experience`, `add_experience`) is in the contract, but no drawing shows it, and neither how it is added nor how it is withdrawn. After a correction or a reopening the page says that it has to be looked at again. | When the design has it |
+| D-L15 | What a case taught is settled (D43). Left: a line of a list that was changed in the form and also elsewhere stays twice, and the form names the list (L17 of the review of PR 24). | Next version |
