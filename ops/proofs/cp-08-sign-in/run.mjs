@@ -237,7 +237,9 @@ async function answers(origin) {
   const html = (await page.text()).includes("<html");
   record("the page of the app opens", page.status === 200 && html ? "PASSED" : "FAILED", `HTTP ${page.status}`);
   const robots = await fetch(`${origin}/mcp`, { method: "POST" });
-  record("the tools are closed without a token", robots.status === 401 ? "PASSED" : "FAILED", `HTTP ${robots.status}`);
+  const { code } = await robots.json().catch(() => ({}));
+  const said = `HTTP ${robots.status}, ${code ? `Aidar says ${code}` : "the answer is not from Aidar"}`;
+  record("the tools are closed without a token", robots.status === 401 ? "PASSED" : "FAILED", said);
 }
 
 const PROVIDERS = {
