@@ -197,6 +197,15 @@ export const OPERATIONS = {
     Repeatable & { id: string },
     Stored<{ id: string }> | Refused | { outcome: "stale_version"; current: Current }
   >("api.change_item", "write"),
+  findRecordChoices: principalOperation<Record<string, unknown>, Frame<object>>("api.record_choices", "read"),
+  findSimilarRecords: principalOperation<Record<string, unknown>, Frame<object> | Refused>(
+    "api.similar_records",
+    "read",
+  ),
+  createRecord: principalOperation<
+    Repeatable & Record<string, unknown>,
+    Stored<{ kind: string; id: string }> | Refused | { outcome: "stale_version"; current: Current }
+  >("api.create_record", "write"),
   setHealthMarker: principalOperation<
     Repeatable & { kind: string; id: string },
     | (Stored<{ kind: string; id: string }> & { case: string | null })

@@ -2350,6 +2350,7 @@ const en = {
   box_q_original: "Aidar or an assistant made this file. Is it an original that belongs in the records?",
   box_q_health: "It seems to be about somebody's health. Nothing from it was recorded yet.",
   box_q_named: "{by} named this file {when}. It lies in no folder for files, so nobody reads it yet.",
+  rec_a_linked: "Your statement was added",
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -4657,6 +4658,7 @@ const zh: Record<TextKey, string> = {
   box_q_original: "此文件由 Aidar 或助手生成。它是应归入记录的原件吗？",
   box_q_health: "它似乎涉及某人的健康，目前尚未记录其中任何内容。",
   box_q_named: "{by} 于 {when} 提到了此文件。它不在任何收件文件夹中，因此尚无人读取。",
+  rec_a_linked: "加入您的说明",
 };
 export const UI: Record<Locale, Record<TextKey, string>> = { en, "zh-CN": zh };
 

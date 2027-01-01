@@ -72,6 +72,9 @@ const KNOWN: Record<string, readonly string[]> = {
   "api.set_health_marker: v_kind": MARKED_KINDS,
   "life.clear_records: w ->> 'kind'": MARKED_KINDS,
   "life.keep_marked: v_kind": MARKED_KINDS,
+  "life.kind_word(p_kind)": MARKED_KINDS,
+  "life.kind_word(c_kind)": MARKED_KINDS,
+  "life.link_statement: c_word": MARKED_KINDS,
   "'review.' || v_reason": ["review.owner_needed", "review.no_health_right"],
   "coalesce(v_reason, 'urgent_mark')": ["muted_sender", "urgent_mark"],
 };

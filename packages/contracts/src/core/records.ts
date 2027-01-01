@@ -213,6 +213,27 @@ export const CreateRecordInput = z.discriminatedUnion(
     link_to: Id.optional().describe("One of them: the statement is added there and no second record is made"),
   }),
 );
+export const CHOICE_KINDS = ["vehicle", "contract", "case", "trip"] as const;
+export const FindRecordChoicesInput = object({
+  kind: z.enum(CHOICE_KINDS),
+  search: typedText(100).optional().describe("Words of the title. Without them the newest ones come"),
+});
+export const RecordChoices = object({
+  choices: z
+    .array(
+      object({
+        kind: z.enum(CHOICE_KINDS),
+        id: Id,
+        title: Title,
+        state: z.enum(["open", "closed"]).describe("closed: a case that is closed, or a contract whose end has passed"),
+        date: LocalDate.nullable().describe("The start of a contract or a trip, the opening of a case"),
+        about_health: z.boolean(),
+      }),
+    )
+    .max(50)
+    .describe("The open ones first, then the newest"),
+  more: z.boolean().describe("There are more. A search makes the list shorter"),
+});
 const expected_version = Version.describe("The version that the page showed");
 const ofKind = (kind: RecordKind) => object({ kind: z.literal(kind), fields: changedFields(kind) });
 const correctable = VERSIONED_KINDS.filter((kind) => kind !== "event").map(ofKind) as [
@@ -256,7 +277,7 @@ export const RecordDetail = object({
     .array(
       object({
         row_version: Version,
-        action: z.enum(["entered", "corrected", "withdrawn", "confirmed"]),
+        action: z.enum(["entered", "linked", "corrected", "withdrawn", "confirmed"]),
         recorded_at: Instant,
         ...{ actor: z.enum(["user", "client", "job"]), self: z.boolean(), reason: Text.nullable() },
       }),
@@ -271,6 +292,15 @@ export const RecordReceipt = object({
   disposition: z.enum(["created", "linked", "corrected", "withdrawn", "confirmed"]),
   differs: z.array(Word).max(40).describe("For linked: the fields in which the statement differs from the record"),
   conflict: z.boolean().describe("For an odometer reading: it does not fit with another one, and neither counts"),
+  dates: z
+    .array(
+      object({
+        ...{ id: Id, type: DateType, due: LocalDate },
+        made: z.boolean().describe("False: an open item for the same thing stood on this day already"),
+      }),
+    )
+    .max(40)
+    .describe("The open items of the dates that the record names"),
   ended_changes: z.array(EndedChange).max(50),
   committed_at: Instant,
 });

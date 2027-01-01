@@ -2152,6 +2152,100 @@
         }
       }
     },
+    "/api/v1/records/choices": {
+      "post": {
+        "operationId": "findRecordChoices",
+        "summary": "The vehicles, contracts, cases or trips that a field of an entry can name. Writes nothing.",
+        "security": [
+          {
+            "user": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Aidar-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            },
+            "description": "Refuses a cross-site form"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindRecordChoicesInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordChoicesRead"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "DENIED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/records/similar": {
       "post": {
         "operationId": "findSimilarRecords",
@@ -8672,6 +8766,7 @@
                       "enum": [
                         "issue.bad_format",
                         "issue.belongs_to_event",
+                        "issue.belongs_to_record",
                         "issue.brief_time",
                         "issue.cancel_ended",
                         "issue.case_closed",
@@ -8688,6 +8783,7 @@
                         "issue.folder_refused",
                         "issue.has_own_records",
                         "issue.health_part",
+                        "issue.held_already",
                         "issue.item_closed",
                         "issue.item_open",
                         "issue.item_required",
@@ -8715,6 +8811,7 @@
                         "issue.out_of_range",
                         "issue.owner_needed",
                         "issue.part_needs_case",
+                        "issue.person_needed",
                         "issue.program_unit_differs",
                         "issue.read_request_ended",
                         "issue.reconnect_needed",
@@ -24377,6 +24474,30 @@
         ],
         "additionalProperties": false
       },
+      "FindRecordChoicesInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "vehicle",
+              "contract",
+              "case",
+              "trip"
+            ]
+          },
+          "search": {
+            "description": "Words of the title. Without them the newest ones come",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "additionalProperties": false
+      },
       "FindSimilarInput": {
         "oneOf": [
           {
@@ -25802,6 +25923,107 @@
         ],
         "additionalProperties": false
       },
+      "RecordChoices": {
+        "type": "object",
+        "properties": {
+          "choices": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "vehicle",
+                    "contract",
+                    "case",
+                    "trip"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "Opaque reference"
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "neutral_key": {
+                          "type": "string",
+                          "pattern": "^[a-z_.]{1,100}$"
+                        }
+                      },
+                      "required": [
+                        "neutral_key"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "open",
+                    "closed"
+                  ],
+                  "description": "closed: a case that is closed, or a contract whose end has passed"
+                },
+                "date": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The start of a contract or a trip, the opening of a case"
+                },
+                "about_health": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "kind",
+                "id",
+                "title",
+                "state",
+                "date",
+                "about_health"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The open ones first, then the newest"
+          },
+          "more": {
+            "type": "boolean",
+            "description": "There are more. A search makes the list shorter"
+          }
+        },
+        "required": [
+          "choices",
+          "more"
+        ],
+        "additionalProperties": false
+      },
       "RecordDetail": {
         "type": "object",
         "properties": {
@@ -26746,6 +26968,7 @@
                   "type": "string",
                   "enum": [
                     "entered",
+                    "linked",
                     "corrected",
                     "withdrawn",
                     "confirmed"
@@ -26851,6 +27074,52 @@
             "type": "boolean",
             "description": "For an odometer reading: it does not fit with another one, and neither counts"
           },
+          "dates": {
+            "maxItems": 40,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "Opaque reference"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "compliance",
+                    "identity_document",
+                    "warranty",
+                    "return",
+                    "bill",
+                    "contract",
+                    "health",
+                    "appointment",
+                    "birthday",
+                    "contact",
+                    "points"
+                  ]
+                },
+                "due": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "made": {
+                  "type": "boolean",
+                  "description": "False: an open item for the same thing stood on this day already"
+                }
+              },
+              "required": [
+                "id",
+                "type",
+                "due",
+                "made"
+              ],
+              "additionalProperties": false
+            },
+            "description": "The open items of the dates that the record names"
+          },
           "ended_changes": {
             "maxItems": 50,
             "type": "array",
@@ -26928,6 +27197,7 @@
           "disposition",
           "differs",
           "conflict",
+          "dates",
           "ended_changes",
           "committed_at"
         ],
@@ -49330,6 +49600,81 @@
           "code",
           "data",
           "readback"
+        ],
+        "additionalProperties": false
+      },
+      "RecordChoicesRead": {
+        "type": "object",
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "aidar.v1"
+          },
+          "code": {
+            "type": "string",
+            "const": "OK"
+          },
+          "as_of": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "snapshot": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "change_seq": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "coverage": {
+            "$ref": "#/components/schemas/Coverage"
+          },
+          "data": {
+            "$ref": "#/components/schemas/RecordChoices"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "contract",
+          "code",
+          "as_of",
+          "snapshot",
+          "change_seq",
+          "valid_until",
+          "coverage",
+          "data",
+          "next_cursor"
         ],
         "additionalProperties": false
       },

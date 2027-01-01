@@ -18,15 +18,22 @@ end $$;
 -- No foreign key, because the kind says which table it is. Only life.make_item and life.make_next set it, and nothing changes it.
 alter table life.obligation add column made_from_id uuid, add column made_from_kind text check (made_from_kind ~ '^[a-z_]{1,64}$'),
   add constraint made_from check ((made_from_id is null) = (made_from_kind is null));
+-- Whom an item concerns when its event does not say it: a deadline that was entered names a person without being about their
+-- health. The new key is checked over the rows of every workspace, so forced row security is lifted for it.
+alter table life.obligation no force row level security;
+alter table access.subject no force row level security;
+alter table life.obligation add column subject_id uuid, add foreign key (tenant_id, subject_id) references access.subject (tenant_id, subject_id);
+alter table access.subject force row level security;
+alter table life.obligation force row level security;
 create index obligation_made_from on life.obligation (tenant_id, made_from_id) where made_from_id is not null;
-select ops.open_columns('life.obligation', '{made_from_id,made_from_kind}');
-grant select (made_from_id, made_from_kind) on life.obligation to aidar_app;
+select ops.open_columns('life.obligation', '{made_from_id,made_from_kind,subject_id}');
+grant select (made_from_id, made_from_kind, subject_id) on life.obligation to aidar_app;
 select ops.open_to_closure('life.obligation');
 drop trigger take_marker on life.obligation;
 drop policy marker_read on life.obligation;
 drop policy marker_write on life.obligation;
 select ops.set_marker_path('life.obligation', '{"form": "keeps", "refs": ["event_id", "case_id", "beside_event_id", "previous_id", "repeat_evidence_id", "replaced_by_id", "made_from_id"],
-  "not": {"closure_evidence_id": "what closed it. The row holds the state only"}}');
+  "not": {"closure_evidence_id": "what closed it. The row holds the state only", "subject_id": "whom it concerns. That is not about the health of this person"}}');
 select ops.swap_text('ops.take_marker()', $q$'repeat_evidence_id', o.repeat_evidence_id))$q$, $q$'repeat_evidence_id', o.repeat_evidence_id, 'made_from_id', o.made_from_id))$q$);
 select ops.swap_text('ops.take_marker()', $q$array_agg(b.key) into v_same$q$, $q$coalesce(array_agg(b.key), '{}') into v_same$q$);
 -- A column that is no key names its record by ID alone, so the trigger looks for it in every table. The next item names the one before it.
@@ -57,7 +64,7 @@ create or replace view life.item with (security_invoker = true, security_barrier
     case when o.made_from_kind is null then o.due_on else life.item_day(o.kind, o.due_on, o.repeat_anchor) end as due_on, o.amount, o.currency,
     o.priority, o.waiting_on, o.waiting_since, o.next_review_on, o.last_check_at, o.done_on, o.closure_evidence_id, o.repeat_every, o.repeat_unit,
     o.repeat_from, o.repeat_anchor, o.repeat_evidence_id, o.previous_id, o.replaced_by_id, o.row_version, o.created_at, o.health_subject_id, o.health_also,
-    o.made_from_id, o.made_from_kind, o.made_from_kind is null or o.kind = 'bill' as owed
+    o.made_from_id, o.made_from_kind, o.made_from_kind is null or o.kind = 'bill' as owed, o.subject_id
   from life.obligation o;
 
 -- The reminders with the day that they have now. That of a birthday goes with its day and is never used up.
@@ -98,15 +105,15 @@ select ops.swap_text('life.item_row(uuid, timestamptz)', $q$when v_late then 'la
 -- Writing such an item, and what its record decides
 ------------------------------------------------------------------------------------------------------------------------
 
-select ops.swap_text('life.make_item(jsonb, uuid[], uuid, uuid)', 'repeat_from,repeat_evidence_id,quiet}', 'repeat_from,repeat_anchor,repeat_evidence_id,made_from_id,made_from_kind,quiet}');
-select ops.swap_text('life.make_item(jsonb, uuid[], uuid, uuid)', 'repeat_evidence_id uuid, quiet boolean)', 'repeat_evidence_id uuid, repeat_anchor date, made_from_id uuid, made_from_kind text, quiet boolean)');
-select ops.swap_text('life.make_item(jsonb, uuid[], uuid, uuid)', 'previous_id, created_by_receipt, health_subject_id, health_also)', 'previous_id, created_by_receipt, health_subject_id, health_also, made_from_id, made_from_kind)');
+select ops.swap_text('life.make_item(jsonb, uuid[], uuid, uuid)', 'repeat_from,repeat_evidence_id,quiet}', 'repeat_from,repeat_anchor,repeat_evidence_id,made_from_id,made_from_kind,subject_id,quiet}');
+select ops.swap_text('life.make_item(jsonb, uuid[], uuid, uuid)', 'repeat_evidence_id uuid, quiet boolean)', 'repeat_evidence_id uuid, repeat_anchor date, made_from_id uuid, made_from_kind text, subject_id uuid, quiet boolean)');
+select ops.swap_text('life.make_item(jsonb, uuid[], uuid, uuid)', 'previous_id, created_by_receipt, health_subject_id, health_also)', 'previous_id, created_by_receipt, health_subject_id, health_also, made_from_id, made_from_kind, subject_id)');
 select ops.swap_text('life.make_item(jsonb, uuid[], uuid, uuid)', 'case when v.repeat_every is not null then v_due end', 'case when v.repeat_every is not null then coalesce(v.repeat_anchor, v_due) end');
-select ops.swap_text('life.make_item(jsonb, uuid[], uuid, uuid)', $q$p_receipt, c_marker[1], nullif(c_marker[2:], '{}'))$q$, $q$p_receipt, c_marker[1], nullif(c_marker[2:], '{}'), v.made_from_id, v.made_from_kind)$q$);
+select ops.swap_text('life.make_item(jsonb, uuid[], uuid, uuid)', $q$p_receipt, c_marker[1], nullif(c_marker[2:], '{}'))$q$, $q$p_receipt, c_marker[1], nullif(c_marker[2:], '{}'), v.made_from_id, v.made_from_kind, v.subject_id)$q$);
 select ops.swap_text('life.make_next(uuid, uuid, uuid)', $q$created_by_receipt, health_subject_id, health_also)
-  values$q$, $q$created_by_receipt, health_subject_id, health_also, made_from_id, made_from_kind)
+  values$q$, $q$created_by_receipt, health_subject_id, health_also, made_from_id, made_from_kind, subject_id)
   values$q$);
-select ops.swap_text('life.make_next(uuid, uuid, uuid)', $q$    o.health_subject_id, o.health_also);$q$, $q$    o.health_subject_id, o.health_also, o.made_from_id, o.made_from_kind);$q$);
+select ops.swap_text('life.make_next(uuid, uuid, uuid)', $q$    o.health_subject_id, o.health_also);$q$, $q$    o.health_subject_id, o.health_also, o.made_from_id, o.made_from_kind, o.subject_id);$q$);
 -- A birthday of the 29th of February keeps that day, also when it is first a 28th.
 select ops.swap_text('life.change_item(uuid, jsonb, text, text, uuid, uuid, text)', 'repeat_from,repeat_evidence_id,case_id}', 'repeat_from,repeat_anchor,repeat_evidence_id,case_id}');
 select ops.swap_text('life.change_item(uuid, jsonb, text, text, uuid, uuid, text)', 'n.repeat_anchor := v_due;', 'if not p_changes ? ''repeat_anchor'' then n.repeat_anchor := v_due; end if;');
@@ -124,5 +131,16 @@ select ops.swap_text('life.item_steps(uuid)', $q$s.state in ('open', 'waiting') 
 select ops.swap_text('life.item_steps(uuid)', $q$s.open and s.needs is null, 'needs'$q$, $q$s.open and s.needs is null and not s.yearly, 'needs'$q$);
 select ops.swap_text('life.item_steps(uuid)', $q$'decision', 'scope_needed', s.open and s.repeats)$q$, $q$'decision' and not s.yearly, 'scope_needed', s.open and s.repeats)$q$);
 select ops.swap_text('life.item_steps(uuid)', $q$s.may and s.own and s.state <> 'withdrawn'$q$, $q$s.may and s.own and not s.of_fact and s.state <> 'withdrawn'$q$);
+-- The person whom an item names for itself comes before the one of its event.
+select ops.swap_text('life.item_row(uuid, timestamptz)', 'else array[e.subject_id] end', 'else array[coalesce(o.subject_id, e.subject_id)] end');
+
+------------------------------------------------------------------------------------------------------------------------
+-- A search finds the day as the pages show it, and an entry of a day is read where no time was said (N317)
+------------------------------------------------------------------------------------------------------------------------
+
+select ops.swap_text('report.found_json(text, uuid, text[], timestamptz, timestamptz, text)', 'from life.obligation o where o.obligation_id = p_id', 'from life.item o where o.obligation_id = p_id');
+select ops.swap_text('report.found_json(text, uuid, text[], timestamptz, timestamptz, text)', 'from life.reminder m', 'from life.item_reminder m');
+select ops.swap_text('life.entry_day(text, life.event_version, text)', $q$case when p_kind = 'calendar_entry' then$q$,
+  $q$case when p_kind in ('calendar_entry', 'event', 'decision', 'review', 'experience', 'case') then$q$);
 
 drop function ops.swap_text(regprocedure, text, text);

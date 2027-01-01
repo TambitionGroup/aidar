@@ -231,6 +231,16 @@ export const coreRoutes: readonly Operation[] = [
     errors: ["DENIED", "NOT_FOUND", "CONFLICT_KEY", "STALE_VERSION", "INVALID"],
   },
   {
+    id: "findRecordChoices",
+    method: "post",
+    path: "/api/v1/records/choices",
+    principal: "user",
+    summary: "The vehicles, contracts, cases or trips that a field of an entry can name. Writes nothing.",
+    body: "FindRecordChoicesInput",
+    answer: { kind: "read", schema: "RecordChoices" },
+    errors: ["INVALID"],
+  },
+  {
     id: "findSimilarRecords",
     method: "post",
     path: "/api/v1/records/similar",

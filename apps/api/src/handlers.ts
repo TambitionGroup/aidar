@@ -73,6 +73,11 @@ export const refused = ({ outcome, issues, current }: RefusedOutcome) => new Ref
 export const STORED = { committed: "COMMITTED", replay: "REPLAY", held: "HELD" } as const;
 export const isStored = <Data>(result: Stored<Data> | RefusedOutcome): result is Stored<Data> =>
   result.outcome in STORED;
+/** Where one record is read. */
+const pageOf = (kind: string, id: string): string => {
+  if (kind === "deadline") return `/api/v1/tasks/${id}`;
+  return kind === "event" || kind === "case" ? `/api/v1/events/${id}` : `/api/v1/records/${kind}/${id}`;
+};
 /** The receipt of a write, and where its result can be read. */
 function written<Data>(result: Stored<Data> | Refused | RefusedOutcome, readback: (data: Data) => string): Response {
   if (!isStored(result)) throw refused(result);
@@ -243,14 +248,25 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     const { result } = await app.data.call(person, OPERATIONS.changeItem, input);
     return written(result, ({ id }) => `/api/v1/tasks/${id}`);
   },
+  async findRecordChoices({ app, person, body }) {
+    return answer((await app.data.call(person, OPERATIONS.findRecordChoices, body as Record<string, unknown>)).result);
+  },
+  async findSimilarRecords({ app, person, body }) {
+    const { result } = await app.data.call(person, OPERATIONS.findSimilarRecords, body as Record<string, unknown>);
+    if ("outcome" in result && result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async createRecord({ app, person, body, repeatable }) {
+    const input = { ...(body as Record<string, unknown>), ...repeatable };
+    const { result } = await app.data.call(person, OPERATIONS.createRecord, input);
+    return written(result, ({ kind, id }) => pageOf(kind, id));
+  },
   async setHealthMarker({ app, person, params, body, repeatable }) {
     const input = { ...(body as object), ...repeatable, kind: params.kind as string, id: params.id as string };
     const { result } = await app.data.call(person, OPERATIONS.setHealthMarker, input);
     return written(result, ({ kind, id }) => {
-      if (kind === "deadline") return `/api/v1/tasks/${id}`;
-      if (kind === "event" || kind === "case") return `/api/v1/events/${id}`;
       // What a case taught is read on the page of the case.
-      return "case" in result && result.case ? `/api/v1/events/${result.case}` : `/api/v1/records/${kind}/${id}`;
+      return "case" in result && result.case ? pageOf("case", result.case) : pageOf(kind, id);
     });
   },
   async listClaims({ app, person, query }) {
