@@ -208,13 +208,20 @@ async function upgrade(project) {
   const env = { AIDAR_DB_URL: logins.migrator };
   const drop = ["--input-type=module", "-e", DROP_TEST_SCHEMA];
   step("upgrade: test schema removed, synthetic rows kept", CURRENT, drop, env);
-  step("upgrade: synthetic slice added with the previous version", PREVIOUS, [ROWS, "add", COPY], env);
-  // The project default owner adds the role that step DD-04 brings, when the previous version has not got it.
-  const has = (base) => existsSync(join(base, "ops/db/bootstrap/0002_DD-04_eraser.sql"));
-  if (has(CURRENT) && !has(PREVIOUS))
-    step("upgrade: change set of DD-04 as the project default owner", CURRENT, [CLI, "add-eraser"], {
-      AIDAR_DB_URL: target.owner,
-    });
+  step("upgrade: synthetic slice added with the previous version", PREVIOUS, [ROWS, "add", COPY], {
+    ...env,
+    CURRENT_DIR: CURRENT,
+  });
+  // The project default owner adds the roles that DD-04 and PA-02 bring, when the previous version has not got them.
+  // The change set of DD-04 makes the roles of PA-02 as well.
+  const has = (base, file) => existsSync(join(base, "ops/db/bootstrap", file));
+  const brings = (file) => has(CURRENT, file) && !has(PREVIOUS, file);
+  const [command] = [
+    brings("0002_DD-04_eraser.sql") && "add-eraser",
+    brings("0003_PA-02_marker_closer.sql") && "add-marker-closer",
+  ].filter(Boolean);
+  if (command)
+    step(`upgrade: ${command} as the project default owner`, CURRENT, [CLI, command], { AIDAR_DB_URL: target.owner });
   step("upgrade: bootstrap of the new version changes nothing", CURRENT, [CLI, "bootstrap"], {
     AIDAR_DB_URL: target.owner,
   });

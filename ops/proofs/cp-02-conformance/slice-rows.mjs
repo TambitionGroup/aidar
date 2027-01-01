@@ -10,7 +10,9 @@ const load = (path) => import(pathToFileURL(join(process.cwd(), path)).href);
 // Registers that describe the version itself. Every migration may change them.
 const REGISTERS = ["ops.schema_migration", "ops.export_object"];
 // The values that a migration changes on purpose. `was` is the old value of a row that changes, empty if it is not named.
+// `since` is the column that the migration brings along: with it in the old rows already, nothing changes any more.
 // 0034 gives a start to each connected mail and calendar source. 0045 says of a verified entry who vouches for it.
+// 0056 lets an open item of a case, and a second one of an event, no longer name the event. 0060 counts the days of a reminder.
 const FILLED = {
   "source.coverage": {
     column: "slots_from",
@@ -26,7 +28,51 @@ const FILLED = {
     was: "verified",
     value: (row) => (row.provenance === "user" ? "stated" : "evidenced"),
   },
+  "life.obligation": { column: "event_id", since: "case_id", value: (row, before) => eventOf(row, before) },
+  "life.reminder": { column: "lead_days", since: "for_date", value: (row, before) => leadOf(row, before) },
 };
+const OPEN = ["open", "waiting", "pending_approval"];
+const same = (row, other, ...columns) => ["tenant_id", ...columns].every((name) => row[name] === other[name]);
+
+function eventOf(row, before) {
+  const isCase = (one) => before["life.event"].some((e) => same(e, one, "event_id") && e.kind === "case");
+  if (row.event_id === null || isCase(row)) return null;
+  const order = (x) => [new Date(x.created_at).toISOString(), x.obligation_id].join();
+  const open = before["life.obligation"]
+    .filter((x) => same(x, row, "event_id") && OPEN.includes(x.state))
+    .sort((a, b) => (order(a) < order(b) ? -1 : 1));
+  return open.findIndex((x) => x.obligation_id === row.obligation_id) > 0 ? null : row.event_id;
+}
+
+/** The day of a reminder and the day it is about, both in the zone of the workspace. */
+function daysOf(row, before) {
+  const { zone } = before["access.tenant"].find((t) => same(t, row));
+  const local = (at) => at && new Intl.DateTimeFormat("en-CA", { timeZone: zone }).format(new Date(at));
+  const item = before["life.obligation"].find((o) => same(o, row, "obligation_id"));
+  const event = before["life.event"].find((e) => same(e, row, "event_id"));
+  const version = before["life.event_version"].find(
+    (v) => event && same(v, event, "event_id") && v.version_no === event.row_version,
+  );
+  const due = item ? (item.due_on ?? local(item.due_at)) : (version?.due_on ?? local(version?.starts_at));
+  return { day: row.remind_on ?? local(row.remind_at), due: due ?? null };
+}
+function leadOf(row, before) {
+  const { day, due } = daysOf(row, before);
+  const key = (r) => JSON.stringify([r.obligation_id, r.event_id, daysOf(r, before)]);
+  const order = (r) => [r.state, r.reminder_id].join();
+  const first = before["life.reminder"]
+    .filter((r) => same(r, row) && key(r) === key(row))
+    .sort((a, b) => (order(a) < order(b) ? -1 : 1))[0];
+  if (due === null || first.reminder_id !== row.reminder_id) return row.lead_days;
+  return due >= day ? (Date.parse(due) - Date.parse(day)) / 86_400_000 : null;
+}
+
+/** An item that lost its event names it as its case or as the event it stands beside. */
+const lostItems = (before, after) =>
+  before["life.obligation"].filter((row) => {
+    const now = after["life.obligation"].find((x) => same(x, row, "obligation_id"));
+    return row.event_id !== (now?.event_id ?? now?.case_id ?? now?.beside_event_id ?? null);
+  }).length;
 
 // The rows that a migration adds on purpose: 0044 gives each active workspace the job that builds its projections.
 const ADDED = { "ops.job": { kind: "rebuild", each: "access.tenant" } };
@@ -70,6 +116,8 @@ const textOf = (row, columns) => JSON.stringify(columns.map((name) => (name in r
 async function add(c, file) {
   const { seedTenants } = await load("ops/db/test/seed.ts");
   const { seedHome0412, seedSlice } = await load("ops/db/test/slice-seed.ts");
+  // The previous version may be older than the seed of the briefs and rules, so that one comes from the new version.
+  const { seedKept } = await import(pathToFileURL(join(process.env.CURRENT_DIR, "ops/db/test/slice-seed.ts")).href);
   const { seedAnswers, seedMeetings, seedReviewDay } = await load("ops/db/test/northwind-seed.ts");
   const { forced } = await lift(c);
   await mayWithdraw(c, true);
@@ -77,6 +125,7 @@ async function add(c, file) {
   const owner = actors["U-A1"];
   const places = { "WS-A": owner, "WS-B": actors["U-B1"] };
   await seedSlice(c, places);
+  await seedKept(c, owner);
   await seedHome0412(c, places);
   await seedReviewDay(c, owner);
   await seedMeetings(c, owner);
@@ -126,12 +175,14 @@ function expected(name, before, after, said) {
   const rule = FILLED[name];
   if (!rule) return before[name];
   const was = rule.was ?? null;
+  const has = (rows) => rule.since in (rows?.[0] ?? {});
+  if (rule.since && (has(before[name]) || !has(after[name]))) return before[name];
   const filled = before[name].map((row) =>
-    row[rule.column] === was ? { ...row, [rule.column]: rule.value(row, before) } : row,
+    rule.since || row[rule.column] === was ? { ...row, [rule.column]: rule.value(row, before) } : row,
   );
   const count = filled.filter((row, i) => row[rule.column] !== before[name][i][rule.column]).length;
   const left = (rows) => rows.filter((row) => row[rule.column] === was).length;
-  if (count === 0 || left(after[name] ?? []) === left(before[name])) return before[name];
+  if (count === 0 || (!rule.since && left(after[name] ?? []) === left(before[name]))) return before[name];
   said.push(`${name}.${rule.column} changed as intended in ${count} rows`);
   return filled;
 }
@@ -175,6 +226,7 @@ async function compare(c, file) {
       .some((text, i) => text !== now[i]);
   });
   if (digests?.wrong) changed.push("access.identity.digest");
+  if (lostItems(before, after) > 0) changed.push("life.obligation lost what it belongs to");
   if (changed.length > 0) process.exitCode = 1;
   return changed.length > 0 ? `changed: ${changed.join(", ")}` : [`${sizes(before)} are unchanged`, ...said].join("; ");
 }
