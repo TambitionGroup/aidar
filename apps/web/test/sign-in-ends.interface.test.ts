@@ -1,8 +1,8 @@
 // The notice on the end of Microsoft sign-in (UX 21.10, rows A-80 and A-84 of the contracts): its place, its words and
-// its page. The notice is laid into the answer of the service here. Evidence class simulation.
+// its page. Most cases lay the notice into the answer of the service, and one group takes it from there. Evidence class simulation.
 import type { Page } from "playwright-core";
 import { beforeAll, describe, expect, it } from "vitest";
-import { type Browser, pinClock, useStack } from "../../api/test/stack.ts";
+import { Browser, listedPerson, pinClock, useStack } from "../../api/test/stack.ts";
 import { accessibility, newPerson, overflow, pathOf, settled, smallTargets, tap, textOf, usePhone } from "./phone.ts";
 
 const stack = useStack("web_ends");
@@ -60,6 +60,31 @@ describe("the line on the end of Microsoft sign-in", () => {
   });
 });
 
+describe("the notice of the service", () => {
+  const [owner, guest] = [listedPerson(), listedPerson()];
+  const list = [owner, guest].map(({ subject }) => `google:${subject}`).join(",");
+  it.each([
+    ["2027-03-16", "Microsoft sign-in ends in 31 days. Renew it in time.", 0],
+    ["2027-03-15", "Microsoft sign-in ends in 30 days. Renew it.", 1],
+    ["2027-02-13", "Microsoft sign-in ends today. Renew it now.", 1],
+    ["2027-02-12", "Microsoft sign-in has ended. Renew it now.", 1],
+    ["soon", "Aidar does not know when Microsoft sign-in ends. Enter the date.", 1],
+  ])("with the date %s reaches the first account of the list only", async (expires, words, listed) => {
+    const worker = await stack.another({ ALLOWED_USERS: list, MICROSOFT_SECRET_EXPIRES: expires });
+    const lines: string[][] = [];
+    for (const person of [owner, guest]) {
+      const browser = new Browser(worker);
+      await browser.signIn(stack, "google", person);
+      const { page, open } = await phone(browser, { worker });
+      await open("/");
+      lines.push((await page.locator(LINE).allInnerTexts()).map((line) => line.trim()));
+      await open("/attention");
+      expect(await page.locator(LINE).count()).toBe(person === owner ? listed : 0);
+    }
+    expect(lines).toEqual([[words], []]);
+  });
+});
+
 describe("the page on the end of Microsoft sign-in", () => {
   it("names the day, what stops, and the renewal in its order", async () => {
     const { page, open } = await noticed(24, "attention");
@@ -81,7 +106,7 @@ describe("the page on the end of Microsoft sign-in", () => {
   });
   it.each<[number | null, Level, string, string]>([
     [0, "attention", "Ends today", "After Sat 13 Feb 2027 nobody can sign in with Microsoft"],
-    [-3, "ended", "Ended", "The secret ended on Wed 10 Feb 2027. Nobody can sign in with Microsoft"],
+    [-3, "ended", "Ended", "By the date entered in Aidar, the secret ended on Wed 10 Feb 2027"],
     [null, "attention", "Date not known", "Aidar does not know when Microsoft sign-in ends"],
   ])("says at %s days what is known", async (days, level, mark, title) => {
     const { page, open } = await noticed(days, level);

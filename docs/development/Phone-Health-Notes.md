@@ -13,7 +13,7 @@ The Owner approved stage 2 on 2027-01-01. The part of this track is the pages of
 | UX-01, SCR-ALLOW with the two lists in SCR-SOURCES | Stage 1. Reviews PASSED, joined. |
 | F-05: page of an account that is not on the list, text of the sign-in page, choice of another account (R6) | Built. Not reviewed. |
 | F-05: line and page on the end of Microsoft sign-in | Built against the contract rows A-80 and A-84. Not reviewed. |
-| F-05: the same with the real answers of the service | Waits for the service part of F-05 (core thread) |
+| F-05: the same with the real answers of the service (`9828c48` of the core thread) | Joined and tested: from the press on the sign-in page over the simulated provider to the page, and the notice by date for the first and the second account of the list |
 | DD-05, mail buttons, OP-02, OP-01, OP-06, OP-03, DD-06, UX-02 | Later stages |
 
 The results of the tests stand in the pull request, each with its commit and time.
@@ -36,7 +36,7 @@ Built from UX 21.3 and 21.10 at `0cf1e37` and the contract rows A-80, A-81 and A
 | F8 | "Use another account" and "Change account" set a mark in this tab (`aidar.another`). Until the next sign-in both buttons then ask with `choose=account`, for which the service asks the provider for its account chooser. An ordinary sign-out does not set it. | R6. Without it the provider may send the same account back without a question. |
 | F9 | The service worker leaves `/auth/` to the network, like `/api/`. | The callback of the providers is there now. |
 | F10 | The line on the end of Microsoft sign-in is drawn from `sign_in_notice` of GET /home on all pages, also on the lists. | GET /attention carries the same value for the same snapshot (A-84). One source cannot disagree with itself, and the line stays when the phone is offline. |
-| F11 | Words that the design does not have: 1 day, the last day ("ends today"), and the page after the end and without a date. Dates have the short month, as everywhere in Aidar. The table "When the line stands on Today" is a reference of the design and not on the page. | UX thread, to confirm in the review |
+| F11 | Words that the design does not have, confirmed by the UX thread on 2027-01-01 03:26 UTC: 1 day, the last day ("ends today"), and the page after the end and without a date. After the end the page speaks of "the date entered in Aidar", because Aidar does not know whether the secret was renewed. Dates have the short month, as everywhere in Aidar. The table "When the line stands on Today" is a reference of the design and not on the page. | The design draws the page for 24 days only. |
 | F12 | The address of the page is `/sign-in-ends`. For an account that gets no notice it is "not found". | Only the first account of the list may learn of it. |
 
 Limits: a request of an AI client that was waiting behind the sign-in is lost after a refusal, and the client has to ask again. When a copy of Today is some days old, the days left are those of the copy, as every figure on it, and the line above it says so.
@@ -71,7 +71,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | R3 | The sentence on daily work that nobody does needs "unless you left it open". | Next version |
 | R4 | "Asked for" also shows kept rights that the client did not ask for this time. | Next version |
 | R5 | A host with a character such as `_` is accepted by the service, and the pages say "Not checked" or "It gives none". | Next version |
-| R6 | "Change account" does not ask the provider for its account chooser. | Page built in F-05 (F8). Done when the service part is there. |
+| R6 | "Change account" does not ask the provider for its account chooser. | Done in F-05 (F8) |
 | R7 | The health cell is empty, not "Not included", when the account may no longer read the person. | Next version |
 | U1, U2 | Offline: no line and no time of the copy on All of Aidar and Settings. Refresh and Sign out stay enabled. | Next version |
 | U3 | The Health tab is offered to every signed-in person. Rules S7 and S8 of the specification and N4 disagree. | **Before the first health screen**, UX track |

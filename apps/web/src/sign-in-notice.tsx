@@ -6,8 +6,7 @@ import type { Copy } from "./store.ts";
 import type { TextKey } from "./text.ts";
 import type { SignInNotice } from "./types.ts";
 
-export const signInNotice = ({ home }: Copy): SignInNotice | null =>
-  (home.data as { sign_in_notice?: SignInNotice }).sign_in_notice ?? null;
+export const signInNotice = ({ home }: Copy): SignInNotice | null => home.data.sign_in_notice ?? null;
 
 function lineOf({ days_left: days, level }: SignInNotice): TextKey {
   if (days === null) return "ms_unknown";

@@ -29,7 +29,8 @@ export type Phone = {
   page: Page;
   open(path: string): Promise<void>;
   /** Signs in with the buttons of the page. The provider is simulated in place of its own site. */
-  signInWithGoogle(subject: string): Promise<void>;
+  /** Returns the address at which the provider was asked. */
+  signInWithGoogle(subject: string): Promise<string>;
 };
 
 export function usePhone(stack: Stack) {
@@ -118,8 +119,9 @@ export function usePhone(stack: Stack) {
       const asked = (await left).url();
       await page.waitForURL(/^chrome-error:/, { waitUntil: "commit" });
       await page.goto(asked);
-      await page.locator("nav.tabs, .panel[role=alert], .line").first().waitFor();
+      await page.locator("nav.tabs, .panel[role=alert], .line, .account").first().waitFor();
       await settled(page);
+      return asked;
     };
     return { context, page, open, signInWithGoogle };
   };

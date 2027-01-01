@@ -1,20 +1,19 @@
 // The page for an account that is not on the access list, and the choice of another account (UX 21.3, ACS 02, N216).
-// The redirect of the service is played here as agreed with step F-05: /?sign_in=not_listed&provider=P#ENTRY.TEXT, and a
-// cookie that holds the same TEXT. Evidence class simulation.
-import { randomBytes } from "node:crypto";
+// The service answers the callback of a simulated provider with /?sign_in=not_listed&provider=P#ENTRY.TEXT, and a cookie
+// that holds the same TEXT. Evidence class simulation.
 import type { BrowserContext } from "playwright-core";
 import { beforeAll, describe, expect, it } from "vitest";
-import { type Browser, useStack } from "../../api/test/stack.ts";
+import { Browser, listedPerson, useStack } from "../../api/test/stack.ts";
 import { ORIGIN } from "../../api/test/worker.ts";
 import { accessibility, newPerson, overflow, pathOf, settled, smallTargets, tap, textOf, usePhone } from "./phone.ts";
 
 const stack = useStack("web_refused");
 const phone = usePhone(stack);
 const COOKIE = "__Host-aidar_refused";
-const MICROSOFT = "microsoft:00000000-0000-4000-8000-000000000000:EXAMPLE-NUMBER_of-one-account";
+const TENANT = "00000000-0000-4000-8000-000000000000";
+const MICROSOFT = `microsoft:${TENANT}:EXAMPLE-NUMBER_of-one-account`;
 const GOOGLE = "google:000000000000000000000";
 const SIGN_IN = "Sign in to see your number";
-const secret = () => randomBytes(32).toString("base64url");
 const address = (provider: string, fragment?: string) =>
   `/?sign_in=not_listed&provider=${provider}${fragment === undefined ? "" : `#${fragment}`}`;
 const mark = (context: BrowserContext, value: string) =>
@@ -25,17 +24,25 @@ let a: Browser;
 beforeAll(async () => {
   a = (await newPerson(stack)).browser;
 });
-/** A phone that the service has just sent back. */
+/** A phone that the service has just sent back from a sign-in with an account that is not on the list. */
 async function refused(
-  provider: string,
+  provider: "google" | "microsoft",
   entry: string,
   options: Parameters<typeof phone>[1] = {},
   who: Browser | null = null,
 ) {
   const made = await phone(who, options);
-  const text = secret();
+  const stranger = new Browser(stack.worker);
+  const subject = entry.split(":").at(-1) as string;
+  const answer = await stranger.signIn(stack, provider, {
+    subject,
+    ...(provider === "microsoft" && { tenant: TENANT }),
+  });
+  const text = stranger.cookies.get(COOKIE) ?? "";
+  const location = (answer.headers.get("location") ?? "").replace(ORIGIN, "");
+  expect(location).toBe(address(provider, `${entry}.${text}`));
   await mark(made.context, text);
-  await made.open(address(provider, `${entry}.${text}`));
+  await made.open(location);
   return { ...made, text };
 }
 
@@ -43,7 +50,7 @@ describe("an account that is not on the list", () => {
   it.each([
     ["microsoft", "Microsoft", MICROSOFT],
     ["google", "Google", GOOGLE],
-  ])("reads its own number once after a sign-in with %s", async (provider, name, entry) => {
+  ] as const)("reads its own number once after a sign-in with %s", async (provider, name, entry) => {
     const { page, context, text } = await refused(provider, entry);
     expect(await page.locator("h2").first().innerText()).toBe(`This ${name} account may not use this Aidar`);
     expect(await page.locator(".account").innerText()).toBe(entry);
@@ -61,6 +68,27 @@ describe("an account that is not on the list", () => {
     await settled(page);
     expect(await textOf(page)).toContain(SIGN_IN);
     expect(await page.locator(".account").count()).toBe(0);
+  });
+  it("comes back from the provider to this page, and with another account into Aidar", async () => {
+    const { page, context, open, signInWithGoogle } = await phone(null);
+    await open("/agenda");
+    const first = new URL(await signInWithGoogle("somebody-else"));
+    expect(await page.locator(".account").innerText()).toBe("google:somebody-else");
+    expect(page.url()).toBe(ORIGIN + address("google"));
+    expect(await marks(context)).toEqual([]);
+    await page.getByRole("button", { name: "Use another account" }).tap();
+    await context.unroute("https://accounts.google.com/**");
+    const second = new URL(await signInWithGoogle(listedPerson().subject));
+    await page.locator("nav.tabs").waitFor();
+    expect([first, second].map(({ searchParams }) => searchParams.get("prompt"))).toEqual([null, "select_account"]);
+  });
+  it("leaves nothing of a person who was taken off the list", async () => {
+    const worker = await stack.another({ ALLOWED_USERS: GOOGLE });
+    const { page, open } = await phone(a, { worker });
+    await open("/");
+    await page.getByRole("link", { name: "Continue with Google" }).waitFor();
+    expect(await page.locator("nav.tabs").count()).toBe(0);
+    expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
   });
   it("links to nothing inside Aidar and asks for no mail address", async () => {
     const { page } = await refused("microsoft", MICROSOFT);
@@ -148,7 +176,7 @@ describe("another account", () => {
   it("is no longer asked for after the next sign-in", async () => {
     const { page, signInWithGoogle } = await refused("google", GOOGLE);
     await page.getByRole("button", { name: "Use another account" }).tap();
-    await signInWithGoogle("the-other-account");
+    await signInWithGoogle(listedPerson().subject);
     await tap(page, "a[href='/menu']");
     await page.getByRole("button", { name: "Sign out" }).tap();
     await page.getByRole("link", { name: "Continue with Google" }).waitFor();

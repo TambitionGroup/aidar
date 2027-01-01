@@ -570,11 +570,12 @@ const en = {
   ms_mark_ended: "Ended",
   ms_mark_unknown: "Date not known",
   ms_title: "After {day} nobody can sign in with Microsoft",
-  ms_title_ended: "The secret ended on {day}. Nobody can sign in with Microsoft",
+  ms_title_ended: "By the date entered in Aidar, the secret ended on {day}",
   ms_title_unknown: "Aidar does not know when Microsoft sign-in ends",
   ms_body:
     "The client secret of the Microsoft registration ends on that day. Whoever is signed in stays signed in until that session ends.",
-  ms_body_ended: "Whoever is signed in stays signed in until that session ends.",
+  ms_body_ended:
+    "If it was not renewed, nobody can sign in with Microsoft now. If you have renewed it, enter the new end date in the Cloudflare Dashboard and this notice goes away. Whoever is signed in stays signed in until that session ends.",
   ms_body_unknown:
     "The end date of the client secret is missing, or it is no date. Enter it in the Cloudflare Dashboard. Until then Aidar cannot warn you in time.",
   ms_effects: "What stops and what goes on",
@@ -1382,10 +1383,11 @@ const zh: Record<TextKey, string> = {
   ms_mark_ended: "已到期",
   ms_mark_unknown: "日期未知",
   ms_title: "{day} 之后，任何人都无法使用 Microsoft 登录",
-  ms_title_ended: "密钥已于 {day} 到期，任何人都无法使用 Microsoft 登录",
+  ms_title_ended: "按 Aidar 中填写的日期，密钥已于 {day} 到期",
   ms_title_unknown: "Aidar 不知道 Microsoft 登录何时失效",
   ms_body: "Microsoft 应用注册的客户端密钥在那一天到期。已登录的人在其会话结束前保持登录。",
-  ms_body_ended: "已登录的人在其会话结束前保持登录。",
+  ms_body_ended:
+    "如果尚未续期，现在任何人都无法使用 Microsoft 登录。如果已经续期，请在 Cloudflare Dashboard 中填写新的到期日期，此提示随即消失。已登录的人在其会话结束前保持登录。",
   ms_body_unknown:
     "客户端密钥的到期日期缺失或不是有效日期。请在 Cloudflare Dashboard 中填写。在此之前，Aidar 无法及时提醒您。",
   ms_effects: "哪些停止，哪些继续",
