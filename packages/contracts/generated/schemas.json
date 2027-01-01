@@ -18593,11 +18593,16 @@
             "additionalProperties": false
           }
         },
+        "conflict": {
+          "type": "boolean",
+          "description": "An odometer reading that does not fit with another one. Neither counts"
+        },
         "steps": {
           "type": "object",
           "properties": {
             "correct": {
-              "type": "boolean"
+              "type": "boolean",
+              "description": "An entry of the log is corrected with PATCH /events/{id}, every other record here"
             },
             "withdraw": {
               "type": "boolean"
@@ -18684,6 +18689,7 @@
         "said_through",
         "fields",
         "similar",
+        "conflict",
         "steps",
         "versions"
       ],
@@ -18767,7 +18773,7 @@
               },
               "made": {
                 "type": "boolean",
-                "description": "False: an open item for the same thing stood on this day already"
+                "description": "It belongs to the record. False: an open item for the same thing stood on this day already"
               }
             },
             "required": [

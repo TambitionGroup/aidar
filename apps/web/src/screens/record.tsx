@@ -72,6 +72,7 @@ function Entered({ kind, data, shown }: Props) {
         {!gone && said_through && <p>{t("rec_through", { name: said_through })}</p>}
         <Values data={data} />
         {!gone && kind === "expense" && fact_state === "stated" && <Note>{t("add_no_receipt")}</Note>}
+        {!gone && data.conflict && <Note>{t("add_conflict")}</Note>}
         {!gone && fact_state === "supported" && !steps.withdraw && <Note>{t("rec_no_withdraw")}</Note>}
         <div className="actions">
           {steps.confirm && <Button words={t("rec_confirm")} off={off} press={() => send({ action: "confirm" })} />}
@@ -88,14 +89,13 @@ function Entered({ kind, data, shown }: Props) {
   );
 }
 
-function Done({ receipt: { disposition, conflict, ended_changes } }: { receipt: RecordReceipt }) {
+function Done({ receipt: { disposition, ended_changes } }: { receipt: RecordReceipt }) {
   const { text } = useApp();
   const { t } = text;
   const said = disposition === "created" || disposition === "linked" ? "corrected" : disposition;
   return (
     <Said>
       {t(`rec_done_${said}`)}
-      {conflict && <span className="block">{t("add_conflict")}</span>}
       {ended_changes.length > 0 && (
         <span className="block">
           {t("task_ended_changes", { titles: ended_changes.map(({ title }) => text.title(title)).join(", ") })}

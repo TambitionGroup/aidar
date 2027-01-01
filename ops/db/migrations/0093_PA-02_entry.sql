@@ -63,7 +63,7 @@ $$;
 
 create function life.at_path(p_answer jsonb, p_prefix jsonb) returns jsonb
 language sql immutable set search_path = pg_catalog, life, pg_temp as $$
-  select case when p_answer ? 'issues' then jsonb_set(p_answer, '{issues}', (select jsonb_agg(case when i #>> '{path,0}' = 'link_to' then i
+  select case when p_answer ? 'issues' then jsonb_set(p_answer, '{issues}', (select jsonb_agg(case when i #>> '{path,0}' in ('link_to', 'id', 'action') then i
     else jsonb_set(i, '{path}', p_prefix || (i -> 'path')) end order by n) from jsonb_array_elements(p_answer -> 'issues') with ordinality x (i, n))) else p_answer end
 $$;
 
@@ -342,9 +342,9 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
     else coalesce((select array_agg(p_due - x order by x desc) from unnest(p_leads) x where p_due - x >= life.today()), array[life.today()]) end
 $$;
 
-/* One open item for each date of a fact that has not passed. One that stands already for the same thing on the same day is named and not made again. What another record
+/* One open item for each date of a fact that has not passed. p_only: these dates and no others, each as its type and its day. One that stands already for the same thing on the same day is named and not made again. What another record
    made is a date of that record, however alike the names are. Only the statements of one program speak of the same points. */
-create function life.make_dates(p_kind text, p_id uuid, p_row jsonb, p_persons uuid[], p_evidence uuid, p_receipt uuid) returns jsonb
+create function life.make_dates(p_kind text, p_id uuid, p_row jsonb, p_persons uuid[], p_evidence uuid, p_receipt uuid, p_only text[] default null) returns jsonb
 language plpgsql set search_path = pg_catalog, life, pg_temp as $$
 declare
   c_threshold constant real := life.name_threshold();
@@ -354,7 +354,7 @@ declare
   v_made      boolean;
   d           record;
 begin
-  for d in select * from life.fact_dates(p_kind, p_row) x where x.due >= life.today() order by x.due, x.type loop
+  for d in select * from life.fact_dates(p_kind, p_row) x where x.due >= life.today() and (p_only is null or x.type || x.due = any (p_only)) order by x.due, x.type loop
     select o.obligation_id into v_id from life.item o where o.state in ('open', 'waiting', 'pending_approval') and o.kind = d.type and life.local_day(o.due_on, o.due_at) = d.due
       and ops.marker_key(o.health_subject_id, o.health_also) = ops.marker_key(null, p_persons) and life.likeness(o.title, d.title, c_threshold) > 0
       and (o.made_from_id is null or p_kind = 'points_balance' and exists (select 1 from life.reward_statement s where s.reward_statement_id = o.made_from_id
@@ -633,7 +633,7 @@ select ops.swap_text('access.marking_routes()', $q$'rest:changeItem'$q$, $q$'res
 grant execute on function life.entry_map(text), life.entry_values(text, jsonb), life.at_path(jsonb, jsonb), life.table_of(text), life.kind_word(text), life.entry_persons(text, jsonb, uuid[]),
   life.fact_support(uuid, jsonb), life.refuse_sizes(text, jsonb), life.refuse_fields(text, jsonb, uuid[], uuid), life.refuse_entry(text, jsonb, uuid[]), life.similar_days(),
   life.similar_records(text, jsonb, uuid[], uuid), life.likeness(text, text, real), life.odometer_conflict(uuid), life.period_days(text), life.fact_dates(text, jsonb),
-  life.reminders_before(text, date, integer[]), life.make_dates(text, uuid, jsonb, uuid[], uuid, uuid), life.state_it(uuid, uuid[]),
+  life.reminders_before(text, date, integer[]), life.make_dates(text, uuid, jsonb, uuid[], uuid, uuid, text[]), life.state_it(uuid, uuid[]),
   life.enter_event(text, jsonb, uuid[], uuid, uuid, uuid, text), life.entry_differs(text, uuid, jsonb), life.link_statement(text, jsonb, uuid[], uuid, uuid, uuid, text),
   life.enter_record(text, jsonb, uuid[], uuid, uuid, uuid, text), api.similar_records(jsonb), api.create_record(jsonb), api.record_choices(jsonb) to aidar_app;
 

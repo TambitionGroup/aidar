@@ -21,6 +21,20 @@ export type Answer = {
   current: { row_version: number; fields: { similar?: Near[] } & Row };
 };
 export type Near = { kind: string; id: string; title: Row; date: string | null; amount: Row | null; evidence: string };
+export type Page = {
+  outcome?: string;
+  data: {
+    title: Row;
+    row_version: number;
+    state: string;
+    fact_state: string;
+    conflict: boolean;
+    fields: { field: string; value: Row | null; by: string | null; other: Row | null }[];
+    similar: Near[];
+    steps: Row;
+    versions: Row[];
+  };
+};
 type Asked = { as?: string; on?: string; key?: string };
 
 export function recordCalls(db: ReturnType<typeof useDatabase>) {
@@ -64,6 +78,21 @@ export function recordCalls(db: ReturnType<typeof useDatabase>) {
       )
     ).data;
 
+  const page = async (kind: string, id: string, asked: Asked = {}) =>
+    ask<Page>("getRecord", "get_record", { kind, id }, asked, "read");
+  /** What the page shows of each field that is recorded. */
+  const shown = async (kind: string, id: string): Promise<Row> =>
+    Object.fromEntries((await page(kind, id)).data.fields.flatMap((f) => (f.value ? [[f.field, f.value]] : [])));
+  /** POST /records/{kind}/{id}/versions, with the present version unless the body names another. */
+  const change = async (kind: string, id: string, body: Row, asked: Asked = {}) => {
+    const expected_version = (await page(kind, id)).data?.row_version ?? 1;
+    return ask<Answer>("changeRecord", "change_record", { kind, id, expected_version, ...body }, asked, "write");
+  };
+  const correct = (kind: string, id: string, fields: Row, more: Row = {}, asked: Asked = {}) =>
+    change(kind, id, { action: "correct", changes: { kind, fields }, ...more }, asked);
+  const withdraw = (kind: string, id: string, asked: Asked = {}) =>
+    change(kind, id, { action: "withdraw", reason: "Entered twice" }, asked);
+
   const rows = (id = "U-A1") => new Rows(db.admin, { tenant_id: actor(id).tenant, actor: actor(id).account });
   const row = async (table: string, key: string, id: string): Promise<Row> =>
     (
@@ -92,7 +121,23 @@ export function recordCalls(db: ReturnType<typeof useDatabase>) {
     ).rows;
   const count = async (table: string): Promise<number> =>
     Number((await db.admin.query(`select count(*) from ${table}`)).rows[0].count);
-  return { ask, enter, entered, near, choices, rows, row, versions, dates, count };
+  return {
+    ask,
+    enter,
+    entered,
+    near,
+    choices,
+    page,
+    shown,
+    change,
+    correct,
+    withdraw,
+    rows,
+    row,
+    versions,
+    dates,
+    count,
+  };
 }
 
 export const invalid = (path: (string | number)[], reason: string) => ({

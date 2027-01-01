@@ -30,7 +30,7 @@ const version = (row_version: number, action: string, more: object = {}) =>
   }) as One["versions"][number];
 const expense = (more: Partial<One> = {}): One => ({
   ...{ kind: "expense", id: "rec-1", row_version: 2, title: { text: "Winter tyres" }, state: "entered" },
-  ...{ fact_state: "stated", said_through: null, similar: [] },
+  ...{ fact_state: "stated", said_through: null, similar: [], conflict: false },
   fields: [
     said("what", { text: "Winter tyres" }),
     said("on", { on: "2027-03-12" }),
@@ -121,6 +121,13 @@ describe("what it says", () => {
     const { page } = await opened();
     expect(await textOf(page)).toContain("No document supports this record.");
     expect(await textOf(page)).toContain("Until a receipt is linked, this expense is in no total.");
+  });
+  it("says as long as it stands that a reading does not fit with another one", async () => {
+    const reading = { kind: "odometer", id: "km-1", title: { text: "Family car" }, conflict: true };
+    const { page } = await opened({
+      one: () => expense({ ...reading, fields: [said("km", { number: "900", unit: "km" })] }),
+    });
+    expect(await textOf(page)).toContain("Neither counts until one of them is corrected.");
   });
   it("shows its versions, newest first, with the reason", async () => {
     const { page } = await opened();

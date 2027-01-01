@@ -109,3 +109,100 @@ describe("the records that a field can name", () => {
     expect((await ask("RecordChoices", "choices", { kind: "membership" })).status).toBe(422);
   });
 });
+
+describe("the page of a record and its next version", () => {
+  const page = async (kind: string, id: string, browser = a) => {
+    const response = await browser.fetch(`${RECORDS}/${kind}/${id}`);
+    const body: Body = await response.json();
+    expect(
+      (response.status === 200 ? readBody("RecordDetail") : schemas.ErrorResult).safeParse(body).error,
+    ).toBeUndefined();
+    return { status: response.status, body };
+  };
+  const change = (kind: string, id: string, body: object, asked?: Asked) =>
+    post(writeBody("RecordReceipt"), `${RECORDS}/${kind}/${id}/versions`, body, asked);
+  const values = {
+    ...{ expense: { what: "Two lamps", on: "2027-03-02", amount: cad("48.5"), tax: "5.58", paid_by: "me" } },
+    points_balance: {
+      ...{ program: "Sample Air", balance: "1200.5", unit: "miles", as_of: "2027-03-01" },
+      expiries: [{ amount: "200", on: "2027-12-31" }],
+    },
+    membership: { issuer: "Sample Museum", program: "Friends", renews_on: "2027-11-01", fee: cad("99") },
+    contact: { name: "Sample Friend", birthday: { month: 2, day: 29 }, keep_in_touch: true, telephone: "416" },
+    contract: { counterparty: "Sample Cleaner", starts_on: "2027-01-01", rate: cad("30"), signed: "not_said" },
+    invoice: { counterparty: "Sample Plumber", number: "17", issued_on: "2027-04-02", amount: cad("200"), tax: "26" },
+    vehicle: { make: "Sample", model: "Wagon", year: 2019, tag: "the blue one" },
+    event: { what: "Painted the fence", when: "2027-04-01", note: "Two coats" },
+  };
+
+  it("shows every kind as the contract names it, with what the person said", async () => {
+    for (const [kind, fields] of Object.entries(values)) {
+      const made = await enter(kind, fields);
+      expect([kind, made.status, made.body.issues]).toEqual([kind, 201, undefined]);
+      const { id } = made.body.data;
+      const { status, body } = await page(kind, id);
+      expect([kind, status, body.data?.state, body.data?.fact_state]).toEqual([kind, 200, "entered", "stated"]);
+      const filled = body.data.fields.filter((one: Body) => one.value).map((one: Body) => one.field);
+      expect(filled).toEqual(expect.arrayContaining(Object.keys(fields)));
+      expect(body.data.versions).toMatchObject([{ action: "entered", actor: "user", self: true }]);
+    }
+  });
+
+  it("names the vehicle of a reading, and says when two readings do not fit", async () => {
+    const vehicle = (await enter("vehicle", { make: "Sample", model: "Coupe", tag: "the red one" })).body.data.id;
+    const read = (km: string, on: string) => enter("odometer", { vehicle, km, on });
+    const first = (await read("1000", "2027-01-05")).body.data.id;
+    await read("900", "2027-02-05");
+    expect((await page("odometer", first)).body.data).toMatchObject({
+      conflict: true,
+      fields: [
+        { field: "vehicle", value: { record: { kind: "vehicle", id: vehicle } } },
+        { field: "km", value: { number: "1000", unit: "km" } },
+        { field: "on", value: { on: "2027-01-05" } },
+      ],
+    });
+  });
+
+  it("is corrected and withdrawn with its version, and nobody else finds it", async () => {
+    const { id } = (await enter("membership", { issuer: "Sample Zoo", program: "Keepers", renews_on: "2027-10-01" }))
+      .body.data;
+    const correct = { action: "correct", changes: { kind: "membership", fields: { renews_on: "2027-10-15" } } };
+    const key = randomUUID();
+    const first = await change("membership", id, { ...correct, expected_version: 1 }, { key });
+    expect(first).toMatchObject({
+      status: 201,
+      body: {
+        ...{ code: "COMMITTED", readback: { href: `${RECORDS}/membership/${id}` } },
+        data: { disposition: "corrected", row_version: 2, dates: [{ type: "bill", due: "2027-10-15" }] },
+      },
+    });
+    const again = await change("membership", id, { ...correct, expected_version: 1 }, { key });
+    expect([again.status, again.body]).toEqual([200, { ...first.body, code: "REPLAY" }]);
+    expect(await change("membership", id, { ...correct, expected_version: 1 })).toMatchObject({
+      ...{ status: 412, body: { code: "STALE_VERSION", current: { row_version: 2 } } },
+    });
+    const wrong = { kind: "membership", fields: { issuer: null } };
+    expect((await change("membership", id, { action: "correct", expected_version: 2, changes: wrong })).status).toBe(
+      422,
+    );
+    const other = { kind: "contact", fields: { name: "x" } };
+    expect(await change("membership", id, { action: "correct", expected_version: 2, changes: other })).toMatchObject({
+      ...{ status: 422, body: { issues: [{ path: ["changes", "kind"], reason: "issue.not_allowed" }] } },
+    });
+    const withdraw = { action: "withdraw", expected_version: 2, reason: "Entered twice" };
+    expect((await change("membership", id, withdraw, { browser: b })).status).toBe(404);
+    expect((await page("membership", id, b)).status).toBe(404);
+    expect((await change("membership", id, withdraw)).body.data).toMatchObject({ disposition: "withdrawn" });
+    expect((await page("membership", id)).body.data).toMatchObject({
+      ...{ state: "withdrawn", steps: { correct: false, withdraw: false, confirm: false } },
+      versions: [{ action: "withdrawn", reason: "Entered twice" }, { action: "corrected" }, { action: "entered" }],
+    });
+  });
+
+  it("finds nothing under another kind or an unknown number", async () => {
+    const { id } = (await enter("contact", { name: "Sample Uncle" })).body.data;
+    expect((await page("membership", id)).status).toBe(404);
+    expect((await page("contact", randomUUID())).status).toBe(404);
+    expect((await change("vehicle", id, { action: "withdraw", expected_version: 1, reason: "x" })).status).toBe(404);
+  });
+});

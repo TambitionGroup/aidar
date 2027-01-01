@@ -272,7 +272,11 @@ export const RecordDetail = object({
   said_through: Label.nullable().describe("The client that reported it, until the person confirms it"),
   fields: z.array(RecordField).max(40),
   similar: z.array(Similar).max(5),
-  steps: object({ correct: z.boolean(), withdraw: z.boolean(), confirm: z.boolean() }),
+  conflict: z.boolean().describe("An odometer reading that does not fit with another one. Neither counts"),
+  steps: object({
+    correct: z.boolean().describe("An entry of the log is corrected with PATCH /events/{id}, every other record here"),
+    ...{ withdraw: z.boolean(), confirm: z.boolean() },
+  }),
   versions: z
     .array(
       object({
@@ -296,7 +300,9 @@ export const RecordReceipt = object({
     .array(
       object({
         ...{ id: Id, type: DateType, due: LocalDate },
-        made: z.boolean().describe("False: an open item for the same thing stood on this day already"),
+        made: z
+          .boolean()
+          .describe("It belongs to the record. False: an open item for the same thing stood on this day already"),
       }),
     )
     .max(40)
