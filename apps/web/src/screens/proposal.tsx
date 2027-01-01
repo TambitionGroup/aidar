@@ -150,11 +150,11 @@ function Refusing({ refused, data }: { refused: Refused; data: Data }) {
   const moved =
     refused.failure !== "STALE_VERSION"
       ? null
-      : because === "revision" && revision
+      : because === "newer_revision" && revision
         ? t("pro_no_revision", { revision })
-        : because === "items" && old.length > 0
+        : old.length > 0
           ? t("pro_no_items", { titles: old.join(", ") })
-          : because === "similar"
+          : because === "similar_exists"
             ? t("pro_no_similar")
             : because === "open_items"
               ? t("case_no_new")

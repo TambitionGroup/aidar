@@ -36,7 +36,7 @@ const stale = (similar: object[]): Answer => ({
   status: 409,
   json: {
     ...{ contract: "aidar.v1", code: "STALE_VERSION", message_key: "code.STALE_VERSION" },
-    current: { row_version: 1, fields: { because: "similar", similar } },
+    current: { row_version: 1, fields: { because: "similar_exists", similar } },
   },
 });
 /** An answer that arrives only when the test lets it go. */

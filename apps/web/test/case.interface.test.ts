@@ -137,7 +137,7 @@ describe("a closed case", () => {
       sent: () => {
         now = { closed: { ...CLOSED, result: "partly" } };
         version = 6;
-        return stale({ because: "version" });
+        return stale({});
       },
     });
     await button(page, "Correct").tap();

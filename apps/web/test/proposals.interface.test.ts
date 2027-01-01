@@ -416,7 +416,7 @@ describe("a change of a calendar or a task list", () => {
       sent: (body) => {
         if (body.revision === 2) return committed({ decision: "correct", stage: "awaits_you", revision: 3 });
         revision = 2;
-        return stale({ because: "revision", revision: 2, items: [], similar: [] });
+        return stale({ because: "newer_revision", revision: 2, items: [], similar: [] });
       },
     });
   };
@@ -795,7 +795,7 @@ describe("what was said in an AI client", () => {
       one: () => proposal(entry("Permit", "deadline", { revision }), { fields: [field("what", { text: "Permit" })] }),
       sent: () => {
         revision = 2;
-        return stale({ because: "revision", revision: 2, items: [], similar: [] });
+        return stale({ because: "newer_revision", revision: 2, items: [], similar: [] });
       },
     });
     await open("/proposals/p-1");
@@ -814,7 +814,7 @@ describe("what was said in an AI client", () => {
       sent: (body) => {
         if (body.revision === 2) return committed({ decision: "correct", stage: "awaits_you", revision: 3 });
         revision = 2;
-        return stale({ because: "revision", revision: 2, items: [], similar: [] });
+        return stale({ because: "newer_revision", revision: 2, items: [], similar: [] });
       },
     });
     await open("/proposals/p-1");
