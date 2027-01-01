@@ -24,7 +24,7 @@ const at = (time: string, day = "2027-02-12") => `${day}T${time}:00-05:00`;
 const folder = (folder_binding_id: string, more: Partial<Folder> = {}): Folder => ({
   ...{ folder_binding_id, row_version: 1, label: "Inbox", source_alias: "Drive A", provider: "google_drive" },
   ...{ destination: "personal", person: null, state: "active", stopped_by: null, unverified_since: null },
-  ...{ last_check: { at: at("07:05"), outcome: "completed", new_files: 0 }, upload: "available", open_uploads: 0 },
+  ...{ last_check: { at: at("07:09"), outcome: "completed", new_files: 0 }, upload: "available", open_uploads: 0 },
   ...more,
 });
 const PERSONAL = folder("f-personal");
@@ -94,6 +94,37 @@ async function opened(
   return { ...made, asked, answers };
 }
 
+describe("opening the Inbox", () => {
+  it("shows first what Aidar holds, and looks into each own folder whose last look is two minutes old", async () => {
+    const looked = (time: string) => ({ last_check: { at: at(time), outcome: "completed" as const, new_files: 0 } });
+    const folders = [
+      folder("f-old", looked("07:08")),
+      folder("f-new", { ...looked("07:09"), destination: "vehicle" }),
+      folder("f-never", { last_check: null }),
+      folder("f-paused", { ...looked("07:00"), state: "paused", upload: "paused" }),
+      folder("f-other", { ...looked("07:00"), source_alias: null, label: null, upload: "provider" }),
+    ];
+    const { page, context, open, asked } = await opened(() => inbox({ items: [item("a.pdf")], bindings: folders }));
+    const checked: string[] = [];
+    let go = () => {};
+    const until = new Promise<void>((done) => {
+      go = done;
+    });
+    await context.route("**/api/v1/inbox/*/check", async (route) => {
+      checked.push(new URL(route.request().url()).pathname.split("/")[4] ?? "");
+      await until;
+      await route.fulfill({ status: 503, json: {} });
+    });
+    const opening = open("/inbox"); // it ends when every look has its answer
+    await page.getByText("a.pdf").first().waitFor();
+    expect(asked).toHaveLength(1);
+    go();
+    await opening;
+    await expect.poll(() => asked.length).toBe(2);
+    expect(checked).toEqual(["f-old", "f-never"]);
+  });
+});
+
 describe("where a file goes", () => {
   it("shows the account, the folder and the person before anything is sent", async () => {
     const { page, open } = await opened(() => inbox());
@@ -103,7 +134,7 @@ describe("where a file goes", () => {
       ["Account", "Drive A"],
       ["Folder", "Inbox"],
       ["About", "Nobody's health"],
-      ["Last looked at", "today 07:05"],
+      ["Last looked at", "today 07:09"],
     ]);
     await button(page, "Health, Ben").tap();
     expect((await facts()).slice(1, 3)).toEqual([

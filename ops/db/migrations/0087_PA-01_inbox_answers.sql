@@ -253,17 +253,34 @@ end $$;
 
 /* The page of one Inbox folder at its provider, for the owner of its source. */
 create function api.open_inbox(p jsonb) returns jsonb
-language plpgsql stable set search_path = pg_catalog, api, pg_temp as $$
-declare r record;
+language plpgsql set search_path = pg_catalog, api, pg_temp as $$
+declare
+  c_operation constant text := 'open_inbox';
+  v_folder uuid;
+  v_person uuid;
+  r record;
 begin
   perform access.require_route('rest:openInbox');
-  select c.state, c.provider, b.root_item_ref as ref, b.stopped_by into r
+  select f.folder_binding_id as id, f.health_subject_id as person, ops.marker_key(f.health_subject_id, f.health_also) as persons,
+    c.state, c.provider, b.root_item_ref as ref, b.stopped_by into r
   from source.folder_binding f join source.drive_binding b on b.drive_binding_id = f.drive_binding_id join source.connection c on c.connection_id = f.connection_id
   where f.folder_binding_id::text = p ->> 'id' and f.state = 'active' and f.logical_destination <> 'exchange_b' and b.state <> 'removed' and c.state <> 'removed'
     and c.owner_account_id = access.ctx_actor();
-  if not found then return '{"outcome": "not_found"}'; end if;
-  return case when r.state in ('disconnected', 'expired') then '{"outcome": "disconnected"}' when r.stopped_by = 'root_gone' then '{"outcome": "moved"}'
-    else jsonb_build_object('outcome', 'open', 'provider', r.provider, 'ref', r.ref) end;
+  if not found then
+    perform ops.audit(c_operation, 'folder_binding', null, 'denied', 'not_found');
+    return '{"outcome": "not_found"}';
+  end if;
+  -- Who may only read the health of this person writes nothing about it, so that row names no folder.
+  if r.persons <@ ops.full_rights() then v_folder := r.id; v_person := r.person; end if;
+  if r.state in ('disconnected', 'expired') then
+    perform ops.audit(c_operation, 'folder_binding', v_folder, 'denied', 'disconnected', v_person);
+    return '{"outcome": "disconnected"}';
+  elsif r.stopped_by = 'root_gone' then
+    perform ops.audit(c_operation, 'folder_binding', v_folder, 'denied', 'moved', v_person);
+    return '{"outcome": "moved"}';
+  end if;
+  perform ops.audit(c_operation, 'folder_binding', v_folder, 'committed', null, v_person);
+  return jsonb_build_object('outcome', 'open', 'provider', r.provider, 'ref', r.ref);
 end $$;
 
 revoke all on function source.entry_state(text, text, timestamptz, timestamptz), source.filed_as(uuid), source.inbox_folders(timestamptz), api.decide_intake(jsonb), api.get_inbox(jsonb), api.open_inbox(jsonb) from public;

@@ -300,7 +300,7 @@ export const OPERATIONS = {
     { group: string; cursor: string | null; intake_id: string | null },
     InboxFrame | StaleCursor
   >("api.get_inbox", "read"),
-  openInbox: principalOperation<{ id: string }, AtProvider>("api.open_inbox", "read"),
+  openInbox: principalOperation<{ id: string }, AtProvider>("api.open_inbox", "write"),
   decideIntake: principalOperation<Repeatable & { id: string; input: object }, Stored<object> | Refused | Stale>(
     "api.decide_intake",
     "write",

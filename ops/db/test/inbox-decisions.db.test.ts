@@ -1,7 +1,7 @@
 // PA-01: a person answers about a file of the Inbox (API contract 05B, Data Design 08, rules 3, 4, 6 and 12), and the list.
 import { beforeAll, describe, expect, it } from "vitest";
-import { CHILD, HEALTH, hex, INBOX, inbox, minutes, RECEIPTS, type Who } from "./inbox-run.ts";
-import { useDatabase } from "./suite.ts";
+import { CHILD, HEALTH, hex, INBOX, inbox, minutes, RECEIPTS, START, type Who } from "./inbox-run.ts";
+import { callApi, useDatabase } from "./suite.ts";
 import { file } from "./sweeper.ts";
 
 const db = useDatabase("inbox_decisions");
@@ -266,5 +266,77 @@ describe("the list", () => {
     expect(ofMember.every((x: { label: null; upload: string }) => x.label === null && x.upload === "provider")).toBe(
       true,
     );
+  });
+});
+
+describe("opening a folder at the provider", () => {
+  const openInbox = (folder: string, who: Who = box.user) =>
+    callApi(db.app, [...who, "rest:openInbox"], "api.open_inbox", { id: folder }, { now: START, mode: "write" });
+  /** The rows of the audit that the last opening wrote. */
+  const noted = async (act: () => Promise<unknown>) => {
+    const { rows: before } = await db.admin.query("select audit_id from ops.audit_event");
+    const answer = await act();
+    const { rows } = await db.admin.query(
+      `select object_id, outcome, reason_code, health_subject_id from ops.audit_event
+       where action = 'open_inbox' and audit_id <> all ($1)`,
+      [before.map(({ audit_id }) => audit_id)],
+    );
+    return { answer, rows };
+  };
+  const refused = (reason_code: string, object_id: string | null = null) => ({
+    ...{ object_id, outcome: "denied", reason_code, health_subject_id: null },
+  });
+
+  it("is noted once, and so is every refusal", async () => {
+    const folder = box.id(`${INBOX}/personal`);
+    expect(await noted(() => openInbox(folder))).toEqual({
+      answer: { outcome: "open", provider: "google_drive", ref: "SRC-A-GD1.Inbox" },
+      rows: [{ object_id: folder, outcome: "committed", reason_code: null, health_subject_id: null }],
+    });
+    for (const [id, who] of [
+      [folder, member],
+      ["no-folder", box.user],
+    ] as const)
+      expect(await noted(() => openInbox(id, who))).toEqual({
+        answer: { outcome: "not_found" },
+        rows: [refused("not_found")],
+      });
+    const binding = [box.a.tenant, box.id(INBOX)];
+    const stop = (reason: string | null) =>
+      db.admin.query(
+        "update source.drive_binding set stopped_by = $3, state = case when $3::text is null then 'active' else 'unverified' end where tenant_id = $1 and drive_binding_id = $2",
+        [...binding, reason],
+      );
+    await stop("root_gone");
+    expect(await noted(() => openInbox(folder))).toEqual({
+      answer: { outcome: "moved" },
+      rows: [refused("moved", folder)],
+    });
+    await stop(null);
+  });
+
+  it("needs the right to the health of the person of a health folder", async () => {
+    const child = box.id(`${CHILD}/health`);
+    const person = box.person("S-A3");
+    expect(await noted(() => openInbox(child))).toMatchObject({
+      answer: { outcome: "open" },
+      rows: [{ object_id: child, outcome: "committed", health_subject_id: person }],
+    });
+    const end = (purpose: string) =>
+      db.admin.query("update access.\"grant\" set state = 'revoked' where subject_id = $1 and purpose = $2", [
+        person,
+        purpose,
+      ]);
+    // Who may only read opens it too. The row then names no folder, because this person adds nothing to that health.
+    await end("health.write");
+    expect(await noted(() => openInbox(child))).toMatchObject({
+      answer: { outcome: "open" },
+      rows: [{ object_id: null, outcome: "committed", health_subject_id: null }],
+    });
+    await end("health.read");
+    expect(await noted(() => openInbox(child))).toEqual({
+      answer: { outcome: "not_found" },
+      rows: [refused("not_found")],
+    });
   });
 });

@@ -25,7 +25,7 @@ const canCheck = (folder: InboxFolder) =>
   isOwn(folder) && folder.state === "active" && !["not_proven", "stopped", "no_health_right"].includes(folder.upload);
 
 /** So long after the last look a folder is read again when the Inbox opens (JOB-06). */
-const LOOK_AGAIN = 15 * 60_000;
+const LOOK_AGAIN = 2 * 60_000;
 /** Reads the own folders once when the page opens. The list is asked again only when that brought something. */
 function useLookOnce({ value, loading }: { value?: Inbox | undefined; loading?: boolean }, question: Question) {
   const { store } = useApp();
