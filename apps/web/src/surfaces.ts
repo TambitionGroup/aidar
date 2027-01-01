@@ -16,7 +16,7 @@ const entries = map({
   brief: { path: "/brief", icon: "sunrise" },
   log: { path: "/log", icon: "list", built: true },
   sources: { path: "/sources", icon: "cloud", built: true },
-  tasks: { path: "/tasks", icon: "calendar", now: "needs_attention" },
+  tasks: { path: "/tasks", icon: "calendar", built: true },
   proposals: { path: "/proposals", icon: "swap", now: "approval_needed" },
   monitors: { path: "/monitors", icon: "document" },
   stats: { path: "/stats", icon: "ledger" },

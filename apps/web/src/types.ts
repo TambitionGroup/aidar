@@ -5,7 +5,7 @@ type Name =
   | ("Coverage" | "Session" | "Home" | "Attention" | "EventDetail")
   | ("MeetingBrief" | "Claims" | "ClaimReceipt" | "WikiPage" | "HistoryAnswer")
   | ("Sources" | "Clients" | "ConnectionOffer" | "ConnectionAnswer")
-  | ("DailyLog" | "AmountReceipt" | "Activity" | "ExceptionReceipt");
+  | ("DailyLog" | "AmountReceipt" | "Activity" | "ExceptionReceipt" | "Tasks" | "Task" | "ItemReceipt");
 type Of<Key extends Name> = (typeof contract)[Key]["_zod"]["output"];
 export type Envelope<Data> = {
   as_of: string;
@@ -25,6 +25,12 @@ export type DailyLog = Envelope<Of<"DailyLog">>;
 export type Activity = Envelope<Of<"Activity">>;
 export type ExceptionReceipt = Of<"ExceptionReceipt">;
 export type CloseExceptionInput = (typeof contract)["CloseExceptionInput"]["_zod"]["input"];
+export type Tasks = Envelope<Of<"Tasks">>;
+export type Task = Envelope<Of<"Task">>;
+export type TaskRow = Task["data"]["row"];
+export type Opens = NonNullable<TaskRow["opens"]>;
+export type ItemReceipt = Of<"ItemReceipt">;
+export type ChangeItemInput = (typeof contract)["ChangeItemInput"]["_zod"]["input"];
 export type LogEntry = DailyLog["data"]["entries"][number];
 export type MailButtons = NonNullable<Home["data"]["mail_buttons"]>;
 export type MailProvider = keyof MailButtons;

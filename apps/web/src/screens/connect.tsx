@@ -156,7 +156,11 @@ function Who({ offer, kept }: { offer: OpenOffer; kept: Access["kept"] }) {
       />
       {verified && <Note icon="check">{t("allow_verified_means")}</Note>}
       {shown && !kept && <Note>{t("allow_information")}</Note>}
-      <button type="button" className="button" onClick={async () => setFailed(!(await store.signOut(true)))}>
+      <button
+        type="button"
+        className="button"
+        onClick={async () => setFailed(!(await store.signOut({ another: true })))}
+      >
         {account.name ? t("allow_not_you", { name: account.name }) : t("allow_change_account")}
       </button>
       {failed && (

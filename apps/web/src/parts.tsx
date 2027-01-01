@@ -9,6 +9,7 @@ import {
   useEffect,
   useSyncExternalStore,
 } from "react";
+import { AccountButton } from "./account.tsx";
 import type { Look } from "./appearance.ts";
 import { countView } from "./counts.ts";
 import type { Place } from "./format.ts";
@@ -194,6 +195,7 @@ export const Header = ({ children }: { children: ReactNode }) => (
 /** The header of every screen but Today. */
 export function SubHeader({ title, sub, back = "/" }: { title: string; sub?: ReactNode; back?: string }) {
   const { t } = useApp().text;
+  const wide = useWide();
   return (
     <Header>
       <div className="header-row">
@@ -209,6 +211,7 @@ export function SubHeader({ title, sub, back = "/" }: { title: string; sub?: Rea
         <Link to="/search" className="round" aria-label={t("search_all")}>
           <Icon name="search" size={20} />
         </Link>
+        {wide && <AccountButton />}
       </div>
     </Header>
   );

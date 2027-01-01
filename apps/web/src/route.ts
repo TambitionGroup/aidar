@@ -16,6 +16,8 @@ export const BUCKETS = [
 export type Bucket = (typeof BUCKETS)[number];
 export const ACTIVITY_GROUPS = ["runs", "exceptions", "receipts", "audit"] as const;
 export type ActivityGroup = (typeof ACTIVITY_GROUPS)[number];
+export const TASK_GROUPS = ["all", "due_30", "overdue", "waiting", "closed"] as const;
+export type TaskGroup = (typeof TASK_GROUPS)[number];
 /** The kinds of an entry of the Daily Log (LOG-02). */
 export const LOG_KINDS = ["event", "decision", "review", "case", "experience"] as const;
 export type LogKind = (typeof LOG_KINDS)[number];
@@ -29,6 +31,8 @@ export type Route =
   | { screen: "mailRead" | "mailSetup" }
   | { screen: "attention"; bucket: Bucket }
   | { screen: "activity"; group: ActivityGroup; until: string | null }
+  | { screen: "tasks"; group: TaskGroup }
+  | { screen: "task"; id: string }
   | { screen: "log"; date: string | null; kind: LogKind | null }
   | { screen: "item"; id: string; evidence: boolean }
   | { screen: "brief" | "wiki"; id: string }
@@ -46,6 +50,7 @@ export const MAIL_SETUP = "/sources/mail-setup";
 const ID = "([A-Za-z0-9_.:~-]{1,200})";
 const BRIEF = new RegExp(`^/meeting/${ID}(/claims)?$`);
 const CLAIM = new RegExp(`^/claim/${ID}$`);
+const TASK = new RegExp(`^/tasks/${ID}$`);
 const SERVICE = /^\/service\/([1-9]\d?)$/;
 const WIKI = new RegExp(`^/wiki/${ID}(?:/history/([a-z_]{1,64}))?$`);
 const dayIn = (value: string | null): string | null =>
@@ -59,6 +64,8 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
     return meeting[2] ? { screen: "claims", by: "event", id: meeting[1] } : { screen: "brief", id: meeting[1] };
   const claim = CLAIM.exec(pathname);
   if (claim?.[1]) return { screen: "claims", by: "claim", id: claim[1] };
+  const task = TASK.exec(pathname);
+  if (task?.[1]) return { screen: "task", id: task[1] };
   const [, page, predicate] = WIKI.exec(pathname) ?? [];
   if (page && !predicate) return { screen: "wiki", id: page };
   if (page && predicate) {
@@ -100,6 +107,8 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
       const group = ACTIVITY_GROUPS.find((known) => known === searchParams.get("group")) ?? "runs";
       return { screen: "activity", group, until: group === "runs" ? dayIn(searchParams.get("until")) : null };
     }
+    case "tasks":
+      return { screen: "tasks", group: TASK_GROUPS.find((known) => known === searchParams.get("group")) ?? "all" };
     case "log": {
       const kind = LOG_KINDS.find((known) => known === searchParams.get("kind")) ?? null;
       return { screen: "log", date: dayIn(searchParams.get("date")), kind };
@@ -126,6 +135,8 @@ export function logPath(date: string | null = null, kind: LogKind | null = null)
   const words = new URLSearchParams({ ...(date && { date }), ...(kind && { kind }) }).toString();
   return `/log${words && `?${words}`}`;
 }
+export const tasksPath = (group: TaskGroup = "all"): string => `/tasks${group === "all" ? "" : `?group=${group}`}`;
+export const taskPath = (id: string): string => `/tasks/${id}`;
 export const servicePath = (number: number): string => `/service/${number}`;
 export const itemPath = (id: string, evidence = false): string => `/item/${id}${evidence ? "/evidence" : ""}`;
 export const originalAddress = (evidence: string): string => `/api/v1/evidence/${evidence}/open`;

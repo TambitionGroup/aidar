@@ -23,8 +23,8 @@ export async function everybody(): Promise<Buffer[]> {
   return rows[0].list;
 }
 
-/** One database for each test file, cloned from the migrated template and seeded with FX-TENANTS. */
-export function useDatabase(label: string): Suite {
+/** One database for each test file, cloned from the migrated template unless it builds its own, and seeded with FX-TENANTS. */
+export function useDatabase(label: string, build = cloneDatabase): Suite {
   const suite = {} as Suite;
   const clients: pg.Client[] = [];
   suite.connect = async (user) => {
@@ -34,7 +34,7 @@ export function useDatabase(label: string): Suite {
     return client;
   };
   beforeAll(async () => {
-    suite.database = await cloneDatabase(label);
+    suite.database = await build(label);
     suite.admin = await suite.connect("postgres");
     suite.app = await suite.connect("aidar_app");
     reader = await suite.connect("postgres");
