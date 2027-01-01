@@ -323,6 +323,21 @@ The scale case is the project's own, ops/db/test/source-scale.db.test.ts, unchan
 
 Limits of the measurement: one run, with a compute that was already awake. The times are taken at the runner and include the network, about 50 ms. The calls went over a PostgreSQL connection, not through the HTTP adapter of the Worker.
 
+### Repeat with the upload from the browser of KD-02
+
+Run on GitHub at commit b9b832d, 1 January 2027 UTC, workflow run 53099195142. Code under test: commit f9bbe61 of PR 10, with the new migration 0039. Its full run on GitHub, 53095516193, passed before. A later fix commit needs a repeat.
+
+| Part | Upgrade from 4ce0e65 | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0038 with the old version, then 0039 with the new one | PASSED, 0002 to 0039 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 26 of 26 before and after | PASSED, 26 of 26 |
+| Rows of the old version | PASSED, 265 rows in 53 tables are unchanged | Not applicable |
+| Scale case, 4 tests | Not run | PASSED, 4 of 4. All 19,500 files withdrawn in 1,520 ms, 9,750 files in 967 ms |
+
+Not covered on Neon: the functions of 0039. The run applies them and does not call them. The database tests of PR 10 cover them on a local database. An upload to a real Google Drive is NOT_RUN.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
