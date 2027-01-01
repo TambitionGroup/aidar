@@ -18,6 +18,7 @@ import { NotListed } from "./screens/not-listed.tsx";
 import { NotFound, Original, Sources } from "./screens/plain.tsx";
 import { Settings } from "./screens/settings.tsx";
 import { SignIn } from "./screens/sign-in.tsx";
+import { SignInEnds } from "./screens/sign-in-ends.tsx";
 import { Today } from "./screens/today.tsx";
 import { WikiScreen } from "./screens/wiki.tsx";
 import type { Copy, Store } from "./store.ts";
@@ -77,6 +78,8 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
       return <Menu copy={copy} />;
     case "settings":
       return <Settings copy={copy} />;
+    case "signInEnds":
+      return <SignInEnds copy={copy} />;
     case "connect":
       return route.request ? <Connect key={route.request} request={route.request} /> : <NotTrusted />;
     case "hub":

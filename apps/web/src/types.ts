@@ -16,6 +16,12 @@ export type Envelope<Data> = {
 };
 export type Session = Of<"Session">;
 export type Home = Envelope<Of<"Home">>;
+/** What the first account of the access list learns about the client secret of Microsoft (A-80, A-84). In no count. */
+export type SignInNotice = {
+  provider: "microsoft";
+  days_left: number | null;
+  level: "note" | "attention" | "ended";
+};
 export type Attention = Envelope<Of<"Attention">>;
 export type Detail = Envelope<Of<"EventDetail">>;
 export type Item = Home["data"]["next_items"][number];
