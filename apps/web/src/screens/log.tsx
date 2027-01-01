@@ -7,7 +7,7 @@ import { BeganAgain, type More, MoreButton, useMore } from "../more.tsx";
 import { Chip, Choice, Link, Note, Panel, Table, useAnswer, useApp } from "../parts.tsx";
 import { itemPath, LOG_KINDS, type LogKind, logPath } from "../route.ts";
 import { navigate } from "../router.ts";
-import { targetOf } from "../row.tsx";
+import { SaidThrough, targetOf } from "../row.tsx";
 import type { DailyLog, LogEntry } from "../types.ts";
 import { Answered } from "./answered.tsx";
 
@@ -79,6 +79,7 @@ function Unfinished({ value: { as_of, coverage, data } }: { value: DailyLog }) {
           <Link className="more" to={targetOf(item)}>
             {text.title(item.title)}
           </Link>{" "}
+          <SaidThrough client={item.said_through} />
           {at === items.length - 1 && total > items.length && (
             <small>{t("log_and_more", { count: total - items.length })}</small>
           )}

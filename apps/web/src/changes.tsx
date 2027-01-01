@@ -3,6 +3,7 @@ import { formatNear } from "./format.ts";
 import { Icon } from "./icons.tsx";
 import { Link, Panel, Table, type Tone, useApp } from "./parts.tsx";
 import { itemPath, logPath } from "./route.ts";
+import { SaidThrough } from "./row.tsx";
 import type { Changes, LogSummary } from "./types.ts";
 
 /** So many stand on Today (A-97). The Daily Log holds them all. */
@@ -28,25 +29,28 @@ export function WhatChanged({ changes }: { changes: Changes | undefined }) {
               { head: t("changed_what"), width: 50 },
               { head: t("changed_next"), width: 30 },
             ]}
-            rows={shown.map(({ id, observed_at, title, change, record_id, source_alias, next_action }) => ({
-              id,
-              cells: [
-                formatNear(observed_at, place),
-                <>
-                  {record_id ? (
-                    <Link className="more" to={itemPath(record_id)}>
-                      {text.title(title)}
-                    </Link>
-                  ) : (
-                    text.title(title)
-                  )}{" "}
-                  <small>
-                    {text.phrase(change)} {source_alias && <span className="block">{source_alias}</span>}
-                  </small>
-                </>,
-                next_action ? text.word(next_action.label_key) : t("none"),
-              ],
-            }))}
+            rows={shown.map(
+              ({ id, observed_at, title, change, record_id, source_alias, next_action, said_through }) => ({
+                id,
+                cells: [
+                  formatNear(observed_at, place),
+                  <>
+                    {record_id ? (
+                      <Link className="more" to={itemPath(record_id)}>
+                        {text.title(title)}
+                      </Link>
+                    ) : (
+                      text.title(title)
+                    )}{" "}
+                    <small>
+                      {text.phrase(change)} {source_alias && <span className="block">{source_alias}</span>}
+                    </small>
+                    <SaidThrough client={said_through} />
+                  </>,
+                  next_action ? text.word(next_action.label_key) : t("none"),
+                ],
+              }),
+            )}
           />
           <div className="actions">
             <Link className="button small" to={logPath()}>

@@ -7,6 +7,7 @@ import { wayTo } from "../opens.ts";
 import { Chip, Choice, Link, Note, Outside, Panel, Table, type Tone, useAnswer, useApp } from "../parts.tsx";
 import { itemPath, originalAddress, TASK_GROUPS, type TaskGroup, taskPath, tasksPath } from "../route.ts";
 import { navigate } from "../router.ts";
+import { SaidThrough } from "../row.tsx";
 import { SURFACES } from "../surfaces.ts";
 import type { TaskRow, Tasks } from "../types.ts";
 import { Answered } from "./answered.tsx";
@@ -91,10 +92,9 @@ function RowName({ row: { id, kind, record_id, title, said_through } }: { row: T
   ) : (
     text.title(title)
   );
-  if (!said_through) return name;
   return (
     <>
-      {name} <small className="block">{text.t("task_said_through", { name: said_through })}</small>
+      {name} <SaidThrough client={said_through} />
     </>
   );
 }
