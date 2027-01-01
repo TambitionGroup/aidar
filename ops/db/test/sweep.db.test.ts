@@ -60,6 +60,11 @@ describe("the job of a drive root", () => {
     });
   });
   it("is given to one of two handlers, and no household takes every place", async () => {
+    // The folder that has waited longest comes first, of all households. One that was never read has waited longest.
+    await db.admin.query("update source.scan_checkpoint set turn_at = $2 where tenant_id = $1", [
+      a.tenant,
+      "2027-02-11T08:00:00-05:00",
+    ]);
     const [first, second] = [await db.connect("aidar_app"), await db.connect("aidar_app")];
     const [one, two] = await Promise.all([claim(EVENING, 2, first), claim(EVENING, 2, second)]);
     const jobs = [...one, ...two].map((lease) => lease.job_id);
