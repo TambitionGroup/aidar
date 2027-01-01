@@ -170,6 +170,11 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D47 | "Is this the same?" stands once for each pair, above the days, and is put to the entry that the calendar made. | BOX-04. |
 | D48 | An urgent notice is a part of the page of its record and stands first there. While it is open the page is called "Urgent notice". 911 is named only when the service says that the guidance holds in Canada. Everywhere else, and when the place is not known, the page names the emergency number of the place. | UX 03.7. A wrong number is worse than none. |
 | D49 | The sheet answers the notice and the version that the person read. When another notice took its place in the meantime, nothing can be saved until the person has read that one. | G11 of UX 03.7, MED-07. |
+| D50 | "Add a record" stands in the Inbox. An entry that names a vehicle, a contract or a case starts on the page of that record, which fills this one field. The kind that needs such a record is not offered in the Inbox, with a sentence that says where it starts. | UX 21.1; nothing is filled in from a guess (NUM-02). The contract has no reading of what can be chosen yet (D-L21). |
+| D51 | The first press on Save asks what is similar and saves only when nothing is. The similar records are shown for exactly what was typed: after another change the next press asks again. | BOX-04: nothing is saved before the person has seen them. |
+| D52 | More than three characters of an account, card or membership number are not sent at all, in a new record and in a correction. | PUB-04: a longer one is not kept, so it need not leave the phone. |
+| D53 | A value that stands beside an empty first field (a time without its day, a currency without its amount) is named and not dropped. | A new record would lose it without a word. |
+| D54 | The page of a record (`/record/{kind}/{id}`) leaves out of its correction what a document decides, and names these fields. A correction shows the earlier value beside the new one and needs a reason. | UX 05.2, 14.1 |
 
 ### Logged, not decided here
 
@@ -195,3 +200,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L18 | The agenda is tested with answers laid over the service. The tests are repeated with `GET /agenda` and the joining of two entries. This page joins only together with that service, because the tab and the count of Home open it. | Before the join, PA-02 part D |
 | D-L19 | Three parts of UX 03.7 have no field in the contract: that a newer report no longer carries the mark (G10), since when a source is not available (G12), and who can close a notice when this person may only read it (G13). The page says in words what holds in each case. | With PA-02 part D or the first health pages |
 | D-L20 | The pages of urgent notices are tested with answers laid over the service (D-L18). Evidence for a contact or a confirmation cannot be linked on the page yet. | Before the join; evidence next version |
+| D-L21 | To be built with the services of PA-02: choosing a vehicle, contract, case or trip in any form (POST /records/choices, part B), the purpose of a trip, which has no page to start from until then, "Propose to my calendar" on a saved record and "No" to "Is this the same?" (part D). The routes stand in PR 2 at 5b6b19e and not in the contract package yet. They settle D-L16 and D-L17 as well. | Parts B and D |
+| D-L22 | The browser's own Back leaves an open sheet with its text and does not ask. Close, Escape and a press beside the sheet do ask. Every sheet of Aidar is the same in this. | Next version |
+| D-L23 | The reason of a correction is asked for on the page of a record and not on the page of an open item, where the contract does not need it either. | Next version |
+| D-L24 | Review of delivery 3, L24: the switch for facts can be turned on while a counted fact has no Confirm, Correct or Withdraw on the page before stage 5. | Settle before part C joins |

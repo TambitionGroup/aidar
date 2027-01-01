@@ -171,6 +171,8 @@ function Form({ one, title, send, off, refused, close }: FormProps) {
       ({ words, on }) => on && on < place.today && !known.some((old) => old.words === words && old.on === on),
     );
     if (past) return t("tau_past", { words: past.words });
+    const check = fields.re_verify_on as string | null | undefined;
+    if (check && check < place.today) return t("tau_past_check");
     return Object.keys(fields).length === 0 ? t("task_unchanged") : null;
   };
   const save = () => {

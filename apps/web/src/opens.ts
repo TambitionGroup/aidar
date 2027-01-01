@@ -1,5 +1,5 @@
 // What the button of a row opens. Its words name that, and never say only "Decide" (UX 04).
-import { activityPath, itemPath, proposalPath, reviewPath, taskPath } from "./route.ts";
+import { activityPath, enteredPath, hasEnteredPage, itemPath, proposalPath, reviewPath, taskPath } from "./route.ts";
 import type { Opens } from "./types.ts";
 
 /** Null for what has no page yet: the row then leads to its record. */
@@ -27,5 +27,6 @@ const ON_A_PAGE = ["event", "case", "decision", "review", "experience"];
 /** The page of a record. Null for a kind whose page is not built yet. */
 export function recordPath({ kind, id }: { kind: string; id: string }): string | null {
   if (kind === "deadline") return taskPath(id);
+  if (hasEnteredPage(kind)) return enteredPath(kind, id);
   return ON_A_PAGE.includes(kind) ? itemPath(id) : null;
 }

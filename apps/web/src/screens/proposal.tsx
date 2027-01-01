@@ -24,6 +24,7 @@ import {
   Stages,
 } from "./proposal-tables.tsx";
 import { Marks, Origin } from "./proposals.tsx";
+import { SimilarTable } from "./similar.tsx";
 
 type Data = Proposal["data"];
 type Open =
@@ -241,7 +242,10 @@ function Body({ data, act, busy, show }: BodyProps) {
       {near.length > 0 && <PickFrom near={near} needed={row.missing.includes("record")} {...{ picked, setPicked }} />}
       {waits && change && <Sends change={change} />}
       {waits && similar.length > 0 && (
-        <SimilarRecords similar={similar} off={off || missing.length > 0} link={(link_to) => approve({ link_to })} />
+        <Panel title={t("pro_similar")}>
+          <SimilarTable similar={similar} off={off || missing.length > 0} link={(link_to) => approve({ link_to })} />
+          <Note>{t("pro_link_note")}</Note>
+        </Panel>
       )}
       {list && <Items list={list} steps={ask} />}
       {closes && (
@@ -295,49 +299,6 @@ function PickFrom({ near, needed, picked, setPicked }: PickProps) {
         }))}
       />
       <Note>{t(needed ? "pro_which_note" : "pro_which_else_note")}</Note>
-    </Panel>
-  );
-}
-
-type SimilarProps = { similar: Data["similar"]; off: boolean; link: (id: string) => Promise<void> };
-function SimilarRecords({ similar, off, link }: SimilarProps) {
-  const { text } = useApp();
-  const { t } = text;
-  const words = useProposalWords();
-  const { day, value } = useValues();
-  return (
-    <Panel title={t("pro_similar")}>
-      <Table
-        label={t("pro_similar")}
-        columns={[
-          { head: t("pro_record"), width: 42 },
-          { head: t("pro_date_amount"), width: 28 },
-          { head: t("pro_choose"), width: 30 },
-        ]}
-        rows={similar.map(({ id, kind, title, date, amount }) => ({
-          id,
-          cells: [
-            <>
-              {text.title(title)} <small className="block">{words.record(kind)}</small>
-            </>,
-            <>
-              {date ? day(date) : t("task_no_date")}{" "}
-              {amount && <small className="block">{value("amount", amount)}</small>}
-            </>,
-            <button
-              key="link"
-              type="button"
-              className="button small"
-              aria-label={`${t("pro_link")}: ${text.title(title)}`}
-              aria-disabled={off || undefined}
-              onClick={() => !off && link(id)}
-            >
-              {t("pro_link")}
-            </button>,
-          ],
-        }))}
-      />
-      <Note>{t("pro_link_note")}</Note>
     </Panel>
   );
 }

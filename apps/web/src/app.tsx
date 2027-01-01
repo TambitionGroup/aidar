@@ -14,6 +14,7 @@ import { BriefScreen } from "./screens/brief.tsx";
 import { ClaimsScreen } from "./screens/claims.tsx";
 import { Connect, NotTrusted } from "./screens/connect.tsx";
 import { HistoryScreen } from "./screens/history.tsx";
+import { InboxScreen } from "./screens/inbox.tsx";
 import { ItemScreen } from "./screens/item.tsx";
 import { List } from "./screens/list.tsx";
 import { LogScreen } from "./screens/log.tsx";
@@ -23,6 +24,7 @@ import { NotListed } from "./screens/not-listed.tsx";
 import { NotFound, Original, Sources } from "./screens/plain.tsx";
 import { ProposalScreen } from "./screens/proposal.tsx";
 import { ProposalsScreen } from "./screens/proposals.tsx";
+import { RecordScreen } from "./screens/record.tsx";
 import { Settings } from "./screens/settings.tsx";
 import { SignIn } from "./screens/sign-in.tsx";
 import { SignInEnds } from "./screens/sign-in-ends.tsx";
@@ -99,6 +101,10 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
       return <ProposalsScreen group={route.group} />;
     case "proposal":
       return <ProposalScreen key={route.id} id={route.id} />;
+    case "record":
+      return <RecordScreen key={route.id} kind={route.kind} id={route.id} />;
+    case "inbox":
+      return <InboxScreen />;
     case "task":
       return <TaskScreen key={route.id} id={route.id} />;
     case "log":

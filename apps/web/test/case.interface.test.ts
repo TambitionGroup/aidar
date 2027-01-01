@@ -12,6 +12,7 @@ import {
   done,
   entry,
   field,
+  ID,
   item,
   lines,
   open_case,
@@ -188,5 +189,32 @@ describe("the page of a case on the phone", () => {
     expect(await overflow(page)).toEqual([]);
     expect(await smallTargets(page)).toEqual([]);
     expect(await accessibility(page)).toEqual([]);
+  });
+});
+
+describe("an entry of the case", () => {
+  it("starts on its page, takes its case, and says which part it is", async () => {
+    const { page, context, changes } = await opened({ one: () => ({ version: 4, case: open_case() }) });
+    await context.route("**/api/v1/records/similar", async (route) => {
+      const body = { as_of: "2027-03-13T14:00:00Z", snapshot: null, valid_until: null, next_cursor: null };
+      await route.fulfill({ json: { ...body, data: { similar: [] } } });
+    });
+    await button(page, "Add to this case").tap();
+    const names = await field(page, "What is it?").locator("option").allInnerTexts();
+    expect(names).toEqual([
+      "Choose one",
+      "Event",
+      "Decision",
+      "Review",
+      "Experience",
+      "Deadline or open item",
+      "Expense",
+    ]);
+    await field(page, "What is it?").selectOption({ label: "Event" });
+    await field(page, "What").fill("The part arrived");
+    await field(page, "Part of the case").selectOption("timeline");
+    await button(page, "Save").tap();
+    const fields = { what: "The part arrived", case_part: "timeline", case: ID };
+    await expect.poll(() => changes).toEqual([{ kind: "event", fields }]);
   });
 });

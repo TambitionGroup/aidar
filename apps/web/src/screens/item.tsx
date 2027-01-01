@@ -496,7 +496,13 @@ export function ItemScreen({ id, evidence, from }: Props) {
           {event.notice && <UrgentNotice notice={event.notice} title={text.title(event.title)} shown={question} />}
           <Differences id={id} version={event.row_version} all={event.difference ?? []} shown={question} />
           {event.case ? (
-            <CaseParts id={id} version={event.row_version} one={event.case} shown={question} />
+            <CaseParts
+              title={text.title(event.title)}
+              id={id}
+              version={event.row_version}
+              one={event.case}
+              shown={question}
+            />
           ) : (
             <>
               <Summary detail={value} />

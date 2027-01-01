@@ -126,7 +126,7 @@ describe("an address", () => {
     ["/service/0", { screen: "notFound" }],
     ["/service/14", { screen: "notFound" }],
     ["/service/04", { screen: "notFound" }],
-    ["/inbox", { screen: "later", surface: "inbox" }],
+    ["/inbox", { screen: "inbox" }],
     ["/connect?request=abc", { screen: "connect", request: "abc" }],
     ["/connect?problem=request_not_trusted", { screen: "connect", request: null }],
     ["/connect", { screen: "connect", request: null }],

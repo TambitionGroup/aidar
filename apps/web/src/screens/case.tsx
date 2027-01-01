@@ -9,6 +9,7 @@ import { Button, Field, Problem, Refusal, type Refused, Said, Sheet, useUnsent }
 import { useStep } from "../step.ts";
 import type { Question } from "../store.ts";
 import type { CaseDetail, CaseReceipt, ChangeCaseInput } from "../types.ts";
+import { AddRecord } from "./add-record.tsx";
 import { CaseItems } from "./case-items.tsx";
 import { type Ask, Taught } from "./taught.tsx";
 
@@ -29,8 +30,10 @@ export function CaseLine({ one: { state, opened_on, closed }, version }: { one: 
   return opened_on ? t("case_open_since", { day: day(opened_on), version }) : t("case_open_version", { version });
 }
 
-type Props = { id: string; version: number; one: CaseDetail; shown: Question };
-export function CaseParts({ id, version, one, shown }: Props) {
+/** What a person enters on the page of a case. */
+const IN_CASE = ["event", "decision", "review", "experience", "deadline", "expense"] as const;
+type Props = { id: string; title: string; version: number; one: CaseDetail; shown: Question };
+export function CaseParts({ id, title, version, one, shown }: Props) {
   const { t } = useApp().text;
   const [open, setOpen] = useState<"close" | "correct" | null>(null);
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -70,6 +73,9 @@ export function CaseParts({ id, version, one, shown }: Props) {
       )}
       <Taught {...{ id, one, shown, ask }} answered={() => setAsk(null)} />
       <Entries one={one} />
+      {one.state === "open" && (
+        <AddRecord words={t("rec_add_case")} start={{ field: "case", id, title, kinds: IN_CASE }} shown={shown} />
+      )}
       {closing ? (
         <CloseForm {...form} />
       ) : (

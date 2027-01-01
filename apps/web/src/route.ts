@@ -24,19 +24,28 @@ export type ProposalGroup = (typeof PROPOSAL_GROUPS)[number];
 /** The kinds of an entry of the Daily Log (LOG-02). */
 export const LOG_KINDS = ["event", "decision", "review", "case", "experience"] as const;
 export type LogKind = (typeof LOG_KINDS)[number];
+/** The kinds of a record that a person entered or stated, and that has a page of its own (UX 14.1). */
+export const ENTERED_KINDS = [
+  ...(["expense", "odometer", "points_balance", "membership", "contact"] as const),
+  ...(["contract", "invoice", "vehicle", "trip_purpose"] as const),
+] as const;
+export type EnteredKind = (typeof ENTERED_KINDS)[number];
+export const hasEnteredPage = (kind: string): kind is EnteredKind => ENTERED_KINDS.some((known) => known === kind);
+export const enteredPath = (kind: EnteredKind, id: string): string => `/record/${kind}/${encodeURIComponent(id)}`;
 export type Hub = "knowledge" | "health";
-const ALONE = ["inbox", "search"] as const; // on no list: a tab and a field
+const ALONE = ["search"] as const; // on no list: a field
 export type Later = SurfaceName | (typeof ALONE)[number];
 const REASONS = ["disconnected", "moved", "no_permission", "not_found", "unauthenticated"];
 
 export type Route =
-  | { screen: "today" | "sources" | "menu" | "settings" | "signInEnds" | "notFound" }
+  | { screen: "today" | "inbox" | "sources" | "menu" | "settings" | "signInEnds" | "notFound" }
   | { screen: "mailRead" | "mailSetup" | "atOnce" }
   | { screen: "attention"; bucket: Bucket }
   | { screen: "agenda"; days: AgendaDays }
   | { screen: "activity"; group: ActivityGroup; until: string | null }
   | { screen: "tasks"; group: TaskGroup }
   | { screen: "task"; id: string }
+  | { screen: "record"; kind: EnteredKind; id: string }
   | { screen: "proposals"; group: ProposalGroup }
   | { screen: "proposal"; id: string }
   | { screen: "log"; date: string | null; kind: LogKind | null }
@@ -62,6 +71,7 @@ const ID = "([A-Za-z0-9_.:~-]{1,200})";
 const BRIEF = new RegExp(`^/meeting/${ID}(/claims)?$`);
 const CLAIM = new RegExp(`^/claim/${ID}$`);
 const TASK = new RegExp(`^/tasks/${ID}$`);
+const RECORD = new RegExp(`^/record/([a-z_]{1,64})/${ID}$`);
 const PROPOSAL = new RegExp(`^/proposals/${ID}$`);
 const SERVICE = /^\/service\/([1-9]\d?)$/;
 const WIKI = new RegExp(`^/wiki/${ID}(?:/history/([a-z_]{1,64}))?$`);
@@ -78,6 +88,8 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
   if (claim?.[1]) return { screen: "claims", by: "claim", id: claim[1] };
   const task = TASK.exec(pathname);
   if (task?.[1]) return { screen: "task", id: task[1] };
+  const [, kind, entered] = RECORD.exec(pathname) ?? [];
+  if (kind && entered) return hasEnteredPage(kind) ? { screen: "record", kind, id: entered } : { screen: "notFound" };
   const proposal = PROPOSAL.exec(pathname);
   if (proposal?.[1]) return { screen: "proposal", id: proposal[1] };
   const [, page, predicate] = WIKI.exec(pathname) ?? [];
@@ -93,6 +105,7 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
     case "":
     case "home":
       return { screen: "today" };
+    case "inbox":
     case "sources":
     case "menu":
     case "settings":

@@ -61,6 +61,10 @@ describe("adding it", () => {
     await button(page, "Save").tap();
     expect(await alert(page)).toBe("The day of a reminder is in the past: Clean the filter");
     await field(page, "Date 1").fill("2027-06-01");
+    await field(page, "Check it again on").fill("2027-03-12");
+    await button(page, "Save").tap();
+    expect(await alert(page)).toBe("The day to check it again is in the past.");
+    await field(page, "Check it again on").fill("2028-03-01");
     await button(page, "Save").tap();
     await page.getByRole("status").filter({ hasText: "What it taught is saved." }).waitFor();
     expect(changes).toEqual([
