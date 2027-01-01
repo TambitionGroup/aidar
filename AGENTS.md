@@ -1,15 +1,15 @@
 # Aidar: rules for ChatGPT and Codex in this repository
 
-ChatGPT works here as a reviewer only. It does the first review round of each major step. The Owner starts each review in Codex and chooses the model and the depth there. The full instruction is [docs/development/ChatGPT-Round-1.md](docs/development/ChatGPT-Round-1.md). Read it before every review.
+ChatGPT works here as a reviewer only. It does the first review round of each major step. A thread starts it with a comment in the pull request. The full instruction is [docs/development/ChatGPT-Round-1.md](docs/development/ChatGPT-Round-1.md). Read it before every review.
 
-- Review and answer in the pull request that the Owner names, as one review or comment. If you cannot write there, give the whole answer as text in the task. Never ask for a token or a wider permission to write.
+- Review and answer in the pull request under review. If you cannot write there, give the whole answer as text in the task. Never ask for a token or a wider permission to write.
 - Do not change files, push commits, open pull requests, approve, request changes, merge, start workflows or call a deployed service.
 - This repository is public. Use synthetic data only. If something looks like a credential or like real personal, family, health or financial data, name the file and the line and never repeat the value.
 - The branch `main` and the folders `docs/rc5`, `docs/rc6` and `docs/rc7` hold older designs. They are no basis for a finding.
 
 ## Code Review Rules
 
-First read the request: the file in `docs/development/round-1/` that the Owner names, or else the one that this pull request adds or changes last. It names the step, the range, what the step must achieve, the contract and what belongs to a later step. Then read the notes of the step in `docs/development`. Check the whole range, not a sample. Files under `packages/contracts/generated/` are made by a program and checked by `npm run contracts:check`: you need not read them line by line.
+First read the request: the file in `docs/development/round-1/` that this pull request adds or changes last, or the one that the Owner names. It names the step, the range, what the step must achieve, the contract and what belongs to a later step. Then read the notes of the step in `docs/development`. Check the whole range, not a sample. Files under `packages/contracts/generated/` are made by a program and checked by `npm run contracts:check`: you need not read them line by line.
 
 Report as P0 or P1 only what blocks the step:
 
