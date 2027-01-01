@@ -20,6 +20,13 @@ export const Id = z
   .string()
   .regex(/^[A-Za-z0-9_.:~-]{1,200}$/)
   .describe("Opaque reference");
+/** A reference in the form in which Aidar stores it: as the provider gives it. None uses a tilde, and the first operator
+ * packs wrote one for the equals sign of Outlook. */
+export const Reference = z
+  .string()
+  .regex(/^[A-Za-z0-9._=+/@:~-]{1,200}$/)
+  .overwrite((ref) => ref.replaceAll("~", "="))
+  .describe("A reference as the provider gives it");
 export const RequestKey = z
   .string()
   .regex(/^[\x21-\x7e]{1,200}$/)
@@ -95,7 +102,7 @@ export const Attempt = z.int().min(1).max(10_000);
 export const OpenMessages = object({
   total: Total,
   messages: z
-    .array(object({ message_ref: Id, first_seen: Instant, last_attempt_at: Instant, next_attempt: Attempt }))
+    .array(object({ message_ref: Reference, first_seen: Instant, last_attempt_at: Instant, next_attempt: Attempt }))
     .max(50)
     .describe("The one that waited longest first"),
 })

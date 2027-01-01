@@ -23,7 +23,14 @@ const renewal = (instance_ref: string, amount = "1495.00") => ({
 // biome-ignore lint/suspicious/noExplicitAny: an answer is read freely after the client has validated it.
 type Any = any;
 type Call = { name: string; args: Any; answer: Any };
-type Household = { tenant: string; tools: Tools; calls: Call[]; mailbox: Mailbox; id: (name: string) => string };
+type Household = {
+  browser: Browser;
+  tenant: string;
+  tools: Tools;
+  calls: Call[];
+  mailbox: Mailbox;
+  id: (name: string) => string;
+};
 
 /** A new household with the sources of FX-TENANTS, verified until 08:00, and one connected client. */
 async function household(): Promise<Household> {
@@ -47,7 +54,7 @@ async function household(): Promise<Household> {
     calls.push({ name, args, answer });
     return answer;
   };
-  return { tenant: place.tenant, tools, calls, mailbox, id };
+  return { browser, tenant: place.tenant, tools, calls, mailbox, id };
 }
 const slot = (home: Household, hour = "09", tools = home.tools) =>
   runSlot({ tools, mailbox: home.mailbox, zone: ZONE, now: () => at(`${hour}:05`) });
@@ -288,6 +295,30 @@ describe("a slot run", () => {
     const home = await household();
     home.mailbox.folder(home.id("SRC-A-CAL"), "calendar").expirePositions();
     expect(await slot(home)).toMatchObject({ state: "closed_with_gaps", missing: [{ folder_class: "calendar" }] });
+  });
+
+  it("stores the reference of a message as the provider gives it, also when it is sent with tildes", async () => {
+    const home = await household();
+    const inbox = home.mailbox.folder(home.id(OUTLOOK), "inbox");
+    inbox.deliver({ ref: "AAMkAGE1/bs+IAAA=", at: at("08:20"), event: renewal("policy-1") });
+    inbox.deliver({ ref: "AAMkAGE1/bs+IAAB==", at: at("08:30"), event: renewal("policy-2") });
+    expect(await slot(home)).toMatchObject({ state: "closed", problems: [] });
+    // The packs before this one wrote a tilde, and the same message sent so is no second one.
+    const first = home.calls.find((call) => call.name === "submit_event")?.args;
+    expect(first.request_key).toBe(`R2/event/${home.id(OUTLOOK)}/AAMkAGE1~bs~IAAA~/-/1`);
+    const again = { ...first, source: { ...first.source, message_ref: "AAMkAGE1/bs+IAAA~" } };
+    expect((await home.tools("submit_event", again)).code).toBe("REPLAY");
+    expect((await home.tools("submit_event", { ...again, request_key: "another" })).code).toBe("COMMITTED");
+    const evidence = (await stored(home)).evidence.map((one: Any) => one.message_ref);
+    expect(evidence).toEqual(["AAMkAGE1/bs+IAAA=", "AAMkAGE1/bs+IAAB=="]);
+    const { rows } = await stack.admin.query(
+      "select evidence_id from source.evidence where tenant_id = $1 and message_ref like '%==' and connection_id = $2",
+      [home.tenant, home.id(OUTLOOK)],
+    );
+    const opened = await home.browser.fetch(`/api/v1/evidence/${rows[0].evidence_id}/open`, {
+      headers: { "sec-fetch-mode": "navigate" },
+    });
+    expect(opened.headers.get("location")).toContain("?ItemID=AAMkAGE1%2Fbs%2BIAAB%3D%3D&");
   });
 
   it("names two messages whose keys are the same, and never takes the one for the other", async () => {

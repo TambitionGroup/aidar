@@ -391,8 +391,8 @@
                           "anyOf": [
                             {
                               "type": "string",
-                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                              "description": "Opaque reference"
+                              "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                              "description": "A reference as the provider gives it"
                             },
                             {
                               "type": "null"
@@ -445,8 +445,8 @@
                                     "properties": {
                                       "message_ref": {
                                         "type": "string",
-                                        "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                                        "description": "Opaque reference"
+                                        "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                        "description": "A reference as the provider gives it"
                                       },
                                       "first_seen": {
                                         "type": "string",
@@ -1987,8 +1987,8 @@
                                 "anyOf": [
                                   {
                                     "type": "string",
-                                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                                    "description": "Opaque reference"
+                                    "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                    "description": "A reference as the provider gives it"
                                   },
                                   {
                                     "type": "null"
@@ -4524,8 +4524,8 @@
               },
               "message_ref": {
                 "type": "string",
-                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                "description": "Opaque reference"
+                "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                "description": "A reference as the provider gives it"
               },
               "revision": {
                 "type": "string",
@@ -4540,7 +4540,7 @@
               "attachment_ref": {
                 "description": "For mail only: the reference of the attachment in which the fact or the mark stands",
                 "type": "string",
-                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$"
+                "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$"
               }
             },
             "required": [
@@ -5763,8 +5763,8 @@
                 "properties": {
                   "event_ref": {
                     "type": "string",
-                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                    "description": "Opaque reference"
+                    "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                    "description": "A reference as the provider gives it"
                   }
                 },
                 "required": [
@@ -5821,8 +5821,8 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                        "description": "Opaque reference"
+                        "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                        "description": "A reference as the provider gives it"
                       },
                       {
                         "type": "null"
@@ -5834,8 +5834,8 @@
                     "anyOf": [
                       {
                         "type": "string",
-                        "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                        "description": "Opaque reference"
+                        "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                        "description": "A reference as the provider gives it"
                       },
                       {
                         "type": "null"
@@ -5861,8 +5861,8 @@
                   },
                   "message_ref": {
                     "type": "string",
-                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                    "description": "Opaque reference"
+                    "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                    "description": "A reference as the provider gives it"
                   },
                   "attempt": {
                     "type": "integer",
@@ -5887,7 +5887,7 @@
                   },
                   "trigger_ref": {
                     "type": "string",
-                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
                     "description": "The notification, when its message cannot be found out. Only with the outcome held"
                   }
                 },
@@ -7150,8 +7150,8 @@
                           "anyOf": [
                             {
                               "type": "string",
-                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                              "description": "Opaque reference"
+                              "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                              "description": "A reference as the provider gives it"
                             },
                             {
                               "type": "null"
@@ -14285,8 +14285,8 @@
                           "anyOf": [
                             {
                               "type": "string",
-                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                              "description": "Opaque reference"
+                              "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                              "description": "A reference as the provider gives it"
                             },
                             {
                               "type": "null"
@@ -14317,8 +14317,8 @@
                                     "properties": {
                                       "message_ref": {
                                         "type": "string",
-                                        "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                                        "description": "Opaque reference"
+                                        "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                        "description": "A reference as the provider gives it"
                                       },
                                       "first_seen": {
                                         "type": "string",

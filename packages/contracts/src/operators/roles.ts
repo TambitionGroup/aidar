@@ -34,7 +34,7 @@ const READ =
 const RECEIVED =
   "Send source.received_at with every event: the time at which the provider received the message, as the provider states it.";
 const REFERENCE =
-  "A reference holds only letters, digits and _ . : ~ -. Write ~ for = in the reference of a message, and = again when you look for the message.";
+  "Send a reference as the provider gives it, with its equals signs. Only in a request_key write ~ for each character of it that is no letter, digit or _ . : ~ -.";
 const HELD =
   "When an answer is HELD with resend with_received_at, read that time at the provider and send the same event once more with it, under the next revision. After any other HELD do nothing more.";
 const END_FIRST =

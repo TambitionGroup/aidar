@@ -26,6 +26,10 @@ describe("a request key", () => {
     for (const [part, other] of Object.entries({ folder_class: "sent", date: "2027-03-14", hour: "10", policy: "cd" }))
       expect(requestKey("slot_coverage", { ...slot, [part]: other })).not.toBe(requestKey("slot_coverage", slot));
   });
+  it("writes a tilde for what a key does not allow in the reference of a provider", () => {
+    const parts = { role: "R2", binding: BINDING, reference: "AAMk/bs+IAAA==", attachment: "a@b", revision: 1 };
+    expect(requestKey("mail_event", parts)).toBe(`R2/event/${BINDING}/AAMk~bs~IAAA~~/a~b/1`);
+  });
   it("differs for each attempt at one message", () => {
     const at = (attempt: number) =>
       requestKey("event_coverage", { role: "R1", binding: BINDING, folder_class: "inbox", reference: "m-1", attempt });
@@ -57,6 +61,7 @@ describe("a request key", () => {
   });
   it("is refused when a part is missing or could be read as two parts", () => {
     expect(() => requestKey("slot_coverage", { ...slot, hour: undefined as never })).toThrow("hour");
+    expect(() => requestKey("event_coverage", { ...slot, reference: "", attempt: 1 })).toThrow("reference");
     expect(() => requestKey("slot_coverage", { ...slot, folder_class: "inbox/sent" })).toThrow("folder_class");
   });
 });

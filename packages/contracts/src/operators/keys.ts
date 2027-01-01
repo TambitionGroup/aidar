@@ -77,15 +77,15 @@ export const LONGEST: Record<string, number> = {
   digest: 16,
 };
 
+/** The parts that a provider names. A character that a key does not allow becomes a tilde, and nothing reads it back. */
+const REFERENCES = ["reference", "event_ref", "attachment"];
+
 export function requestKey(name: KeyName, parts: Record<string, string | number>): string {
   return KEYS[name].pattern.replace(/\{(\w+)\}/g, (_all, part: string) => {
-    const value = String(parts[part] ?? "");
+    const given = String(parts[part] ?? "");
+    const value = REFERENCES.includes(part) ? given.replace(/[^A-Za-z0-9_.:~-]/g, "~") : given;
     // The stroke divides the parts and is allowed in none of them.
     if (!/^[A-Za-z0-9_.:~-]+$/.test(value)) throw new Error(`${name}: ${part} is missing or not allowed`);
     return value.slice(-(LONGEST[part] ?? value.length));
   });
 }
-
-// The reference of an Outlook message ends with =, which no reference in Aidar may hold. No provider uses ~ in one.
-export const storedRef = (ref: string): string => ref.replaceAll("=", "~");
-export const providerRef = (ref: string): string => ref.replaceAll("~", "=");

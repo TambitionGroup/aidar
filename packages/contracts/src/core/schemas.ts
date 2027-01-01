@@ -20,6 +20,7 @@ import {
   Phrase,
   Readback,
   ReadRequestId,
+  Reference,
   RequestKey,
   Text,
   Total,
@@ -330,13 +331,13 @@ export const SubmitEventInput = object({
   request_key: RequestKey,
   source: object({
     binding: Id,
-    message_ref: Id,
+    message_ref: Reference,
     revision: Id,
     received_at: Instant.optional().describe(
       "When the provider received this message, as the provider states it. For mail only: Aidar knows the time of a file. " +
         "Without it another amount is held, because the later one is not known.",
     ),
-    attachment_ref: Id.optional().describe(
+    attachment_ref: Reference.optional().describe(
       "For mail only: the reference of the attachment in which the fact or the mark stands",
     ),
   }),
@@ -483,7 +484,7 @@ const Missing = object({
   binding: Id,
   source_alias: Label,
   folder_class: FolderClass,
-  message_ref: Id.nullable().describe("A message of an event source that was not read. Null for a whole folder"),
+  message_ref: Reference.nullable().describe("A message of an event source that was not read. Null for a whole folder"),
 });
 export const Receipt = object({
   receipt_id: Id,
@@ -525,7 +526,7 @@ export const Context = object({
         source_alias: Label,
         folder_class: FolderClass,
         verified_through: Instant.nullable(),
-        position: Id.nullable(),
+        position: Reference.nullable(),
         start_from: Instant.nullable().describe("Where the first range starts, while nothing was verified"),
         last_outcome: Outcome.nullable(),
         open_messages: OpenMessages,
@@ -553,7 +554,7 @@ export const ReportCoverageInput = object({
   folder_class: FolderClass,
   trigger: z.union([
     object({ slot: object({ local_date: LocalDate, local_time: LocalTime }) }),
-    object({ event_ref: Id }),
+    object({ event_ref: Reference }),
   ]),
   read_at: Instant,
   interval: object({ start: Instant, end: Instant }).nullable(),
@@ -563,19 +564,23 @@ export const ReportCoverageInput = object({
       read_started_at: Instant.describe(
         "When the reading began. Take the end of the range before that. What comes in later belongs to the next range",
       ),
-      start_position: Id.nullable().describe(
+      start_position: Reference.nullable().describe(
         "The stored position, when the read started there. Null for a read by time",
       ),
-      end_position: Id.nullable().describe("Null when the provider gave none. The next range is then read by time"),
+      end_position: Reference.nullable().describe(
+        "Null when the provider gave none. The next range is then read by time",
+      ),
     }),
     object({
       mode: z.literal("message"),
-      message_ref: Id,
+      message_ref: Reference,
       attempt: Attempt.describe("1, or next_attempt of get_context for a message that was not read before"),
     }),
     object({
       mode: z.literal("message"),
-      trigger_ref: Id.describe("The notification, when its message cannot be found out. Only with the outcome held"),
+      trigger_ref: Reference.describe(
+        "The notification, when its message cannot be found out. Only with the outcome held",
+      ),
     }),
   ]),
   counts: object({ filed_record: Total, open_item: Total, event_entry: Total, no_action: Total }),

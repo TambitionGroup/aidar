@@ -1,7 +1,18 @@
 // A reading of mail on request (section 05C and 07, step XO-08): the press of a person, the external task that it starts,
 // and what the run of that task claims. Aidar itself never reads a mailbox. Owned by the thread for sources and knowledge.
 import * as z from "zod";
-import { FolderClass, Id, Instant, Label, OpenMessages, object, Provider, RequestKey, Total } from "../base.ts";
+import {
+  FolderClass,
+  Id,
+  Instant,
+  Label,
+  OpenMessages,
+  object,
+  Provider,
+  Reference,
+  RequestKey,
+  Total,
+} from "../base.ts";
 
 /** The one address a task can have. The host is fixed in the service too, and only the part trig_... is stored. */
 export const TASK_ADDRESS =
@@ -115,7 +126,7 @@ export const MailReadClaim = object({
         binding: Id,
         source_alias: Label,
         folder_class: FolderClass,
-        position: Id.nullable().describe("The range starts here when it is not null"),
+        position: Reference.nullable().describe("The range starts here when it is not null"),
         start_from: Instant.describe(
           "Without a position, or when the provider no longer accepts it, read from this time on",
         ),
