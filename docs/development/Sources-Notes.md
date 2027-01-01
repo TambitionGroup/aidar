@@ -9,8 +9,8 @@ The Owner approved stage 3 on 1 January 2027. This thread has the side of the ex
 | Step | State |
 | --- | --- |
 | XO-08 Mail reading on request | Done, with the final migration 0050. Review passed in round 1 of 3 at 741a3ff (L220 to L224 logged), full GitHub run passed at 741a3ff. Neon test project: PASSED, run 53166511154 |
-| XO-04 Brief author and Watch, PA-03 Morning Brief | Done, one delivery, with the final migrations 0051 to 0053. Review passed in round 3 of 3 at e400208 (L225 to L231 logged). On GitHub the full run passed at e400208 and the page tests at 4b841e7, after a correction of their helper. Neon test project: NOT_RUN |
-| XO-02 Mail operators | Built, provisional migrations 0074 and 0075 (pull request 26). Independent review: round 1 at 3a70e58 found one blocker (B22), fixed, round 2 open. Neon test project: NOT_RUN |
+| XO-04 Brief author and Watch, PA-03 Morning Brief | Done, one delivery, with the final migrations 0051 to 0053. Review passed in round 3 of 3 at e400208 (L225 to L231 logged). On GitHub the full run passed at e400208 and the page tests at 4b841e7, after a correction of their helper. Neon test project: PASSED at a12d2fc, run 53173951869 |
+| XO-02 Mail operators | Done, with the final migrations 0054 and 0055. Review passed in round 2 of 3 and the full GitHub run passed, both at 47e0566. Round 1 at 3a70e58 found one blocker (B22). Neon test project: NOT_RUN |
 | XO-03, XO-05 | Not begun |
 
 ### XO-08 Mail reading on request
@@ -133,8 +133,8 @@ Built from pull request 2 at 9e58603 (row A-101, log N263, N298 and N299; Data D
 | Part | Where |
 | --- | --- |
 | Long numbers are masked in the Worker, before the digest of a request and before the first call of the database | `apps/api/src`, the fields that a schema marks as free |
-| The end of a range, `moved_mail_unknown`, notifications without a message, `processing_failures` | Migration 0074 |
-| Urgent marks, muted senders, `sender_counts`, their lines on Home and in Activity | Migration 0075 |
+| The end of a range, `moved_mail_unknown`, notifications without a message, `processing_failures` | Migration 0054 |
+| Urgent marks, muted senders, `sender_counts`, their lines on Home and in Activity | Migration 0055 |
 | The contract of the marks, the keys `mail_mark` and `event_range`, the packs R1, R2 and R10 | `packages/contracts/src/core`, `knowledge` and `operators`, written to `integrations/operators` |
 | The simulated operator with marks, failed ranges and repeated notifications | `packages/simulators/src/operator.ts` |
 | Tests | `ops/db/test/urgent-marks.db.test.ts`, `run-protocol.db.test.ts`, `apps/api/test/urgent-marks.handler.test.ts`, `run-protocol.handler.test.ts`, `mail-run.handler.test.ts` |
