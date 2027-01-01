@@ -27,6 +27,7 @@ import { WaitingAmounts } from "./amounts.tsx";
 import { isClosed, OlderCopy } from "./answered.tsx";
 import { CaseLine, CaseParts } from "./case.tsx";
 import { Differences } from "./difference.tsx";
+import { UrgentNotice } from "./notice.tsx";
 import { NotFound } from "./plain.tsx";
 
 type Event = Detail["data"];
@@ -474,13 +475,14 @@ export function ItemScreen({ id, evidence, from }: Props) {
   if (isClosed(failure)) return <NotFound />;
   const event = value?.data;
   const service = event?.service ? text.service(event.service) : null;
+  const urgent = event?.notice?.state === "open";
   const tab = from === "agenda_today" ? "/agenda" : "/";
   return (
     <Screen
       tab={tab}
       header={
         <SubHeader
-          title={event ? text.title(event.title) : text.t("this_record")}
+          title={urgent ? text.t("urg_title") : event ? text.title(event.title) : text.t("this_record")}
           sub={event?.case ? <CaseLine one={event.case} version={event.row_version} /> : service}
         />
       }
@@ -491,6 +493,7 @@ export function ItemScreen({ id, evidence, from }: Props) {
       ) : (
         <>
           <OlderCopy failure={failure} />
+          {event.notice && <UrgentNotice notice={event.notice} title={text.title(event.title)} shown={question} />}
           <Differences id={id} version={event.row_version} all={event.difference ?? []} shown={question} />
           {event.case ? (
             <CaseParts id={id} version={event.row_version} one={event.case} shown={question} />

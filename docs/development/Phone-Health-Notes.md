@@ -168,6 +168,8 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D45 | The agenda is a page of its own with Today, 7 days and 30 days. The count of Home opens it. The exact set of that count for its snapshot stays behind the filter of the lists (`/attention?bucket=agenda_today`), and the page reads the present state. A day is called free only when it is verified. Without that the page writes a dash in place of a zero. Bars stand for 7 days; for 30 days the table alone. | UX 16.1, NUM-02, HOME-03. |
 | D46 | An overlap stands on both rows with its minutes. The picture also draws "Attend the review", "Attend the call" and "Ask to move one". The rules of UX 16.1 and the contract have no such step, so the page says in words that an assistant can be asked and that the request waits as a proposal. | ACT-03. Aidar writes to no calendar by itself. |
 | D47 | "Is this the same?" stands once for each pair, above the days, and is put to the entry that the calendar made. | BOX-04. |
+| D48 | An urgent notice is a part of the page of its record and stands first there. While it is open the page is called "Urgent notice". 911 is named only when the service says that the guidance holds in Canada. Everywhere else, and when the place is not known, the page names the emergency number of the place. | UX 03.7. A wrong number is worse than none. |
+| D49 | The sheet answers the notice and the version that the person read. When another notice took its place in the meantime, nothing can be saved until the person has read that one. | G11 of UX 03.7, MED-07. |
 
 ### Logged, not decided here
 
@@ -191,3 +193,5 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L16 | "No" to "Is this the same?" has no place in the contract, so the page has no such button and says that both stay until the person answers (UX 16.1). The question comes back at every visit. | With PA-02 part D |
 | D-L17 | The question about a calendar that is suddenly empty (UX 16.1) has no reading and no answer in the contract yet. | With PA-02 part D |
 | D-L18 | The agenda is tested with answers laid over the service. The tests are repeated with `GET /agenda` and the joining of two entries. This page joins only together with that service, because the tab and the count of Home open it. | Before the join, PA-02 part D |
+| D-L19 | Three parts of UX 03.7 have no field in the contract: that a newer report no longer carries the mark (G10), since when a source is not available (G12), and who can close a notice when this person may only read it (G13). The page says in words what holds in each case. | With PA-02 part D or the first health pages |
+| D-L20 | The pages of urgent notices are tested with answers laid over the service (D-L18). Evidence for a contact or a confirmation cannot be linked on the page yet. | Before the join; evidence next version |

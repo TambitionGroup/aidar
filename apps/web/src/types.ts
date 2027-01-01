@@ -18,7 +18,7 @@ type Name =
       | "ExperienceReceipt"
     )
   | ("Difference" | "DifferenceReceipt")
-  | ("Agenda" | "SameReceipt")
+  | ("Agenda" | "SameReceipt" | "NoticeReceipt")
   | ("Proposals" | "Proposal" | "DecisionReceipt");
 type Of<Key extends Name> = (typeof contract)[Key]["_zod"]["output"];
 export type Envelope<Data> = {
@@ -94,3 +94,7 @@ export type AgendaEntry = Agenda["data"]["entries"][number];
 export type AgendaDay = Agenda["data"]["days"][number];
 export type SameAppointmentInput = (typeof contract)["SameAppointmentInput"]["_zod"]["input"];
 export type SameReceipt = Of<"SameReceipt">;
+export type Notice = NonNullable<Detail["data"]["notice"]>;
+export type NoticeReceipt = Of<"NoticeReceipt">;
+export type CloseNoticeInput = (typeof contract)["CloseNoticeInput"]["_zod"]["input"];
+export type OnToday = NonNullable<Home["data"]["urgent_notices"]>[number];

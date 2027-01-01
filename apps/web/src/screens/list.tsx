@@ -7,7 +7,7 @@ import { Icon } from "../icons.tsx";
 import { Notices } from "../notices.tsx";
 import { Link, Note, Panel, Screen, SubHeader, Table, useApp, Waiting } from "../parts.tsx";
 import { attentionPath, BUCKETS, type Bucket } from "../route.ts";
-import { FullRow, UnfiledLines } from "../row.tsx";
+import { FullRow, UnfiledLines, UrgentLines } from "../row.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
 import type { Item } from "../types.ts";
@@ -102,7 +102,10 @@ export function List({ copy, bucket }: { copy: Copy; bucket: Bucket }) {
     ...{ scope: word(home.data.header.scope_key), time, zone: zoneName(home.as_of, place.zone) },
   });
   const count = list?.last.data.total ?? 0;
-  const shown = list ? list.rows.length + (list.last.data.unfiled_urgent?.length ?? 0) : 0;
+  const first = list?.last.data;
+  const shown = list
+    ? list.rows.length + (first?.urgent_notices?.length ?? 0) + (first?.unfiled_urgent?.length ?? 0)
+    : 0;
   // A count of Aidar's own records can be certain while a source is not. The sentence speaks of every source.
   const { sources_total: total = 0, sources_verified: verified = 0 } = home.coverage;
   const empty = () =>
@@ -147,6 +150,7 @@ export function List({ copy, bucket }: { copy: Copy; bucket: Bucket }) {
           </p>
           {agenda && <DayOf rows={list.rows} now={home.as_of} />}
           {bucket === "needs_attention" && <Why copy={copy} rows={list.rows} />}
+          <UrgentLines lines={list.last.data.urgent_notices} from={bucket} />
           <UnfiledLines lines={list.last.data.unfiled_urgent} />
           {list.rows.length > 0 ? (
             <section className="panel list" aria-label={word(`bucket.${bucket}`)}>

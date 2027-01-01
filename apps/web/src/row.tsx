@@ -5,7 +5,7 @@ import { wayTo } from "./opens.ts";
 import { Chip, iconOf, Link, Outside, toneOf, useApp } from "./parts.tsx";
 import { activityPath, type Bucket, itemPath, originalAddress, reviewPath } from "./route.ts";
 import type { TextKey } from "./text.ts";
-import type { Item, Unfiled } from "./types.ts";
+import type { Item, OnToday, Unfiled } from "./types.ts";
 
 type Target = Pick<Item, "next_action" | "record_id" | "opens">;
 /** What these name is no record: a failure and a line of the exceptions. */
@@ -89,6 +89,20 @@ export function FullRow({ item, from }: { item: Item; from: Bucket }) {
       </Link>
     </li>
   );
+}
+
+/** They stand before everything else. One about health says nothing of what it is about. */
+export function UrgentLines({ lines, from = null }: { lines: OnToday[] | undefined; from?: Bucket | null }) {
+  const { t } = useApp().text;
+  return lines?.map((line) => (
+    <Link key={line.id} className="line tone-overdue" to={itemPath(line.record_id)} from={from} data-urgent>
+      <Icon name="overdue" size={16} />
+      <span>
+        <b>{t(line.area === "vehicle" ? "urg_vehicle" : "urg_health")}</b>
+      </span>
+      <Icon name="chevron" size={14} />
+    </Link>
+  ));
 }
 
 /** An item that a source marked urgent and that could not be filed. It never says what the item is about. */
