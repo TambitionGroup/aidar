@@ -470,6 +470,25 @@ api.expire_rows for 50,000 rows took 386, 416, 404 and 438 ms in four runs, with
 
 Not covered on Neon: the rows hold no item that names a case, no second item of one event, and no invoice of a health contract. The database tests of PR 10 and PR 32 cover them on a local database. 7484d31 was not yet reviewed or joined when this run ended, so another commit needs a repeat.
 
+### Repeat with the Inbox of PA-01 and the emptied calendar of XO-03
+
+Run on GitHub at commit a50757d, 1 January 2027, 23:01 UTC, workflow run 53211911670. Code under test: commit 00a15f4 of PR 10, with the new migrations 0064 to 0068. A later fix commit needs a repeat.
+
+| Part | Upgrade from 7484d31 | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0063 with the old version, then 0064 to 0068 with the new one | PASSED, 0002 to 0068 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 26 of 26 before and after | PASSED, 26 of 26 |
+| Rows of the old version | PASSED, 275 rows in 58 tables are unchanged. One intended new row: the route mcp:claim_intake in access.write_route | Not applicable |
+| Cases with many rows, 5 tests | Not run | PASSED, 5 of 5 |
+
+The new column owner_account_id is empty in the 12 old rows of source.drive_item and the 13 old rows of source.evidence. Migrations 0067 and 0068 change functions by their text. They found their text on Neon, in the upgrade and in the fresh install.
+
+api.expire_rows for 50,000 rows took 437, 462, 437 and 479 ms in four runs, with a limit of 8,000 ms.
+
+Not covered on Neon: the rows hold none in source.intake, which gets new columns and new constraints. The Inbox functions are installed and not called. The database tests of PR 10 cover them on a local database.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
