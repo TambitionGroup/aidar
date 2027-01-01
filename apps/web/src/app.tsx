@@ -3,6 +3,7 @@ import { applyLook, KEYS, keep, keepLook, kept, type Look, readLook } from "./ap
 import { Mark } from "./icons.tsx";
 import { bestLocale, type Locale } from "./locale.ts";
 import { type App, AppContext, Header, Outside, useApp, Waiting } from "./parts.tsx";
+import { isRefusal, type Refused } from "./refusal.ts";
 import type { Bucket } from "./route.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { scrollOf, usePlace } from "./router.ts";
@@ -13,6 +14,7 @@ import { HistoryScreen } from "./screens/history.tsx";
 import { ItemScreen } from "./screens/item.tsx";
 import { List } from "./screens/list.tsx";
 import { HubPage, LaterPage, Menu, ServicePage } from "./screens/menu.tsx";
+import { NotListed } from "./screens/not-listed.tsx";
 import { NotFound, Original, Sources } from "./screens/plain.tsx";
 import { Settings } from "./screens/settings.tsx";
 import { SignIn } from "./screens/sign-in.tsx";
@@ -97,7 +99,8 @@ const screenOf = (route: Route) => {
   return screen === "attention" || screen === "original" ? screen : `${screen} ${Object.values(which).join()}`;
 };
 
-export function AidarApp({ store }: { store: Store }) {
+/** `sent`: the service has just refused this account, whoever was signed in here before. */
+export function AidarApp({ store, sent }: { store: Store; sent: Refused | null }) {
   const state = useSyncExternalStore(store.subscribe, store.get);
   const { href, place: at } = usePlace();
   const address = useMemo(() => new URL(href), [href]);
@@ -140,8 +143,11 @@ export function AidarApp({ store }: { store: Store }) {
     document.documentElement.lang = locale === "en" ? "en" : "zh-Hans";
   }, [locale]);
 
+  const [refused, setRefused] = useState(sent);
+  const notListed = refused !== null || (state.phase === "out" && isRefusal(address.searchParams));
+
   const signedIn = state.phase === "in";
-  const screen = signedIn ? screenOf(route) : state.phase;
+  const screen = notListed ? "not listed" : signedIn ? screenOf(route) : state.phase;
   // The place is restored before the page is painted, so that Back shows no jump.
   useLayoutEffect(() => {
     scrollTo(0, scrollOf(at.key));
@@ -160,7 +166,9 @@ export function AidarApp({ store }: { store: Store }) {
         {text.t("skip")}
       </a>
       <div className="status-band" />
-      {route.screen === "connect" && !route.request ? (
+      {notListed ? (
+        <NotListed refused={refused} leave={() => setRefused(null)} />
+      ) : route.screen === "connect" && !route.request ? (
         <NotTrusted />
       ) : state.phase === "out" ? (
         <SignIn address={address} />

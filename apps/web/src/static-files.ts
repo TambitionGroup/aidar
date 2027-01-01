@@ -1,6 +1,6 @@
 // What the service worker may answer: the listed files of this build and the shell. Never an answer of the service.
 export const SHELL = "/";
-const SERVICE = /^\/(?:api|oauth|\.well-known)\/|^\/mcp$/;
+const SERVICE = /^\/(?:api|auth|oauth|\.well-known)\/|^\/mcp$/;
 
 type Asked = { method: string; mode: string; url: string };
 export function answerFrom(

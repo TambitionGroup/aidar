@@ -38,6 +38,8 @@ const EMPTY: State = {
 
 const HOME = "/api/v1/home";
 const ACCOUNT = "aidar.account"; // an opaque reference in the storage of this tab
+/** The person asked for another account. It stays in this tab until the next sign-in, also while it is at the provider. */
+const ANOTHER = "aidar.another";
 const codeOf = (error: unknown): FailureCode => (error instanceof Failure ? error.code : "UNAVAILABLE");
 
 /** The request may have arrived, or a copy may still be right. */
@@ -134,6 +136,7 @@ export function createStore(onOtherPerson: () => void) {
       const own = (session.body as { data: Session }).data;
       const before = sessionStorage.getItem(ACCOUNT);
       sessionStorage.setItem(ACCOUNT, own.account_id);
+      sessionStorage.removeItem(ANOTHER);
       if (before && before !== own.account_id) onOtherPerson();
       const copy = { home: home.body as Home, etag: home.etag, receivedAt: checkedAt };
       set({ phase: "in", ended: false, session: own, copy });
@@ -228,13 +231,15 @@ export function createStore(onOtherPerson: () => void) {
     return "failure" in answer ? answer : { value: answer.value.data };
   }
 
-  async function signOut(): Promise<boolean> {
+  const askForAnother = () => sessionStorage.setItem(ANOTHER, "1");
+  async function signOut(another = false): Promise<boolean> {
     try {
       await write("/api/v1/session/logout");
     } catch (error) {
       if (codeOf(error) !== "UNAUTHENTICATED") return false;
     }
     sessionStorage.removeItem(ACCOUNT);
+    if (another) askForAnother();
     clear(false);
     tabs?.postMessage(null);
     return true;
@@ -267,7 +272,8 @@ export function createStore(onOtherPerson: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    ...{ start, openList, open, change, send, signOut },
+    ...{ start, openList, open, change, send, signOut, askForAnother },
+    wantsAnother: () => sessionStorage.getItem(ANOTHER) !== null,
     refresh: () => check(true),
     showNewer: () => state.newer && show(state.newer),
     forgetRecount: () => state.recounted && set({ recounted: null }),

@@ -169,6 +169,7 @@ describe("the service worker", () => {
   it.each([
     "/api/v1/home",
     "/api/v1/evidence/x/open",
+    "/auth/google/callback?code=x",
     "/oauth/authorize",
     "/mcp",
     "/.well-known/oauth-authorization-server",

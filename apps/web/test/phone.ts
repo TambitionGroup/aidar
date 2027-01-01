@@ -198,6 +198,8 @@ export const overflow = (page: Page): Promise<string[]> =>
     const found: string[] = [];
     for (const element of document.querySelectorAll<HTMLElement>("body *")) {
       if (element.closest(".visually-hidden, .skip, .art, svg *")) continue;
+      // The number of an account is no figure and no word. It takes as many lines as it needs.
+      const breaks = element.closest(".account") !== null;
       const { left, right, width } = element.getBoundingClientRect();
       const name = `${element.tagName.toLowerCase()}.${element.className}: ${element.textContent?.slice(0, 40)}`;
       if (width > 0 && (left < -1 || right > wide + 1) && !element.closest(".filters")) found.push(`edge ${name}`);
@@ -205,6 +207,7 @@ export const overflow = (page: Page): Promise<string[]> =>
       const words = getComputedStyle(element).hyphens === "auto" ? /\d[\d.,:]*\d/g : /[A-Za-z]{2,}|\d[\d.,:]*\d/g;
       for (const node of element.childNodes)
         for (const word of (node.nodeType === 3 && node.textContent?.matchAll(words)) || []) {
+          if (breaks) break;
           const range = document.createRange();
           range.setStart(node, word.index);
           range.setEnd(node, word.index + word[0].length);
