@@ -124,6 +124,15 @@ export const CONTROL_POLICIES = new Set([
     `family.${t} ctx_insert aidar_ctx a`,
     `family.${t} ctx_update aidar_ctx w`,
   ]),
+  // XO-03: one word about an event of this workspace: whether anything else names it, and whether an entry is hidden.
+  ...[
+    "life.obligation",
+    "life.proposal",
+    "knowledge.case_link",
+    "source.meeting_revision",
+    "source.source_event",
+    "life.external_target",
+  ].map((table) => `${table} ctx_named aidar_ctx r`),
   "source.connection ctx_read aidar_ctx r",
   "source.coverage ctx_read aidar_ctx r",
   // The closure of a workspace: its request, and what ends with it. Each is bound to the job of this closure.
