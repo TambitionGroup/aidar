@@ -64,6 +64,9 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 | SCR-PROPOSALS | Proposals and approvals | `#/proposals` | SUR-PROPOSALS | 05.2, 16.2 | 44 |
 | SCR-PROPOSALS/said | Said in an AI client: entries, rules and changes that wait | `#/said` | SUR-PROPOSALS | 16.4 | 66 |
 | SCR-PROPOSALS/change | Changes you asked for: a record, a calendar entry, a task, a rule, a limit | `#/said-change` | SUR-PROPOSALS | 16.5 | 69 |
+| SCR-DETAIL/differs | Aidar and the calendar differ: both values and the answer | `#/differs` | SUR-DETAIL, SUR-PROPOSALS | 16.6 | 81 |
+| SCR-DETAIL/case | One case: close, correct, reopen | `#/case-close` | SUR-DETAIL, SUR-LOG | 16.7 | 82 |
+| SCR-SOURCES/at-once | What counts at once, per AI client | `#/at-once` | SUR-SOURCES | 21.11 | 83 |
 | SCR-MONITORS | Product and market monitors | `#/monitors` | SUR-MONITORS | 15.3 | 42 |
 | SCR-ACTIVITY | Activity and Run Log | `#/activity` | SUR-ACTIVITY | 21.4 | 45 |
 | SCR-STATS | Statistics and periodic summaries | `#/stats` | SUR-STATS | 21.5 | 46 |
@@ -113,7 +116,7 @@ Every surface key of Shared IDs section 08 appears once in this table.
 | SUR-HOME | SCR-HOME, SCR-EMPTY; the mail buttons open SCR-SOURCES/mail-read, and the notice for the owner opens SCR-SIGNIN/ends; the monitors section opens SCR-MONITORS | DRAWN |
 | SUR-ATTENTION | SCR-ATTENTION | DRAWN |
 | SUR-WORKSPACE | SCR-SEARCH | DRAWN |
-| SUR-DETAIL | SCR-DETAIL, SCR-EVIDENCE | DRAWN |
+| SUR-DETAIL | SCR-DETAIL, SCR-DETAIL/differs, SCR-DETAIL/case, SCR-EVIDENCE | DRAWN |
 | SUR-BRIEF | SCR-BRIEF, and a section of SCR-HOME; the monitors section opens SCR-MONITORS | DRAWN |
 | SUR-MONITORS | SCR-MONITORS; a section of SCR-HOME and of SCR-BRIEF opens it | DRAWN |
 | SUR-LOG | SCR-LOG, and a section of SCR-HOME | DRAWN |
@@ -196,7 +199,10 @@ Count: 56 surface keys (43 single keys and the 13 service keys). 46 are drawn in
 | SCR-SOURCES | One disconnected source; connected and never read; state per folder class; two AI clients, one with health; who does each kind of daily work, and what stands there when nobody does; mail on request: last reading done, running and not started, its eleven button states and seven reasons as a reference; the setup made, its messages as a reference | Daily work left open by the person; paused; cleanup in progress |
 | SCR-WIDGET | Fresh, stale | Private start tile; partial with a dash |
 | SCR-TASKS | Open, waiting, no date; 14 dated items; changed bill; planning checks; vehicle estimate; one item that waits, the closed items, and an item where the word of the person is not enough | Overdue item; lapsed and retired dates; Todoist not available |
-| SCR-PROPOSALS | Awaits you; approved and failed at the provider; found in mail; list approved as one revision; a correction that waits beside the approved appointment; what each item of a list allows after the approval, as a reference; what was said in an AI client: nothing missing, a field missing, a similar record, a rule, a calendar change; a change beside the present value, a record that changed meanwhile, not yet at the provider, what a withdrawal puts back, written late | Superseded revision; expired after seven days; duplicate found before the write |
+| SCR-PROPOSALS | Awaits you; approved and failed at the provider; found in mail; list approved as one revision; a correction that waits beside the approved appointment; what each item of a list allows after the approval, as a reference; what was said in an AI client: nothing missing, a field missing, a similar record, a rule, a calendar change; a change beside the present value, a record that changed meanwhile, not yet at the provider, withdrawing with and without an answer, written late, why a change would not be written | Superseded revision; expired after seven days; duplicate found before the write |
+| SCR-DETAIL/differs | Open, with a value read at the provider; the three states and seven cases as a reference | Answered; no entry at the provider; value before the change |
+| SCR-DETAIL/case | Open, before closing; cases as a reference | Closed; corrected; reopened |
+| SCR-SOURCES/at-once | One of three on; two entries that counted, one with a similar record; a client without the right to search | All off |
 | SCR-MONITORS | Clear, close, reached, no limit, several limits on one product, market closed, derived rate | Value missing or not verified; limit not verified; close check switched off. The words are fixed in Specification 15.3 and the 16 fixture cases are checked in code. |
 | SCR-ACTIVITY | Complete, partial, blocked, failed; verified, uncertain and prepared effects; open exceptions; refused request; two log entries of an AI client | No runs yet; filter by effect, receipt |
 | SCR-STATS | Total with its rows; rows not counted; not comparable; summary schedule | Partial refresh with the last verified snapshot; period without data |
@@ -323,3 +329,6 @@ Files are in `mockups/screenshots/`. They are produced by `mockups/tools/shots.j
 | 78-account-not-listed | SCR-SIGNIN/not-listed | no session, UX-derived (U27) |
 | 79-account-not-listed-zh | SCR-SIGNIN/not-listed | Simplified Chinese |
 | 80-microsoft-sign-in-ends | SCR-SIGNIN/ends | next, UX-derived (U27) |
+| 81-aidar-and-the-calendar-differ | SCR-DETAIL/differs | Sat 13 Mar 2027, UX-derived (U28) |
+| 82-closing-a-case | SCR-DETAIL/case | Sat 13 Mar 2027, UX-derived (U28) |
+| 83-what-counts-at-once | SCR-SOURCES/at-once | Sat 13 Mar 2027, UX-derived (U28) |

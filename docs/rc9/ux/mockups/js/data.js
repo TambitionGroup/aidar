@@ -29,7 +29,7 @@
       lead: { id: 'M1', st: 'due', chip: 'Decide before 10:00', tag: 'Work calendar', title: 'Two work events overlap from 10:30 to 10:45',
         why: 'Northwind weekly review 10:00 to 10:45 and the client call 10:30 to 11:00 are both confirmed.',
         next: 'Decide which to attend, or ask to move one.', primary: 'Review the overlap', href: 'agenda', secondary: 'Defer', ev: 2 },
-      appt: { time: '10:00', title: 'Northwind weekly review', tag: 'Work', st: 'due', icon: 'clock', note: 'Overlap from 10:30 to 10:45.', prepare: true },
+      appt: { time: '10:00', title: 'Northwind weekly review', tag: 'Work', st: 'due', icon: 'clock', note: 'Overlaps Client call, 10:30.', prepare: true },
       actions: [
         { n: 2, title: 'Home insurance renewal: revised quote', sub: 'Reported by mail 06:40, not yet verified on the drive. Decision due 12 Apr.', icon: 'bell', color: 'var(--ink2)', href: 'renewal' },
         { n: 3, title: 'Reconnect Google Drive • Household', sub: 'Connection expired. Until then its documents are unknown.', icon: 'slash', color: 'var(--st-unavailable-fg)', href: 'services' }

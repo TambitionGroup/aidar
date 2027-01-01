@@ -16,7 +16,7 @@ Open `index.html` in any current browser, from the file system.
 | `lang` | `en`, `zh` |
 | `view` | `phone` 390 x 844 · `tablet` 820 x 1180 · `desktop` 1440 x 900 · `full` whole page at 390 wide |
 | `chrome=0` | Hides the prototype controls |
-| Route after `#/` | `home`, `attention`, `item`, `evidence`, `renewal`, `agenda`, `meeting`, `review`, `knowledge`, `wiki`, `history`, `health`, `exam`, `trend`, `visit`, `inbox`, `services`, `service`, `brief`, `log`, `search`, `sources`, `states`, `widget`, `trip`, `notice`, `monitors`, `tasks`, `proposals`, `activity`, `stats`, `rules`, `settings`, `profile`, `intake`, `meds`, `due`, `ami`, `card`, `summaries`, `sync`, `family`, `signin`, `signin-refused`, `signin-end`, `mail-read`, `mail-setup`, `allow`, `allow-more`, `graph`, `timeline`, `expenses`, `client`, `said`, `said-health`, `urgent-entry`, `said-change`, `stated`, `task-item`, `own-health`, `topic`, `report`, `family-change` |
+| Route after `#/` | `home`, `attention`, `item`, `evidence`, `renewal`, `agenda`, `meeting`, `review`, `knowledge`, `wiki`, `history`, `health`, `exam`, `trend`, `visit`, `inbox`, `services`, `service`, `brief`, `log`, `search`, `sources`, `states`, `widget`, `trip`, `notice`, `monitors`, `tasks`, `proposals`, `activity`, `stats`, `rules`, `settings`, `profile`, `intake`, `meds`, `due`, `ami`, `card`, `summaries`, `sync`, `family`, `signin`, `signin-refused`, `signin-end`, `mail-read`, `mail-setup`, `allow`, `allow-more`, `graph`, `timeline`, `expenses`, `client`, `said`, `said-health`, `urgent-entry`, `said-change`, `differs`, `case-close`, `at-once`, `stated`, `task-item`, `own-health`, `topic`, `report`, `family-change` |
 
 Example: `index.html?scenario=day02&theme=winter&density=compact#/home`
 
@@ -40,12 +40,13 @@ The Screen Catalogue, sections 02, 06 and 07, maps each route and screenshot to 
 | `js/screens-said.js` | What was said in an AI client and waits, the waiting health statements, and the page that records something urgent |
 | `js/screens-facts.js` | Facts, changes and reports of the person: changes that wait, facts without a document, one open item, reported health facts, a topic, kept reports, changes of the family record |
 | `js/screens-mail.js` | The mail buttons on Today, their results and their setup, the page for an account that is not on the access list, the end of Microsoft sign-in |
+| `js/screens-settle.js` | Aidar and the calendar differ, closing a case, what counts at once |
 | `js/app.js` | Router, phone, tablet and desktop shells |
 | `tools/smoke.js` | Renders every screen in every scenario and viewport and checks the markup. Needs Node only. |
 | `tools/shots.js` | Layout checks in Chromium and the screenshots. Needs Playwright. |
 | `tools/compress.py` | Reduces the screenshots to 256-colour PNG files. Needs Pillow. |
-| `tools/canvas.js` | Exports 80 views as static artboards for the Owner's private design canvas. Run it again after a change to the mock. Needs Playwright. |
-| `screenshots/` | 80 PNG files, 780 px wide for the phone |
+| `tools/canvas.js` | Exports 83 views as static artboards for the Owner's private design canvas. Run it again after a change to the mock. Needs Playwright. |
+| `screenshots/` | 83 PNG files, 780 px wide for the phone |
 
 The screenshots are reduced to a 256-colour palette to keep the repository small. Read them for layout and wording. Take colour and contrast values from `js/tokens.js`.
 
@@ -61,9 +62,9 @@ Results on 2027-01-01. These are checks by the builder. They are not an independ
 
 | Check | What it covers | Result |
 | --- | --- | --- |
-| `smoke.js` | 63 screens x 8 scenarios x 4 viewports x 3 combinations of theme, density and language = 6048 renders. No exception, no `undefined`, no class without a style rule, tables and chart labels well formed, token variables complete. Privacy: no health value, meeting text or name of the other household on Today, the widget or the attention list. Offline copy keeps its gap. Urgent notice first. Visit Brief complete. The 16 monitor cases of FX-PAA-PARITY give the change, distance and state of the fixture. The line for an unfiled urgent item gives no hint of its content. A missing mark never closes a notice. On the page that allows an AI client, health starts off, the answer repeats the switches, the notice that data leaves Aidar is shown, and the mark of a client stands at its address only. The map and the list of the graph hold the same links. The outstanding amount of the invoice is that of the fixture. | All checks pass |
+| `smoke.js` | 66 screens x 8 scenarios x 4 viewports x 3 combinations of theme, density and language = 6336 renders. No exception, no `undefined`, no class without a style rule, tables and chart labels well formed, token variables complete. Privacy: no health value, meeting text or name of the other household on Today, the widget or the attention list. Offline copy keeps its gap. Urgent notice first. Visit Brief complete. The 16 monitor cases of FX-PAA-PARITY give the change, distance and state of the fixture. The line for an unfiled urgent item gives no hint of its content. A missing mark never closes a notice. On the page that allows an AI client, health starts off, the answer repeats the switches, the notice that data leaves Aidar is shown, and the mark of a client stands at its address only. The map and the list of the graph hold the same links. The outstanding amount of the invoice is that of the fixture. | All checks pass |
 | `shots.js`, first viewport | Today at 390 x 844 in 8 scenarios x 3 themes x 3 densities x 2 languages: the next-appointment row ends above the tab bar. With an urgent notice this is required in compact density only. The mail buttons below it also end above the tab bar in compact and standard density, except with an urgent notice or the notice on Microsoft sign-in. | All checks pass |
-| `shots.js`, layout | 63 screens x 2 densities: tap targets of 44 px or more, no horizontal overflow at 390 px, no text under 12 px, no word cut inside a table cell | 270 checks pass, 0 script errors |
+| `shots.js`, layout | 66 screens x 2 densities: tap targets of 44 px or more, no horizontal overflow at 390 px, no text under 12 px, no word cut inside a table cell | 276 checks pass, 0 script errors |
 
 Not checked: a real iPhone or iPad, Safari, VoiceOver, text at 200 percent, landscape, the Scriptable widget on a device.
 

@@ -55,7 +55,7 @@
         U.sec('Waiting for you', '<span>' + all.length + ' in all</span>', tbl('What you said in an AI client and have not confirmed', [{ h: 'You said', w: 58 }, { h: 'Before you confirm', w: 42 }], open.map(function (x) {
           return [(x.to ? '<a href="#/' + x.to + '">' + x.t + '</a>' : x.t) + sub(x.k + ' · ' + x.at), needs(x)];
         }).concat([['<a href="#/said-health">Private items</a>' + sub('opened on the page of the person'), '<b class="num">' + health.length + '</b>']])) +
-          U.asof('It counts only after you confirm it here. Until then it is in no list, total, reminder, search or brief. Today counts it under “Approvals”. Only you see it, because only you know what you said.')) +
+          U.asof('It counts only after you confirm it here. Until then it is in no list, total, reminder, search or brief. Only a new fact, date or open item can count at once, and only when you switched that on for the client. Today counts it under “Approvals”. Only you see it, because only you know what you said.')) +
         card('<span class="tag">Deadline</span>' + U.st('approval', 'Awaits you') + '<span class="dec-id">Revision 1</span>', 'Renew the parking permit',
           said('Sat 13 Mar, 08:12') + '<h3>There is a similar record</h3>' +
           tbl('What you said beside the record in Aidar', [{ h: 'Field', w: 28 }, { h: 'You said', w: 36 }, { h: 'In Aidar', w: 36 }], [
@@ -77,6 +77,9 @@
             ['What', dash, 'Tire change at the garage'], ['When', dash, 'Thu 18 Mar, 09:00 to 10:00' + sub('Toronto time, assumed. You named no zone.')], ['Written to', dash, need()], ['Notice to others', dash, 'None from Aidar']
           ]) + acts(U.btn('Choose the calendar', { kind: 'primary', small: true }) + U.btn('Correct', { small: true }) + U.btn('Reject', { small: true })) +
           '<p class="tiny muted" style="margin-top: 4px">It stands in Proposals beside every other change of a calendar. What you said in the chat was a request and no approval.</p><div class="rowx wrap" style="margin-top: 4px">' + U.more('Changes you asked for, now and after', '#/said-change') + '</div>') +
+        U.sec('Why it waits although a switch is on', ref, tbl('Reasons why an entry waits although its kind counts at once', [{ h: 'Aidar says', w: 44 }, { h: 'Meaning', w: 56 }], [
+          ['Changes something you have', 'A new value, a cancellation or a withdrawal always waits.'], ['Something similar is there', 'You compare the two.'], ['Another value is there', 'The same thing with another date or text.'], ['About health', 'Also when only a word points to it.'], ['Has an amount', 'Money always waits.'], ['Done, a rule or a calendar request', 'Each needs your word here.'], ['Repeats', 'You confirm the repetition.'], ['A field is missing', 'The field is named.'], ['Not one of the three kinds', 'Only facts, dates and open items have a switch.']
+        ]) + '<div class="rowx wrap" style="margin-top: 4px">' + U.more('What counts at once', '#/at-once') + '</div>') +
         U.sec('What can happen to it', ref, two('Cases of an entry that waits', 'Case', 'Shown', [
           ['You confirm', U.st('ok', 'Became a deadline', P1) + sub('With the link to the record. Stated by you, first reported through Assistant A.')],
           ['You link it', U.st('ok', 'Added to a record', P1) + sub('No second record.')],

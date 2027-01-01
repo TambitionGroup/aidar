@@ -2,7 +2,7 @@
 (function (A) {
   var U = A.ui, D = A.data, T = A.T;
   var S = (A.screens = A.screens || {});
-  var e = U.esc;
+  var e = U.esc, sub = function (t) { return '<span class="cell-s">' + t + '</span>'; };
 
   /* ---------- small builders shared by all screen files ---------- */
   U.li = function (o) {
@@ -337,6 +337,7 @@
         '<section class="panel" style="padding-top: 2px; padding-bottom: 2px">' + rows + '</section>' +
         (apr ? '' : U.sec('Also open, not in the count', '', U.li({ first: true, href: 'renewal', icon: 'bell', t: 'Home insurance renewal, revised quote', s: 'Reminder only. Revision 2 is reported by mail, not yet verified on the drive. Decision due 12 Apr.' }) + U.li({ href: 'meeting', icon: 'unknown', t: 'Send the revised scope summary', s: 'No due date recorded. Set a date or complete it.', r: U.st('unknown', 'No date', { plain: true }) }))) +
         U.sec('Buckets at ' + sc.time, '', U.tbl({ cls: 'tbl-last', caption: 'Bucket counts and members', cols: [{ h: 'Bucket', w: 40 }, { h: 'Count', w: 16, a: 'r' }, { h: 'Items', w: 44 }], rows: table, foot: ['Distinct items', apr ? '5' : urg ? '3' : '2', apr ? 'No. 1 to 5' : urg ? 'No. 1 to 3' : 'No. 1, 2'] }) +
+          '<h3>What the button of an item says</h3>' + U.tbl({ cls: 'tbl-last', caption: 'Words of the button for each kind of item', cols: [{ h: 'Item', w: 50 }, { h: 'Button', w: 50 }], rows: [['Proposal', 'Open the proposal'], ['Statement from a meeting', 'Check the statement'], ['Renewal', 'Compare the offers'], ['Two amounts of one bill', 'Choose the amount'], ['Appointment found in mail', 'Look at the appointment'], ['Aidar and the calendar differ', 'Choose the day'], ['File that waits in an inbox', 'Sort the file'], ['Possible link', 'Look at the link'], ['Source that stopped', 'Open the source'], ['Any other', 'Open the item']] }) +
           U.asof('An urgent notice is always first. The rest is ordered by risk, then deadline. Each count opens exactly this set for the same snapshot. Back returns to Today at the same scroll position.'))
     };
   };
@@ -485,7 +486,12 @@
           U.tbl({ cls: 'tbl-last', caption: 'Events today', cols: [{ h: 'Time', w: 24 }, { h: 'Event', w: 52 }, { h: 'Calendar', w: 24 }], rows: rows }) +
           U.asof('Read by the calendar operator from Outlook calendar • Personal primary. Aidar never writes to it directly.') +
           '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Tasks and dates', { small: true, href: '#/tasks' }) + U.btn('Proposals', { small: true, href: '#/proposals' }) + '</div>') +
-        U.sec('Waiting on others · ' + wait.length, U.more('All waiting', '#/attention'), (wait.length ? U.tbl({ cls: 'tbl-last', caption: 'Waiting on others', cols: [{ h: 'Item', w: 40 }, { h: 'Waiting on', w: 30 }, { h: 'Next review', w: 30 }], rows: wait }) : '<p class="small muted">' + U.ico('check', 13) + ' Nobody owes you a reply. Verified 07:55.</p>')) + extra
+        U.sec('Waiting on others · ' + wait.length, U.more('All waiting', '#/attention'), (wait.length ? U.tbl({ cls: 'tbl-last', caption: 'Waiting on others', cols: [{ h: 'Item', w: 40 }, { h: 'Waiting on', w: 30 }, { h: 'Next review', w: 30 }], rows: wait }) : '<p class="small muted">' + U.ico('check', 13) + ' Nobody owes you a reply. Verified 07:55.</p>')) + extra +
+        U.sec('What an entry can show', '<span>design reference</span>', U.tbl({ cls: 'tbl-last', caption: 'States of a calendar entry in the agenda', cols: [{ h: 'Case', w: 40 }, { h: 'Shown', w: 60 }], rows: [
+          ['The calendar was not read this morning', U.st('unknown', 'Day not verified', { plain: true }) + sub('“Read until Thu 22:00.” A day without entries is never called free.')], ['An entry was not in the last reading', U.st('partial', 'Not seen 08:10', { plain: true }) + sub('It stays with its time until the calendar says that it is gone.')],
+          ['You have not answered the invitation', U.st('waiting', 'Not answered', { plain: true }) + sub('Or “Tentative”. It is counted as an overlap all the same.')], ['Whole day', '“All day, 18 to 19 Mar” stands above the hours.'],
+          ['The same appointment from a mail', '<b>“Is this the same?”</b> Yes joins the two. No keeps both.'], ['Aidar and the calendar differ', '<a href="#/differs">Both values</a>' + sub('the earlier one holds')], ['A series without listed dates', 'The entry of the series, until its dates are read.']
+        ] }) + '<h3>A calendar that is suddenly empty</h3><p class="small">“Calendar • Personal had 12 entries for the next 30 days and now has none.” <b>Aidar cancels nothing and asks once.</b></p><div class="rowx wrap" style="margin-top: 6px">' + U.btn('They were removed there', { small: true }) + U.btn('The reading is wrong', { small: true }) + '</div>' + U.asof('The first answer lets Aidar cancel what only the calendar knew. What you wrote, or what has an open item, stays and asks by itself.'))
     };
   };
 
@@ -622,6 +628,9 @@
         ] }) + U.asof('A source is verified only when each of its folders is. One failed folder makes the counts partial, although another folder is current.')) +
         U.sec('Connected, never read', '', '<dl class="kv"><dt>OneDrive • Archive</dt><dd>Knowledge off, no Inbox. Aidar reads nothing here.</dd><dt>Excluded folders</dt><dd>Personal Vault, phone photo sync, old albums, 1 private folder</dd></dl>' +
           '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Add a source', { small: true, icon: 'plus' }) + U.btn('Folders and exclusions', { small: true }) + '</div>') +
+        U.sec('Calendars and task lists', '<span>read and write</span>', U.tbl({ cls: 'tbl-last', caption: 'Calendars and task lists with their reading and whether Aidar may have something written', cols: [{ h: 'Name as read', w: 40 }, { h: 'Read', w: 30 }, { h: 'Changes go here', w: 30 }], rows: [
+          ['“Personal”' + sub('Outlook calendar'), '15 times a day' + sub('8 days ahead, once a day 30'), '<button type="button" role="switch" aria-checked="true" aria-label="Changes may be written to the calendar Personal" class="chip on">On</button>'], ['“Home”' + sub('Todoist'), '08:00 and 22:00' + sub('every open task'), '<button type="button" role="switch" aria-checked="false" aria-label="Changes may be written to the task list Home" class="chip">Off</button>'], ['“Shared family”' + sub('Outlook calendar'), '15 times a day', '<span class="muted">One calendar only</span>' + sub('Turn “Personal” off first')], ['Not read yet' + sub('a new connection'), 'First reading waits', '<span class="muted">Not available</span>' + sub('Aidar shows the name first')]
+        ] }) + U.asof('Off until you turn it on, and only after the name was read, so that you see which one it is. When the client reads another calendar than the one you meant, nothing of it is stored and this page says so. Every member who may see the area Life sees these entries. Connect the calendar of an employer only on purpose.')) +
         A.mailReaderBlock() + A.clientsBlock(ctx)
     };
   };

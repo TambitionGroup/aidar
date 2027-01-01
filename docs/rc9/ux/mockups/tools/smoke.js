@@ -4,7 +4,7 @@
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
-['tokens', 'ui', 'data', 'i18n', 'screens-home', 'screens-more', 'screens-ops', 'screens-care', 'screens-access', 'screens-links', 'screens-said', 'screens-facts', 'screens-mail', 'app'].forEach((f) => require(path.join(root, 'js', f + '.js')));
+['tokens', 'ui', 'data', 'i18n', 'screens-home', 'screens-more', 'screens-ops', 'screens-care', 'screens-access', 'screens-links', 'screens-said', 'screens-facts', 'screens-mail', 'screens-settle', 'app'].forEach((f) => require(path.join(root, 'js', f + '.js')));
 const A = globalThis.AidarMock;
 const css = fs.readFileSync(path.join(root, 'css', 'aidar.css'), 'utf8');
 const known = new Set((css.match(/\.[a-zA-Z][\w-]*/g) || []).map((c) => c.slice(1)));
@@ -48,7 +48,7 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
     /* every chart needs an accessible name */
     (html.match(/<svg class="chart"[^>]*>/g) || []).forEach((s) => { if (!/aria-label="[^"]{20,}"/.test(s)) note(where, 'chart without a description'); });
     /* privacy: Home, the widget and the attention list never show a health value, a clinic or a laboratory name */
-    if (['home', 'widget', 'attention', 'proposals', 'said', 'said-change', 'stated', 'tasks', 'task-item', 'inbox', 'rules'].includes(screen) && /Maple Diagnostics|Lakeside Clinic|mmol|mg\/dL|cholesterol|atorvastatin/i.test(html)) note(where, 'health detail outside Health');
+    if (['home', 'widget', 'attention', 'proposals', 'said', 'said-change', 'differs', 'case-close', 'at-once', 'stated', 'tasks', 'task-item', 'inbox', 'rules'].includes(screen) && /Maple Diagnostics|Lakeside Clinic|mmol|mg\/dL|cholesterol|atorvastatin/i.test(html)) note(where, 'health detail outside Health');
     /* offline: the copy keeps its own coverage gap and never claims full coverage */
     if (screen === 'home' && scenario === 'offline') {
       const missing = lang === 'zh' ? ['您处于离线状态', '自周三 21:00 起断开', '9 个来源中的 8 个'] : ['You are offline', 'off since Wed 21:00', '8 of 9 sources'];
@@ -243,7 +243,15 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       const must = {
         health: ['call 911', 'Said, not confirmed'],
         stated: ['Not in any verified total', 'Said by you only', 'Two people are never merged'],
-        'said-change': ['Now and proposed', 'Not yet at the provider', 'What withdrawing puts back', 'issuer-b.example/terms', 'The one of Fri 12 Mar'],
+        'said-change': ['Now and proposed', 'Not yet at the provider', 'Aidar puts nothing back.', 'issuer-b.example/terms', 'The one of Fri 12 Mar', 'Keep Thu 18 Mar', 'Keep Fri 19 Mar', 'not write to this calendar'],
+        differs: ['Keep Thu 18 Mar, the calendar', 'Keep Fri 19 Mar, Aidar', 'Send Fri 19 Mar to the calendar', 'The earlier day holds', 'They put nothing back', 'It is not known what became of'],
+        'case-close': ['Closing ends none of them', 'Only you close it', 'no verified fact and no evidence'],
+        'at-once': ['Off at the start, for every client and every kind', 'Every change of something that Aidar holds', 'every member of the workspace sees them', 'English and Chinese', 'No assistant can change one', 'Not available without the right to search'],
+        said: ['Why it waits although a switch is on'],
+        agenda: ['Day not verified', 'Aidar cancels nothing and asks once.'],
+        tasks: ['Aidar does not guess which one is newer.'],
+        sources: ['and only after the name was read', 'What counts at once'],
+        attention: ['Choose the amount', 'Choose the day'],
         'task-item': ['stays open there', 'Your word is not enough here', 'Never called done'],
         'own-health': ['call 911', 'not confirmed by a laboratory', 'never a diagnosis', 'Do you feel it at this moment?', 'Never added to the values of Apple Health'],
         topic: ['A tracking topic, not a diagnosis', 'Reading of an assistant', 'Public medical knowledge', 'Withheld'],

@@ -59,7 +59,7 @@
     /* next appointment */
     'Next appointment': '下一项日程', 'Prepare': '会前准备', 'Work': '工作', 'Family': '家庭',
     'Family event': '家庭活动', 'Appointment': '预约',
-    'Overlap from 10:30 to 10:45.': '10:30 至 10:45 重叠。',
+    'Overlaps Client call, 10:30.': '10:30 与 Client call 重叠。',
     'No overlap now. Call at 11:30.': '现在已无重叠。电话在 11:30。',
     'No conflicts today.': '今日无冲突。', 'The only event today. No conflicts.': '今日唯一的日程，无冲突。',
     'No conflict. A proposal would move the 14:00 work event to 15:00.': '无冲突。有一项提议拟将 14:00 的工作日程改到 15:00。',

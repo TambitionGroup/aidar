@@ -4,12 +4,12 @@
 | --- | --- |
 | Document ID | AIDAR-UX-1.0-RC1 |
 | Date | 2027-01-01 |
-| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The closing of L20 to L28, the rules that follow the contracts at `060fa6c` and the four screens drawn last passed at `877028f`. The surface keys and fixtures of the requirements track, Health expenses with the values of the fixture, L29, L30, L33 and L35, and the answers to A27 to A30 passed at `c5e3bcc`. A statement made in an AI client (A31), the client that does the daily work, the states of a claim, of a link and of an interaction check, and L36 to L39 passed at `fd33731`. The entries, rules and health statements that start in an AI client and wait for the person, the page that records something urgent, a new rule, and L42 passed at `1310a2f`. What a person states, changes and asks for without a document (rows A-49 to A-58 of the architecture track) passed at `8e1eb5a`. The changes after it are not reviewed yet: the mail buttons and their setup (sections 03.1 and 21.9), the page for an account that is not on the access list (section 21.3), the notice on the end of Microsoft sign-in (section 21.10), and rule N4 on the Health tab. Builder checks only. No acceptance case has been run. |
+| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The closing of L20 to L28, the rules that follow the contracts at `060fa6c` and the four screens drawn last passed at `877028f`. The surface keys and fixtures of the requirements track, Health expenses with the values of the fixture, L29, L30, L33 and L35, and the answers to A27 to A30 passed at `c5e3bcc`. A statement made in an AI client (A31), the client that does the daily work, the states of a claim, of a link and of an interaction check, and L36 to L39 passed at `fd33731`. The entries, rules and health statements that start in an AI client and wait for the person, the page that records something urgent, a new rule, and L42 passed at `1310a2f`. What a person states, changes and asks for without a document (rows A-49 to A-58 of the architecture track) passed at `8e1eb5a`. The mail buttons and their setup, the page for an account that is not on the access list, the notice on the end of Microsoft sign-in and rule N4 on the Health tab passed at `0cf1e37`. The changes after it are not reviewed yet: how the end of a calendar or task change is settled (section 16.6), closing a case (section 16.7), what counts at once (section 21.11), and the parts of sections 03, 04, 05, 14 to 16 and 21 that follow rows A-65, A-68, A-73, A-75, A-77, A-78 and A-91 to A-106. Builder checks only. No acceptance case has been run. |
 | Track | iPhone-first UX and functional design |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4`, verified 2026-12-30 |
 | Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `6af9165`, which passed its review (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9). For the access list, the Microsoft registration and the mail buttons also ID-07, ID-08 and MAIL-07 at `9f5d811`, which is in review. |
 | Fixtures used | `Aidar-Synthetic-Fixtures-v1.0-RC9.json` at `6af9165` (27 fixtures). The mockups do not show FX-URGENT, FX-FIELD-STATE and FX-CLIENT-ALLOW, which are newer. They keep their own values (section 22.1: U8, U16, U19). |
-| Contracts read | API and MCP Contracts V1.0 RC1 of the architecture track, draft pull request 2 at `82e2e16`, with the Data Design and the Development Plan of the same commit. That commit passed its review. The latest part, rows A-49 to A-58, covers what a person states, changes and asks for without a document. Sections 03.7, 14.1, 16.3 to 16.5, 20.3, 20.6, 20.8, 20.10, 20.13, 20.15 to 20.17, 21.1, 21.3, 21.6 and 21.8 follow it. They also follow three points that the architecture track logged and will add to the contracts: N131, N135 and N136. Sections 03.1, 21.2, 21.3, 21.9 and 21.10 follow rows A-80 to A-83 at `7bf0355`, which passed their review. Rows A-59 to A-79 are not drawn yet. Their points come with the build step that needs them. |
+| Contracts read | API and MCP Contracts V1.0 RC1 of the architecture track, draft pull request 2 at `82e2e16`, with the Data Design and the Development Plan of the same commit. That commit passed its review. The latest part, rows A-49 to A-58, covers what a person states, changes and asks for without a document. Sections 03.7, 14.1, 16.3 to 16.5, 20.3, 20.6, 20.8, 20.10, 20.13, 20.15 to 20.17, 21.1, 21.3, 21.6 and 21.8 follow it. They also follow three points that the architecture track logged and will add to the contracts: N131, N135 and N136. Sections 03.1, 21.2, 21.3, 21.9 and 21.10 follow rows A-80 to A-83 at `7bf0355`, which passed their review. Sections 03.2, 03.4, 04, 16 and 21 also follow rows A-65, A-68, A-73, A-75, A-77, A-78, A-91 and A-94 to A-106 at `0a1df38`, which passed their review. Rows A-59 to A-64, A-66, A-69, A-72 and A-74 are not drawn yet. Their points come with the build step that needs them (section 22.5). |
 | Companion files | Screen Catalogue, Owner Day Walkthrough, Screen Data Contract (CSV), Research Notes, and the mockups in `mockups/` |
 
 All data in this document and in the mockups is invented. The repository is public: no real personal, family, medical or financial data, no account or folder identifier and no baseline source text appears here.
@@ -42,7 +42,8 @@ The Development Plan of the architecture track (`82e2e16`) builds the screens in
 | Before a real AI client is connected (CP-03, CP-04) | SCR-ALLOW, the list of clients in SCR-SOURCES, and the sentences of SCR-CLIENT | 21.2, 21.3, 21.8 |
 | F-05 | The page for an account that is not listed (SCR-SIGNIN/not-listed), the changed text of SCR-SIGNIN, and the notice on the end of Microsoft sign-in (SCR-SIGNIN/ends) | 21.3, 21.10 |
 | PA-01 | SCR-INBOX with "Add a record" and the question about a named file | 21.1 |
-| PA-02 | SCR-PROPOSALS, SCR-TASKS, SCR-AGENDA; before this step, facts that a person states and the state of an open item | 14.1, 16 |
+| PA-02 | SCR-PROPOSALS, SCR-TASKS, SCR-AGENDA; before this step, facts that a person states and the state of an open item; closing a case; what counts at once; the answer when Aidar and the calendar differ | 14.1, 16, 21.11 |
+| XO-03, XO-05 | The states of a calendar entry, the question about an emptied calendar, the calendars and task lists in SCR-SOURCES | 16.1, 16.3, 21.2 |
 | PA-03 | SCR-BRIEF, SCR-MONITORS | 15.1, 15.3 |
 | PA-04 | SCR-LOG, SCR-ACTIVITY | 15.2, 21.4 |
 | PA-05 | SCR-MENU, SCR-SERVICE | 14 |
@@ -167,7 +168,7 @@ VIS-02 says "aim for one viewport for the priority overview" and "never shrink t
 | Due today | Yes | Due before local midnight | Bucket Due today |
 | Waiting | Yes | Waiting on someone else, with a review date | Bucket Waiting |
 | Approvals | Yes | Needs the person's decision | Bucket Approval |
-| Failures | Yes | A processing or write-back failure | Bucket Failures |
+| Failures | Yes | A processing or write-back failure, and each event whose value differs from the one at the provider without an answer (section 16.6), once per event | Bucket Failures |
 | Reminders | No, shown beside | Active reminders | Bucket Reminders |
 | Agenda | No, shown beside | Confirmed events today | SCR-AGENDA |
 | Write-back | No, shown beside | External changes not yet read back. The list gives the count and the oldest date, and is raised to high priority when the oldest is more than seven days old (ACT-09). | Bucket Pending write |
@@ -198,7 +199,7 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 
 | Order | Section | Form | Requirement |
 | --- | --- | --- | --- |
-| 7 | What changed | Table: when, change, next action. Two views: since the brief cutoff, since the last visit. | HOME-03, HOME-06 |
+| 7 | What changed | Table: when, change, next action. Two views: since the brief cutoff, since the last visit. The first view shows the first five with the number of all and the way to Activity. When the brief of the day is missing, the block says so. | HOME-03, HOME-06 |
 | 8 | Morning Brief | Status of the frozen 06:00 edition and its one-paragraph lead. Opens SCR-BRIEF. | BRIEF-01, BRIEF-02 |
 | 9 | Agenda | Today's events as a day strip, then a bar chart of confirmed events for the next seven days with its table | HOME-03 |
 | 10 | Tasks and deadlines | Progress as a stacked bar, then deadlines in the next 30 days on a banded timeline with its table | HOME-03, DATE-01 |
@@ -297,6 +298,7 @@ FX-URGENT has the counts and the order for the morning of 12 April 2027. The moc
 | --- | --- |
 | Header | "Needs attention", scope, snapshot time and zone, number of distinct items |
 | Filter chips | All, Overdue, Due today, Waiting, Approval, Reminders, Pending write, Failures. Each chip carries its count. One chip is active. A count that is not verified shows a dash (rule S1). |
+| Button of an item | It names what it opens, from the field opens of the contract, and never says only "Decide": proposal "Open the proposal", claim "Check the statement", renewal "Compare the offers", amount "Choose the amount", appointment "Look at the appointment", difference "Choose the day" or the field that differs, item "Open the item", file "Sort the file", link "Look at the link", source "Open the source". |
 | Count and sort | "5 shown, counted at 08:35" stays visible while scrolling. Sort defaults to risk, then deadline. Other sorts: deadline, age, service. |
 | Row | Position number, title, deadline, service, waiting party, bucket tags, status |
 | Bucket table | Bucket, count, members by position. The footer row gives the distinct total. |
@@ -831,7 +833,17 @@ The state of one limit is found in this order. The first rule that applies decid
 | Open without a date | Listed apart. An item without a due date cannot become overdue; it asks for a date. | ACT-02 |
 | Proposed appointment | Shown with a dashed border and the word "Proposed", its source line, and a link to section 16.2 for Confirm, Correct, Decline. It is in no count of events. | ACT-10 |
 | Health appointment | Appears in the general Agenda only when the person asked for it in that interaction. | CARE-06 |
+| Day not verified | A day that the last readings did not cover says "Day not verified" with the time up to which the calendar was read. A day without entries is called free only when it is verified. | NUM-02, ACT-03 |
+| Not seen | An entry that the last complete reading did not hold keeps its place and says "Not seen 08:10", until the calendar says that it is gone. | ACT-03 |
+| Not answered, tentative | In the agenda with that word. An overlap counts all the same. A declined or cancelled entry is in no agenda and no conflict. | ACT-03 |
+| Whole day | Stands above the hours with its first and last day. | ACT-03 |
+| Same appointment twice | An entry with the title and times of another event asks "Is this the same?". Yes joins the two, No keeps both. Nothing is joined by itself. | BOX-04 |
+| A series | Its listed occurrences. The entry of the whole series stands only while no occurrence of it was listed. | ACT-03 |
+| Aidar and the calendar differ | Both values, and the earlier one holds. Opens section 16.6. | ACT-06 |
+| Overlap | The row and the next-appointment note on Today name the other entry. An entry that the person may not see makes no overlap and no note. | ACT-03, PUB-03 |
 | Tasks and dates | One line with the number of open items and of items due within 30 days. Opens section 16.3. | ACT-03, DATE-01 |
+
+**A calendar that is suddenly empty.** When a reading would end more than ten events, or more than half of at least four, Aidar cancels nothing and asks once: "Calendar • Personal had 12 entries for the next 30 days and now has none." Two answers: "They were removed there" and "The reading is wrong". After the first, what only the calendar knew is cancelled. What a person wrote, or what has an open item or a case, stays and asks by itself (section 16.6). After the second nothing changes, and the calendar is not verified until the next complete reading. Only the person who owns the source sees the question.
 
 ### 16.2 Proposals (SCR-PROPOSALS)
 
@@ -847,6 +859,18 @@ One card per proposal, newest decision needed first. Filters: Waiting, Failed, C
 | Entry or rule said in an AI client | One line with the number, which opens the list of section 16.4 | There | LOG-02, RULE-01 |
 
 A calendar or task change that was asked for in an AI client is a card of the first kind. It adds when it was said and through which client. A field that the person did not name, such as the calendar, is chosen here before the approval. Section 16.5 has the change of something that exists already.
+
+Above Approve stand the text, the times and the zone that the provider would get, and every entry, proposal and approved change at the same time. When the change would not be written now, one line gives the first reason that holds:
+
+| Reason | Sentence | What the person can do |
+| --- | --- | --- |
+| no_writer | "No client writes changes." | Name one in Sources |
+| client_paused | "The client that writes is paused." | Start it again. The change waits. |
+| no_health_right | "The client may not see this private item." | Only a client with both rights for this person writes it |
+| target_not_allowed | "Aidar may not write to this calendar." | Allow it in Sources, after its name was read once |
+| text_needed | "This became private after the text was written." | Look at the text again. The neutral word stands in its place. After an uncertain attempt Correct is not possible: Close, and a new proposal. |
+
+The person can approve all the same, except in the last case, and the change waits.
 
 | State | Text | What the person can do |
 | --- | --- | --- |
@@ -906,7 +930,11 @@ Filters: All dates, Due in 30 days, Overdue, Waiting, Closed. Fixture FX-DATES o
 | Defer reminder | Moves the reminder. The due date stays beside it, unchanged. | ACT-02 |
 | Done | Asks for the day and what shows that it is done, or "I confirm it myself". A reply that settles nothing does not close the item. | ACT-05, ACT-08 |
 | A recurring row is done | It rolls forward once, and its history stays | DATE-01 |
-| Change at the task provider | Becomes a proposal (16.2). The snapshot time of the provider stands under the table. | ACT-03, ACT-05 |
+| Who says that it repeats | "Every 12 months, by the document", or "by you" with the day. A repetition that nobody confirmed says "Says it repeats" with "Confirm the repetition", and until then no next item is made. | DATE-01 |
+| A later document names the next date | It joins the waiting next item when issuer, kind and instance are the same. Without a readable number both stay, and the new one says "This may be the same as" with the name of the other. The page says that the waiting one holds the repetition and the new one the amount, so the person knows which to end. | BOX-04, DATE-01 |
+| An amount that waits | Two messages name an amount and the time of one is not known. Both amounts with their messages, and a button that names each amount. Aidar does not guess. The due date and the reminder stay as they are. In Needs attention as "Choose the amount". | NUM-03, DATE-03 |
+| A task list | Read at 08:00 and 22:00. What is completed there is done here with the next reading, with the time of the provider. A repeating task that was moved keeps its item and its reminder. Where it is not known what became of an occurrence, the item says so and stays open. | ACT-03, ACT-05 |
+| Change at the task provider | A title, a date or a completion that changed there is taken over and stands in What changed. Where the person had set another value, the two differ (section 16.6). The time of the last reading stands under the table. | ACT-03, ACT-05 |
 | A due date without a time | Passes at the end of that local day | ACT-02 |
 
 **One open item (SCR-TASKS/item).** The page shows the state, for whom or what it waits and since when, the next look, the due date and the priority. The history has one row per version.
@@ -923,11 +951,13 @@ Filters: All dates, Due in 30 days, Overdue, Waiting, Closed. Fixture FX-DATES o
 | --- | --- | --- |
 | The word of the person is not enough: a bill or an invoice, vehicle care, pending write-backs, an item that waits for a decision | "Done" is refused and the item names what is missing. The first two can be cancelled, the last two cannot. | ACT-05, ACT-08 |
 | A task at the provider belongs to it | "The task stays open there." The person can ask for a proposal that completes it (section 16.5). | ACT-03, ACT-11 |
+| Two values | The value of Aidar and the one of the task list, the earlier date holds, and each has its reminder. Opens section 16.6. | ACT-06 |
+| In a case | The case as a field, with "Take it out of the case" and "Another case" | LOG-02 |
 | Closed | Done and cancelled items, newest first, each with its day, by whom and with what evidence or reason, and "Open again" | ACT-05 |
 
 ### 16.4 Said in an AI client (SCR-PROPOSALS/said)
 
-A person can start an entry in an AI client. Aidar cannot know that the assistant repeated it correctly, so the entry waits here until the person confirms it.
+A person can start an entry in an AI client. Aidar cannot know that the assistant repeated it correctly, so the entry waits here until the person confirms it. The one exception is a new fact, date or open item of a client for which the person switched that on (section 21.11).
 
 | Kind | Fields | Needed for Confirm | Becomes | Requirement |
 | --- | --- | --- | --- | --- |
@@ -953,6 +983,7 @@ Health statements and family history stand on the Health page of the person (sec
 
 | Rule | Requirement |
 | --- | --- |
+| When a switch of its kind is on and the entry waits all the same, the card says why: it changes something that Aidar holds, something similar is there, another value is there, it is about health, it has an amount, it says that something is done, is a rule or a calendar request, it repeats, a field is missing, or its kind has no switch. | KNOW-08 |
 | Until it is confirmed, an entry is in no list, total, reminder, case, search, answer of an assistant or brief. It counts only under Approvals. A calendar or task change also counts under Write-back, as every other one does. | NUM-01, ACT-10 |
 | Only the account that said it sees it, because only that person knows what was said. Another member sees nothing, not even a number. | PUB-03 |
 | Confirm waits while a needed field is missing and names it. Aidar never fills it in. A missing field that is not needed is saved as "Not recorded". | NUM-02 |
@@ -971,8 +1002,9 @@ A person can ask an assistant to change something that exists. The page shows th
 | Request | What stands on the page | Requirement |
 | --- | --- | --- |
 | A record or an open item | Table: field, in Aidar now, what the person said, with the version that the change was made from | DETAIL-05 |
-| The record changed since then | Three values: when the person said it, now, and what the person said. "Nothing was saved. Look at the present value and decide again." | NUM-03 |
+| The record changed since then | Three values: when the person said it, now, and what the person said. "Nothing was saved. Look at the present value and decide again." The button names the value and the version that the next revision is made from, which is the one on the page. | NUM-03 |
 | A calendar entry | First the event of Aidar to which the entry belongs, then field, now and proposed. The entry is changed only with its reference and the values that the assistant read. When it has other values at the time of writing, nothing is written. | ACT-04 |
+| A request that names no record | The same list of up to 20 entries and open items to pick from. Nothing is chosen, and Approve waits. | ACT-04 |
 | An entry that nothing in Aidar holds | Events with a similar text or time to choose from, or a new event. An event that the person may not see is never named. No reminder and no open item is made unless the person asks for it. | ACT-10, PUB-03 |
 | A task to complete | The date of the occurrence, that the next one stays open, and the open item of Aidar that becomes done with it. A whole series cannot be completed. | ACT-03, ACT-05 |
 | A rule | The words in full, now and new, where it applies, and its state. Only the owner can confirm it. For a health rule, whoever has both health rights for that person. | RULE-01, RULE-05 |
@@ -981,8 +1013,65 @@ A person can ask an assistant to change something that exists. The page shows th
 | After the approval of a calendar change | Rule | Requirement |
 | --- | --- | --- |
 | Not yet at the provider | Aidar has the new time at once. Every view of the event says "Not yet at the provider" with the earlier time, until the change is read back. | ACT-04, NUM-02 |
-| Withdrawn or failed before it was written | A table shows first what goes back: the event, its reminder and its item return to what the calendar says. A field that the person changed since stays. A reminder whose day has passed is not sent, and the item stands as due. | ACT-06 |
-| Written late, after it was ended | Both values stand side by side: the one in the calendar and the one in Aidar. The person chooses. Aidar changes the calendar only after a new proposal. | ACT-06, ACT-11 |
+| Withdrawn, or closed after a failure | This ends the writing. Aidar puts nothing back. The approved value stays in Aidar, the calendar keeps its own, and the two then differ. In the same step the person can say which one holds: "Withdraw, and keep Thu 18 Mar", "Withdraw, and keep Fri 19 Mar", or "Withdraw only". Section 16.6. | ACT-06 |
+| Written late, after it was ended | Both values stand side by side: the one in the calendar and the one in Aidar. Each button names its value: "Keep Fri 19 Mar", "Keep Thu 18 Mar". Aidar changes the calendar only after a new proposal. | ACT-06, ACT-11 |
+
+### 16.6 Aidar and the calendar differ (SCR-DETAIL/differs)
+
+Aidar never decides by itself which of two values holds. When an event or an open item has another value than the calendar or the task list, this page shows both and asks. It is a part of the page of the record, and it opens from the agenda, the item, Needs attention and the proposal.
+
+| Block | Content | Requirement |
+| --- | --- | --- |
+| Which one holds? | Table: field, in the calendar with the time of the reading, in Aidar with who wrote it and when. Under it the reminder that belongs to each value. | ACT-06, DETAIL-02 |
+| Three answers | Each names its value. "Keep Thu 18 Mar, the calendar" stands first. "Keep Fri 19 Mar, Aidar". "Send Fri 19 Mar to the calendar". | ACT-06, ACT-11 |
+| Another value | "Enter another day" corrects the record as in section 05.2 | DETAIL-05 |
+| Until the answer | The earlier value holds for Today, the agenda and the lists, and both are shown. Each value has a reminder of its own. The event counts once under Failures until its last day has passed. | NUM-01, NUM-03 |
+
+| Answer | In Aidar | At the provider |
+| --- | --- | --- |
+| The calendar | The next version has its value. The reminder and the open item follow. | Nothing |
+| Aidar | Its value stays. Both stand on this page until one of them changes. | Nothing |
+| Send | Its value stays with "Not yet at the provider" | A new proposal, written after the approval |
+
+| State | When | Shown |
+| --- | --- | --- |
+| On the way | An approved change carries exactly this value and has not ended | "Not yet at the provider". No question, and not in Failures. |
+| Open | Every other case | Both values and the question |
+| Answered | The person kept the value of Aidar | "You kept Fri 19 Mar on 13 Mar." On this page only, in no count. A later change at the provider asks again. |
+
+| Case | Rule |
+| --- | --- |
+| Nothing was read at the provider yet, or the entry is not there | "Value before the change" with its day stands in the place of the value of the calendar. It is never called read. |
+| The entry was deleted there | "No longer in the calendar", with the time of the reading. Keeping the calendar cancels the appointment only where the reading says that there is no entry. Otherwise the value before the change comes back. |
+| Aidar was asked to make the entry, and it is not there | Keeping the calendar withdraws the appointment with its reminder and its item. |
+| The person changed nothing and the calendar moved it | No question. Aidar follows, and What changed has a line. |
+| A repeating entry or task went on to a later date | "It is not known what became of 12 Mar." Only the value of Aidar can be kept. |
+| Written late | The same question with the values changed over. |
+| The person may not see one of two entries | No difference, no note and no number. |
+| The values changed since the page was opened | Nothing is saved, and the present difference is shown. |
+
+1. An answer covers every field that differs on the page.
+2. The same answers stand inside Withdraw and Close (section 16.5). There a third choice leaves the question open.
+3. Only the person answers, signed in to Aidar. No assistant can.
+
+### 16.7 Close a case (SCR-DETAIL/case)
+
+The page of a case lists its entries with their part: timeline, decision, obstacle, fix or open question. The part gives an entry its place and changes nothing else.
+
+| Step | The person gives | Afterwards | Requirement |
+| --- | --- | --- | --- |
+| Close | The day, not before the start and not in the future. The result: reached, partly, not reached or given up. The outcome in own words. All three are needed, and nothing is chosen at the start. | The case is closed. Every open item of the case stands on the page before, with its state and its date. **Closing ends none of them.** They stay in their lists with their reminders. | LOG-02, ACT-05 |
+| Correct | Another day, result or outcome | The earlier version stays in the history | DETAIL-05 |
+| Reopen | Nothing | The case is open. Result and outcome leave the page and stay in the history. | LOG-02 |
+
+| Case | Rule |
+| --- | --- |
+| An open item appeared meanwhile | Nothing is saved. The list is shown again with the new item. |
+| The last open item is done | The case stays open. Only a person closes it. |
+| A late letter | It joins the closed case with its own date, and Reopen is offered. |
+| The same thing happens again | A new case, because a closed one is never continued by itself. |
+| Asked for in an AI client | It waits in section 16.5 with the open items and the result. |
+| The outcome | It is what the person says. It is no verified fact and no evidence. |
 
 ## 17 / Meetings (SCR-MEETING-BRIEF, SCR-MEETING-REVIEW)
 
@@ -1703,6 +1792,10 @@ A record is corrected or marked as wrong with its history, as everywhere (DETAIL
 | Do not read it | Ends the item. Nothing was read. | BOX-05 |
 | Who can answer | Only a person in Aidar, never an assistant. An assistant that names the file gets only the address of this question until then. | ENTRY-01 |
 
+**Upload and its reasons.** When a file cannot be taken, the button is off and one sentence says why: the provider of the folder does not answer; no client has proven yet that it can store a file there; the folder was stopped; the source is paused; the client has no right for the health records of this person. A file that is already chosen stays chosen.
+
+**A file that nobody sorted** is seen only by the person whose source it is. No other member sees the file, its name or a number.
+
 **Add a record.** A sheet of one screen. The first field is the kind, and only the fields of that kind follow.
 
 | Kind | Fields | Where it goes | Requirement |
@@ -1742,7 +1835,20 @@ A record is corrected or marked as wrong with its history, as everywhere (DETAIL
 | Exclusions | Personal Vault cannot be switched on. A denied folder wins over an included child. | SKIP-01, SKIP-03 |
 | Mail | Gmail: push only, coverage unverified when a notification is missed. Outlook: fifteen hourly slots, the last verified slot and the next check. | MAIL-01 to MAIL-06, fixture FX-MAIL |
 | Mail buttons on Today | Table: each button, the task it wakes with the client whose name the results carry, and whether it is set up. "Aidar has no right to either mailbox." Setup opens section 21.9. | MAIL-07 |
+| Calendars and task lists | Table: the name as it was read, how often it is read, and the switch "Changes go here". The switch is off at the start and can be set only after a first complete reading, so the person sees by the name which one it is. One calendar of an account can have it, and any number of task lists. Another one says "One calendar only". When the client reads another calendar than the one that was meant, nothing of it is stored and the row says so. Below: every member who may see the area Life sees these entries, and the calendar of an employer is connected only on purpose. | ACT-03, ACT-04, SCOPE-02 |
+| What counts at once | A way to section 21.11 below the list of clients | KNOW-08 |
 | External AI clients | Table: client with its address and last use; how many areas it reads and writes, since when; health per person, "Not included" when none. The name carries no mark. A client whose address is not checked says "Not checked", and a program on the device says "A program on this device". A client opens its areas in the words of section 21.8. One button per client takes the access away as a whole, effective from its next request. "For less, take it away and allow the client again." First use: "None. A client appears here after it asked and you allowed it." | ENTRY-01, SCOPE-02 |
+
+**What the row of a folder or a mail source can say** (rows A-77, A-78 and A-91 of the architecture track).
+
+| Case | Shown | The person can |
+| --- | --- | --- |
+| A folder inside a folder is excluded | "Left out by" with the name of the folder that decides. The denied one wins. | Open that folder |
+| A folder that the last listing did not name | "Not listed since" with the time. Nothing of it is called deleted. | Look at the drive, or take the folder out |
+| A file in a place that is not allowed | One question with the place. "Allow this place" or "Leave it out". | Answer |
+| An exclusion ends | The folder is read again from that time on. What was left out before does not come back by itself. | Start a new reading |
+| A sender whose urgent marks do not count | Table: sender domain, since when | Let the marks count again |
+| Older mail after a lost position | "Moved older mail may be missing since" with the time | Nothing. It is a limit and no error. |
 
 **Who does the daily work.** One client writes for each kind of work, so that nothing is written twice (ENTRY-02, ENTRY-03).
 
@@ -1795,6 +1901,9 @@ Sign-in has no tab bar, no search and no link into Aidar. It names no person, al
 | Block | Content |
 | --- | --- |
 | First card | "This Microsoft account may not use this Aidar." That the provider confirmed the person, and that the owner decides who gets in. "Your account number" in a box with fixed-width type, Copy the number, Use another account. |
+| Copied, or not | "Copied. Give it to the owner of this Aidar." When the browser refuses: "Not copied. Select the number and copy it by hand." In Chinese "未能复制。请选中编号并手动复制。" |
+| Without a number, from a prepared link or after a reload | Title "Sign in to see your number". "The owner of this Aidar decides which accounts get in. If yours is not on the list, its number stands here after you sign in." One button, Sign in. No mark, no provider, and no word that somebody was confirmed. |
+| Kept about the person | "Nothing was saved about this try." |
 | How to get in | Table, step and who: copy the number (the person), give it to the owner in person or in a way in which the owner knows who it is (the person), add it to the list (the owner), sign in again with the same account (the person) |
 | Good to know | The number is no password. Aidar did not save this try. An earlier record is not deleted, and the phone no longer holds a copy. |
 
@@ -2027,6 +2136,8 @@ Before the sign-in the page shows nothing of the request (section 21.3). A logo 
 
 Requirements: ENTRY-01 to ENTRY-03, ID-04, ID-05, SCOPE-02. The MCP authorization specification of 25 November 2025 requires that the host that receives the answer is shown, and asks for an extra warning when that host is only the device itself.
 
+The page also says: "What you say in this assistant waits until you confirm it in Aidar. You can change that later in Sources." All three switches of section 21.11 start off, also when this client takes over the access of another.
+
 ### 21.9 Mail buttons (SCR-HOME, SCR-SOURCES/mail-read, SCR-SOURCES/mail-setup)
 
 Two buttons on Today, Read Outlook and Read Gmail. A press wakes the person's own task in Claude once. The task reads the mail of that provider that Aidar has not covered yet and hands the result to Aidar. Aidar holds no right to a mailbox and reads no mail itself (MAIL-07, ENTRY-02).
@@ -2060,7 +2171,7 @@ Two buttons on Today, Read Outlook and Read Gmail. A press wakes the person's ow
 | Read now | The same two buttons, and what a press does in two sentences |
 | Notice | Only when the last press started nothing: which provider, when, the reason, that Aidar did not try again, and that the regular reading goes on |
 | Last reading, side by side | Table with Outlook beside Gmail: pressed, state, mails read, new or changed entries, held for the person, mail covered to per account, and the run with a link into Claude. No sender, subject or text. The entries stand in the Daily Log. |
-| What a press does | Table with Outlook beside Gmail: what is read (Outlook inbox, sent and junk; Gmail inbox), from which point, 50 mails at most with the oldest first, one run of the plan, that the regular reading goes on, and that nothing changes in the mailbox |
+| What a press does | Table with Outlook beside Gmail: what is read (Outlook inbox, sent and junk; Gmail inbox), from which point, 50 mails at most with the oldest first, one run of the plan, that the regular reading goes on, and that the task is asked to change nothing in the mailbox. Aidar cannot lock it, so the page does not say that nothing can change. |
 
 | Reason why nothing started | Sentence |
 | --- | --- |
@@ -2077,12 +2188,13 @@ Two buttons on Today, Read Outlook and Read Gmail. A press wakes the person's ow
 | Block | Content |
 | --- | --- |
 | Now | Set up since, the client whose name the results carry, the last start, and "Kept encrypted. Aidar never shows it again." for the token. Replace and Remove. Absent before the first setup. |
-| Warning | "The task can do more than read." It holds the connectors that the person leaves in it, also their tools to send and delete. The text from Aidar tells it to read only, and that is an instruction and no lock (GAP-022). |
+| Warning | "The task can do more than read." It holds the connectors that the person leaves in it, also their tools to send and delete. The text from Aidar tells it to read only, and that is an instruction and no lock (GAP-022). A mail from a stranger can hold words that try to steer the run. |
 | 1. Make the task in Claude | Five steps with their reason: a scheduled task in the cloud without a timetable; the text from Aidar, with a button to copy it; only the connectors Outlook, Gmail and Aidar, and no tool that sends, changes or deletes where Claude lets one switch it off; the trigger API with its address and token, which Claude shows once; usage credits, the paid extra usage, stay switched off |
 | 2. Enter it here | Address, token, client. Save. "Saving starts nothing, because each start uses your plan. Your first press shows whether it works." |
 | What it costs | One press is one run of the plan that the person has. 0 more while paid extra usage is off. 20 presses a day, 50 mails a run. |
 | When you remove it | Aidar deletes address and token. "The token itself ends only when you delete it in Claude." |
 
+1. The token is hidden while it is typed. Changing only the client keeps address and token. The reason of a refused press stands in the answer to that press and on the results page.
 1. Aidar cannot see whether paid extra usage is off, and the page says so. It never claims that a press is free in every case.
 2. The address is refused when it has another form, before anything is stored. A client that may not add mail events cannot be chosen.
 3. The steps name pages of another product. They were read in its documentation on 1 January 2027, and no task was made. The names of its buttons can change, so XO-08 reads them again and CP-14 proves them.
@@ -2093,16 +2205,40 @@ The Microsoft registration works with a client secret that ends on a fixed day. 
 
 | Days left | Line on Today | Place |
 | --- | --- | --- |
-| 60 to 31 | "Microsoft sign-in ends in 45 days. Renew it in time." | A line of its own above the next actions |
-| 30 to 0 | "Microsoft sign-in ends in 24 days. Renew it." | With the notices above the counts, and on top of Needs attention |
+| 60 to 31 | "Microsoft sign-in ends in 45 days. Renew it in time." | A line of its own below the next appointment |
+| 30 to 2 | "Microsoft sign-in ends in 24 days. Renew it." | With the notices above the counts, and on top of Needs attention |
+| 1 | "Microsoft sign-in ends in 1 day. Renew it." | The same |
+| 0 | "Microsoft sign-in ends today. Renew it now." | The same |
 | Past the day | "Microsoft sign-in has ended. Renew it now." | The same |
 | The date is missing or is no date | "Aidar does not know when Microsoft sign-in ends. Enter the date." | The same |
 
 The line opens a page with three blocks: the day and what it means; a table of what stops (new Microsoft sign-ins, also in the other projects that use the registration) and what goes on (Google sign-in, sessions until their own end, the records, the reading of Outlook mail); and the renewal in its order: make a second secret, enter it in each project, try one sign-in in each, enter the new date, delete the old secret last.
 
+The title of the page says, after the end, "By the date entered in Aidar, the secret ended on" with the day, and without a date "Aidar does not know when Microsoft sign-in ends". Aidar knows only the date that was entered.
+
 1. The line is in no count, because it is no item of the day.
 2. Aidar has no field for the secret. The page says never to type it into Aidar, a chat or a mail.
 3. The page says that the line helps only when Aidar is opened, and asks for a reminder in the own calendar.
+
+### 21.11 What counts at once (SCR-SOURCES/at-once)
+
+The Owner decided on 1 January 2027 (CON-009, option B): what a person says in an AI client waits until it is confirmed in Aidar. A person can let three kinds count at once, for each client apart. The page opens from the list of clients and from section 16.4.
+
+| Block | Content | Requirement |
+| --- | --- | --- |
+| First line | "Off at the start, for every client and every kind." | KNOW-08 |
+| One table per client | Kind, what it covers, switch. Facts: a note, or a value of something that has none yet. Dates: a new deadline with its day. Open items: a new one without a day. Since when a switch is on. | KNOW-08 |
+| What on means | "Entries of this kind count without your confirmation. They are marked as said through this assistant and not verified, and every member of the workspace sees them." | DETAIL-02, PUB-03 |
+| Always waits | Table with the reason: health, money, that something is done, rules, calendar and tasks, something similar, something that repeats, every other kind, and **every change, correction, cancellation or withdrawal of something that Aidar holds, also of an entry that counted at once**. | KNOW-08, ACT-11, MED-04 |
+| The limit of the word lists | "The words by which Aidar knows health, money, done, rules and the calendar are English and Chinese. In another language only the kind of the entry holds it back, and what the assistant says about health." | KNOW-08 |
+| Counted at once | The entries of this client that counted, newest first: what, value, "Said through Assistant A", time, "Not verified", a similar record when there is one, and Confirm, Correct, Withdraw | DETAIL-05 |
+| Client without the right to search | The three switches are off and not available, with the reason: Aidar cannot say to it whether an entry is new | KNOW-08 |
+
+1. Turning a switch on concerns what is said from then on. What waits goes on waiting. Turning it off changes nothing that has counted.
+2. A client that is allowed again starts with all three off, and the page that allows it says so (section 21.8). A restored copy never turns on a switch that was off.
+3. The switches of one member say nothing for another.
+4. Confirm changes no value. It makes the entry the person's own, and the mark of the assistant goes.
+5. Only the person changes a switch, signed in to Aidar. No assistant can change one, and none learns that it exists or why an entry waits.
 
 ## 22 / UX-derived values and open points
 
@@ -2136,6 +2272,7 @@ These are illustrations. They are not fixture facts and no test may rely on them
 | U24 | The two log entries that Assistant A reported on 10 and 12 March, and Assistant A as the client of the daily work since 3 Feb, and since 9 Feb for mail on request | Activity, Sources | No fixture |
 | U26 | Everything on the pages drawn for rows A-49 to A-58: the seven stated facts and the museum pass, the open item with its closed items, the changes of 13 March, the nine reported health facts with "Migraine again", the texts and editions of the topic, the four kept reports, the relatives Quinn Chen and Q. Chen, the topics kept out, the added tests, and the file "Scan 0313.pdf". The 2,000 Aurora Air points that expire on 30 June are the fixture's. | Said by you, Tasks/item, Changes, Reported by you, Topic, Health report, Change the family record, Result history, Inbox, Health | No fixture for these kinds yet |
 | U27 | The readings on request with their times and counts, the setup of 9 February, the account number of zeros and words, and the end of the Microsoft secret on 9 March 2027 | Today, Mail read on request, Mail buttons setup, Account not on the list, Microsoft sign-in ends | FX-MAIL and FX-TENANTS have such cases since `9f5d811`, on other days. The states and limits follow them. |
+| U28 | Everything on the three pages drawn for rows A-65, A-68 and A-95: the answers on the tire change at 10:10, the dishwasher case with its five entries and two open items, the switches of Assistant A and B and the two entries that counted at once. Also the corrected bill of 112.90 without a time, the names "Personal", "Home" and "Shared family" of the calendars and lists, and the emptied calendar with 12 entries | Aidar and the calendar differ, Closing a case, What counts at once, Tasks and dates, Sources, Agenda | No fixture. FX-DATES has the bill of 118.40. |
 | U25 | All entries that wait on 13 March: the parking permit, the wiper blades, the rule about bills, the reading, the water stain, the tire change, the two symptoms, Tablet B, Substance A, the contact without a telephone number and the aunt; the library card and the symptom in the conversation of 12 April | Said in an AI client, Said, not confirmed, Record something urgent, Rules, Conversational client | No fixture for `propose_entry` yet |
 
 ### 22.2 Points for the requirements track
@@ -2274,7 +2411,18 @@ L29 to L35 come from the review of `877028f`, which passed in round 1, and L36 t
 | L45 | The page that allows a client left out task changes, and that Read includes the rules about health | Section 21.8. Both are named. |
 | L46 | The Health home named what waits without the safety text | Section 20.1. The text stands first in the block while something of section 03.7 waits. |
 
-The review of `8e1eb5a`, which passed in round 1, logged L47 to L50. They are drawn with the step that needs them.
+The review of `8e1eb5a`, which passed in round 1, logged L47 to L50. L51 to L58 come from the review of `0cf1e37`, which passed in round 1, and L59 to L62 from the phone development track (draft pull request 12).
+
+| No. | Settled point | Answer |
+| --- | --- | --- |
+| L47 | Which version a corrected record change carries | Section 16.5. The one that the page shows, and the button line names it. |
+| L50 | Both buttons "Keep this one" of a change that was written late | Sections 16.5 and 16.6. Each button names its value. |
+| L51 | "Changes in the mailbox: None" claimed more than Aidar can know | Section 21.9. "Asked to change nothing", and the warning names mail from strangers. |
+| L52, L53, L54 | Where a refused press shows its reason, choosing a client again, the token field | Section 21.9, rule 1, after row A-94 |
+| L55, L62 | The day of the end, one day before, the page after the end and without a date | Section 21.10 |
+| L57 | Nothing saved about the try | Section 21.3 |
+| L58 | The note of the next appointment did not name the other event | Section 16.1, and Today |
+| L60, L61 | The browser refuses the copy; the page without a number | Section 21.3 |
 
 The phone development track found that rule N4 contradicts rules S7 and S8 on the Health tab (point U3 of its review in draft pull request 9). Settled in section 02.3: the tab is absent for an account without any health right.
 
@@ -2285,14 +2433,16 @@ The others are open.
 | L31 | Before CP-03 | Section 21.8 describes one present access. A client can hold several, one per installation. List each one, and let the person choose which one the addition replaces, or add beside them. |
 | L32 | Before CP-03 | The medical review switch per person is specified and not drawn. |
 | L34 | Before the timeline is built | The visit of 12 February opens the Profile and not the visit. The row does not show its source, or which source stands first (MED-05). |
-| L47 | Before PA-02 | Which version a corrected record change carries is not shown (section 16.5). |
 | L48 | Before OP-03 | "1 statement waits" is specified for Medicines, the profile and the emergency card, and not drawn there. |
 | L49 | Before OP-07 | The cards for a relative and for a relationship show no Save, Correct and Reject (section 20.15). |
-| L50 | Before PA-02 | Both buttons "Keep this one" of a change that was written late should name their value (section 16.5). |
+| L56 | With SCR-HEALTH | The four-tab bar of an account without a health right is specified and not drawn. |
+| L59 | Before public registration opens | "Privacy" on Sign-in has no page or text behind it. It is left out of the code until then. |
 
 ### 22.5 Not drawn in this release
 
 Every screen is drawn. Parts that are specified and not drawn: the sheet "Add a record", the cold start without a connection, the pairing steps of Apple Health, the sheet that changes who does the daily work, the correction and withdrawal of a record that a person entered, the sheet that closes an unfiled urgent line, and the notice of a requested account closure on every page. The Chinese interface is drawn for the shell, the first viewport of Today, Sign-in and the page for an account that is not listed only. The line on Microsoft sign-in is drawn at 24 days only, and the four-tab bar of an account without a health right is not drawn. Landscape on a phone, 200 percent zoom and the reduced-motion variant are specified and not drawn. No physical device has been used.
+
+Rows of the architecture track that wait for their step: A-59, A-60, A-66 (reports outside Health, an earlier brief, forgetting one entry, pinning; KD-09 and PA-05), A-61 and A-69 (family record from a chat, the life of a family space; OP-07), A-62 to A-64 (visits, other health statements, corrected symptoms, kept editions; OP-03), A-72 (affected and repaired; PA-05) and A-74 (who activated a rule about health; before a second person).
 
 ## 23 / What was checked
 
@@ -2300,21 +2450,22 @@ These are checks by the builder of the mockups. They are not an independent revi
 
 | Check | Tool | Result on 2027-01-01 |
 | --- | --- | --- |
-| Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 6048 renders | All checks pass |
+| Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 6336 renders | All checks pass |
 | Allow an AI client: health starts off and stands apart, the answer repeats the switches, the receiving address and both buttons are shown, no person without a right is named. The mark of a client stands at its address and never at its name. A client that asks for more meets the same notice, the whole access and the end of the request, and only the health right that it asked for. Sign-in names no client. These pages have no tab bar and no link into Aidar. | Same | All checks pass |
 | Graph: map and list hold the same links. Timeline: the numbers per year and in the filter equal the rows. Expenses: every sum, every state of a claim and every "left" of a benefit is calculated and equals the expected answers of FX-HEALTH-CALC, and two currencies are never added. AI client: no approval is offered, nothing hints at health, a statement of the person reads as reported and changes nothing else, a new date is saved for review, and every empty answer has the neutral line. A disputed link is listed and counted as disputed. The seven states of a claim are those of the contract, and a payment without a claim is assigned to none. | Same | All checks pass |
 | Entries that wait: the severe symptom stands first, Confirm waits while a field is missing, the general list has no health word, the guidance stands first on both health pages, a condition that may be felt now stands with the symptoms and cannot be confirmed without the answer, the urgent entry chooses nobody, shows nothing that waits and cannot record before a person is chosen or without a connection, and no AI client offers a confirmation | Same | All checks pass |
 | Facts, changes and reports of rows A-49 to A-58: each page has its safety or limiting sentences, the number of reported facts and the figure of changed records follow from the rows, and the safety text stands above what waits on the Health home | Same | All checks pass |
 | Mail buttons: one per provider, none without a mail account, off while offline, and a busy one opens its page and starts nothing. The setup names the paid extra usage, the tools of the task and the end of the token. The page for an account that is not listed names nobody and leads nowhere into Aidar. | Same | All checks pass |
+| Two values: the three answers name their value, the earlier one holds, and nothing is put back. Closing a case ends no open item. What counts at once: off at the start, every change of something that Aidar holds waits, and no health detail stands on these pages. | Same | All checks pass |
 | Markup: tables, chart labels, links, no undefined class | Same | All checks pass |
 | Offline copy names the disconnected source and never claims full coverage. An urgent notice stands above the counts and opens its item; no other scenario shows one. The Visit Brief names every section, shows all 12 result rows with source and status, and never says "none". | Same | All checks pass |
 | The 16 cases of the product monitors give the state and the distance of the fixture | Same | All checks pass |
 | Intake never prints an unconditional "no urgent finding" while a file is not fully read, and its two numbers match the file list. The card and the profile show a gap beside a recorded entry. | Same | All checks pass |
 | Privacy: no health value, meeting text or household B name on Today, the widget or the attention list; no household A name in the first-use scenario | Same | All checks pass |
 | First viewport of Today: the next-appointment row ends above the tab bar | `mockups/tools/shots.js`, Chromium at 390 x 844, 8 scenarios x 3 themes x 3 densities x 2 languages; one exception for the urgent notice, section 03.1. The mail buttons end above it in compact and standard density, with the exceptions of section 03.1. | All checks pass |
-| Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 63 screens x 2 densities | All checks pass, 270 checks |
+| Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 66 screens x 2 densities | All checks pass, 276 checks |
 | Contrast | Computed from `tokens.js` | Section 07.2 |
 | Chart palette, colour-vision separation | Palette validator of the chart method | Pass on bg and panel |
-| Visual review of the 80 screenshots | By eye | Faults found and fixed are listed in `mockups/README.md` |
+| Visual review of the 83 screenshots | By eye | Faults found and fixed are listed in `mockups/README.md` |
 
 Not checked: a real iPhone or iPad, Safari, VoiceOver, 200 percent zoom, landscape, the Scriptable widget on a device.
