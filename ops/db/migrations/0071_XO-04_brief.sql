@@ -190,14 +190,121 @@ $$;
 -- The monitors of an edition
 ------------------------------------------------------------------------------------------------------------------------
 
+-- The form of a monitor in its rule: a name and a type, the measured items, the limits, and the weekdays when it is not
+-- for every day (1 is Monday). A limit in another unit than its item is kept as it is, and its state is unknown.
+create function ops.is_term(t jsonb) returns boolean
+language sql immutable set search_path = pg_catalog, ops, pg_temp as $$
+  select t is null or t = 'null' or coalesce(jsonb_typeof(t) = 'object' and t ?& '{value,unit,source,checked_on}' and char_length(t ->> 'unit') between 1 and 200
+    and coalesce(jsonb_typeof(t -> 'value') = 'string' and t ->> 'value' ~ '^-?\d{1,18}(\.\d{1,9})?$', t -> 'value' = 'null')
+    and coalesce(char_length(t ->> 'source') between 1 and 2000, true) and coalesce(t ->> 'checked_on' ~ '^\d{4}-\d\d-\d\d$', true), false)
+$$;
+create function ops.is_monitor(m jsonb) returns boolean
+language sql immutable set search_path = pg_catalog, ops, pg_temp as $$
+  select case when jsonb_typeof(m) is distinct from 'object' or jsonb_typeof(m -> 'items') is distinct from 'array' or jsonb_typeof(m -> 'limits') is distinct from 'array'
+      or jsonb_typeof(coalesce(m -> 'days', '[1]')) <> 'array' then false
+    else coalesce(m ->> 'type' in ('financial_product', 'exchange_rate', 'market_index', 'other') and char_length(m ->> 'name') between 1 and 200
+      and coalesce(m -> 'days' <> '[]' and m -> 'days' <@ '[1, 2, 3, 4, 5, 6, 7]', true)
+      and jsonb_array_length(m -> 'items') between 1 and 10 and jsonb_array_length(m -> 'limits') <= 20
+      and (select count(distinct x ->> 'key') = count(*) and bool_and(coalesce(x ->> 'key' ~ '^[A-Za-z0-9_.-]{1,40}$' and char_length(x ->> 'name') between 1 and 200
+          and char_length(x ->> 'unit') between 1 and 200 and char_length(x ->> 'source_address') <= 2000
+          and x ->> 'source_address' ~ '^https://[^\s"<>@/]{3,250}(/[^\s"<>]*)?$', false)) from jsonb_array_elements(m -> 'items') x)
+      and (select count(distinct x ->> 'key') = count(*) and coalesce(bool_and(coalesce(x ->> 'key' ~ '^[A-Za-z0-9_.-]{1,40}$' and x ->> 'side' in ('lower', 'upper')
+          and m -> 'items' @> jsonb_build_array(jsonb_build_object('key', x -> 'item')) and ops.is_term(x -> 'limit') and ops.is_term(x -> 'close_band')
+          and coalesce((x -> 'close_band' ->> 'value') !~ '^(-|[0.]+$)', true), false)), true) from jsonb_array_elements(m -> 'limits') x), false) end
+$$;
+alter table ops.rules add constraint rules_monitor_shape check (monitor is null or ops.is_monitor(monitor));
+-- A person checked the source on a day. Without that the value is not used.
+create function ops.is_checked(t jsonb) returns boolean
+language sql immutable set search_path = pg_catalog, ops, pg_temp as $$
+  select t ->> 'value' is not null and t ->> 'source' is not null and t ->> 'checked_on' is not null
+$$;
+
+-- A result keeps the name and the type that the rule had. An inherited one can be without them.
+alter table report.monitor_result
+  add column name text check (char_length(name) between 1 and 200),
+  add column monitor_type text check (monitor_type in ('financial_product', 'exchange_rate', 'market_index', 'other')),
+  add constraint monitor_result_named check ((name is null) = (monitor_type is null));
+select ops.open_columns('report.monitor_result', '{name, monitor_type}');
+
+-- The monitors that belong in the edition of a day.
+create function report.monitors_of(p_date date) returns setof ops.rules
+language sql stable set search_path = pg_catalog, report, pg_temp as $$
+  select r.* from ops.rules r where r.kind = 'monitor' and r.status = 'active' and r.health_subject_id is null
+    and coalesce(r.monitor -> 'days' @> to_jsonb(extract(isodow from p_date)::integer), true)
+$$;
 create function report.due_monitors(p_date date) returns jsonb
-language sql stable set search_path = pg_catalog, report, pg_temp as $$ select '[]'::jsonb $$;
+language sql stable set search_path = pg_catalog, report, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object('monitor_id', r.rule_id, 'name', r.monitor -> 'name', 'type', r.monitor -> 'type', 'items',
+      (select jsonb_agg(jsonb_build_object('item', x -> 'key', 'name', x -> 'name', 'unit', x -> 'unit', 'source_address', x -> 'source_address') order by n)
+       from jsonb_array_elements(r.monitor -> 'items') with ordinality i (x, n))) order by r.monitor ->> 'name', r.rule_id), '[]')
+  from report.monitors_of(p_date) r
+$$;
+
+-- What the author sent for something that is not on the list of this day.
+create function report.monitor_issues(p_found jsonb, p_date date) returns table(place jsonb, rank integer[])
+language sql stable set search_path = pg_catalog, report, pg_temp as $$
+  select case when r.rule_id is null then jsonb_build_array('monitors', f.n - 1, 'monitor_id') else jsonb_build_array('monitors', f.n - 1, 'readings', g.n - 1, 'item') end,
+    array[2, f.n, g.n]::integer[]
+  from jsonb_array_elements(p_found) with ordinality f (x, n) left join report.monitors_of(p_date) r on r.rule_id = (f.x ->> 'monitor_id')::uuid,
+    jsonb_array_elements(f.x -> 'readings') with ordinality g (x, n)
+  where r.rule_id is null and g.n = 1 or r.rule_id is not null and not r.monitor -> 'items' @> jsonb_build_array(jsonb_build_object('key', g.x -> 'item'))
+$$;
+
+-- One limit against a value of its item. p_value is null when the value is missing or not verified. Nothing is rounded.
+create function report.judge(l jsonb, p_value numeric, p_unit text) returns jsonb
+language sql immutable set search_path = pg_catalog, report, pg_temp as $$
+  select jsonb_build_object('key', l -> 'key', 'item', l -> 'item', 'side', l -> 'side', 'limit', case when t.known then l -> 'limit' -> 'value' end,
+    'close_band', case when t.banded then l -> 'close_band' -> 'value' end, 'unit', case when t.known then l -> 'limit' -> 'unit' end, 'distance', d.distance::text,
+    'state', s.state, 'flag', case when s.state in ('reached', 'close') then s.state end)
+  from (select ops.is_checked(l -> 'limit') as known, coalesce(ops.is_checked(l -> 'close_band') and l -> 'close_band' ->> 'unit' = p_unit, false) as banded) t,
+    lateral (select case when t.known and l -> 'limit' ->> 'unit' = p_unit
+      then case l ->> 'side' when 'lower' then p_value - (l -> 'limit' ->> 'value')::numeric else (l -> 'limit' ->> 'value')::numeric - p_value end end as distance) d,
+    lateral (select case when d.distance is null then 'unknown' when d.distance <= 0 then 'reached' when not t.banded then 'close_check_not_set'
+      when d.distance <= (l -> 'close_band' ->> 'value')::numeric then 'close' else 'clear' end as state) s
+$$;
+
+-- One row for each monitor of the day, also for one that nobody looked at. Everything that is computed is stored with it.
 create function report.store_monitors(b report.brief, p_found jsonb, p_at timestamptz) returns void
-language sql set search_path = pg_catalog, report, pg_temp as $$ select $$;
+language sql set search_path = pg_catalog, report, pg_temp as $$
+  insert into report.monitor_result (tenant_id, rule_id, rule_version, brief_id, observed_at, name, monitor_type, coverage, lead_only, items, limits, reference_figure, published_valuation)
+  select b.tenant_id, r.rule_id, r.row_version, b.brief_id, p_at, r.monitor ->> 'name', r.monitor ->> 'type',
+    case when c.looked = 0 then 'not_checked' when c.looked < c.items then 'partial' else 'complete' end, c.leads > 0 and c.verified = 0, c.list,
+    (select coalesce(jsonb_agg(report.judge(l.x, case when (i.x -> 'value_verified')::boolean then (i.x ->> 'value')::numeric end,
+        (select u ->> 'unit' from jsonb_array_elements(r.monitor -> 'items') u where u -> 'key' = l.x -> 'item')) order by l.n), '[]')
+     from jsonb_array_elements(r.monitor -> 'limits') with ordinality l (x, n) join jsonb_array_elements(c.list) i (x) on i.x -> 'item' = l.x -> 'item'),
+    f.x -> 'reference_figure', f.x -> 'valuation'
+  from report.monitors_of(b.local_date) r
+  left join lateral (select o.x from jsonb_array_elements(p_found) o (x) where (o.x ->> 'monitor_id')::uuid = r.rule_id) f on true
+  cross join lateral (
+    select count(*) as items, count(g.x) as looked, count(*) filter (where v.verified) as verified, count(*) filter (where g.x ->> 'value' is not null and not v.verified) as leads,
+      jsonb_agg(jsonb_build_object('item', m.x -> 'key', 'name', m.x -> 'name', 'unit', v.unit, 'value', g.x -> 'value', 'value_verified', v.verified,
+        'missing_reason', case when g.x is null then 'not_checked' else g.x ->> 'missing_reason' end, 'market_closed', coalesce((g.x -> 'market_closed')::boolean, false),
+        'change', case when v.verified then ((g.x ->> 'value')::numeric - (e.x ->> 'value')::numeric)::text end, 'observed_at', coalesce(g.x -> 'observed_at', to_jsonb(p_at)),
+        'published_at', g.x -> 'published_at', 'source_address', g.x -> 'source_address', 'previous', e.x) order by m.n) as list
+    from jsonb_array_elements(r.monitor -> 'items') with ordinality m (x, n)
+    left join lateral (select o.x from jsonb_array_elements(f.x -> 'readings') o (x) where o.x -> 'item' = m.x -> 'key') g on true
+    cross join lateral (select coalesce(g.x ->> 'unit', m.x ->> 'unit') as unit, coalesce(g.x ->> 'value' is not null and (g.x -> 'verified')::boolean
+      and g.x ->> 'unit' = m.x ->> 'unit' and g.x ->> 'source_address' = m.x ->> 'source_address', false) as verified) v
+    -- The latest verified value that an earlier edition of this person showed, in the same unit.
+    left join lateral (select jsonb_build_object('value', o.x -> 'value', 'date', k.local_date) as x
+      from report.monitor_result q join report.brief k on k.brief_id = q.brief_id, jsonb_array_elements(q.items) o (x)
+      where q.rule_id = r.rule_id and k.canonical and k.local_date < b.local_date and o.x -> 'item' = m.x -> 'key' and o.x ->> 'unit' = v.unit and (o.x -> 'value_verified')::boolean
+      order by k.local_date desc limit 1) e on true) c
+$$;
+
 create function report.monitor_lines(p_brief uuid) returns jsonb
-language sql stable set search_path = pg_catalog, report, pg_temp as $$ select '[]'::jsonb $$;
+language sql stable set search_path = pg_catalog, report, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object('monitor_id', r.rule_id, 'rule_version', r.rule_version, 'name', r.name, 'type', r.monitor_type, 'items', r.items,
+    'limits', r.limits, 'reference_figure', r.reference_figure, 'valuation', r.published_valuation) order by r.name, r.rule_id), '[]')
+  from report.monitor_result r where r.brief_id = p_brief and r.name is not null
+$$;
 create function report.monitor_states(p_brief uuid) returns jsonb
-language sql stable set search_path = pg_catalog, report, pg_temp as $$ select '[]'::jsonb $$;
+language sql stable set search_path = pg_catalog, report, pg_temp as $$
+  select coalesce(jsonb_agg(jsonb_build_object('monitor_id', r.rule_id, 'limits',
+    (select coalesce(jsonb_agg(jsonb_build_object('limit', l.x -> 'key', 'state', l.x -> 'state') order by l.n), '[]') from jsonb_array_elements(r.limits) with ordinality l (x, n)))
+    order by r.name, r.rule_id), '[]')
+  from report.monitor_result r where r.brief_id = p_brief
+$$;
 
 ------------------------------------------------------------------------------------------------------------------------
 -- The stored edition
@@ -356,6 +463,8 @@ begin
     return '{"outcome": "conflict_key"}';
   end if;
 
+  -- No rule changes from here to the end, so that the check and every line use one version of it.
+  perform pg_advisory_xact_lock_shared(hashtextextended(jsonb_build_array('rules', access.ctx_tenant())::text, 0));
   -- Every named record as it is now, in the transaction that stores the text. One that lost its evidence before the cutoff
   -- was read without it. One that lost it since was read with it.
   select coalesce(jsonb_object_agg(n.kind || ':' || n.id, jsonb_build_object('version', s.version, 'person', s.person, 'evidence', to_jsonb(s.evidence),
@@ -370,7 +479,9 @@ begin
       select n.place, n.rank, case
           when not coalesce((v.state -> 'stands')::boolean, false) or (n.version is null) <> (n.kind = 'fact') or n.version > (v.state ->> 'version')::integer then 'issue.record_gone'
           when v.state ->> 'person' is not null and (v.state ->> 'person')::uuid is distinct from n.person then 'issue.health_part' end
-      from report.named_records(i) n, lateral (select v_states -> (n.kind || ':' || n.id) as state) v) x
+      from report.named_records(i) n, lateral (select v_states -> (n.kind || ':' || n.id) as state) v
+      union all
+      select m.place, m.rank, 'issue.not_a_monitor' from report.monitor_issues(i -> 'monitors', v_today) m) x
     where x.reason is not null order by x.rank limit 20) f;
   if v_issues <> '[]' then return jsonb_build_object('outcome', 'invalid', 'issues', v_issues); end if;
 
@@ -528,7 +639,8 @@ end $$;
 
 grant execute on function report.brief_due(date, text), report.cutoff_digest(date), report.make_cutoff(timestamptz, text), report.cutoff_sources(timestamptz, text, text[]),
   report.unverified_behind(text, jsonb, uuid), report.is_usable(source.evidence, text), report.record_state(text, uuid), report.named_records(jsonb),
-  report.manifest(jsonb, jsonb), report.lost_of(jsonb), report.without_lost(jsonb, text[]), report.due_monitors(date), report.store_monitors(report.brief, jsonb, timestamptz),
+  report.manifest(jsonb, jsonb), report.lost_of(jsonb), report.without_lost(jsonb, text[]), ops.is_term(jsonb), ops.is_monitor(jsonb), ops.is_checked(jsonb), report.monitors_of(date), report.due_monitors(date),
+  report.monitor_issues(jsonb, date), report.judge(jsonb, numeric, text), report.store_monitors(report.brief, jsonb, timestamptz),
   report.monitor_lines(uuid), report.monitor_states(uuid), report.edition_of(date), report.part_json(report.brief_section), report.stages(report.brief),
   report.brief_json(report.brief), report.brief_day(date, timestamptz, text), report.brief_turn(timestamptz, text), report.brief_work(timestamptz, text),
   report.close_watch(date, jsonb), report.watch(timestamptz, text), report.home_brief(timestamptz, text), report.in_brief(report.daily_log, report.brief),
