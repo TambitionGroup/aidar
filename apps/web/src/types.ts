@@ -18,6 +18,7 @@ type Name =
       | "ExperienceReceipt"
     )
   | ("Difference" | "DifferenceReceipt")
+  | ("Agenda" | "SameReceipt")
   | ("Proposals" | "Proposal" | "DecisionReceipt");
 type Of<Key extends Name> = (typeof contract)[Key]["_zod"]["output"];
 export type Envelope<Data> = {
@@ -88,3 +89,8 @@ export type DifferenceReceipt = Of<"DifferenceReceipt">;
 export type AnswerDifferenceInput = (typeof contract)["AnswerDifferenceInput"]["_zod"]["input"];
 export type RecordReceipt = Of<"RecordReceipt">;
 export type ExperienceReceipt = Of<"ExperienceReceipt">;
+export type Agenda = Envelope<Of<"Agenda">>;
+export type AgendaEntry = Agenda["data"]["entries"][number];
+export type AgendaDay = Agenda["data"]["days"][number];
+export type SameAppointmentInput = (typeof contract)["SameAppointmentInput"]["_zod"]["input"];
+export type SameReceipt = Of<"SameReceipt">;

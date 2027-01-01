@@ -106,7 +106,9 @@ describe("an address", () => {
     ["/attention", { screen: "attention", bucket: "needs_attention" }],
     ["/attention?bucket=waiting_on_others", { screen: "attention", bucket: "waiting_on_others" }],
     ["/attention?bucket=nonsense", { screen: "notFound" }],
-    ["/agenda", { screen: "attention", bucket: "agenda_today" }],
+    ["/agenda", { screen: "agenda", days: 1 }],
+    ["/agenda?days=30", { screen: "agenda", days: 30 }],
+    ["/agenda?days=400", { screen: "agenda", days: 1 }],
     ["/item/abc-1", { screen: "item", id: "abc-1", evidence: false }],
     ["/item/abc-1/evidence", { screen: "item", id: "abc-1", evidence: true }],
     ["/item/%2e%2e%2fsession", { screen: "notFound" }],
@@ -132,9 +134,9 @@ describe("an address", () => {
   ])("%s opens its screen", (path, route) => {
     expect(parseRoute(new URL(path, "https://aidar.test"))).toEqual(route);
   });
-  it("of a list names the bucket, except for the two with an address of their own", () => {
+  it("of a list names the bucket, except for the one with an address of its own", () => {
     expect(attentionPath("needs_attention")).toBe("/attention");
-    expect(attentionPath("agenda_today")).toBe("/agenda");
+    expect(attentionPath("agenda_today")).toBe("/attention?bucket=agenda_today");
     expect(attentionPath("overdue")).toBe("/attention?bucket=overdue");
   });
 });

@@ -1,7 +1,8 @@
 // SCR-ATTENTION, also with the bucket of today's agenda: the exact set behind one count, for the same snapshot.
 import { useEffect } from "react";
 import { type Count, countView, firstUse, memberships, UNION } from "../counts.ts";
-import { dayOf, formatTime, hourOf, zoneName } from "../format.ts";
+import { DayStrip } from "../day-strip.tsx";
+import { formatTime, zoneName } from "../format.ts";
 import { Icon } from "../icons.tsx";
 import { Notices } from "../notices.tsx";
 import { Link, Note, Panel, Screen, SubHeader, Table, useApp, Waiting } from "../parts.tsx";
@@ -14,81 +15,26 @@ import type { Item } from "../types.ts";
 const COUNTED = BUCKETS.filter((bucket) => bucket !== "open_undated");
 type Counted = (typeof COUNTED)[number];
 
-function DayStrip({ rows, now }: { rows: Item[]; now: string }) {
+function DayOf({ rows, now }: { rows: Item[]; now: string }) {
   const { text, place } = useApp();
   const { t } = text;
   const clock = (instant: string) => formatTime(instant, place.zone, place.locale);
-  const hour = (instant: string, midnight: number) =>
-    dayOf(instant, place.zone) < place.today
-      ? 0
-      : dayOf(instant, place.zone) > place.today
-        ? midnight
-        : hourOf(instant, place.zone);
-  const ends: number[] = []; // the end of the last event in each lane
-  const events = rows.flatMap(({ record_id, starts_at, ends_at, title }) => {
-    if (!starts_at) return [];
-    const from = hour(starts_at, 24);
-    const to = Math.max(ends_at ? hour(ends_at, 24) : from + 0.5, from + 0.25);
-    const free = ends.findIndex((end) => end <= from);
-    const lane = free < 0 ? ends.length : free;
-    ends[lane] = to;
-    return [{ id: record_id, from, to, lane, open: !ends_at, starts_at, ends_at, title: text.title(title) }];
-  });
-  if (events.length === 0) return null;
-  const at = hourOf(now, place.zone);
-  const first = Math.floor(Math.min(8, at, ...events.map(({ from }) => from)) / 2) * 2;
-  const last = Math.ceil(Math.max(18, at, ...events.map(({ to }) => Math.min(to, 24))) / 2) * 2;
-  const x = (hours: number) => `${((Math.min(hours, last) - first) / (last - first)) * 100}%`;
-  const label = (hours: number) => `${String(hours).padStart(2, "0")}:00`;
-  const span = Math.max(2, Math.ceil((last - first) / 4 / 2) * 2);
-  const ticks = Array.from({ length: Math.floor((last - first) / span) + 1 }, (_none, n) => first + n * span);
+  const timed = rows.flatMap(({ record_id: id, starts_at, ends_at, title }) =>
+    starts_at ? [{ id, starts_at, ends_at, title }] : [],
+  );
+  if (timed.length === 0) return null;
   return (
     <Panel title={t("today")} aside={t("now", { time: clock(now) })}>
-      <div
-        className="strip"
-        role="img"
-        aria-label={t("day_strip", { count: events.length, from: label(first), to: label(last), now: clock(now) })}
-      >
-        <div className="strip-lanes" style={{ height: `calc(${Math.max(1, ends.length)} * 22 * var(--u))` }}>
-          {ticks.map((tick) => (
-            <i key={tick} className="strip-tick" style={{ left: x(tick) }} />
-          ))}
-          {events.map(({ id, from, to, lane, open }) => (
-            <i
-              key={id}
-              className={open ? "strip-event open-end" : "strip-event"}
-              style={{ left: x(from), right: `calc(100% - ${x(to)})`, top: `calc(${lane} * 22 * var(--u))` }}
-            />
-          ))}
-          <i className="strip-now" style={{ left: x(at) }} />
-        </div>
-        <div className="strip-hours">
-          {ticks.map((tick) => (
-            <span key={tick} style={{ left: x(tick) }}>
-              {label(tick)}
-            </span>
-          ))}
-        </div>
-      </div>
-      <ul className="legend">
-        <li>
-          <i className="swatch" /> {t("legend_event")}
-        </li>
-        {events.some(({ open }) => open) && (
-          <li>
-            <i className="swatch open-end" /> {t("legend_open_end")}
-          </li>
-        )}
-      </ul>
+      <DayStrip rows={timed} now={now} />
       <Table
         label={t("agenda")}
         columns={[
           { head: t("time"), width: 36 },
           { head: t("event"), width: 64 },
         ]}
-        rows={events.map(({ id, starts_at, ends_at, title }) => ({
+        rows={timed.map(({ id, starts_at, ends_at, title }) => ({
           id,
-          cells: [ends_at ? `${clock(starts_at)}–${clock(ends_at)}` : clock(starts_at), title],
+          cells: [ends_at ? `${clock(starts_at)}–${clock(ends_at)}` : clock(starts_at), text.title(title)],
         }))}
       />
     </Panel>
@@ -199,7 +145,7 @@ export function List({ copy, bucket }: { copy: Copy; bucket: Bucket }) {
           <p className="shown" data-shown={shown}>
             {t(shown === count ? "shown" : "shown_part", { shown, count, time })}
           </p>
-          {agenda && <DayStrip rows={list.rows} now={home.as_of} />}
+          {agenda && <DayOf rows={list.rows} now={home.as_of} />}
           {bucket === "needs_attention" && <Why copy={copy} rows={list.rows} />}
           <UnfiledLines lines={list.last.data.unfiled_urgent} />
           {list.rows.length > 0 ? (

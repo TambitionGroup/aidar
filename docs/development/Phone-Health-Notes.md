@@ -165,6 +165,9 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D42 | The page of a record that differs asks "Which one holds?" for each calendar or list by itself. The answer carries the time of the value that the page showed. The button names every field that differs. "Enter another day" comes with the form that corrects a record. | UX 16.6. An answer never takes a value that nobody saw. |
 | D43 | What a case taught has a block of its own on the page of the case. Its question after a closing or a correction stands only until the person answers it or leaves the page, and "Keep it as it is" and "Not now" send nothing. A reminder whose day went by is no fault while it is not touched. | UX 16.7 at 0578d84, KNOW-07. |
 | D44 | An answer closes only the form that was sent. A form that was opened while the answer was on its way stays. | L18 of the review of PR 24. It also made one test fail now and then. |
+| D45 | The agenda is a page of its own with Today, 7 days and 30 days. The count of Home opens it. The exact set of that count for its snapshot stays behind the filter of the lists (`/attention?bucket=agenda_today`), and the page reads the present state. A day is called free only when it is verified. Without that the page writes a dash in place of a zero. Bars stand for 7 days; for 30 days the table alone. | UX 16.1, NUM-02, HOME-03. |
+| D46 | An overlap stands on both rows with its minutes. The picture also draws "Attend the review", "Attend the call" and "Ask to move one". The rules of UX 16.1 and the contract have no such step, so the page says in words that an assistant can be asked and that the request waits as a proposal. | ACT-03. Aidar writes to no calendar by itself. |
+| D47 | "Is this the same?" stands once for each pair, above the days, and is put to the entry that the calendar made. | BOX-04. |
 
 ### Logged, not decided here
 
@@ -185,3 +188,6 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L13 | The line "What you said and have not confirmed" adds `numbers.said` and `private_items`. The contract does not say that the two never count the same one (L13). | With part C |
 | D-L14 | When the event cannot be read, Withdraw and Close offer only the plain button and do not say why (L15). A time without a day, or the day of a birthday without its month, is dropped without a word (L16). | Next version |
 | D-L15 | What a case taught is settled (D43). Left: a line of a list that was changed in the form and also elsewhere stays twice, and the form names the list (L17 of the review of PR 24). | Next version |
+| D-L16 | "No" to "Is this the same?" has no place in the contract, so the page has no such button and says that both stay until the person answers (UX 16.1). The question comes back at every visit. | With PA-02 part D |
+| D-L17 | The question about a calendar that is suddenly empty (UX 16.1) has no reading and no answer in the contract yet. | With PA-02 part D |
+| D-L18 | The agenda is tested with answers laid over the service. The tests are repeated with `GET /agenda` and the joining of two entries. This page joins only together with that service, because the tab and the count of Home open it. | Before the join, PA-02 part D |

@@ -8,6 +8,7 @@ import type { Bucket } from "./route.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { scrollOf, usePlace } from "./router.ts";
 import { ActivityScreen } from "./screens/activity.tsx";
+import { AgendaScreen } from "./screens/agenda.tsx";
 import { AtOnce } from "./screens/at-once.tsx";
 import { BriefScreen } from "./screens/brief.tsx";
 import { ClaimsScreen } from "./screens/claims.tsx";
@@ -70,6 +71,8 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
       return <Today copy={copy} />;
     case "attention":
       return <List copy={copy} bucket={route.bucket} />;
+    case "agenda":
+      return <AgendaScreen days={route.days} />;
     case "item":
       return <ItemScreen copy={copy} id={route.id} evidence={route.evidence} from={from} />;
     case "brief":
@@ -125,7 +128,7 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
 const screenOf = (route: Route) => {
   const { screen, ...which } = route;
   if ("id" in which) return `${screen} ${which.id}`;
-  if (screen === "tasks") return screen;
+  if (screen === "tasks" || screen === "agenda") return screen;
   if (route.screen === "log") return `log ${route.date}`;
   return screen === "attention" || screen === "original" ? screen : `${screen} ${Object.values(which).join()}`;
 };

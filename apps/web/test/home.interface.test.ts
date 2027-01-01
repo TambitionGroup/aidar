@@ -83,7 +83,11 @@ describe("the counts on the screen", () => {
     const { page, open } = await phone(a);
     await open("/");
     const figure = (await figures(page))[bucket];
-    await tap(page, `main [data-bucket=${bucket}]`);
+    // The agenda has a page of its own. Its set for this snapshot stands behind the filter of the lists.
+    if (bucket === "agenda_today") {
+      expect(await page.locator("main [data-bucket=agenda_today]").getAttribute("href")).toBe("/agenda");
+      await open("/attention?bucket=agenda_today");
+    } else await tap(page, `main [data-bucket=${bucket}]`);
     const { snapshot } = await json(a, "/api/v1/home");
     const list = await json(a, `/api/v1/attention?snapshot=${snapshot}&bucket=${bucket}`);
     expect(await page.locator(".shown").getAttribute("data-shown")).toBe(figure);

@@ -33,6 +33,7 @@ export type Route =
   | { screen: "today" | "sources" | "menu" | "settings" | "signInEnds" | "notFound" }
   | { screen: "mailRead" | "mailSetup" | "atOnce" }
   | { screen: "attention"; bucket: Bucket }
+  | { screen: "agenda"; days: AgendaDays }
   | { screen: "activity"; group: ActivityGroup; until: string | null }
   | { screen: "tasks"; group: TaskGroup }
   | { screen: "task"; id: string }
@@ -52,6 +53,9 @@ export type Route =
 export const SIGN_IN_ENDS = "/sign-in-ends";
 export const MAIL_READ = "/sources/mail-read";
 export const MAIL_SETUP = "/sources/mail-setup";
+/** So many days of the agenda are open at a time. */
+export const AGENDA_DAYS = [1, 7, 30] as const;
+export type AgendaDays = (typeof AGENDA_DAYS)[number];
 /** What counts at once (UX 21.11). */
 export const AT_ONCE = "/sources/at-once";
 const ID = "([A-Za-z0-9_.:~-]{1,200})";
@@ -110,7 +114,7 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
       return { screen: "connect", request: request || null };
     }
     case "agenda":
-      return { screen: "attention", bucket: "agenda_today" };
+      return { screen: "agenda", days: AGENDA_DAYS.find((known) => `${known}` === searchParams.get("days")) ?? 1 };
     case "attention": {
       const bucket = BUCKETS.find((known) => known === (searchParams.get("bucket") ?? "needs_attention"));
       return bucket ? { screen: "attention", bucket } : { screen: "notFound" };
@@ -140,9 +144,9 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
 }
 
 export function attentionPath(bucket: Bucket): string {
-  if (bucket === "needs_attention") return "/attention";
-  return bucket === "agenda_today" ? "/agenda" : `/attention?bucket=${bucket}`;
+  return bucket === "needs_attention" ? "/attention" : `/attention?bucket=${bucket}`;
 }
+export const agendaPath = (days: AgendaDays = 1): string => `/agenda${days === 1 ? "" : `?days=${days}`}`;
 export function activityPath(group: ActivityGroup = "runs", until: string | null = null): string {
   const words = new URLSearchParams({ ...(group !== "runs" && { group }), ...(until && { until }) }).toString();
   return `/activity${words && `?${words}`}`;

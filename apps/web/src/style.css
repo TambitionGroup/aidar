@@ -950,6 +950,13 @@ li.row + li.row {
   height: 46px; /* two targets below each other do not share a point, also where the words take two lines */
   padding-block: 9px;
 }
+/* A link of its own line below the title: the two targets do not share a point. */
+.table .said:has(> .more) {
+  margin: 12px 0 10px;
+}
+.table .said:has(> .more) + .said:has(> .more) {
+  margin-top: 28px;
+}
 .table s {
   color: var(--ink2);
 }
@@ -1129,6 +1136,10 @@ button.more {
 }
 .days > .later {
   margin-left: auto;
+}
+/* Only proposed: in no number, and never to be taken for an entry. */
+.panel.proposed {
+  border-style: dashed;
 }
 .strip {
   margin: 0 calc(16 * var(--u));
