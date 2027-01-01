@@ -1,12 +1,13 @@
 // SCR-TASKS/item: one open item, what it waits for, the steps that a person can take and its versions (UX 16.3).
 import { type ReactNode, useState } from "react";
+import { type Part, useDraft } from "../draft.ts";
 import { addDays, dayOf, formatDay, formatNear } from "../format.ts";
 import { Icon } from "../icons.tsx";
 import { wayTo } from "../opens.ts";
 import { Chip, Choice, Link, Note, Panel, Table, useAnswer, useApp } from "../parts.tsx";
 import { itemPath, taskPath, tasksPath } from "../route.ts";
 import { navigate } from "../router.ts";
-import { Field, Pick as PickOne, Problem, Refusal, type Refused, Sheet } from "../sheet.tsx";
+import { Field, Pick as PickOne, Problem, Refusal, type Refused, Said, Sheet } from "../sheet.tsx";
 import type { ChangeItemInput, ItemReceipt, Task, TaskRow } from "../types.ts";
 import { Answered } from "./answered.tsx";
 import { ClosedBy, STATE_TONE, useTaskWords } from "./tasks.tsx";
@@ -82,12 +83,6 @@ export function TaskScreen({ id }: { id: string }) {
   );
 }
 
-const Said = ({ children }: { children: ReactNode }) => (
-  <div className="line tone-ok" role="status">
-    <Icon name="check" size={16} />
-    <span>{children}</span>
-  </div>
-);
 /** What the step did, and what it did not do. */
 function Saved({ receipt }: { receipt: ItemReceipt }) {
   const { text } = useApp();
@@ -201,6 +196,7 @@ function Now({ data: { row, steps }, act, busy, show }: { data: Task["data"]; sh
     [t("task_repeats"), repeats && <Repeats repeats={repeats} />],
     [t("task_service"), text.service(row.service)],
     [t("task_person"), row.person],
+    [t("origin"), row.said_through && t("task_said_through", { name: row.said_through })],
   ];
   return (
     <Panel
@@ -267,6 +263,7 @@ function Now({ data: { row, steps }, act, busy, show }: { data: Task["data"]; sh
             {t(`opens_${opens.kind}`)}
           </Link>
         )}
+        {steps.confirm.allowed && at_once(t("task_confirm_own"), { action: "confirm" })}
         {steps.done.allowed && step("done", t("task_done"), !elsewhere)}
         {steps.waiting.allowed &&
           (waiting ? at_once(t("task_not_waiting"), correct({ waiting: null })) : step("waiting", t("task_waiting")))}
@@ -440,12 +437,13 @@ function History({ data: { versions, earlier, next } }: { data: Task["data"] }) 
 
 type FormProps = { row: TaskRow; steps: Task["data"]["steps"]; refused: Refused | null; close: () => void } & Act;
 /** The button that sends the form, with what stands in its way above it. */
-function Send({ words, problem, refused, busy }: { words: string; problem: string | null } & Sending) {
-  const { state } = useApp();
+function Send({ words, problem, refused, busy, clash = [] }: SendProps & Sending) {
+  const { state, text } = useApp();
   return (
     <>
       {problem && <Problem>{problem}</Problem>}
       {!problem && refused && <Refusing refused={refused} />}
+      {clash.length > 0 && <Problem>{text.t("draft_clash", { fields: clash.join(", ").toLocaleLowerCase() })}</Problem>}
       <div className="actions">
         <button type="submit" className="button primary" aria-disabled={busy || !state.online || undefined}>
           {words}
@@ -454,6 +452,7 @@ function Send({ words, problem, refused, busy }: { words: string; problem: strin
     </>
   );
 }
+type SendProps = { words: string; problem: string | null; clash?: readonly string[] };
 type Sending = { refused: Refused | null; busy: boolean };
 
 function DoneSheet({ act, close, refused, busy }: FormProps) {
@@ -479,7 +478,7 @@ function DoneSheet({ act, close, refused, busy }: FormProps) {
 }
 
 const LOOK_AGAIN = 7; // days, unless the person says otherwise (ACT-02)
-function WaitingSheet({ act, close, refused, busy }: FormProps) {
+function WaitingSheet({ row, act, close, refused, busy }: FormProps) {
   const { text, place } = useApp();
   const { t } = text;
   const [on, setOn] = useState("");
@@ -499,6 +498,7 @@ function WaitingSheet({ act, close, refused, busy }: FormProps) {
         <Field label={t("task_since_when")} type="date" max={place.today} value={since} onChange={setSince} />
         <Field label={t("task_next_look")} type="date" value={look} onChange={setLook} />
       </div>
+      {row.waiting && <p>{t("task_waits_already", { on: row.waiting.on ?? t("task_unnamed") })}</p>}
       <Send words={t("save")} {...{ problem, refused, busy }} />
       <Note>{t("task_then_waiting")}</Note>
     </Sheet>
@@ -544,40 +544,37 @@ const TYPES = [
   ...(["health", "appointment", "birthday", "contact", "points"] as const),
 ] satisfies NonNullable<TaskRow["type"]>[];
 const UNITS = ["day", "week", "month", "year"] as const;
-type Values = Record<"what" | "type" | "due" | "remind_on" | "amount" | "currency" | "every" | "unit" | "from", string>;
-/** The fields that say one thing together. Only the first of them says that there is anything. */
-const PARTS = [["what"], ["type"], ["due"], ["remind_on"], ["amount", "currency"], ["every", "unit", "from"]] as const;
-type Part = (typeof PARTS)[number];
-const isTyped = ([first, ...rest]: Part, form: Values, known: Values) => {
-  const differs = (name: keyof Values) => form[name].trim() !== known[name];
-  return differs(first) || (form[first].trim() !== "" && rest.some(differs));
-};
-/** What the person typed, over a newer version of everything else. */
-const over = (form: Values, known: Values, newer: Values): Values => {
-  const kept = PARTS.filter((part) => isTyped(part, form, known)).flatMap((part) => [...part]);
-  return { ...newer, ...Object.fromEntries(kept.map((name) => [name, form[name]])) };
-};
+const PARTS: readonly Part[] = [
+  ...([["what"], ["type"], ["due"], ["remind_on"]] as const),
+  ...([
+    ["amount", "currency"],
+    ["every", "unit", "from"],
+  ] as const),
+];
+const LABELS = {
+  what: "task_what",
+  type: "task_type",
+  due: "task_due",
+  remind_on: "task_reminder",
+  amount: "task_amount",
+  every: "task_every",
+} as const;
 /** Only what was typed is sent, so that nothing else is taken for the word of the person. */
 function CorrectSheet({ row, act, close, refused, busy }: FormProps) {
   const { text, place } = useApp();
   const { t } = text;
   const { short } = useTaskWords();
-  const now: Values = {
+  const now = {
     ...{ what: "text" in row.title ? row.title.text : "", type: row.type ?? "" },
     ...{ due: row.due ? dayOf(row.due, place.zone) : "", remind_on: row.remind_on ?? "" },
     ...{ amount: row.amount?.amount ?? "", currency: row.amount?.currency ?? "" },
     ...{ every: row.repeats ? `${row.repeats.every}` : "", unit: row.repeats?.unit ?? "month" },
     from: row.repeats?.from ?? "due",
   };
-  // The form is compared with the version that it was filled from, never with one that came later.
-  const [filled, setFilled] = useState({ version: row.row_version, known: now, form: now });
-  if (filled.version !== row.row_version)
-    setFilled({ version: row.row_version, known: now, form: over(filled.form, filled.known, now) });
-  const { form, known } = filled;
+  const { form: filled, put, typed, clash } = useDraft(row.row_version, now, PARTS);
+  const clashing = clash.map((first) => t(LABELS[first as keyof typeof LABELS]));
+  const form = filled as typeof now;
   const [problem, setProblem] = useState<string | null>(null);
-  const put = (name: keyof Values) => (value: string) =>
-    setFilled((last) => ({ ...last, form: { ...last.form, [name]: value } }));
-  const typed = (first: Part[0]) => PARTS.some((part) => part[0] === first && isTyped(part, form, known));
   const similar = (refused?.current.similar ?? []) as Similar[];
 
   function changesOf(): Changes | string {
@@ -664,10 +661,10 @@ function CorrectSheet({ row, act, close, refused, busy }: FormProps) {
               </ul>
             </div>
           </div>
-          <Send words={t("task_save_beside")} refused={null} {...{ problem, busy }} />
+          <Send words={t("task_save_beside")} refused={null} clash={clashing} {...{ problem, busy }} />
         </>
       ) : (
-        <Send words={t("save")} {...{ problem, refused, busy }} />
+        <Send words={t("save")} clash={clashing} {...{ problem, refused, busy }} />
       )}
       <Note>{t("task_correct_note")}</Note>
     </Sheet>

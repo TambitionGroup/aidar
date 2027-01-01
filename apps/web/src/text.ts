@@ -1414,6 +1414,11 @@ const en = {
   confirmed_correction:
     "You confirmed this as a correction: the new value applies back to its day, and what Aidar knew before stays on record.",
   confirmed_later_change: "You confirmed this as a later change: the earlier value was right until the new one began.",
+  task_said_confirmed: "It is your own entry now. No value changed.",
+  task_said_through: "Said through {name}. Not verified.",
+  task_confirm_own: "Confirm",
+  task_waits_already: "It waits already: {on}. Saving puts your words in its place.",
+  draft_clash: "Look again at what you typed here: {fields}. It was changed elsewhere meanwhile.",
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -2798,6 +2803,11 @@ const zh: Record<TextKey, string> = {
   touched: "该决定的影响",
   confirmed_correction: "您已确认这是更正：新值追溯至其生效日，Aidar 先前的认知仍保留在记录中。",
   confirmed_later_change: "您已确认这是之后发生的变更：在新值生效之前，先前的值是正确的。",
+  task_said_confirmed: "现在这是您自己的记录，内容未变。",
+  task_said_through: "由 {name} 转述，未核实。",
+  task_confirm_own: "确认",
+  task_waits_already: "此项已在等待：{on}。保存后将以您填写的内容取代。",
+  draft_clash: "请再次核对您在此填写的内容：{fields}。在此期间已在别处更改。",
 };
 export const UI: Record<Locale, Record<TextKey, string>> = { en, "zh-CN": zh };
 
