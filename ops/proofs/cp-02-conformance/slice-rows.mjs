@@ -9,7 +9,8 @@ const pg = createRequire(join(process.cwd(), "package.json"))("pg");
 const load = (path) => import(pathToFileURL(join(process.cwd(), path)).href);
 // Registers that describe the version itself. Every migration may change them.
 const REGISTERS = ["ops.schema_migration", "ops.export_object"];
-// The one value that a migration fills on purpose: 0034 gives an empty start to each connected mail and calendar source.
+// The values that a migration changes on purpose. `was` is the old value of a row that changes, empty if it is not named.
+// 0034 gives a start to each connected mail and calendar source. 0045 says of a verified entry who vouches for it.
 const FILLED = {
   "source.coverage": {
     column: "slots_from",
@@ -19,6 +20,11 @@ const FILLED = {
       );
       return row.mode !== "not_connected" && ["mail", "calendar"].includes(source?.kind) ? source.state_since : null;
     },
+  },
+  "report.daily_log": {
+    column: "certainty",
+    was: "verified",
+    value: (row) => (row.provenance === "user" ? "stated" : "evidenced"),
   },
 };
 
@@ -119,13 +125,14 @@ async function checkDigests(c) {
 function expected(name, before, after, said) {
   const rule = FILLED[name];
   if (!rule) return before[name];
+  const was = rule.was ?? null;
   const filled = before[name].map((row) =>
-    row[rule.column] === null ? { ...row, [rule.column]: rule.value(row, before) } : row,
+    row[rule.column] === was ? { ...row, [rule.column]: rule.value(row, before) } : row,
   );
   const count = filled.filter((row, i) => row[rule.column] !== before[name][i][rule.column]).length;
-  const empty = (rows) => rows.filter((row) => row[rule.column] === null).length;
-  if (count === 0 || empty(after[name] ?? []) === empty(before[name])) return before[name];
-  said.push(`${name}.${rule.column} is the one change, filled as intended in ${count} rows`);
+  const left = (rows) => rows.filter((row) => row[rule.column] === was).length;
+  if (count === 0 || left(after[name] ?? []) === left(before[name])) return before[name];
+  said.push(`${name}.${rule.column} changed as intended in ${count} rows`);
   return filled;
 }
 
