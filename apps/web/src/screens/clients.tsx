@@ -9,13 +9,13 @@ import { isUnsure, keyOf } from "../store.ts";
 import type { Client, Clients, Writer } from "../types.ts";
 import { OlderCopy } from "./answered.tsx";
 
-const CLIENTS = { path: "/api/v1/clients" };
+export const CLIENTS = { path: "/api/v1/clients" };
 type Work = Writer["function"];
 const NOBODY = "";
 
 /** What the last change came to. Never "saved" without the word of the service. */
-type Told = { tone: "ok" | "failed"; words: string } | null;
-function Outcome({ told }: { told: Told }) {
+export type Told = { tone: "ok" | "failed"; words: string } | null;
+export function Outcome({ told }: { told: Told }) {
   return told ? (
     <p className={`line tone-${told.tone}`} role={told.tone === "ok" ? "status" : "alert"}>
       <Icon name={told.tone === "ok" ? "check" : "failed"} size={16} />
@@ -25,7 +25,7 @@ function Outcome({ told }: { told: Told }) {
 }
 
 /** The names of the clients. Two of one name are told apart by their address, or by the day when they have none. */
-function useLabels(clients: Client[]) {
+export function useLabels(clients: Client[]) {
   const { place } = useApp();
   return new Map(
     clients.map((one) => {

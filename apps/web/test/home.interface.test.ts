@@ -107,7 +107,7 @@ describe("the counts on the screen", () => {
     const { coverage } = await json(browser, "/api/v1/home");
     const lines = (name: string) => page.getByRole("table", { name }).locator("tbody tr").count();
     expect(await lines("Sources that are not verified")).toBe(coverage.gaps.length);
-    expect(await lines("New mail notices only")).toBe(coverage.event_only.length);
+    expect(await lines("Sources read by notification only")).toBe(coverage.event_only.length);
   });
   it("say that sources were verified only when every source was", async () => {
     const { browser, place } = await person();

@@ -7,6 +7,7 @@ import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
 import type { Source, Sources } from "../types.ts";
 import { OlderCopy } from "./answered.tsx";
+import { MailBlock } from "./mail.tsx";
 
 const QUESTION = { path: "/api/v1/sources" };
 type FolderClass = Source["folder_classes"][number];
@@ -144,8 +145,15 @@ export function SourceTables({ copy: { home } }: { copy: Copy }) {
   const { t } = useApp().text;
   const { value, failure, again } = useAnswer<Sources>(QUESTION);
   if (!value) return <Waiting failure={failure} retry={again} />;
-  const { sources } = value.data;
-  if (sources.length === 0) return <OlderCopy failure={failure} />;
+  const { sources, mail_reader: reader } = value.data;
+  const mail = <MailBlock buttons={home.data.mail_buttons} reader={reader} />;
+  if (sources.length === 0)
+    return (
+      <>
+        <OlderCopy failure={failure} />
+        {mail}
+      </>
+    );
   // A reading that is overdue is known to the coverage of Today only.
   const late = new Set(home.coverage.gaps.map(({ ref }) => ref));
   const classes = sources.flatMap((source) =>
@@ -258,6 +266,7 @@ export function SourceTables({ copy: { home } }: { copy: Copy }) {
           />
         </Panel>
       )}
+      {mail}
     </>
   );
 }

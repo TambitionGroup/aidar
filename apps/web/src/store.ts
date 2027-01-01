@@ -1,10 +1,10 @@
 // Everything that the interface holds about the person. It lives in the memory of the open page only and is never
 // stored on the device (PUB-03). The end of the session clears it at once.
-import { ask, Failure, type FailureCode, type Method, read, write } from "./api.ts";
+import { ask, Failure, type FailureCode, type Issue, type Method, read, write } from "./api.ts";
 import { sameContent } from "./counts.ts";
 import { nextCheck } from "./refresh.ts";
 import type { Bucket } from "./route.ts";
-import type { Attention, Home, Item, Session } from "./types.ts";
+import type { Attention, Home, Item, MailProvider, Session } from "./types.ts";
 
 /** A copy of Today with the time of the device at which it arrived. */
 export type Copy = { home: Home; etag: string | null; receivedAt: number };
@@ -13,7 +13,10 @@ export type Slot<Value> = { value?: Value; failure?: FailureCode; loading?: bool
 /** One question to the service: an address, or an address with a body. */
 export type Question = { path: string; body?: object | undefined };
 export const keyOf = ({ path, body }: Question): string => (body ? `${path} ${JSON.stringify(body)}` : path);
-export type Sent<Value> = { value: Value } | { failure: FailureCode; current: Record<string, unknown> };
+export type Sent<Value> =
+  { value: Value } | { failure: FailureCode; current: Record<string, unknown>; issues: Issue[] };
+/** A press on a mail button that left no request in the service. Only its answer says why, so it is kept for the page. */
+export type Refusal = { provider: MailProvider; reason: string; at: string };
 export type State = {
   phase: "starting" | "in" | "out";
   /** Why the page is signed out, when it was signed in before. */
@@ -27,13 +30,14 @@ export type State = {
   checking: boolean;
   /** The time of a count that replaced the one the person had opened. */
   recounted: string | null;
+  refusal: Refusal | null;
   lists: Partial<Record<Bucket, Slot<List>>>;
   /** The answers to the questions of the open screens, each by its question. */
   answers: Record<string, Slot<unknown>>;
 };
 const EMPTY: State = {
   ...{ phase: "starting", ended: false, session: null, copy: null, newer: null, online: true, failure: null },
-  ...{ checking: false, recounted: null, lists: {}, answers: {} },
+  ...{ checking: false, recounted: null, refusal: null, lists: {}, answers: {} },
 };
 
 const HOME = "/api/v1/home";
@@ -191,9 +195,17 @@ export function createStore(onOtherPerson: () => void) {
     }
   }
 
-  /** Sends one change. The same change after a lost answer goes with the same key, so that it counts once. */
-  async function change<Value>(path: string, body?: object, method?: Method): Promise<Sent<Value> | null> {
-    const name = `${method} ${keyOf({ path, body })}`;
+  /**
+   * Sends one change. The same change after a lost answer goes with the same key, so that it counts once. With `renew`
+   * it has a key of its own each time: the service itself finds what is open, and an old key would answer with the past.
+   */
+  async function change<Value>(
+    path: string,
+    body?: object,
+    method?: Method,
+    renew = false,
+  ): Promise<Sent<Value> | null> {
+    const name = renew ? crypto.randomUUID() : `${method} ${keyOf({ path, body })}`;
     const key = unsure.get(name) ?? crypto.randomUUID();
     try {
       unsure.set(name, key);
@@ -203,8 +215,9 @@ export function createStore(onOtherPerson: () => void) {
       return { value: answer.value.body as Value };
     } catch (error) {
       const failure = codeOf(error);
-      if (!isUnsure(failure)) unsure.delete(name);
-      return { failure, current: error instanceof Failure ? error.current : {} };
+      if (renew || !isUnsure(failure)) unsure.delete(name);
+      const { current, issues } = error instanceof Failure ? error : { current: {}, issues: [] };
+      return { failure, current, issues };
     }
   }
 
@@ -214,8 +227,9 @@ export function createStore(onOtherPerson: () => void) {
     body: object | undefined,
     shown: Question,
     method?: Method,
+    renew = false,
   ): Promise<Sent<Value> | null> {
-    const answer = await change<{ data: Value }>(path, body, method);
+    const answer = await change<{ data: Value }>(path, body, method, renew);
     if (!answer) return null;
     if ("failure" in answer && isUnsure(answer.failure)) {
       // After a lost answer the service says itself whether the change arrived.
@@ -229,6 +243,27 @@ export function createStore(onOtherPerson: () => void) {
     await open(shown);
     void running.then(() => check(true));
     return "failure" in answer ? answer : { value: answer.value.data };
+  }
+
+  /** The present moment in the clock of the service, as the last copy told it. */
+  const serviceTime = () => {
+    const { copy } = state;
+    const passed = copy ? Date.now() - copy.receivedAt : 0;
+    return new Date(copy ? Date.parse(copy.home.as_of) + passed : Date.now()).toISOString();
+  };
+  /** Asks once for a reading of mail. False when nothing was started, null when the person is gone. */
+  async function readMail(provider: MailProvider): Promise<boolean | null> {
+    set({ refusal: null });
+    const at = serviceTime();
+    const sent = await change<{ data: { state: string } }>("/api/v1/mail-reads", { provider }, "POST", true);
+    if (!sent) return null;
+    if ("failure" in sent) {
+      const reason = isUnsure(sent.failure) ? "unsure" : (sent.issues[0]?.reason ?? sent.failure);
+      set({ refusal: { provider, reason, at } });
+    }
+    await running;
+    await check(true);
+    return "value" in sent && sent.value.data.state !== "not_started";
   }
 
   const askForAnother = () => sessionStorage.setItem(ANOTHER, "1");
@@ -272,11 +307,12 @@ export function createStore(onOtherPerson: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    ...{ start, openList, open, change, send, signOut, askForAnother },
+    ...{ start, openList, open, change, send, readMail, signOut, askForAnother },
     wantsAnother: () => sessionStorage.getItem(ANOTHER) !== null,
     refresh: () => check(true),
     showNewer: () => state.newer && show(state.newer),
     forgetRecount: () => state.recounted && set({ recounted: null }),
+    forgetRefusal: () => state.refusal && set({ refusal: null }),
     isStale: () => !state.online || (state.copy !== null && expired(state.copy)),
   };
 }

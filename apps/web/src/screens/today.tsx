@@ -2,6 +2,7 @@
 import { type Count, countView, firstUse } from "../counts.ts";
 import { dayOf, formatDate, formatDay, formatTime, zoneName } from "../format.ts";
 import { Icon, type IconName, Mark } from "../icons.tsx";
+import { MailRow } from "../mail.tsx";
 import { Notices } from "../notices.tsx";
 import { Chip, Header, Link, Outside, Screen, type Tone, toneOf, useApp, useWide } from "../parts.tsx";
 import { attentionPath, type Bucket, briefPath, itemPath } from "../route.ts";
@@ -220,9 +221,10 @@ export function Today({ copy }: { copy: Copy }) {
   const all = data.counts.needs_attention;
   // The union and the decision come first, also where the rest stands beside them.
   const early = signInNotice(copy)?.level === "note";
-  const rest = (copy.home.data.next_appointment || following.length > 0 || early) && (
+  const rest = (data.next_appointment || data.mail_buttons || following.length > 0 || early) && (
     <>
       <Appointment copy={copy} />
+      <MailRow buttons={data.mail_buttons} />
       <SignInLine copy={copy} early />
       {following.length > 0 && (
         <section className="panel list" aria-label={t("next_actions")}>

@@ -13,6 +13,7 @@ import { Connect, NotTrusted } from "./screens/connect.tsx";
 import { HistoryScreen } from "./screens/history.tsx";
 import { ItemScreen } from "./screens/item.tsx";
 import { List } from "./screens/list.tsx";
+import { MailRead, MailSetup } from "./screens/mail.tsx";
 import { HubPage, LaterPage, Menu, ServicePage } from "./screens/menu.tsx";
 import { NotListed } from "./screens/not-listed.tsx";
 import { NotFound, Original, Sources } from "./screens/plain.tsx";
@@ -80,6 +81,10 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
       return <Settings copy={copy} />;
     case "signInEnds":
       return <SignInEnds copy={copy} />;
+    case "mailRead":
+      return <MailRead copy={copy} />;
+    case "mailSetup":
+      return <MailSetup copy={copy} />;
     case "connect":
       return route.request ? <Connect key={route.request} request={route.request} /> : <NotTrusted />;
     case "hub":
@@ -157,6 +162,7 @@ export function AidarApp({ store, sent }: { store: Store; sent: Refused | null }
   }, [at.key]);
   useEffect(() => {
     if (route.screen !== "attention") store.forgetRecount();
+    if (route.screen !== "mailRead") store.forgetRefusal();
   }, [store, route.screen]);
   useEffect(() => {
     // A new screen is announced by its heading. A person who reads by touch sees no change.

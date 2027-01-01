@@ -21,6 +21,7 @@ const REASONS = ["disconnected", "moved", "no_permission", "not_found", "unauthe
 
 export type Route =
   | { screen: "today" | "sources" | "menu" | "settings" | "signInEnds" | "notFound" }
+  | { screen: "mailRead" | "mailSetup" }
   | { screen: "attention"; bucket: Bucket }
   | { screen: "item"; id: string; evidence: boolean }
   | { screen: "brief" | "wiki"; id: string }
@@ -33,6 +34,8 @@ export type Route =
   | { screen: "later"; surface: Later };
 
 export const SIGN_IN_ENDS = "/sign-in-ends";
+export const MAIL_READ = "/sources/mail-read";
+export const MAIL_SETUP = "/sources/mail-setup";
 const ID = "([A-Za-z0-9_.:~-]{1,200})";
 const BRIEF = new RegExp(`^/meeting/${ID}(/claims)?$`);
 const CLAIM = new RegExp(`^/claim/${ID}$`);
@@ -71,6 +74,10 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
       return { screen: "hub", hub: name };
     case SIGN_IN_ENDS.slice(1):
       return { screen: "signInEnds" };
+    case MAIL_READ.slice(1):
+      return { screen: "mailRead" };
+    case MAIL_SETUP.slice(1):
+      return { screen: "mailSetup" };
     case "connect": {
       // Opened by an AI client. Null: the service has refused the request and sends nobody back.
       const request = searchParams.has("problem") ? null : searchParams.get("request");
