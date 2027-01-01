@@ -526,6 +526,13 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
       order by x.health_subject_id is null, x.last_read_at desc limit 1) s on true
 $$;
 
+/* Marking goes through every table that can name a record, so one call marks no more than 25. What is left is not read then: the
+   list is partial, and the next one goes on. */
+create function life.marked_enough() returns boolean
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select coalesce(nullif(current_setting('aidar.marked', true), '')::integer, 0) >= 25
+$$;
+
 /* The record of an entry or a task that exists gets the persons whom its new words are about, before these words are written.
    The record is the item when the event only stands for it. The target as it is then, or null when this client may not mark it. */
 create function life.mark_target(t life.external_target, p_marker uuid[], p_receipt uuid) returns life.external_target
@@ -544,6 +551,7 @@ begin
     if ops.mark_health(v_table, coalesce(v_item, t.event_id), v_person) ->> 'outcome' <> 'done' then return null; end if;
   end loop;
   perform life.keep_marked(v_table, coalesce(v_item, t.event_id), p_receipt, split_part(access.ctx() ->> 'route', ':', 2));
+  perform set_config('aidar.marked', (coalesce(nullif(current_setting('aidar.marked', true), '')::integer, 0) + 1)::text, true);
   select * into strict t from life.external_target x where x.external_target_id = t.external_target_id;
   return t;
 end $$;
@@ -583,6 +591,7 @@ declare
   t life.external_target;
   x life.event;
 begin
+  if life.marked_enough() then return 'same'; end if;
   v_about := e ->> 'about_health' = 'yes';
   r := r || jsonb_build_object('about', v_about);
   if p_target is not null then
@@ -952,5 +961,5 @@ grant execute on function source.calendar_window(source.coverage, timestamptz, t
   life.write_reading(life.event, jsonb, text, text, timestamptz, uuid, boolean, text), life.take_reading(uuid, jsonb, timestamptz, uuid),
   life.join_target(uuid, uuid), life.join_listed(uuid, timestamptz, timestamptz), life.held_entries(uuid, date, date, timestamptz),
   life.missing_entries(source.coverage), life.not_seen(uuid, timestamptz, date, text), life.calendar_of(uuid), life.settle_gone(source.coverage, boolean), life.answer_emptied(uuid, boolean),
-  life.entry_marker(source.connection, life.external_target, text, text, boolean), life.mark_target(life.external_target, uuid[], uuid), life.entry_issue(jsonb), life.occurrence_day(jsonb),
+  life.entry_marker(source.connection, life.external_target, text, text, boolean), life.marked_enough(), life.mark_target(life.external_target, uuid[], uuid), life.entry_issue(jsonb), life.occurrence_day(jsonb),
   life.take_entry(source.connection, jsonb, timestamptz, uuid), api.report_calendar(jsonb) to aidar_app;
