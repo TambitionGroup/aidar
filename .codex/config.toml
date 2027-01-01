@@ -1,0 +1,6 @@
+# Wish of the Owner for reviews by ChatGPT (docs/development/ChatGPT-Round-1.md, section 05).
+# OpenAI documents review_model for the local command /review only. Whether a review started in a
+# pull request reads this file is not documented.
+model = "gpt-6.2-sol"
+review_model = "gpt-6.2-sol"
+model_reasoning_effort = "high"
