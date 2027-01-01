@@ -193,6 +193,8 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D70 | The end of an upload changes no open screen. It asks only for the list of the Inbox when that one is shown. | Found in the test: the arrival of a file took the text away that the person was typing. |
 | D71 | `connect-src` allows one more address, the upload address of Google Drive. | The bytes never pass through Aidar (BOX-02). |
 | D72 | A withdrawn item keeps its page, with the reason and no button. After Withdraw the person stays there. An item whose source is out of reach says "The source is not available" in place of its words. "By your word" stands at everything that the person ended without evidence, with the note beside it. | UX 16.3, L74; N308 and N309. |
+| D73 | A refused decision about a proposal is read with the words of the contract (`newer_revision`, `similar_exists`, `open_items`) and with the numbers of the items. Any other word, such as `record_changed`, shows the general sentence that the record changed in the meantime. | Contract of part A (packages/contracts/src/base.ts); note of thread A, 2027-01-01 |
+| D74 | `tasks-service.interface.test.ts` takes every step on the page of an open item with the service itself: priority, correction, waiting, done, open again, cancelled, a version of another device, withdrawn. The other tests of these pages lay the answers over the service. | Condition of thread A for joining PA-01 |
 
 ### Logged, not decided here
 
