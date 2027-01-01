@@ -2,7 +2,7 @@
 
 Pack version 1.0.0. Contract aidar.v1. Generated from packages/contracts/src/operators. Do not edit.
 
-Do not install this pack yet. It waits for steps PA-01 and XO-07, which builds what is missing.
+Do not install this pack yet. It waits for step XO-07, which builds what is missing.
 
 Creating, changing or enabling a scheduled task in a real AI account needs the authorization of the Owner each time.
 
@@ -26,16 +26,18 @@ Call get_context first. Stop, without any read at the provider, when one of thes
 
 Further reasons to stop:
 
-- claim_intake gives no lease. Tell the person that a question waits in Aidar, and read nothing.
+- claim_intake gives no lease. Read nothing. With held tell the person that a question waits in Aidar, and give its address.
 - The lease has ended, or the answer is STALE_VERSION because the file changed.
 
 ## Steps
 
-1. Claim from the destinations of get_context only.
-2. Read the file with your own connector and return findings with the expected revision, the pages that you read and the place of each finding.
-3. When the source itself marks a result as critical or an instruction as urgent, copy that mark with its words and its place. Never derive a mark from a value, a range or your own reading.
-4. Never move or rename the file. Filing is an approved change under R4.
-5. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
+1. Claim from a destination of get_context, which gives the file that waits longest, or claim the one file that the person named by its intake_id, its provider_ref or its name. Never guess a name. When several files carry it, show the candidates and let the person choose.
+2. Open the file by the provider_ref of the answer with your own connector. Return findings with the expected_revision of the answer, the pages that you read and the place of each finding. One document is one finding, and a date or a term that it states is another.
+3. When you could not read every page, say so in pages and return what you found. When the lease ends while you read, claim again with the same request_key.
+4. The answer held after your findings is no failure. A person decides in Aidar. Send nothing more for the file.
+5. When the source itself marks a result as critical or an instruction as urgent, copy that mark with its words and its place. Never derive a mark from a value, a range or your own reading.
+6. Never move or rename the file. Filing is an approved change under R4.
+7. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
 
 ## Request keys
 
@@ -43,6 +45,7 @@ Build each request_key from the parts below and in this order. The same thing al
 
 | Pattern | For | Synthetic example |
 | --- | --- | --- |
+| `{role}/claim/{reference}/{date}/{number}` | claim_intake. reference is what you name: the destination, the intake_id, the provider_ref or the name. number counts your claims of it on this day from 1. The same key again only renews the lease that it gave. | `R5/claim/d-2/2027-03-13/1` |
 | `{role}/findings/{intake}/{revision}/{lease}` | submit_findings. revision is the expected revision, lease the generation of the lease. | `R5/findings/i-9/4/2` |
 
 binding is the value of get_context, never the name of the account. Of a longer part take only its end: of a reference the last 120 characters, of an attachment the last 20, of policy_digest and any other digest the last 16.

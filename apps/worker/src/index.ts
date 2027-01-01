@@ -10,15 +10,17 @@ import { openDrive } from "./drive.ts";
 import { JOB_OPERATIONS, type Lease } from "./operations.ts";
 import { type RunCalls, runOnce } from "./run.ts";
 import { isActive, isFirstHour, readSettings, type SweepEnv, type SweepSettings } from "./settings.ts";
+import { type SweepReport, sweep } from "./sweep.ts";
 
-export { DriveError, type DriveReader, openDrive, openUploadDrive, type PlacedFile } from "./drive.ts";
-export { JOB_OPERATIONS } from "./operations.ts";
+export { DriveError, type DriveItem, type DriveReader, openDrive, openUploadDrive, type PlacedFile } from "./drive.ts";
+export { JOB_OPERATIONS, type Lease } from "./operations.ts";
 export { isSimulator, type SweepEnv } from "./settings.ts";
 
 const LEASE_SECONDS = 300;
 const digest = async (bytes: BufferSource) => new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
 
-function callsOf(data: DataAccess, { credential, drive }: SweepSettings): RunCalls {
+/** What a job may ask of the database, each call with its own lease. */
+function jobCalls(data: DataAccess, drive: string | null): Omit<RunCalls, "expire" | "claim"> {
   const asJob = async <Args, Result>(
     job: Lease,
     operation: Operation<Args, Result, "principal">,
@@ -28,18 +30,7 @@ function callsOf(data: DataAccess, { credential, drive }: SweepSettings): RunCal
     const principal: Principal = { kind: "job", verifier: await digest(secret), route: `job:${job.kind}` };
     return (await data.call(principal, operation, args)).result;
   };
-  const asService = async <Args, Result>(
-    route: string,
-    operation: Operation<Args, Result, "principal">,
-    args: Args,
-  ): Promise<Result> => {
-    const verifier = await digest(new TextEncoder().encode(credential));
-    return (await data.call({ kind: "job_service", verifier, route }, operation, args)).result;
-  };
   return {
-    expire: () => asService("service:expire", JOB_OPERATIONS.expireRows, {}),
-    claim: async (limit) =>
-      (await asService("service:claim_jobs", JOB_OPERATIONS.claimJobs, { limit, lease_seconds: LEASE_SECONDS })).jobs,
     close: (job) => asJob(job, JOB_OPERATIONS.runClosure, {}),
     rebuild: (job, last) => asJob(job, JOB_OPERATIONS.rebuild, { last }),
     release: async (job, error) => void (await asJob(job, JOB_OPERATIONS.releaseJob, { error })),
@@ -53,6 +44,27 @@ function callsOf(data: DataAccess, { credential, drive }: SweepSettings): RunCal
       void (await asJob(job, JOB_OPERATIONS.pauseSweep, { error, untouched })),
   };
 }
+
+function callsOf(data: DataAccess, { credential, drive }: SweepSettings): RunCalls {
+  const asService = async <Args, Result>(
+    route: string,
+    operation: Operation<Args, Result, "principal">,
+    args: Args,
+  ): Promise<Result> => {
+    const verifier = await digest(new TextEncoder().encode(credential));
+    return (await data.call({ kind: "job_service", verifier, route }, operation, args)).result;
+  };
+  return {
+    ...jobCalls(data, drive),
+    expire: () => asService("service:expire", JOB_OPERATIONS.expireRows, {}),
+    claim: async (limit) =>
+      (await asService("service:claim_jobs", JOB_OPERATIONS.claimJobs, { limit, lease_seconds: LEASE_SECONDS })).jobs,
+  };
+}
+
+/** Reads one folder inside the request of a person who holds the lease of its sweep. What is left follows with the schedule. */
+export const sweepOne = (data: DataAccess, drive: string | null, job: Lease): Promise<SweepReport> =>
+  sweep({ ...jobCalls(data, drive), claim: async () => [job] });
 
 export async function scheduled(event: { scheduledTime: number }, env: SweepEnv): Promise<void> {
   try {

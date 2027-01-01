@@ -16,6 +16,7 @@ import {
   Version,
   Zone,
 } from "../base.ts";
+import { inboxSchemas } from "./inbox.ts";
 
 // Health
 export const Examination = object({
@@ -124,4 +125,4 @@ export const WidgetSummary = object({
 });
 
 /** The shapes of this folder that have a name in the contract. */
-export const phoneSchemas = { Examination, HealthBatch, HealthBatchReceipt, WidgetSummary };
+export const phoneSchemas = { ...inboxSchemas, Examination, HealthBatch, HealthBatchReceipt, WidgetSummary };

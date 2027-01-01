@@ -1127,14 +1127,6 @@ end $$;
 
 do $$
 begin
-  -- A question about entries or tasks that would end is a new version of its line as soon as it is about more, fewer or other ones.
-  -- So an answer to the earlier question is stale and ends nothing.
-  perform ops.swap_text('ops.guard_exception()', $t$(old.state, old.closed_reason, old.closed_note) then
-    return new;$t$, $t$(old.state, old.closed_reason, old.closed_note) then
-    if old.detail ? 'would_end' and (new.detail -> 'would_end', new.detail -> 'which') is distinct from (old.detail -> 'would_end', old.detail -> 'which') then
-      new.row_version := old.row_version + 1;
-    end if;
-    return new;$t$);
   -- A reading of a calendar locks the event before its target, in the same order as an approval. It compares each field with the
   -- last reading of this field, because the report of a change brings only the fields of the change.
   perform ops.swap_text('life.take_reading(uuid, jsonb, timestamptz, uuid)', $t$begin

@@ -4,7 +4,8 @@ import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { AREAS, addressOf } from "../access.ts";
 import { formatDay } from "../format.ts";
 import { Icon } from "../icons.tsx";
-import { Chip, Choice, Domain, Note, Panel, Table, useAnswer, useApp, Waiting } from "../parts.tsx";
+import { Chip, Choice, Domain, Link, Note, Panel, Table, useAnswer, useApp, Waiting } from "../parts.tsx";
+import { AT_ONCE } from "../route.ts";
 import { isUnsure, keyOf } from "../store.ts";
 import type { Client, Clients, Writer } from "../types.ts";
 import { OlderCopy } from "./answered.tsx";
@@ -372,6 +373,11 @@ export function AccessLists() {
               ))}
             </div>
             <Note>{t("access_note")}</Note>
+            {clients.some(({ entry_switches }) => entry_switches) && (
+              <Link className="more" to={AT_ONCE}>
+                {t("once_title")}
+              </Link>
+            )}
           </>
         )}
         <Outcome told={ended} />

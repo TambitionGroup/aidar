@@ -93,13 +93,19 @@ type FieldProps = {
   min?: string;
   max?: string;
   inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
+  /** For a text of some sentences. */
+  long?: boolean;
 };
-export function Field({ label, type = "text", value, onChange, min, max, inputMode }: FieldProps) {
+export function Field({ label, type = "text", value, onChange, min, max, inputMode, long = false }: FieldProps) {
   const id = useId();
   return (
-    <div className="field">
+    <div className={long ? "field wide" : "field"}>
       <label htmlFor={id}>{label}</label>
-      <input {...{ id, type, value, min, max, inputMode }} onChange={({ target }) => onChange(target.value)} />
+      {long ? (
+        <textarea {...{ id, value }} rows={3} onChange={({ target }) => onChange(target.value)} />
+      ) : (
+        <input {...{ id, type, value, min, max, inputMode }} onChange={({ target }) => onChange(target.value)} />
+      )}
     </div>
   );
 }
@@ -154,3 +160,12 @@ export const Said = ({ children }: { children: ReactNode }) => (
     <span>{children}</span>
   </div>
 );
+
+/** One step of a page. It stays readable while it cannot be taken. */
+export function Button({ words, press, off = false }: { words: string; press: () => void; off?: boolean }) {
+  return (
+    <button type="button" className="button" aria-disabled={off || undefined} onClick={() => !off && press()}>
+      {words}
+    </button>
+  );
+}

@@ -9,7 +9,10 @@ import {
 } from "@aidar/contracts";
 
 export type Current = Extract<ErrorBody, { code: "STALE_VERSION" }>["current"];
-export type Issues = Extract<ErrorBody, { issues?: unknown }>["issues"];
+type Plain = Extract<ErrorBody, { issues?: unknown }>;
+export type Issues = Plain["issues"];
+/** What a refusal about a file that was named can add. */
+export type AboutFile = Pick<Plain, "candidates" | "not_every_source_read">;
 
 /** A refusal with one code of the outcome catalogue. It carries no text for the caller. */
 export class Refusal extends Error {
@@ -17,11 +20,13 @@ export class Refusal extends Error {
   readonly issues: Issues;
   /** The present values, for STALE_VERSION. */
   readonly current: Current | undefined;
-  constructor(code: ErrorCode, issues?: Issues, current?: Current) {
+  readonly aboutFile: AboutFile;
+  constructor(code: ErrorCode, issues?: Issues, current?: Current, aboutFile: AboutFile = {}) {
     super(code);
     this.code = code;
     this.issues = issues;
     this.current = current;
+    this.aboutFile = aboutFile;
   }
 }
 export const invalid = (path: (string | number)[], reason: NonNullable<Issues>[number]["reason"]) =>
@@ -56,10 +61,11 @@ export const redirect = (location: string): Response =>
   new Response(null, { status: 302, headers: { ...COMMON, location } });
 /** The browser itself opened this address, so that a refusal has to lead to a page and not to a body. */
 export const isNavigation = (request: Request): boolean => request.headers.get("sec-fetch-mode") === "navigate";
-export const errorBody = ({ code, issues, current }: Refusal) => ({
+export const errorBody = ({ code, issues, current, aboutFile }: Refusal) => ({
   ...{ contract: CONTRACT, code, message_key: `code.${code}` },
   ...(issues && { issues }),
   ...(current && { current }),
+  ...aboutFile,
 });
 export const refusal = (refused: Refusal): Response => json(errorBody(refused), OUTCOMES[refused.code].http);
 

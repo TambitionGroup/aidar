@@ -52,6 +52,7 @@ export * from "./knowledge/brief.ts";
 export * from "./knowledge/mail.ts";
 export * from "./knowledge/rules.ts";
 export * from "./knowledge/schemas.ts";
+export * from "./phone/inbox.ts";
 export * from "./phone/schemas.ts";
 
 const schemaMap = {

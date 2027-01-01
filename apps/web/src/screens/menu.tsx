@@ -2,7 +2,7 @@
 import { AccountPanel } from "../account.tsx";
 import { Icon, type IconName } from "../icons.tsx";
 import { Link, Name, Panel, Screen, SubHeader, useApp } from "../parts.tsx";
-import { attentionPath, type Bucket, type Hub, type Later, servicePath } from "../route.ts";
+import { type Hub, type Later, servicePath } from "../route.ts";
 import type { Copy } from "../store.ts";
 import { ENTRIES, HEALTH, KNOWLEDGE, SERVICE_ICONS, SURFACES, type SurfaceName } from "../surfaces.ts";
 
@@ -84,7 +84,7 @@ export function HubPage({ hub }: { hub: Hub }) {
 }
 
 /** Says what will stand here, and that nothing is held back in the meantime. */
-function NotBuilt({ title, about, tab, back, now }: Record<"title" | "about" | "tab" | "back", string> & Now) {
+function NotBuilt({ title, about, tab, back }: Record<"title" | "about" | "tab" | "back", string>) {
   const { text } = useApp();
   const { t } = text;
   return (
@@ -93,11 +93,6 @@ function NotBuilt({ title, about, tab, back, now }: Record<"title" | "about" | "
         <p>{about}</p>
         <p className="muted">{t("later_body")}</p>
         <div className="actions">
-          {now && (
-            <Link className="button primary" to={attentionPath(now)}>
-              {text.word(`bucket.${now}`)}
-            </Link>
-          )}
           <Link className="button" to="/">
             {t("to_today")}
           </Link>
@@ -106,7 +101,6 @@ function NotBuilt({ title, about, tab, back, now }: Record<"title" | "about" | "
     </Screen>
   );
 }
-type Now = { now?: Bucket | undefined };
 
 export function ServicePage({ number }: { number: number }) {
   const { name, about } = useApp().text.serviceAt(number);
@@ -115,12 +109,10 @@ export function ServicePage({ number }: { number: number }) {
 
 const areaOf = (surface: Later): string => {
   for (const [hub, names] of Object.entries(HUBS)) if (names.some((name) => name === surface)) return `/${hub}`;
-  return surface === "inbox" ? "/inbox" : surface === "search" ? "/" : "/menu";
+  return surface === "search" ? "/" : "/menu";
 };
 export function LaterPage({ surface }: { surface: Later }) {
   const { t } = useApp().text;
   const tab = areaOf(surface);
-  const now = surface in SURFACES ? SURFACES[surface as SurfaceName].now : undefined;
-  const back = tab === "/inbox" ? "/" : tab;
-  return <NotBuilt title={t(`s_${surface}`)} about={t(`about_${surface}`)} {...{ tab, back, now }} />;
+  return <NotBuilt title={t(`s_${surface}`)} about={t(`about_${surface}`)} tab={tab} back={tab} />;
 }

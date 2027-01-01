@@ -532,6 +532,20 @@ describe("the destinations that a client may claim from", () => {
     expect((await kinds(writer)).sort()).toEqual(plain());
     await state("active");
   });
+  it("leave out the folder of another member, and of a source that is paused", async () => {
+    const reader = await client(["aidar.intake"]);
+    const set = (column: string, value: string) =>
+      db.admin.query(`update source.connection set ${column} = $2 where connection_id = $1`, [id("SRC-A-GD2"), value]);
+    const others = plain().filter(([x]) => x !== id("SRC-A-GD2/Inbox/personal"));
+    expect(others).toHaveLength(general.length - 1);
+    await db.admin.query("insert into access.account (account_id) values ($1)", [id("another member")]);
+    await set("owner_account_id", id("another member"));
+    expect((await kinds(reader)).sort()).toEqual(others);
+    await set("owner_account_id", a.account);
+    await set("state", "paused");
+    expect((await kinds(reader)).sort()).toEqual(others);
+    await set("state", "active");
+  });
   it("are empty for a client without the scope for the Inbox", async () => {
     for (const verifier of [operator, await client(["aidar.health.write"], { add: [person] })])
       expect((await context(verifier)).destinations).toEqual([]);

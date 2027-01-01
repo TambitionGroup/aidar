@@ -55,3 +55,14 @@ export function useDraft(version: number, now: Values, parts: readonly Part[], s
     typed: (first) => parts.some((part) => part[0] === first && isTyped(part, form, known)),
   };
 }
+
+/** A form for something new. What was typed stays while another kind, with other fields, is chosen. */
+export function useEntry(now: Values, parts: readonly Part[]): Draft {
+  const [own, setOwn] = useState<Values>({});
+  const form = { ...now, ...own };
+  return {
+    ...{ form, clash: [] },
+    put: (name) => (value) => setOwn((last) => ({ ...last, [name]: value })),
+    typed: (first) => parts.some((part) => part[0] === first && isTyped(part, form, now)),
+  };
+}

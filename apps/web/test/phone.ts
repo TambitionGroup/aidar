@@ -242,7 +242,7 @@ export const smallTargets = (page: Page): Promise<string[]> =>
     const found: string[] = [];
     const sheet = document.querySelector("dialog[open]");
     for (const target of (sheet ?? document).querySelectorAll<HTMLElement>("a, button, input")) {
-      if (target.closest(".skip")) continue;
+      if (target.closest(".skip, [hidden]")) continue;
       target.scrollIntoView({ block: "center" });
       const { left, top, width, height } = target.getBoundingClientRect();
       const [x, y] = [left + width / 2, top + height / 2];

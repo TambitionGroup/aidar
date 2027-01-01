@@ -112,7 +112,8 @@ function Card({ claim, shown, onDone }: CardProps) {
     if (!sent) return;
     if ("failure" in sent)
       return setProblem({ failure: sent.failure, now: sent.current.fact_value, version: row_version });
-    setOpen(null);
+    // Only the form that was sent is done. One that was opened meanwhile stays.
+    setOpen((now) => (now === open ? null : now));
     onDone(sent.value);
   }
   function save(event: FormEvent) {

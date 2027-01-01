@@ -1,14 +1,11 @@
 // The map of Aidar: every surface of the design with its address, and whether it is built. The lists that lead to them
 // and the pages that stand in for a later step are drawn from this map, so that no surface can be left out.
 import type { IconName } from "./paths.ts";
-import type { Bucket } from "./route.ts";
 
 type Surface = {
   path: string;
   icon: IconName;
   built?: true;
-  /** A list that is built already and holds a part of what this surface will show. */
-  now?: Bucket;
 };
 const map = <Name extends string>(surfaces: Record<Name, Surface>): Record<Name, Surface> => surfaces;
 
@@ -17,7 +14,7 @@ const entries = map({
   log: { path: "/log", icon: "list", built: true },
   sources: { path: "/sources", icon: "cloud", built: true },
   tasks: { path: "/tasks", icon: "calendar", built: true },
-  proposals: { path: "/proposals", icon: "swap", now: "approval_needed" },
+  proposals: { path: "/proposals", icon: "swap", built: true },
   monitors: { path: "/monitors", icon: "document" },
   stats: { path: "/stats", icon: "ledger" },
   rules: { path: "/rules", icon: "approval" },

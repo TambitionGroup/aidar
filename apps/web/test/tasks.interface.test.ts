@@ -221,13 +221,15 @@ describe("tasks and dates", () => {
     const closed = { on: "2027-03-12", by: "user" as const, self: true, reason: null, evidence: null };
     const rows = [
       row("Library books back", { state: "done", closed }),
+      row("Hydro bill", { type: "bill", state: "done", closed: { ...closed, reason: "Paid at the bank" } }),
       row("Internet bill", { state: "done", closed: { ...closed, by: "job", self: false, evidence: "EV-7" } }),
       row("Compare phone plans", { state: "cancelled", closed: { ...closed, reason: "Plan stays as it is" } }),
     ];
     const { page, open } = await opened({ list: () => ({ data: tasks(rows, { group: "closed" }) }) });
     await open("/tasks?group=closed");
     expect(await lines(page, "Closed items")).toEqual([
-      ["Library books back", "Done Fri 12 Mar", "You I confirmed it myself"],
+      ["Library books back", "Done Fri 12 Mar", "You By your word"],
+      ["Hydro bill", "Done Fri 12 Mar", "You By your word “Paid at the bank”"],
       ["Internet bill", "Done Fri 12 Mar", "Aidar Open what shows it , opens the page of the provider in a new tab"],
       ["Compare phone plans", "Cancelled Fri 12 Mar", "You “Plan stays as it is”"],
     ]);
@@ -612,20 +614,41 @@ describe("one open item", () => {
     await expect.poll(() => changes[0]?.body.changes).toEqual({ case: null });
   });
 
-  it("is withdrawn with a reason and leaves for the list", async () => {
-    let there = true;
-    const one = row("Entered twice");
+  it("is withdrawn with a reason, and its page stays readable without a button", async () => {
+    let now = task(row("Entered twice"));
+    const closed = { on: "2027-03-15", by: "user" as const, self: true, reason: "Entered twice", evidence: null };
+    const none = { allowed: false };
     const sent = () => {
-      there = false;
+      now = task(row("Entered twice", { state: "withdrawn", closed }), {
+        steps: {
+          ...{ correct: none, priority: none, waiting: none, done: { allowed: false, needs: null } },
+          ...{ cancel: { allowed: false, scope_needed: false }, reopen: none, withdraw: none, confirm: none },
+        },
+      });
       return committed({ disposition: "withdrawn" });
     };
-    const { page, open, changes } = await opened({ one: () => (there ? task(one) : null), sent });
-    await open(`/tasks/${one.id}`);
+    const { page, open, changes } = await opened({ one: () => now, sent });
+    await open("/tasks/IT-1");
     await button(page, "Withdraw").tap();
     await sheet(page).getByLabel("Reason").fill("Entered twice");
     await sheet(page).getByRole("button", { name: "Withdraw" }).tap();
-    await expect.poll(() => pathOf(page)).toBe("/tasks");
+    await expect.poll(async () => (await pairs(page)).Withdrawn).toBe("Mon 15 Mar, You “Entered twice”");
     expect(changes[0]?.body).toEqual({ action: "withdraw", expected_version: 3, reason: "Entered twice" });
+    expect(await page.getByRole("main").getByRole("button").count()).toBe(0);
+    // An older line of the Daily Log leads to it.
+    await open("/tasks/IT-1");
+    expect(await pairs(page)).toMatchObject({ Withdrawn: "Mon 15 Mar, You “Entered twice”" });
+  });
+
+  it("keeps its type and its date when its source is out of reach, and every step", async () => {
+    const withheld = dated("", "bill", "2027-03-20", { title: { neutral_key: "title.source_unavailable" } });
+    const { page, open } = await opened({ list: () => ({ data: tasks([withheld]) }), one: () => task(withheld) });
+    await open("/tasks");
+    expect((await lines(page, "Dated items"))[0]?.[0]).toBe("The source is not available Bill");
+    await open(`/tasks/${withheld.id}`);
+    expect(await page.locator("h1").innerText()).toBe("The source is not available");
+    expect(await pairs(page)).toMatchObject({ Type: "Bill" });
+    for (const name of ["Done", "Cancel the item", "Correct"]) expect(await button(page, name).count(), name).toBe(1);
   });
 
   it("keeps one row for each version, with the value before and after", async () => {
@@ -697,6 +720,7 @@ describe("the way to a task", () => {
       item("Insurance", 1, { kind: "renewal", id: "EVT-7" }),
       item("Call back", 2, { kind: "item", id: "IT-7" }),
       item("Who said it", 3, { kind: "claim", id: "CL-7" }),
+      item("Move the visit", 4, { kind: "proposal", id: "p-7" }),
     ];
     await context.route("**/api/v1/home*", (route) =>
       route.fulfill({
@@ -708,5 +732,6 @@ describe("the way to a task", () => {
     expect(await first.getAttribute("href")).toBe("/item/EVT-7");
     expect(await page.getByRole("link", { name: /Call back/ }).getAttribute("href")).toBe("/tasks/IT-7");
     expect(await page.getByRole("link", { name: /Who said it/ }).getAttribute("href")).toBe("/claim/CL-7");
+    expect(await page.getByRole("link", { name: /Move the visit/ }).getAttribute("href")).toBe("/proposals/p-7");
   });
 });

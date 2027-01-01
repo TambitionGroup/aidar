@@ -406,8 +406,8 @@ export function ClosedBy({ closed, state }: ClosedProps) {
     <>
       {who(closed)}{" "}
       <small>
+        {!evidence && state === "done" && closed.by === "user" && closed.self && t("task_own_word")}{" "}
         {reason && <span className="block">{t("quoted", { words: reason })}</span>}
-        {!reason && !evidence && state === "done" && closed.by === "user" && closed.self && t("task_own_word")}
       </small>{" "}
       {evidence && (
         <Outside className="more" href={originalAddress(evidence)}>

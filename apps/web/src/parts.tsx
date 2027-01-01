@@ -7,6 +7,7 @@ import {
   type ReactNode,
   use,
   useEffect,
+  useState,
   useSyncExternalStore,
 } from "react";
 import { AccountButton } from "./account.tsx";
@@ -19,9 +20,11 @@ import type { Bucket } from "./route.ts";
 import { goBack, navigate } from "./router.ts";
 import { keyOf, type Question, type Slot, type State, type Store } from "./store.ts";
 import type { Text, TextKey } from "./text.ts";
+import type { Uploads } from "./upload.ts";
 
 export type App = {
   store: Store;
+  uploads: Uploads;
   state: State;
   text: Text;
   place: Place;
@@ -371,4 +374,11 @@ export function Waiting({ failure, retry }: { failure?: string | null | undefine
       </button>
     </section>
   );
+}
+
+/** What was last read stays while the page asks again after a change, so that nothing typed is lost. */
+export function useKept<Value>({ value, failure }: { value?: Value | undefined; failure?: string | undefined }) {
+  const [kept, keep] = useState(value);
+  if (value !== undefined && value !== kept) keep(value);
+  return value ?? (failure ? undefined : kept);
 }
