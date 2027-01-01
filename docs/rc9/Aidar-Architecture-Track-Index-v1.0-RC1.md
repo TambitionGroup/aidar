@@ -698,6 +698,8 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N289 | Review of FA-03. It was not said that a waiting item is an open one here, and that the date shown until the answer is not written. | Two readings of one rule | Settled with row FA-03, round 2 |
 | N290 | Review of N284. retry after an uncertain attempt can answer text_needed, where correct is not accepted. | The person has no next step on that page | The screen offers close and a new proposal, XO-05 and the UX commit |
 | N291 | Review of FA-03. An item that a person finished in Aidar while its task is open can be the earlier item of rule 4. | A done item could be shown as cancelled | It stays done (rule 5) and is not ended as cancelled. The code of XO-05 builds it so, and its review checks it |
+| N292 | Phone development track. Row A-97 named Activity as the way to all changes, and GET /activity has no list of changes. | A way that leads nowhere | Settled in API 05B: the way is the Daily Log, GET /daily-log, which has held the material changes from the start. No field changes |
+| N293 | Phone development track. The form for a routine in Claude may ask for a repository, and a repository turns the routine into a task for code. | A mail task of the wrong kind | The setup steps tell the person to choose none, CP-14 |
 
 ### Where this track stopped
 
