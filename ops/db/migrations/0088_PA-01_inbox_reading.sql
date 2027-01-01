@@ -579,6 +579,10 @@ select ops.swap_text('access.scope_purposes(text[])', $s$('aidar.intake',       
     $s$('aidar.intake',         '{life.read,life.write,source.read,source.write,knowledge.write,report.write,ops.read,ops.write}')$s$),
   ops.swap_text('access.tools()', $s$('claim_intake', 'aidar.intake', true, false), ('submit_findings', 'aidar.intake', true, false)$s$,
     $s$('claim_intake', 'aidar.intake', true, true), ('submit_findings', 'aidar.intake', true, true)$s$),
+  -- A client claims from the accounts of its own person alone, so another member's folder is no destination for it.
+  ops.swap_text('api.get_context(jsonb)', $s$'[]') into v_places from source.folder_binding f
+    where f.state = 'active' and ($s$, $s$'[]') into v_places from source.folder_binding f join source.connection c on c.connection_id = f.connection_id
+    where f.state = 'active' and c.state = 'active' and c.owner_account_id = access.ctx_account() and ($s$),
   ops.swap_text('life.record_event(jsonb)', $s$access.require_route('rest:submitEvent', 'mcp:submit_event')$s$, $s$access.require_route('rest:submitEvent', 'mcp:submit_event', 'mcp:submit_findings')$s$),
   ops.swap_text('life.record_event(jsonb)', E'  perform ops.audit(c_operation, ''event'', v_id, ''committed'', v_change, v_marker);\n',
     E'  if c.kind = ''drive'' and access.ctx() ->> ''route'' <> ''mcp:submit_findings'' then perform source.event_from_file(v_evidence); end if;\n'

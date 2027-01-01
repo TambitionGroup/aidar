@@ -10,7 +10,7 @@ import { type AboutFile, Refusal } from "./http.ts";
 import { type ClaimAnswer, type FoundFile, type LookForFile, OPERATIONS, type Repeatable } from "./operations.ts";
 
 /** Workers Free allows 50 outgoing requests for one invocation, and two of them go to the database. Twenty folders may lie
- *  between a file and the selected one, and twenty above that. */
+ *  between a file and the selected one, and twenty above that. Each account that shows the file asks the database once more. */
 const READS = 45;
 
 export async function checkInbox(call: UserCall) {
@@ -25,18 +25,23 @@ export async function checkInbox(call: UserCall) {
   return (await app.data.call(person, OPERATIONS.finishCheck, { ...input, since, known, ended })).result;
 }
 
-/** complete: false when one of the accounts could not say whether it has the file. */
-type Looked = { found: FoundFile | null; complete: boolean };
-async function lookForFile(app: App, ref: string, { connections }: LookForFile): Promise<Looked> {
+/** Looks for a file in one account after the other. A file that is shared shows itself in more than one, and only one of them
+ *  may hold it in a selected folder. Returns false when one of the accounts could not say whether it has the file. */
+async function* lookForFile(
+  app: App,
+  ref: string,
+  { connections }: LookForFile,
+): AsyncGenerator<FoundFile, boolean, void> {
   let left = READS;
   let complete = true;
   for (const { connection_id, provider } of connections) {
     const chain: string[] = [];
+    let found: FoundFile;
     try {
       // Only Google Drive tells one file of an account so far. Any other drive counts as not read.
       const reader = openUploadDrive(app.drive, { connection_id, provider });
       const spend = () => {
-        if (left === 0) throw new DriveError("unavailable");
+        if (left <= 0) throw new DriveError("unavailable");
         left -= 1;
       };
       spend();
@@ -48,14 +53,18 @@ async function lookForFile(app: App, ref: string, { connections }: LookForFile):
         next = (await reader.readFolder(next)).parent;
       }
       const drive_ref = chain.at(-1);
-      if (drive_ref) return { found: { connection_id, drive_ref, chain, file }, complete };
+      if (!drive_ref) continue;
+      found = { connection_id, drive_ref, chain, file };
     } catch (error) {
       if (!(error instanceof DriveError)) throw error;
       const isElsewhere = chain.length === 0 && ["missing", "shortcut", "shared_drive"].includes(error.reason);
       if (!isElsewhere) complete = false;
+      continue;
     }
+    yield found;
+    left -= 1;
   }
-  return { found: null, complete };
+  return complete;
 }
 
 /** The answer of a claim, without what only the Worker needed. */
@@ -76,9 +85,14 @@ export async function claimIntake(
   let result = await claim();
   let complete = true;
   if (result.outcome === "look") {
-    const looked = await lookForFile(app, input.provider_ref as string, result);
-    complete = looked.complete;
-    result = await claim(looked.found);
+    const looking = lookForFile(app, input.provider_ref as string, result);
+    let step = await looking.next();
+    if (step.done) result = await claim(null);
+    for (; !step.done; step = await looking.next()) {
+      result = await claim(step.value);
+      if (result.outcome !== "not_found") break;
+    }
+    if (step.done) complete = step.value;
   }
   if (result.outcome === "look") throw new Refusal("UNAVAILABLE");
   if (result.outcome === "not_found") {

@@ -44,6 +44,7 @@ Build each request_key from the parts below and in this order. The same thing al
 
 | Pattern | For | Synthetic example |
 | --- | --- | --- |
+| `{role}/claim/{reference}/{date}/{number}` | claim_intake. reference is what you name: the destination, the intake_id, the provider_ref or the name. number counts your claims of it on this day from 1. The same key again only renews the lease that it gave. | `R7/claim/d-2/2027-03-13/1` |
 | `{role}/findings/{intake}/{revision}/{lease}` | submit_findings. revision is the expected revision, lease the generation of the lease. | `R7/findings/i-9/4/2` |
 
 binding is the value of get_context, never the name of the account. Of a longer part take only its end: of a reference the last 120 characters, of an attachment the last 20, of policy_digest and any other digest the last 16.

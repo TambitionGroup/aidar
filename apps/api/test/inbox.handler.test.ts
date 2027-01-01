@@ -192,6 +192,7 @@ describe("an AI client", () => {
     drive.addFolder("DEEP", ROOT);
     put("unseen", "DEEP");
     const leased = await claim({ provider_ref: "unseen" });
+    expect(leased).toMatchObject({ code: "COMMITTED" });
     expect([leased.code, leased.data.disposition, leased.data.provider_ref]).toEqual(["COMMITTED", "leased", "unseen"]);
     put("kept", "SRC-A-GD1.Receipts");
     const held = await claim({ provider_ref: "kept" });
