@@ -213,11 +213,15 @@ describe("POST /events", () => {
     const { rows } = await stack.admin.query("select 1 from life.event where instance_ref = 'policy-race'");
     expect(rows).toHaveLength(1);
   });
-  it("says when a submission is held, and sends the reader to Home", async () => {
-    await stack.admin.query("update life.event set state = 'confirmed' where instance_ref = 'policy-race'");
+  it("says why a submission is held, and where it waits", async () => {
+    const { rows } = await stack.admin.query(
+      "update life.event set state = 'confirmed' where instance_ref = 'policy-race' returning event_id",
+    );
+    const href = `/api/v1/events/${rows[0].event_id}`;
     const held = await submit(event(randomUUID(), { instance_ref: "policy-race" }));
     expect(writeBody("EventReceipt").safeParse(held.body).error).toBeUndefined();
-    expect(held).toMatchObject({ status: 202, body: { code: "HELD", readback: { href: "/api/v1/home" } } });
+    expect(held).toMatchObject({ status: 202, body: { code: "HELD", readback: { href } } });
+    expect(held.body.data).toMatchObject({ reason: "decided", resend: null });
   });
   it("needs one key, a source of the caller and an active one", async () => {
     const body = event(randomUUID());
@@ -235,6 +239,49 @@ describe("POST /events", () => {
     const calendar = event(randomUUID());
     calendar.source.binding = id("SRC-A-CAL");
     expect(await submit(calendar)).toMatchObject({ status: 422, body: { issues: [{ path: ["source", "binding"] }] } });
+  });
+});
+
+describe("POST /events/{id}/waiting-amounts", () => {
+  const NAME = "policy-waits";
+  const quote = (amount: string, received_at?: string) => {
+    const body = event(randomUUID(), { instance_ref: NAME, quote: { amount, currency: "CAD" } });
+    return { ...body, source: { ...body.source, message_ref: randomUUID(), ...(received_at && { received_at }) } };
+  };
+  it("takes the answer of a person once, and shows what stands to one who comes late", async () => {
+    await submit(quote("100.00", "2027-04-10T08:00:00-04:00"));
+    const held = await submit(quote("110.00"));
+    expect(held.body.data).toMatchObject({ reason: "order_unknown", resend: "with_received_at" });
+    const page = held.body.readback.href;
+    const before = await read("EventDetail", page);
+    const [waiting] = before.data.comparison[0].waiting;
+    expect(waiting).toMatchObject({ amount: "110.00", reason: "order_unknown", choices: ["use", "keep"] });
+
+    const path = `${page}/waiting-amounts`;
+    const body = { evidence: waiting.evidence, answer: "use", expected_version: before.data.row_version };
+    const key = { "idempotency-key": randomUUID() };
+    const response = await a.post(path, body, key);
+    const answer: Body = await response.json();
+    expect(writeBody("AmountReceipt").safeParse(answer).error).toBeUndefined();
+    expect([response.status, answer.data.disposition, answer.readback.href]).toEqual([201, "used", page]);
+    expect(await (await a.post(path, body, key)).json()).toEqual({ ...answer, code: "REPLAY" });
+    const { data } = await read("EventDetail", page);
+    expect(data.comparison[0]).toMatchObject({
+      waiting: [],
+      lines: expect.arrayContaining([expect.objectContaining({ amount: "110.00", current: true })]),
+    });
+    expect(await refused(a, path, { method: "POST", body })).toMatchObject({
+      status: 412,
+      body: {
+        code: "STALE_VERSION",
+        current: { row_version: 2, fields: { amounts: [{ amount: "110.00", currency: "CAD", state: "current" }] } },
+      },
+    });
+    const again = { ...body, expected_version: 2 };
+    expect(await refused(a, path, { method: "POST", body: again })).toMatchObject({
+      ...{ status: 422, body: { issues: [{ path: ["evidence"], reason: "issue.not_waiting" }] } },
+    });
+    expect(await refused(b, path, { method: "POST", body })).toMatchObject({ status: 404, code: "NOT_FOUND" });
   });
 });
 
