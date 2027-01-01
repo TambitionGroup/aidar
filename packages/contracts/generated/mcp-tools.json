@@ -10061,6 +10061,12 @@
                                 }
                               ]
                             },
+                            "said_through": {
+                              "description": "The client through which it was said. Not verified. Left out once the person confirms it or a document says the same, and for every other record",
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
                             "facts": {
                               "type": "array",
                               "items": {

@@ -138,6 +138,21 @@ select ops.swap_text('life.change_open_item(uuid, integer, text, jsonb, uuid, te
     if v_open$q$),
   ($q$when 'reopen' then 'reopened' else$q$, $q$when 'reopen' then 'reopened' when 'confirm' then 'confirmed' else$q$)) x (was, now);
 
+-- The same mark for every list that names an item: Home, one list of it, the changes, the outcomes of a day and search_records.
+-- It is left out for everything else, so that no reader takes a missing mark for a verified item without looking.
+create function life.said_mark(p_kind text, p_id uuid) returns jsonb
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select coalesce((select jsonb_build_object('said_through', access.client_name(s.client)) from (select life.said_through('deadline', p_id) as client) s
+    where p_kind = 'obligation' and s.client is not null), '{}')
+$$;
+grant execute on function life.said_mark(text, uuid) to aidar_app;
+select ops.swap_text('life.describe_record(text, uuid, text[], bigint, timestamptz, text)', $q$'waiting_party', r.party);$q$, $q$'waiting_party', r.party) || life.said_mark(p_kind, p_id);$q$);
+select ops.swap_text('report.found_json(text, uuid, text[], timestamptz, timestamptz, text)', $q$  return jsonb_build_object('record',$q$, $q$  return life.said_mark(p_kind, p_id) || jsonb_build_object('record',$q$);
+select ops.swap_text('report.outcomes(timestamptz, text, integer)', $q$'next_action', d.item -> 'next_action')$q$, $q$'next_action', d.item -> 'next_action') || life.said_mark(p.object_kind, p.object_id)$q$);
+select ops.swap_text('report.change_rows(uuid[], timestamptz, text, report.brief)', $q$      'next_action', e -> 'next_action')
+$q$, $q$      'next_action', e -> 'next_action') || life.said_mark('obligation', (e ->> 'record_id')::uuid)
+$q$);
+
 -- A line of the Daily Log about such an item names the client, and is reported and not evidenced.
 select ops.swap_text('report.entry_json(report.daily_log)', x.was, x.now) from (values
   (e'  v_ids    jsonb;\n', e'  v_ids    jsonb;\n  v_said   text;\n'),

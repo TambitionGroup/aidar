@@ -1,6 +1,6 @@
 // Parts that more than one file of this folder uses.
 import * as z from "zod";
-import { Count, Id, object } from "../base.ts";
+import { Count, Id, Label, object } from "../base.ts";
 
 export { Title } from "../base.ts";
 
@@ -44,3 +44,8 @@ export const Opens = object({
 }).describe("Left out when the row leads nowhere");
 /** A word of the stored vocabulary, as in a kind or a state */
 export const Word = z.string().regex(/^[a-z_]{1,64}$/);
+
+/** Beside an item in every list. A reader shows it as not verified */
+export const SaidThrough = Label.optional().describe(
+  "The client through which it was said. Not verified. Left out once the person confirms it or a document says the same, and for every other record",
+);

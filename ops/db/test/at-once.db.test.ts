@@ -399,6 +399,56 @@ describe("with the switches on", () => {
 describe("what counted", () => {
   const act = (id: string, body: Row) =>
     call("write", "rest:changeItem", "api.change_item", { id, expected_version: 1, ...body });
+  /** The name of the client beside one item, in each answer that lists it. A list that leaves the item out fails the test. */
+  const readHome = (on: string) =>
+    call("read", "rest:getHome", "api.home", { device_class: "phone" }, { on, as: member });
+  const marks = async (id: string, on: string) => {
+    const at = `${on}T12:00:00-05:00`;
+    const { snapshot, data: home } = (await readHome(on)) as Sent & { snapshot: string };
+    const bucket = { snapshot, bucket: "due_today", cursor: null };
+    const attention = (await call("read", "rest:listAttention", "api.list_attention", bucket, { on, as: member })).data;
+    const log = (
+      await call("read", "rest:getDailyLog", "api.daily_log", { date: on, kind: null, cursor: null }, { on })
+    ).data;
+    const filter = { kind: "records", kinds: ["obligation"], from: on, to: on };
+    const found = await callApi<Sent>(
+      db.app,
+      ["client", assistant.verifier, "mcp:search_records"],
+      "api.search_records",
+      { filter },
+      { now: at, mode: "read" },
+    );
+    const lists: Record<string, Row[]> = {
+      home: home.next_items,
+      attention: attention.rows,
+      changes: home.changes.since_last_visit.rows,
+      outcomes: log.outcomes.flatMap((g: Row) => g.items as Row[]),
+      search: found.data.rows.map((r: Row) => ({ ...r, record_id: (r.record as Row).id })),
+    };
+    return Object.fromEntries(
+      Object.entries(lists).map(([name, rows]) => {
+        const row = rows.find((r) => r.record_id === id);
+        return [name, row ? (row.said_through ?? "no mark") : "not listed"];
+      }),
+    );
+  };
+
+  it("names the client in every list until the person confirms it", async () => {
+    // What a person's own client recorded is no news for that person, so the changes are read by another member.
+    const { snapshot } = (await readHome(DAY)) as unknown as { snapshot: string };
+    const visit = { device_class: "phone", last_seen: snapshot };
+    await call("write", "rest:changeSettings", "api.change_settings", visit, { as: member });
+    const id = (await say({ what: "Hand in the locker key", due: "2027-03-11" }, {}, { on: "2027-03-11" })).became
+      ?.id as string;
+    const { said_through: name } = await task(id);
+    expect(name).toEqual(expect.any(String));
+    const everywhere = (mark: unknown) => ({
+      ...{ home: mark, attention: mark, changes: mark, outcomes: mark, search: mark },
+    });
+    expect(await marks(id, "2027-03-11")).toEqual(everywhere(name));
+    expect(await act(id, { action: "confirm" })).toMatchObject({ outcome: "committed" });
+    expect(await marks(id, "2027-03-11")).toEqual(everywhere("no mark"));
+  });
   it("is the person's own after a confirmation, which changes no value", async () => {
     const id = (await say({ what: "Water the office plants", due: "2027-04-09" })).became?.id as string;
     const before = await task(id);

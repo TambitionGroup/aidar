@@ -419,6 +419,16 @@ begin
     select * into strict q from life.proposal x where x.proposal_id = q.proposal_id;
   end if;
 
+  -- The words of a marked proposal go only where all its people stand too, or somebody with the right for fewer could read them.
+  -- A rule has room for one person. What is not there any more is answered below.
+  if q.health_subject_id is not null and not ops.marker_key(q.health_subject_id, q.health_also) <@ coalesce(case
+      when q.kind = 'rule' and coalesce(r.content ->> 'action', 'new') = 'new' then array[q.health_subject_id]
+      when q.kind = 'rule' then (select x.people from ops.every_rule() x where x.rule_id::text = r.content #>> '{rule,id}')
+      when q.kind = 'entry' and q.entry_type = 'change' then (select f.persons from life.find_record(r.content #>> '{record,kind}', r.content #>> '{record,id}') f) end,
+      ops.marker_key(q.health_subject_id, q.health_also)) then
+    return ops.issue('["decision"]', 'issue.other_person');
+  end if;
+
   if q.kind = 'rule' then v_answer := life.approve_rule(q, r, p);
   elsif q.kind = 'entry' and q.entry_type = 'change' then v_answer := life.approve_change(q, r, p, p_receipt, p_operation);
   elsif q.kind in ('entry', 'task') then v_answer := life.approve_entry(q, r, p, p_receipt, p_operation);

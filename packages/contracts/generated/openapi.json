@@ -10248,6 +10248,12 @@
                       "type": "null"
                     }
                   ]
+                },
+                "said_through": {
+                  "description": "The client through which it was said. Not verified. Left out once the person confirms it or a document says the same, and for every other record",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
                 }
               },
               "required": [
@@ -12772,6 +12778,12 @@
                               }
                             ],
                             "description": "As for an item of Home, where its kind says what record_id names"
+                          },
+                          "said_through": {
+                            "description": "The client through which it was said. Not verified. Left out once the person confirms it or a document says the same, and for every other record",
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
                           }
                         },
                         "required": [
@@ -16272,6 +16284,12 @@
                       "type": "null"
                     }
                   ]
+                },
+                "said_through": {
+                  "description": "The client through which it was said. Not verified. Left out once the person confirms it or a document says the same, and for every other record",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
                 }
               },
               "required": [
@@ -16601,6 +16619,12 @@
                             }
                           ]
                         },
+                        "said_through": {
+                          "description": "The client through which it was said. Not verified. Left out once the person confirms it or a document says the same, and for every other record",
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
                         "in_brief": {
                           "description": "Whether the Morning Brief of today names this record and was written after the change",
                           "type": "boolean"
@@ -16764,6 +16788,12 @@
                               "type": "null"
                             }
                           ]
+                        },
+                        "said_through": {
+                          "description": "The client through which it was said. Not verified. Left out once the person confirms it or a document says the same, and for every other record",
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
                         },
                         "in_brief": {
                           "description": "Whether the Morning Brief of today names this record and was written after the change",
@@ -37274,6 +37304,12 @@
                           "type": "null"
                         }
                       ]
+                    },
+                    "said_through": {
+                      "description": "The client through which it was said. Not verified. Left out once the person confirms it or a document says the same, and for every other record",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
                     },
                     "facts": {
                       "type": "array",

@@ -50,7 +50,7 @@ import {
 } from "./agenda.ts";
 import { CaseDetail, CaseReceipt, ChangeCaseInput, ChangeExperienceInput, ExperienceReceipt } from "./cases.ts";
 import { Activity, Changes, DailyLog, LogSummary, PatchSettingsInput, SettingsReceipt } from "./log.ts";
-import { Action, BUCKETS, counts, Opens, Service, Title } from "./parts.ts";
+import { Action, BUCKETS, counts, Opens, SaidThrough, Service, Title } from "./parts.ts";
 import { DecideProposalInput, DecisionReceipt, Proposal, Proposals } from "./proposals.ts";
 import {
   ChangeRecordInput,
@@ -301,6 +301,7 @@ const Item = object({
   secondary_action: Action.nullable(),
   evidence_count: Total,
   waiting_party: Label.nullable(),
+  said_through: SaidThrough,
 }).describe("In the order the service computed. The screen sorts nothing.");
 const Appointment = object({
   record_id: Id,

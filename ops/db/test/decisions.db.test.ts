@@ -7,7 +7,7 @@ import { itemCalls } from "./item-calls.ts";
 import { standIns } from "./part-b.ts";
 import { type Given, proposalRows } from "./proposal-calls.ts";
 import type { Row } from "./rows.ts";
-import { type Actor, seedMember } from "./seed.ts";
+import { type Actor, grantHealth, seedMember } from "./seed.ts";
 import { callApi, keepSessions, useDatabase } from "./suite.ts";
 
 const db = useDatabase("decisions");
@@ -404,6 +404,12 @@ describe("PA-02 approve a change of a record", () => {
     expect(await itemOf(id)).toMatchObject({ due_on: "2027-04-27", priority: "high" });
   });
 
+  it("never writes the words of a marked change into a record that is not marked with the same people", async () => {
+    const id = await item("Ask about the other sample letter");
+    const proposal = await change(id, "correct", { what: "Ask about the sample" }, { health_subject_id: owner.self });
+    await refuses(proposal, [["approve", {}, invalid(["decision"], "other_person")]]);
+  });
+
   it("marks the record together with the proposal, and then changes it", async () => {
     const id = await item("Ask about the sample letter");
     const proposal = await change(id, "correct", { due: "2027-04-25" });
@@ -439,6 +445,42 @@ describe("PA-02 approve a rule", () => {
     await refuses(old, [["approve", {}, stale({ because: "record_changed" })]]);
     const fresh = await rule({ action: "pause", rule: { id: active, version: 4 } });
     await refuses(fresh, [["approve", { activate: true }, invalid(["activate"], "not_allowed")]]);
+  });
+
+  it("never writes the words of a marked rule where somebody without the right could read them", async () => {
+    // A rule carries one person or none. The words of a proposal about more people would lose one of them.
+    const [child] = await rowsOf(
+      `insert into access.subject (tenant_id, kind, display_alias, managed_by_account_id) values ($1, 'dependent', 'Child', $2) returning subject_id`,
+      owner.tenant,
+      owner.account,
+    );
+    const id = child?.subject_id as string;
+    for (const purpose of ["health.read", "health.write"] as const)
+      await grantHealth(db.admin, owner, owner, id, purpose);
+    const both = { health_subject_id: owner.self, health_also: `{${id}}` };
+    const refused = invalid(["decision"], "other_person");
+    await refuses(await rule({ fields: { what: "Ask about both samples" } }, both), [["approve", {}, refused]]);
+    const plain = (await decide(await rule({ fields: { what: "Say less" } }), "approve")).data.became.id;
+    const own = (
+      await decide(await rule({ fields: { what: "Say more" } }, { health_subject_id: owner.self }), "approve")
+    ).data.became.id;
+    const change = (rule_id: string, more: Given) =>
+      rule({ action: "change", rule: { id: rule_id, version: 1 }, fields: { what: "Ask about the sample" } }, more);
+    await refuses(await change(plain, { health_subject_id: owner.self }), [["approve", {}, refused]]);
+    await refuses(await change(own, both), [["approve", {}, refused]]);
+    const mine = { health_subject_id: owner.self };
+    expect((await decide(await change(own, mine), "approve")).outcome).toBe("committed");
+    // A rule that is not there is answered as for a proposal without a marker.
+    const gone = randomUUID();
+    const answer = await decide(await change(gone, {}), "approve");
+    expect(answer.outcome).not.toBe("committed");
+    expect((await decide(await change(gone, mine), "approve")).outcome).toBe(answer.outcome);
+    // An item about both people may take the words about one of them.
+    const shared = await item("Ask about both sample letters", {}, [owner.self, id]);
+    const record = { kind: "deadline", id: shared, version: (await itemOf(shared)).row_version };
+    const content = { record, action: "correct", fields: { what: "Ask about one sample letter" } };
+    const words = await made.proposal({ kind: "entry", entry_type: "change", title: "Change", content, ...mine });
+    expect(await decide(words, "approve")).toMatchObject({ outcome: "committed" });
   });
 
   it("takes only the marker as a correction", async () => {
