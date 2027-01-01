@@ -90,7 +90,7 @@ const CONTEXT_RIGHTS = [
   "ops.tenant_clock INSERT *",
   "ops.tenant_clock UPDATE change_seq changed_at",
   // XO-03: whether anything else names an event, and whether an entry is hidden.
-  "life.obligation SELECT tenant_id obligation_id event_id state",
+  "life.obligation SELECT tenant_id event_id state",
   "life.proposal SELECT tenant_id event_id state",
   "knowledge.case_link SELECT tenant_id event_id decision",
   "source.meeting_revision SELECT tenant_id occurrence_event_id",
