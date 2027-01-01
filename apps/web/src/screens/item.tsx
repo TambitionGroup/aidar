@@ -25,6 +25,7 @@ import type { TextKey } from "../text.ts";
 import type { Detail } from "../types.ts";
 import { WaitingAmounts } from "./amounts.tsx";
 import { isClosed, OlderCopy } from "./answered.tsx";
+import { CaseLine, CaseParts } from "./case.tsx";
 import { NotFound } from "./plain.tsx";
 
 type Event = Detail["data"];
@@ -471,6 +472,7 @@ export function ItemScreen({ id, evidence, from }: Props) {
   const { value, failure, question, again } = useAnswer<Detail>({ path: `/api/v1/events/${encodeURIComponent(id)}` });
   if (isClosed(failure)) return <NotFound />;
   const event = value?.data;
+  const service = event?.service ? text.service(event.service) : null;
   const tab = from === "agenda_today" ? "/agenda" : "/";
   return (
     <Screen
@@ -478,7 +480,7 @@ export function ItemScreen({ id, evidence, from }: Props) {
       header={
         <SubHeader
           title={event ? text.title(event.title) : text.t("this_record")}
-          sub={event?.service ? text.service(event.service) : null}
+          sub={event?.case ? <CaseLine one={event.case} version={event.row_version} /> : service}
         />
       }
     >
@@ -488,9 +490,15 @@ export function ItemScreen({ id, evidence, from }: Props) {
       ) : (
         <>
           <OlderCopy failure={failure} />
-          <Summary detail={value} />
-          <WaitingAmounts id={id} event={event} shown={question} />
-          {event.comparison.map((set) => set.lines.length > 0 && <Comparison key={set.currency} set={set} />)}
+          {event.case ? (
+            <CaseParts id={id} version={event.row_version} one={event.case} shown={question} />
+          ) : (
+            <>
+              <Summary detail={value} />
+              <WaitingAmounts id={id} event={event} shown={question} />
+              {event.comparison.map((set) => set.lines.length > 0 && <Comparison key={set.currency} set={set} />)}
+            </>
+          )}
           <Evidence id={id} event={event} from={from} />
           <History history={event.history} />
           {event.facts.length > 0 && <Facts facts={event.facts} />}

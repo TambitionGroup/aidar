@@ -5,7 +5,7 @@ type Name =
   | ("Coverage" | "Session" | "Home" | "Attention" | "EventDetail")
   | ("MeetingBrief" | "Claims" | "ClaimReceipt" | "WikiPage" | "HistoryAnswer")
   | ("Sources" | "Clients" | "ConnectionOffer" | "ConnectionAnswer")
-  | ("DailyLog" | "AmountReceipt" | "Activity" | "ExceptionReceipt" | "Tasks" | "Task" | "ItemReceipt")
+  | ("DailyLog" | "AmountReceipt" | "Activity" | "ExceptionReceipt" | "Tasks" | "Task" | "ItemReceipt" | "CaseReceipt")
   | ("Proposals" | "Proposal" | "DecisionReceipt");
 type Of<Key extends Name> = (typeof contract)[Key]["_zod"]["output"];
 export type Envelope<Data> = {
@@ -69,3 +69,5 @@ export type ConnectionAnswer = Of<"ConnectionAnswer">;
 export type ConnectionDecision = (typeof contract)["ConnectionDecision"]["_zod"]["input"];
 export type Sources = Envelope<Of<"Sources">>;
 export type Source = Sources["data"]["sources"][number];
+export type CaseReceipt = Of<"CaseReceipt">;
+export type ChangeCaseInput = (typeof contract)["ChangeCaseInput"]["_zod"]["input"];

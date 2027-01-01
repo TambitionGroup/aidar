@@ -160,6 +160,8 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D37 | `missing` names `record` when the request did not say which record it changes, and `target` when the calendar or list is missing. Only the first is filled by the choice on the page. A record of `choose_from` is offered for the field that it names. | Contract of thread A at 3b4d669 (settles L11 of the review). |
 | D38 | "What counts at once" shows the switches of each client first, then what always waits, then the entries that counted, one list for each client that has some. The table "When you turn one on or off" of the design is told after each change instead of standing on the page. | UX 21.11. The person comes for the switch. |
 | D39 | An entry that counted is confirmed in the list with the version that the list shows. Correct and Withdraw lead to the page of the item, which has both steps. A fact or a note has no step yet. | One place for each step. Facts and notes get theirs with POST /edges/{id}/decisions in stage 5. |
+| D40 | The form that closes a case opens in the page after a button, not as a sheet, so that each open item of the case can be opened from it. The day is filled with today, as in the drawing. Nothing else is chosen, and a missing part is named on the press instead of a button that is off. | UX 16.7. A button that is off does not say why. |
+| D41 | A correction of the closing sends only what the person typed, by the rule of D24. Reopen is one tap, because nothing is lost: the result and the outcome stay in the history. | UX 16.7, DETAIL-05. |
 
 ### Logged, not decided here
 
@@ -179,3 +181,4 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L12 | A private row opens a proposal without content and with no way to the Health pages, where nothing opens yet (L12 of the review). | Before health entries can be said to a real client |
 | D-L13 | The line "What you said and have not confirmed" adds `numbers.said` and `private_items`. The contract does not say that the two never count the same one (L13). | With part C |
 | D-L14 | When the event cannot be read, Withdraw and Close offer only the plain button and do not say why (L15). A time without a day, or the day of a birthday without its month, is dropped without a word (L16). | Next version |
+| D-L15 | What a case taught (`experience`, `add_experience`) is in the contract, but no drawing shows it, and neither how it is added nor how it is withdrawn. After a correction or a reopening the page says that it has to be looked at again. | When the design has it |

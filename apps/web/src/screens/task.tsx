@@ -335,7 +335,11 @@ function InCase({ row, allowed, act, busy }: { row: TaskRow; allowed: boolean } 
   if (!row.case) return null;
   return (
     <Panel title={t("task_in_case")}>
-      <p>{text.title(row.case.title)}</p>
+      <p>
+        <Link className="more" to={itemPath(row.case.id)}>
+          {text.title(row.case.title)}
+        </Link>
+      </p>
       {allowed && (
         <div className="actions">
           <button

@@ -2,9 +2,10 @@
 // this revision (UX 16.2, 16.4, 16.5; ACT-04, ACT-06, ACT-09 to ACT-11).
 import { type ReactNode, useState } from "react";
 import { formatDate, formatNear } from "../format.ts";
+import { recordPath } from "../opens.ts";
 import { Choice, Link, Note, Panel, Switch, Table, useAnswer, useApp, Waiting } from "../parts.tsx";
 import { useProposalWords } from "../proposal-words.ts";
-import { itemPath, proposalsPath, taskPath } from "../route.ts";
+import { itemPath, proposalsPath } from "../route.ts";
 import { Field, Problem, Refusal, type Refused, Said } from "../sheet.tsx";
 import type { DecideProposalInput, DecisionReceipt, Detail, Proposal } from "../types.ts";
 import { useValues } from "../values.ts";
@@ -95,12 +96,6 @@ export function ProposalScreen({ id }: { id: string }) {
       }}
     </Answered>
   );
-}
-
-/** The page of the record that an approval wrote or changes. Null for a kind whose page is not built yet. */
-function recordPath({ kind, id }: { kind: string; id: string }): string | null {
-  if (kind === "deadline") return taskPath(id);
-  return ["event", "decision", "review", "experience"].includes(kind) ? itemPath(id) : null;
 }
 
 function Done({ receipt, before }: { receipt: DecisionReceipt; before: Data }) {
