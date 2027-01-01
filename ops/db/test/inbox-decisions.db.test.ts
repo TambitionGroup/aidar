@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { CHILD, HEALTH, hex, INBOX, inbox, minutes, RECEIPTS, type Who } from "./inbox-run.ts";
 import { useDatabase } from "./suite.ts";
 
-const db = useDatabase("inbox-decisions");
+const db = useDatabase("inbox_decisions");
 let box: Awaited<ReturnType<typeof inbox>>;
 let member: Who;
 beforeAll(async () => {
