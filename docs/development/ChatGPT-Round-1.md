@@ -56,7 +56,7 @@ PASSED means that you read the whole range and found nothing that blocks. When y
 3. Post a new comment in the pull request of the step with the words `@codex review` and nothing else. ChatGPT does not read other comments, and with more words the comment is often taken for a coding task and refused.
 4. Push nothing to the branch until the answer is there. It took one to four minutes in the trials.
 
-**Model and depth.** The request names the wanted ones: GPT-6.2 Sol, High for a step that sets permissions or writes data, Medium for the rest. The record names the model and the effort that ChatGPT sees, or "not visible to me". Compare the two and report a difference as it is. Never write that a model or a depth was used because the request or a setting named it. Section 05 says what the settings do.
+**Model and depth.** The request names the wanted ones: GPT-6.2 Sol, High for a step that sets permissions or writes data, Medium for the rest. The record names the model and the effort that ChatGPT sees, or "not visible to me". Compare the two and report a difference as it is. Never write that a model or a depth was used because the request or a setting named it. So far this kind of review reported GPT-6.1 Sol, and no way to set another model is known (section 05).
 
 **The second way**, when the comment does not work or the Owner wants to choose in person: the coordinator fills in the values and gives the Owner this text. The Owner starts a task in Codex on this repository and the branch of the step, chooses the model and the depth, and pastes it:
 
@@ -112,11 +112,11 @@ Rules for the request:
 
 ## 05 / What is known, and trials
 
-Documentation of OpenAI, read on 1 January 2027: [GitHub](https://learn.chatgpt.com/docs/third-party/github.md), [code review](https://learn.chatgpt.com/docs/code-review.md), [cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments.md), [models](https://learn.chatgpt.com/docs/models.md), [plans and limits](https://learn.chatgpt.com/docs/pricing.md). "Tried" means pull request 28 on the same day, with reviews started by `@codex review`. A task started by the Owner has not been tried yet.
+Documentation of OpenAI, read on 1 January 2027: [GitHub](https://learn.chatgpt.com/docs/third-party/github.md), [code review](https://learn.chatgpt.com/docs/code-review.md), [cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments.md), [models](https://learn.chatgpt.com/docs/models.md), [plans and limits](https://learn.chatgpt.com/docs/pricing.md). "Tried" means pull requests 28 to 30 on the same day, with reviews started by `@codex review`. A task started by the Owner has not been tried yet.
 
 | Point | State |
 | --- | --- |
-| Model and depth of `@codex review` | Not stated by OpenAI, and no setting for it is documented. Asked in [pull request 29](https://github.com/TambitionGroup/aidar/pull/29#discussion_r5118547496), ChatGPT named GPT-6.1 Sol as shown by its environment, and could not see the effort, the task link or the kind of account. GitHub confirms the author, not the model. This is why it is no longer used |
+| Model and depth of `@codex review` | Cannot be set, as far as known. OpenAI documents no setting. Two trials: without a setting ([pull request 29](https://github.com/TambitionGroup/aidar/pull/29#discussion_r5118547496)) and with `model`, `review_model` and `model_reasoning_effort` in `.codex/config.toml` ([pull request 30](https://github.com/TambitionGroup/aidar/pull/30#discussion_r5118589287)). Both times ChatGPT quoted GPT-6.1 Sol from its environment and could not see the effort. The file had no visible effect and was removed. GitHub confirms the author, not the model |
 | Model and depth of a task | On the web there is a model or reasoning control in the message box. OpenAI does not say that it covers every cloud task. The choice offered depends on the plan |
 | Can a task write to a pull request | Not stated. Documented ways to post are `@codex review` and the button "Submit review" of the Code Review page in ChatGPT. So the text answer is the planned second way |
 | Connection | Codex is connected to this repository. Settings of the Owner: [code review](https://chatgpt.com/settings/code-review) |
