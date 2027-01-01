@@ -300,11 +300,37 @@ describe("the review after the meeting of 12 February", () => {
     expect(counts.approval_needed?.value).toBe(0);
     expect(await open("open_undated")).toEqual([]);
     const proposal = (await w.db.admin.query("select proposal_id, state from life.proposal")).rows[0];
-    expect(proposal.state).toBe("withdrawn");
+    expect(proposal.state, "on hold, which is stored nowhere").toBe("proposed");
     const opened = await w.call<{ outcome?: string }>("getEvent", "api.get_event", { id: proposal.proposal_id }, now);
     expect(opened.outcome).toBe("not_found");
     const body = { claim_id: w.claim("CLAIM-ACT-1"), expected_version: 1, disposition: "accept" };
     expect(await w.review(body, now)).toEqual({ outcome: "not_found" });
+  });
+
+  it("with its note back the claim and the proposal wait again as they were, and a note that was forgotten ends them", async () => {
+    const set = async (availability: string) => {
+      await w.db.admin.query("update source.evidence set availability = $2 where evidence_id = $1", [
+        ...[w.id("evidence/NW-S2"), availability],
+      ]);
+      await w.db.admin.query("update ops.tenant_clock set change_seq = change_seq + 1 where tenant_id = $1", [
+        w.owner().tenant,
+      ]);
+    };
+    const stored = async () =>
+      (await w.db.admin.query("select proposal_id, state, row_version::int as version from life.proposal")).rows[0];
+    const now = "2027-02-13T10:00:00-05:00";
+    const before = await stored();
+    await set("available");
+    const { counts, open } = await w.today(now);
+    expect(counts.approval_needed?.value).toBe(1);
+    expect((await open("approval_needed"))[0]?.record_id).toBe(before.proposal_id);
+    expect((await open("open_undated")).map((r) => r.record_id)).toEqual([w.claim("CLAIM-ACT-1")]);
+    expect(await stored()).toEqual(before);
+    await set("suppressed");
+    expect((await w.today(now)).counts.approval_needed?.value).toBe(0);
+    expect(await stored()).toEqual({ ...before, state: "withdrawn", version: before.version + 1 });
+    await set("available");
+    expect((await w.today(now)).counts.approval_needed?.value, "never opened again").toBe(0);
   });
 });
 

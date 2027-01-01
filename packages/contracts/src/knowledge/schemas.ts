@@ -310,6 +310,13 @@ export const Sources = object({
           folder_id: Id,
           ...Folder,
           state: z.enum(["active", "paused", "suspended", "unverified"]),
+          stopped_by: z
+            .enum(["root_gone", "excluded", "incomplete_ancestry", "unknown_location"])
+            .nullable()
+            .describe("Why Aidar stopped reading it. All but unknown_location are tested again once a day"),
+          not_listed: Total.nullable().describe(
+            "Folders below it that could not be listed in the latest sweep that ended. Null before the first one",
+          ),
           last_outcome: Outcome,
           last_outcome_at: Instant.nullable(),
           verified_at: Instant.nullable(),

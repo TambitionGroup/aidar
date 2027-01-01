@@ -6,6 +6,8 @@ import { callApi, type Suite } from "./suite.ts";
 // biome-ignore lint/suspicious/noExplicitAny: internal answers without a published schema.
 export type Any = any;
 export type Lease = { job_id: string; kind: string; lease_secret: string };
+/** What the provider says about an item that it is asked for. */
+export type Places = Record<string, { path: string[] } | { failed: true }>;
 export const verifier = (lease: Lease) => createHash("sha256").update(Buffer.from(lease.lease_secret, "hex")).digest();
 
 export const file = (ref: string, revision: string, modified: string, name = `${ref}.pdf`) => ({
@@ -55,12 +57,31 @@ export function sweeper(db: Suite, tenant: () => string) {
     if (leases.length !== 1) throw new Error(`${leases.length} jobs instead of one`);
     return leases[0] as Lease;
   }
+  /**
+   * Stores a page and answers every question that follows from it. A question about an item that `places` does not name
+   * finds nothing. registered counts the revisions of the whole call.
+   */
+  async function record(lease: Lease, now: string, page: object, places: Places = {}, client = db.app): Promise<Any> {
+    let answer = await run(lease, "record_page", now, page, client);
+    for (const { registered } = answer; answer.outcome === "ask"; )
+      answer = { ...(await answers(lease, now, answer.ask, places, client)), registered };
+    return answer;
+  }
+  const answers = (lease: Lease, now: string, ask: Any[], places: Places = {}, client = db.app) => {
+    const answered = ask.map(({ ref, below }) => ({
+      ...{ ref, ...(places[ref] ?? { gone: true }) },
+      ...(!places[ref] && {
+        below: below.map((inner: string) => ({ ref: inner, ...(places[inner] ?? { gone: true }) })),
+      }),
+    }));
+    return run(lease, "record_answers", now, { answers: answered }, client);
+  };
   /** Begins a sweep and stores the given pages. The last answer is returned. */
   async function read(binding: string, now: string, ...pages: object[]): Promise<Any> {
     const lease = await only(binding, now);
     let answer = await run(lease, "begin_sweep", now);
-    for (const page of pages) answer = await run(lease, "record_page", now, page);
+    for (const page of pages) answer = await record(lease, now, page);
     return answer;
   }
-  return { claim, run, jobOf, only, read };
+  return { claim, run, jobOf, only, read, record, answers };
 }

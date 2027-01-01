@@ -64,17 +64,16 @@ export const CONTROL_POLICIES = new Set([
   ...["connection", "scope_rule", "drive_binding", "folder_binding", "evidence", "scan_checkpoint", "coverage"].flatMap(
     (t) => [`source.${t} ctx_read aidar_ctx r`, `source.${t} ctx_end aidar_ctx w`],
   ),
-  ...["ops.run", "ops.exception", "life.proposal"].flatMap((t) => [
+  ...["ops.run", "ops.exception", "source.drive_item"].flatMap((t) => [
     `${t} ctx_read aidar_ctx r`,
     `${t} ctx_end aidar_ctx w`,
   ]),
-  ...[
-    "source.drive_item",
-    "source.item_revision",
-    "life.proposal_revision",
-    "knowledge.decision",
-    "knowledge.edge_basis",
-  ].map((t) => `${t} ctx_read aidar_ctx r`),
+  "source.item_revision ctx_read aidar_ctx r",
+  // Only between two migrations of an upgrade: 0031 makes these five, and KD-03 removes them again.
+  ...["life.proposal", "life.proposal_revision", "knowledge.decision", "knowledge.edge_basis"].map(
+    (t) => `${t} ctx_read aidar_ctx r`,
+  ),
+  "life.proposal ctx_end aidar_ctx w",
   "ops.audit_event ctx_insert aidar_ctx a",
   "ops.tenant_clock ctx_read aidar_ctx r",
   "ops.tenant_clock ctx_insert aidar_ctx a",

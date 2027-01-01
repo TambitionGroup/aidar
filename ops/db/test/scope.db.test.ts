@@ -13,7 +13,7 @@ const db = useDatabase("scope");
 let a: Actor;
 let b: Actor;
 const id = (name: string) => idOf(a.tenant, name);
-const { claim, run, jobOf, only, read } = sweeper(db, () => a.tenant);
+const { claim, run, jobOf, only, read, record } = sweeper(db, () => a.tenant);
 const RECEIPTS = "SRC-A-GD1/Receipts";
 const ROOT = "SRC-A-GD1.Receipts";
 const day = (n: number, time = "08:04") => `2027-03-${String(n).padStart(2, "0")}T${time}:00-05:00`;
@@ -82,6 +82,13 @@ async function traces(text: string) {
   );
 }
 
+/** A sweep that has begun and stored nothing yet. */
+const begun = async (now: string) => {
+  const lease = await only(RECEIPTS, now);
+  await run(lease, "begin_sweep", now);
+  return lease;
+};
+
 beforeAll(async () => {
   [a, b] = [db.seed.actors["U-A1"] as Actor, db.seed.actors["U-B1"] as Actor];
   await seedSources(db.admin, { "WS-A": a, "WS-B": b }, "2027-02-28T08:00:00-05:00");
@@ -94,7 +101,7 @@ describe("a sweep below the selected folder", () => {
   it("reads one folder after the other and is complete with the last one", async () => {
     const lease = await only(RECEIPTS, day(1));
     expect(await run(lease, "begin_sweep", day(1))).toMatchObject({ folder: ROOT, cursor: null });
-    const page = (args: Any) => run(lease, "record_page", day(1), args);
+    const page = (args: Any) => record(lease, day(1), args);
     const top = pageOf([ROOT], { items: [file("SC-01", "r1", day(1))], folders: ["2026", "2027"] });
     expect(await page(top)).toEqual({ outcome: "continue", registered: 1, folder: "2026", cursor: null });
     expect(
@@ -123,11 +130,11 @@ describe("a sweep below the selected folder", () => {
   it("keeps the folders that wait when another run takes over", async () => {
     const first = await only(RECEIPTS, day(2));
     await run(first, "begin_sweep", day(2));
-    await run(first, "record_page", day(2), pageOf([ROOT], { folders: ["2026", "2027"] }));
+    await record(first, day(2), pageOf([ROOT], { folders: ["2026", "2027"] }));
     const [second] = await claim(day(2, "09:04"));
     expect(await run(second as Any, "begin_sweep", day(2, "09:04"))).toMatchObject({ folder: "2026", cursor: null });
     // A page of the folder before is not stored twice.
-    expect(await run(second as Any, "record_page", day(2, "09:04"), pageOf([ROOT], { folders: ["2026"] }))).toEqual({
+    expect(await record(second as Any, day(2, "09:04"), pageOf([ROOT], { folders: ["2026"] }))).toEqual({
       outcome: "stale_cursor",
     });
   });
@@ -136,27 +143,36 @@ describe("a sweep below the selected folder", () => {
     const answer = await read(
       RECEIPTS,
       day(3),
-      ...[pageOf(["2026", ROOT]), { folder: "2027", cursor: null, gone: true }],
+      ...[pageOf(["2026", ROOT]), { folder: "2027", cursor: null, skipped: true }],
     );
     expect(answer).toMatchObject({ outcome: "complete" });
-    await read(RECEIPTS, day(4), pageOf([ROOT], { folders: ["2026"] }), { folder: "2026", cursor: null, gone: true });
+    const kept = { items: [file("SC-01", "r1", day(1))], folders: ["2026"] };
+    await read(RECEIPTS, day(4), pageOf([ROOT], kept), { folder: "2026", cursor: null, skipped: true });
     expect([await availability("T-1"), await availability("T-3"), await availability("SC-01")]).toEqual([
       ...[["revoked"], ["revoked"], ["available"]],
     ]);
     // It comes back when it is found again, with the same revisions.
     const files = [file("T-1", "r1", day(1)), file("T-2", "r1", day(1))];
-    const pages = [pageOf([ROOT], { folders: ["2026"] }), pageOf(["2026", ROOT], { items: files, folders: ["05"] })];
+    const pages = [pageOf([ROOT], kept), pageOf(["2026", ROOT], { items: files, folders: ["05"] })];
     await read(RECEIPTS, day(5), ...pages, pageOf(["05", "2026", ROOT], { items: [file("T-3", "r1", day(1))] }));
     expect([await availability("T-1"), await availability("T-3")]).toEqual([["available"], ["available"]]);
   });
 
   it("passes a folder that moved into another selected one, and takes nothing away", async () => {
-    await read(RECEIPTS, day(5, "09:04"), pageOf([ROOT], { folders: ["2026"] }), {
-      folder: "2026",
-      cursor: null,
-      left: true,
-    });
-    expect(await availability("T-1")).toEqual(["available"]);
+    const now = day(5, "09:04");
+    const lease = await only(RECEIPTS, now);
+    await run(lease, "begin_sweep", now);
+    await record(lease, now, pageOf([ROOT], { items: [file("SC-01", "r1", day(1))], folders: ["2026"] }));
+    const skipped = { folder: "2026", cursor: null, skipped: true };
+    const moved = { "2026": { path: ["2026", "SRC-A-GD1.Insurance"] } };
+    expect(await record(lease, now, skipped, moved)).toMatchObject({ outcome: "complete" });
+    expect([await availability("T-1"), await availability("T-3")]).toEqual([["available"], ["available"]]);
+    await record(await begun(now), now, pageOf([ROOT], { items: [file("SC-01", "r1", day(1))] }));
+    expect(await availability("T-1"), "what lies elsewhere is no matter of this folder").toEqual(["available"]);
+    await db.admin.query(
+      "update source.drive_item set parent_ref = $1, drive_binding_id = $2 where native_item_ref = '2026'",
+      [ROOT, id(RECEIPTS)],
+    );
   });
 
   it("hands a job back that it did not begin, before those that had their turn", async () => {
@@ -171,20 +187,23 @@ describe("an excluded folder", () => {
     await exclude("SRC-A-GD1", "DENIED");
     const lease = await only(RECEIPTS, day(6));
     expect(await run(lease, "begin_sweep", day(6))).toMatchObject({ denied: ["DENIED"] });
-    const page = pageOf([ROOT], { items: [file("DENIED", "r1", day(6), "DENIED")], folders: ["DENIED"] });
-    expect(await run(lease, "record_page", day(6), page)).toEqual({ outcome: "complete", registered: 0 });
+    const page = pageOf([ROOT], {
+      items: [file("SC-01", "r1", day(1)), file("DENIED", "r1", day(6), "DENIED")],
+      folders: ["DENIED"],
+    });
+    expect(await record(lease, day(6), page)).toEqual({ outcome: "complete", registered: 0 });
     expect(await traces("DENIED")).toEqual([]);
     const { rows } = await db.admin.query(
       "select coverage from ops.run where kind = 'drive_sweep' order by started_at desc limit 1",
     );
-    expect(rows[0].coverage).toEqual({ pages: 1, seen: 0, registered: 0, held: 0 });
+    expect(rows[0].coverage).toEqual({ pages: 1, seen: 1, registered: 0, held: 0 });
   });
 
   it("wins over a selected folder inside it (SC-05), and over a page that somebody sends all the same", async () => {
     const lease = await only(RECEIPTS, day(7));
     await run(lease, "begin_sweep", day(7));
     const inside = pageOf([ROOT, "DENIED"], { items: [file("SC-05", "r1", day(7))] });
-    expect(await run(lease, "record_page", day(7), inside)).toEqual({ outcome: "out_of_scope" });
+    expect(await record(lease, day(7), inside)).toEqual({ outcome: "out_of_scope" });
     expect(await traces("SC-05")).toEqual([]);
   });
 
@@ -197,20 +216,19 @@ describe("an excluded folder", () => {
     const lease = await only(RECEIPTS, day(7, "10:04"));
     await run(lease, "begin_sweep", day(7, "10:04"));
     const page = change(pageOf([ROOT], { items: [file("NO-WAY", "r1", day(7))] }));
-    expect(await run(lease, "record_page", day(7, "10:04"), page)).toEqual({ outcome: "out_of_scope" });
+    expect(await record(lease, day(7, "10:04"), page)).toEqual({ outcome: "out_of_scope" });
     expect(await traces("NO-WAY")).toEqual([]);
   });
 
   it("takes everything below it away in the same transaction, and ends the running sweep", async () => {
-    const lease = await only(RECEIPTS, day(8));
-    await run(lease, "begin_sweep", day(8));
+    const lease = await begun(day(8));
     const before = [await epoch(), Number((await binding(RECEIPTS)).policy_epoch)] as const;
     await exclude("SRC-A-GD1", "2026");
     expect(await epoch()).toBeGreaterThan(before[0]);
     expect(Number((await binding(RECEIPTS)).policy_epoch)).toBeGreaterThan(before[1]);
     for (const ref of ["T-1", "T-2", "T-3"]) expect(await availability(ref)).toEqual(["revoked"]);
     expect(await availability("SC-01")).toEqual(["available"]);
-    expect(await errorOf(run(lease, "record_page", day(8), pageOf([ROOT])))).toBe("no context");
+    expect(await errorOf(record(lease, day(8), pageOf([ROOT])))).toBe("no context");
     const { rows } = await db.admin.query(
       `select count(*)::int as n from ops.revocation_journal j join source.scope_rule r on r.scope_rule_id = j.object_id
        where j.new_state = 'excluded' and r.target_ref = '2026'`,
@@ -266,7 +284,7 @@ describe("a selected folder inside another one", () => {
       db.app.query("select 1 from source.drive_binding where root_item_ref = 'LABS'"),
     );
     expect(visible.rowCount).toBe(0);
-    expect(await run(lease, "record_page", day(11), pageOf([ROOT], { folders: ["LABS"] }))).toMatchObject({
+    expect(await record(lease, day(11), pageOf([ROOT], { folders: ["LABS"] }))).toMatchObject({
       outcome: "complete",
     });
     const again = await only(RECEIPTS, day(11, "10:04"));
@@ -275,7 +293,7 @@ describe("a selected folder inside another one", () => {
       id(RECEIPTS),
     ]);
     const inner = pageOf(["LABS", ROOT], { items: [file("LAB-1", "r1", day(11))] });
-    expect(await run(again, "record_page", day(11, "10:04"), inner)).toEqual({ outcome: "out_of_scope" });
+    expect(await record(again, day(11, "10:04"), inner)).toEqual({ outcome: "out_of_scope" });
   });
 
   it("stays closed to the outer one when it is no longer selected", async () => {
@@ -351,7 +369,9 @@ describe("a folder that cannot be verified", () => {
     expect((await binding(RECEIPTS)).state).toBe("unverified");
     expect((await coverage("SRC-A-GD1")).drive_knowledge).toEqual(["slot", "failed"]);
     const next = await only(RECEIPTS, now.replace("T08", "T09"));
-    expect(await run(next, "begin_sweep", now.replace("T08", "T09"))).toEqual({ outcome: "not_active" });
+    // The way up is tested again. Only an unknown location waits for the person.
+    const outcome = "location" in args ? "not_active" : "check";
+    expect(await run(next, "begin_sweep", now.replace("T08", "T09"))).toMatchObject({ outcome });
   };
 
   it("stops when the way up cannot be followed. What was read before stays, with the gap", async () => {
@@ -411,7 +431,7 @@ describe("a folder that cannot be verified", () => {
     await owner(() =>
       db.app.query("update source.scope_rule set ended_at = ops.clock_now() where target_ref = 'CAMERA'"),
     );
-    expect(await errorOf(run(lease, "record_page", day(17), pageOf([ROOT])))).toBe("no context");
+    expect(await errorOf(record(lease, day(17), pageOf([ROOT])))).toBe("no context");
     await stop(day(18), { reason: "unknown_location", location: "CAMERA" });
     await exclude("SRC-A-GD1", "CAMERA", "photo_collection");
     expect(await open()).toEqual([]);

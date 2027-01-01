@@ -1,5 +1,5 @@
-// The scheduled handler of the built Worker against the real database and a simulated drive (step W-04, DOC-QUOTE of
-// FX-RENEWAL). Simulation: no schedule is configured and no provider is called.
+// The scheduled handler of the built Worker against the real database and a simulated drive (steps W-04, KD-03 and KD-04,
+// DOC-QUOTE of FX-RENEWAL). Simulation: no schedule is configured and no provider is called.
 import { createHash, randomBytes } from "node:crypto";
 import { loadFixtures } from "@aidar/fixtures";
 import { createSimulatedDrive } from "@aidar/simulators/drive";
@@ -25,6 +25,25 @@ const deposit = (no: 1 | 2) => {
     ...{ revision: `head-${no}`, modified: revision?.modified as string },
   });
 };
+const accountOf = (place: Place, source: string) => drive.account(`simulated.${idOf(place.tenant, source)}`);
+/** Makes this folder due at that time, and lets the schedule run once. */
+const sweepOf = async (folder: string, at: string) => {
+  await stack.admin.query("update ops.job set due_at = $2 where object_id = $1", [idOf(a.tenant, folder), at]);
+  return run(at.replace(":00:00", ":04:00"));
+};
+/** Every run of the schedule from one hour to another, as it comes. */
+const hours = async (from: string, count: number) => {
+  for (let i = 0; i < count; i += 1) await run(new Date(Date.parse(from) + i * 3_600_000).toISOString());
+};
+const describeItem = async (folder: string, ref: string) => {
+  const { rows } = await stack.admin.query(
+    `select b.state, b.stopped_by, (select e.availability from source.drive_item i join source.item_revision r using (tenant_id, drive_item_id)
+       join source.evidence e using (tenant_id, item_revision_id) where i.native_item_ref = $2) as item
+     from source.drive_binding b where b.drive_binding_id = $1`,
+    [idOf(a.tenant, folder), ref],
+  );
+  return rows[0];
+};
 const run = async (at: string) => {
   const before = { drive: drive.requests(), database: stack.neon.requests() };
   stack.neon.setClock(at);
@@ -47,7 +66,8 @@ beforeAll(async () => {
   await first.signIn(stack);
   await second.signIn(stack);
   a = await placeOf(first);
-  await seedSources(stack.admin, { "WS-A": a, "WS-B": await placeOf(second) }, "2027-02-11T17:00:00-05:00");
+  const b = await placeOf(second);
+  await seedSources(stack.admin, { "WS-A": a, "WS-B": b }, "2027-02-11T17:00:00-05:00");
   await stack.admin.query("update ops.job set due_at = $1", [EVENING]);
   const secret = randomBytes(32).toString("base64url");
   await stack.admin.query(
@@ -55,7 +75,9 @@ beforeAll(async () => {
     [createHash("sha256").update(secret).digest()],
   );
   for (const root of ["Receipts", "Insurance", "Inbox"]) drive.addFolder(`SRC-A-GD1.${root}`);
-  drive.account(`simulated.${idOf(a.tenant, "SRC-A-GD2")}`).addFolder("SRC-A-GD2.Inbox");
+  accountOf(a, "SRC-A-GD2").addFolder("SRC-A-GD2.Inbox");
+  for (const root of ["Policies", "Travel"]) accountOf(a, "SRC-A-OD1").addFolder(`SRC-A-OD1.${root}`);
+  accountOf(b, "SRC-B-OD1").addFolder("SRC-B-OD1.Insurance");
   settings = {
     ...{ AIDAR_JOB_CREDENTIAL: secret, AIDAR_ACTIVE_ZONES: "America/Toronto", AIDAR_SIMULATED_DRIVE: drive.origin },
   };
@@ -94,7 +116,7 @@ describe("the scheduled handler", () => {
     ]);
   });
 
-  it("goes on in the next hour after the provider stopped in the middle of a folder", async () => {
+  it("goes on in the next hour at the stored position after the provider stopped for the whole account", async () => {
     for (let i = 0; i < 5; i += 1) {
       drive.put({
         ...{ id: `N-${i}`, parent: "SRC-A-GD1.Insurance", name: `${i}.pdf`, revision: "1" },
@@ -107,7 +129,7 @@ describe("the scheduled handler", () => {
       "update ops.job set due_at = case when object_id = $1 then $2::timestamptz else 'infinity' end",
       [insurance, "2027-02-14T08:00:00-05:00"],
     );
-    drive.fail(503, "backendError", 3);
+    drive.fail(401, "authError", 3);
     await run("2027-02-14T08:04:00-05:00");
     const count = async () =>
       (await stack.admin.query("select count(*)::int as n from source.drive_item where native_item_ref like 'N-%'"))
@@ -162,7 +184,7 @@ describe("the scheduled handler", () => {
   });
 
   it("asks each account with its own token, so that an equal identity stays two folders", async () => {
-    drive.account(`simulated.${idOf(a.tenant, "SRC-A-GD2")}`).put({
+    accountOf(a, "SRC-A-GD2").put({
       ...{
         id: "IN-OPEN",
         parent: "SRC-A-GD2.Inbox",
@@ -182,37 +204,82 @@ describe("the scheduled handler", () => {
     expect(rows.map((row) => row.name)).toEqual(["OPEN.pdf", "other.pdf"]);
   });
 
-  it("takes the files of a selected folder away when the folder is put in the trash, and gives them back after it returned", async () => {
-    const receipts = idOf(a.tenant, "SRC-A-GD1/Receipts");
-    const put = (trashed: boolean) => {
-      const common = { revision: "1", modified: "2027-02-16T10:00:00-05:00", trashed };
-      const mimeType = "application/vnd.google-apps.folder";
-      drive.put({ ...common, id: "SRC-A-GD1.Receipts", parent: "main", name: "Receipts", mimeType });
-      drive.put({ ...common, id: "SLIP", parent: "SRC-A-GD1.Receipts", name: "slip.pdf" });
-    };
-    const sweepAt = async (at: string) => {
-      await stack.admin.query("update ops.job set due_at = $2 where object_id = $1", [receipts, at]);
-      await run(at.replace(":00:00", ":04:00"));
-      const { rows } = await stack.admin.query(
-        `select b.state, (select e.availability from source.drive_item i join source.item_revision r using (tenant_id, drive_item_id)
-           join source.evidence e using (tenant_id, item_revision_id) where i.native_item_ref = 'SLIP') as slip
-         from source.drive_binding b where b.drive_binding_id = $1`,
-        [receipts],
-      );
-      return [rows[0].state, rows[0].slip];
-    };
-    put(false);
-    expect(await sweepAt("2027-02-17T08:00:00-05:00")).toEqual(["active", "available"]);
-    drive.fail(503, "backendError");
-    expect(await sweepAt("2027-02-17T09:00:00-05:00")).toEqual(["active", "available"]);
-    put(true);
-    expect(await sweepAt("2027-02-17T12:00:00-05:00")).toEqual(["unverified", "revoked"]);
-    put(false);
-    await stack.admin.query("update source.drive_binding set state = 'active' where drive_binding_id = $1", [receipts]);
-    expect(await sweepAt("2027-02-17T14:00:00-05:00")).toEqual(["active", "available"]);
+  it("takes a file or a folder in the trash away, and gives it back after it returned", async () => {
+    const put = (id: string, parent: string) =>
+      drive.put({ ...{ id, parent, name: `${id}.pdf`, revision: "1" }, modified: "2027-02-16T10:00:00-05:00" });
+    drive.addFolder("SLIPS", "SRC-A-GD1.Receipts");
+    put("SLIP", "SRC-A-GD1.Receipts");
+    put("IN-SLIPS", "SLIPS");
+    const items = async () => [
+      (await describeItem("SRC-A-GD1/Receipts", "SLIP")).item,
+      (await describeItem("SRC-A-GD1/Receipts", "IN-SLIPS")).item,
+    ];
+    await sweepOf("SRC-A-GD1/Receipts", "2027-02-17T08:00:00-05:00");
+    expect(await items()).toEqual(["available", "available"]);
+    drive.trash("SLIP");
+    await sweepOf("SRC-A-GD1/Receipts", "2027-02-17T09:00:00-05:00");
+    expect(await items()).toEqual(["revoked", "available"]);
+    drive.trash("SLIP", false);
+    drive.trash("SLIPS");
+    await sweepOf("SRC-A-GD1/Receipts", "2027-02-17T10:00:00-05:00");
+    expect(await items()).toEqual(["available", "revoked"]);
+    drive.trash("SLIPS", false);
+    await sweepOf("SRC-A-GD1/Receipts", "2027-02-17T11:00:00-05:00");
+    expect(await items()).toEqual(["available", "available"]);
   });
 
-  it("shows a drive for which no reader is built as a gap, never as read", async () => {
+  it("takes the files of a selected folder in the trash away, and brings them back by itself after it was restored", async () => {
+    const receipts = () => describeItem("SRC-A-GD1/Receipts", "SLIP");
+    drive.fail(503, "backendError");
+    await sweepOf("SRC-A-GD1/Receipts", "2027-02-17T12:00:00-05:00");
+    expect(await receipts()).toEqual({ state: "active", stopped_by: null, item: "available" });
+    drive.trash("SRC-A-GD1.Receipts");
+    await sweepOf("SRC-A-GD1/Receipts", "2027-02-17T14:00:00-05:00");
+    expect(await receipts()).toEqual({ state: "unverified", stopped_by: "root_gone", item: "revoked" });
+    drive.trash("SRC-A-GD1.Receipts", false);
+    await hours("2027-02-17T15:04:00-05:00", 26);
+    expect(await receipts()).toEqual({ state: "active", stopped_by: null, item: "available" });
+  });
+
+  it("finds a file once that was placed in an Inbox while nobody had Aidar open", async () => {
+    drive.put({
+      ...{ id: "PLACED", parent: "SRC-A-GD1.Inbox", name: "placed.pdf", revision: "1" },
+      modified: "2027-02-18T19:30:00-05:00",
+    });
+    await hours("2027-02-18T20:04:00-05:00", 14);
+    const { rows } = await stack.admin.query(
+      `select count(distinct i.drive_item_id)::int as items, count(distinct r.item_revision_id)::int as revisions,
+         count(distinct e.evidence_id)::int as evidence from source.drive_item i join source.item_revision r using (tenant_id, drive_item_id)
+       join source.evidence e using (tenant_id, item_revision_id) where i.native_item_ref = 'PLACED'`,
+    );
+    expect(rows).toEqual([{ items: 1, revisions: 1, evidence: 1 }]);
+  });
+
+  it("reads OneDrive in the same way, and stops at a folder that the provider marks as one of photos", async () => {
+    const one = accountOf(a, "SRC-A-OD1");
+    const put = (id: string, parent: string) =>
+      one.put({ ...{ id, parent, name: `${id}.pdf`, revision: "1" }, modified: "2027-02-18T10:00:00-05:00" });
+    one.addFolder("OD-SUB", "SRC-A-OD1.Policies");
+    put("POLICY", "OD-SUB");
+    await sweepOf("SRC-A-OD1/Policies", "2027-02-19T12:00:00-05:00");
+    expect(await describeItem("SRC-A-OD1/Policies", "POLICY")).toMatchObject({ state: "active", item: "available" });
+    one.trash("OD-SUB");
+    await sweepOf("SRC-A-OD1/Policies", "2027-02-19T14:00:00-05:00");
+    expect(await describeItem("SRC-A-OD1/Policies", "POLICY")).toMatchObject({ state: "active", item: "revoked" });
+    one.trash("OD-SUB", false);
+    one.addFolder("PHONE", "OD-SUB", "cameraRoll");
+    put("PICTURE", "PHONE");
+    await sweepOf("SRC-A-OD1/Policies", "2027-02-19T16:00:00-05:00");
+    expect(await describeItem("SRC-A-OD1/Policies", "PICTURE")).toEqual({
+      ...{ state: "unverified", stopped_by: "unknown_location", item: null },
+    });
+  });
+
+  it("shows a drive that it cannot reach as a gap, never as read", async () => {
+    worker = await stack.another({ ...settings, AIDAR_SIMULATED_DRIVE: "" });
+    const before = drive.requests();
+    await sweepOf("SRC-A-OD1/Travel", "2027-02-20T12:00:00-05:00");
+    expect(drive.requests()).toBe(before);
     const { rows } = await stack.admin.query(
       "select v.last_outcome from source.coverage v where v.connection_id = $1 and v.folder_class = 'drive_knowledge'",
       [idOf(a.tenant, "SRC-A-OD1")],

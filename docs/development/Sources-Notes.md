@@ -8,8 +8,8 @@ The Owner approved stage 2 on 1 January 2027. The steps of this thread are XO-01
 
 | Step | State |
 | --- | --- |
-| XO-01 Run protocol and operator packs | Built. Independent review: PASSED in round 1 at 4522eb4. Neon test project: NOT_RUN at the joined commit, one run together with F-05 |
-| KD-03, KD-04 | In progress, one delivery with one review |
+| XO-01 Run protocol and operator packs | Done. Independent review: PASSED in round 1 at 4522eb4. Joined as migration 0034. Neon test project: PASSED at 0497a1e together with F-05, run 53084578109 |
+| KD-03 Where a file lies, KD-04 OneDrive | Built, one delivery with one review. Independent review, GitHub run and Neon run: see the pull request |
 | KD-02 | Not started |
 
 ### XO-01 Run protocol and operator packs
@@ -42,6 +42,44 @@ Logged, not blocking:
 3. A message that is sent again with `received_at` takes the next revision, which a later attempt could use too. Aidar then answers CONFLICT_KEY and stores nothing wrong. The answer `resend` comes with PA-04.
 4. A calendar whose position has expired stays a gap for good. Before XO-03, with N196.
 5. From the review (issuecomment-8272310824): L190 a client that may only write one person's health also sees a `personal` Inbox folder that carries the marker of that person. L191 a folder class without `slots_from` never gets a first boundary, so the step that connects mail has to set it. L192 a range report of an announced folder that failed is listed like a message. L193 a slot before the source was connected closes without a gap. L194 small gaps in the packs that cannot be installed yet. L189 is answered in the pack R1.
+
+### KD-03 Where a file lies decides whether it counts, and KD-04 OneDrive
+
+Built from pull request 2 at 71356af (rows A-78, A-85, A-86, A-90 and A-91, Data Design 08, folder rules 8, 9 and 14 to 16). KD-04 uses the same sweep with a second reader, so both are one delivery. Exit: a file deposited with the browser closed is found once, and the cases of KD-03 hold for both providers.
+
+| Part | Where |
+| --- | --- |
+| The place of each item, questions by ID at the end of a sweep, the daily check of a stopped folder, `stopped_by` and `not_listed`, proposals on hold, the order of the jobs | Migration 0051 (provisional number) |
+| Questions, answers, resuming | `apps/worker/src/sweep.ts` |
+| Readers of Google Drive and OneDrive | `apps/worker/src/drive.ts` |
+| One simulated drive that answers as Google Drive v3 and as Microsoft Graph v1.0 | `packages/simulators/src/drive.ts` |
+| Acceptance cases for both providers, with the real sweep and the real database | `apps/worker/test/placement.ts` |
+| The built Worker from end to end | `apps/worker/test/sweep.handler.test.ts` |
+| 20,000 files | `ops/db/test/source-scale.db.test.ts` |
+
+The decision of the Owner on B14 is the first acceptance case: a file or a folder in the trash never counts as found, also when the provider still names its old folder. `placement.ts` also makes generated histories of moves, trash, deletion and exclusions, in the middle of a sweep too, and compares the end with what rule 9 says about the drive itself. `AIDAR_HISTORIES` sets their number, 12 by default.
+
+Evidence is simulation only. A real drive, a real OneDrive account, an unattended run and a physical device: NOT_RUN. NOT_RUN as well, because the part does not exist yet: mail and note evidence after an account is connected again (N241, needs its rule before a real mailbox), items of the Inbox (PA-01), amounts (PA-04), and links that are only suggested, which no reading shows yet.
+
+Solved here, from the lists below: points 3, 10, 15, 16, 17, 18 and 20 of "Logged, not blocking".
+
+Choices in the code:
+
+1. The questions of a sweep put folders before files. Which files of a missing folder are looked for first goes by folder and name only, because the sweep may not see proposals or records. Nothing is lost. The rest comes back with the next hourly sweep of the other folder.
+2. When the provider answers other questions but not the one about an item, the item keeps its state, the class stays partial, and the next sweep asks again.
+3. The longest wait of a folder counts from the last page that was read or the last attempt that failed. Otherwise an account that is out of order would take the first place in every hour.
+4. A client without the right to read knowledge does not see that a proposal has a second source, so a proposal can be missing for it that the person still sees.
+5. `source.withdraw` looks items up by a hash. With "not exists" the planner compared every item with every other one when it had not counted the rows again, and half of 20,000 files passed the 8 seconds.
+6. OneDrive: the special folders `documents`, `music` and `approot` are ordinary. `photos`, `cameraroll` and any name that Aidar does not know stop the folder until the person answers. A notebook is one document and is not looked into. Albums and items of other drives are left out.
+7. OneDrive: the next page is read at the address that the provider gave, as Microsoft asks. The address gets the sign-in only when it belongs to the service itself.
+8. OneDrive: a page with a child that does not name the folder as its parent counts as not read, so a difference of the real service shows as a gap and not as missing files.
+
+Logged, not blocking:
+
+1. **Before a real drive is connected:** the time for withdrawing very many files on the Neon test project. In the development container 20,000 files take less than 3 seconds of the 8. Above the limit the change is refused as a whole.
+2. **CP-08:** whether Graph answers 404 for an item in the recycle bin and for everything below a folder there, as the simulator does, and whether the IDs in `parentReference` are written exactly like the IDs of the folders. The pages of Microsoft do not say it. Reading a real OneDrive also needs OD-A12.
+3. When a folder is stopped, the leases of the other folders of the same workspace end with it (the epoch of F-03). They are read in the next hour.
+4. A Worker that is ended by the limit of its computing time would meet the same job first again.
 
 ## Stage 1: KD-01 passed its independent review and is joined with DD-01
 
@@ -118,6 +156,8 @@ For KD-03 the Owner decided on 30 December 2026 (pull request 2, row A-78, B14):
 12. The answer 404 of Google Drive counts as deleted. The provider gives the same answer when the account has lost the access to a folder. In both cases the files are out of reach, and they come back when a sweep sees them again.
 
 ## Logged, not blocking
+
+Points 3, 10, 15 to 18 and 20 are solved by KD-03. Point 2 stays until stage 3: a known file that moves into or out of a health folder is on hold.
 
 1. A special location above a selected folder does not stop the sweep.
 2. A file that moved into or out of a health folder is held, and the class stays partial until intake is built. The same holds for older files after the destination of a folder changed to health.

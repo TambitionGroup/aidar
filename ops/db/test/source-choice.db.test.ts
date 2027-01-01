@@ -434,7 +434,7 @@ describe("one change", () => {
   });
 });
 
-it("claims the folders of an Inbox before the others, however long those have waited", async () => {
+it("claims the other folder that waited longest, then the folders of an Inbox, then the rest", async () => {
   await db.admin.query(
     `update ops.job set state = 'queued', lease_verifier = null, lease_expires_at = null,
        due_at = case when object_id in (select b.drive_binding_id from source.drive_binding b where b.tenant_id = $1 and b.state <> 'removed')
@@ -444,11 +444,11 @@ it("claims the folders of an Inbox before the others, however long those have wa
   await db.admin.query("update ops.job set due_at = due_at + interval '30 minutes' where object_id = any ($1)", [
     [id("SRC-A-GD1/Inbox"), id("SRC-A-GD2/Inbox")],
   ]);
-  const jobs = await claim(day(25, "09:04"), 3);
+  const jobs = await claim(day(25, "09:04"), 5);
   const { rows } = await db.admin.query(
     "select b.root_item_ref as root from unnest($1::uuid[]) with ordinality j (job_id, n) join ops.job q using (job_id) join source.drive_binding b on b.drive_binding_id = q.object_id order by j.n",
     [jobs.map((job) => job.job_id)],
   );
-  expect(new Set(rows.map((row) => row.root)).size).toBe(3);
-  expect(rows.map((row) => /Inbox|CARE/.test(row.root))).toEqual([true, true, true]);
+  expect(new Set(rows.map((row) => row.root)).size).toBe(5);
+  expect(rows.map((row) => /Inbox|CARE/.test(row.root))).toEqual([false, true, true, true, false]);
 });

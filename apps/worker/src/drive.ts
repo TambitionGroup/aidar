@@ -1,5 +1,7 @@
-// Reads folders of Google Drive v3, one request for each call. Metadata only: no file content is requested. The request
-// and the answer follow the published discovery document (revision 20261215). Proven against a simulator, not the real service.
+// Reads folders of Google Drive v3 and of OneDrive, one request for each call. Metadata only: no file content is
+// requested. Google Drive follows its published discovery document (revision 20261215), OneDrive the pages of Microsoft
+// Graph v1.0 about driveItem, its children, paging and errors (read on 1 January 2027). Proven against a simulator, not
+// against the real services.
 
 export type DriveItem = {
   ref: string;
@@ -33,6 +35,8 @@ export class DriveError extends Error {
 export type DriveReader = {
   /** The place of an ordinary folder of the account itself. A file and a folder in the bin are missing. */
   readFolder(ref: string): Promise<DriveFolder>;
+  /** The same for a file or a folder that Aidar knows already. One in the bin, or below a folder there, is missing. */
+  readItem(ref: string): Promise<DriveFolder>;
   /** A page of the direct children of a folder that was verified in this run. */
   readPage(folder: string, cursor: string | null): Promise<DrivePage>;
 };
@@ -43,6 +47,30 @@ export type Send = (
 
 const PAGE_SIZE = 100;
 const ANSWER_WITHIN_MS = 10_000;
+
+/** One request with the sign-in of the account. failureOf says what a refusal means, from its status and its body. */
+async function getJson<Answer>(
+  send: Send,
+  url: string,
+  token: string,
+  failureOf: (status: number, body: unknown) => DriveFailure,
+): Promise<Answer> {
+  try {
+    const response = await send(url, {
+      headers: { authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(ANSWER_WITHIN_MS),
+      redirect: "manual",
+    });
+    if (response.ok) return (await response.json()) as Answer;
+    throw new DriveError(failureOf(response.status, await response.json()));
+  } catch (error) {
+    if (error instanceof DriveError) throw error;
+    throw new DriveError("unavailable");
+  }
+}
+
+// Google Drive
+
 const NATIVE = "application/vnd.google-apps.";
 const SHORTCUT = `${NATIVE}shortcut`;
 const FIELDS = "id,name,mimeType,trashed,parents,headRevisionId,modifiedTime,size,md5Checksum";
@@ -69,39 +97,31 @@ export function googleDrive(send: Send, origin: string, token: string): DriveRea
   async function get<Answer>(path: string, query: Record<string, string>): Promise<Answer> {
     const url = new URL(`${origin}/drive/v3/files${path}`);
     for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
-    try {
-      const response = await send(url.href, {
-        headers: { authorization: `Bearer ${token}` },
-        signal: AbortSignal.timeout(ANSWER_WITHIN_MS),
-        redirect: "manual",
-      });
-      if (response.ok) return (await response.json()) as Answer;
-      const { status } = response;
-      const reason = ((await response.json()) as { error?: { errors?: { reason?: string }[] } }).error?.errors?.[0]
-        ?.reason;
-      if (status === 404) throw new DriveError("missing");
+    return getJson(send, url.href, token, (status, body) => {
+      if (status === 404) return "missing";
       // A token that is refused for any reason is given up, and the listing starts again (discovery, nextPageToken).
-      if (status === 400 && query.pageToken) throw new DriveError("cursor_expired");
-      if (status === 401) throw new DriveError("not_permitted");
-      if (status === 403 && !/ratelimit/i.test(reason ?? "")) throw new DriveError("not_readable");
-      throw new DriveError("unavailable");
-    } catch (error) {
-      if (error instanceof DriveError) throw error;
-      throw new DriveError("unavailable");
-    }
+      if (status === 400 && query.pageToken) return "cursor_expired";
+      if (status === 401) return "not_permitted";
+      const reason = (body as { error?: { errors?: { reason?: string }[] } }).error?.errors?.[0]?.reason;
+      return status === 403 && !/ratelimit/i.test(reason ?? "") ? "not_readable" : "unavailable";
+    });
+  }
+
+  async function placeOf(ref: string, folderOnly: boolean): Promise<DriveFolder> {
+    const file = await get<File>(`/${encodeURIComponent(ref)}`, {
+      fields: "id,mimeType,trashed,parents,driveId",
+      supportsAllDrives: "true", // otherwise a folder of a shared drive would look like one that is gone
+    });
+    if (file.driveId) throw new DriveError("shared_drive");
+    if (file.mimeType === SHORTCUT && !file.trashed) throw new DriveError("shortcut");
+    // trashed is also true for whatever lies below a folder in the bin, although its parent stays the same.
+    if (file.trashed || (folderOnly && !isFolder(file))) throw new DriveError("missing");
+    return { parent: file.parents?.length === 1 ? (file.parents[0] as string) : null, special: null };
   }
 
   return {
-    async readFolder(ref) {
-      const file = await get<File>(`/${encodeURIComponent(ref)}`, {
-        fields: "id,mimeType,trashed,parents,driveId",
-        supportsAllDrives: "true", // otherwise a folder of a shared drive would look like one that is gone
-      });
-      if (file.driveId) throw new DriveError("shared_drive");
-      if (file.mimeType === SHORTCUT && !file.trashed) throw new DriveError("shortcut");
-      if (file.trashed || !isFolder(file)) throw new DriveError("missing");
-      return { parent: file.parents?.length === 1 ? (file.parents[0] as string) : null, special: null };
-    },
+    readFolder: (ref) => placeOf(ref, true),
+    readItem: (ref) => placeOf(ref, false),
     async readPage(folder, cursor) {
       const page = await get<FileList>("", {
         q: `'${folder.replace(/[\\']/g, "\\$&")}' in parents and trashed = false`,
@@ -129,8 +149,95 @@ export function googleDrive(send: Send, origin: string, token: string): DriveRea
   };
 }
 
-/** The reader of one account. Only one is built, and only against a simulator. Any other drive stays visible as a gap. */
+// OneDrive
+
+const GRAPH = "/v1.0/me/drive/items";
+const PLACE_FIELDS = "id,folder,package,root,remoteItem,deleted,specialFolder,parentReference";
+const PAGE_FIELDS = `${PLACE_FIELDS},bundle,name,size,lastModifiedDateTime,cTag,eTag,file`;
+/** Special folders that hold ordinary files. Any other one, also one that Aidar does not know, is for a person to judge. */
+const ORDINARY = ["approot", "documents", "music"];
+const LONGEST_POSITION = 4000; // characters that the database takes
+
+type Item = {
+  id: string;
+  name: string;
+  size?: number;
+  lastModifiedDateTime: string;
+  cTag?: string;
+  eTag?: string;
+  parentReference?: { id?: string };
+  file?: { hashes?: { quickXorHash?: string } };
+  specialFolder?: { name?: string };
+} & Partial<Record<"folder" | "package" | "bundle" | "root" | "remoteItem" | "deleted", object>>;
+type ItemList = { value: Item[]; "@odata.nextLink"?: string };
+
+/** A package, such as a notebook, is one document, although it can have children. */
+const isPlain = (item: Item) => item.folder !== undefined && item.package === undefined;
+const specialOf = ({ specialFolder }: Item) => {
+  const name = specialFolder && (specialFolder.name ?? "unnamed").toLowerCase();
+  return name === undefined || ORDINARY.includes(name) ? null : name;
+};
+
+export function oneDrive(send: Send, origin: string, token: string): DriveReader {
+  const get = <Answer>(url: string, goesOn: boolean): Promise<Answer> =>
+    getJson(send, url, token, (status, body) => {
+      if (status === 404) return "missing";
+      if ((status === 400 || status === 410) && goesOn) return "cursor_expired";
+      if (status === 401) return "not_permitted";
+      const code = (body as { error?: { code?: string } }).error?.code;
+      return status === 403 && code === "accessDenied" ? "not_readable" : "unavailable";
+    });
+  const addressOf = (ref: string, query: string) => `${origin}${GRAPH}/${encodeURIComponent(ref)}${query}`;
+  /** The next page has an address of its own, to be used as it is. It gets the sign-in only at the service itself. */
+  const isOurs = (address: unknown): address is string =>
+    typeof address === "string" && address.length <= LONGEST_POSITION && address.startsWith(`${origin}/v1.0/`);
+
+  async function placeOf(ref: string, folderOnly: boolean): Promise<DriveFolder> {
+    const item = await get<Item>(addressOf(ref, `?$select=${PLACE_FIELDS}`), false);
+    // An item in the recycle bin is not found. OneDrive Personal can name one, and then says so.
+    if (item.deleted) throw new DriveError("missing");
+    if (item.remoteItem) throw new DriveError("shortcut");
+    if (folderOnly && !isPlain(item)) throw new DriveError("missing");
+    return { parent: item.root ? null : (item.parentReference?.id ?? null), special: specialOf(item) };
+  }
+
+  return {
+    readFolder: (ref) => placeOf(ref, true),
+    readItem: (ref) => placeOf(ref, false),
+    async readPage(folder, cursor) {
+      if (cursor !== null && !isOurs(cursor)) throw new DriveError("cursor_expired");
+      const first = addressOf(folder, `/children?$select=${PAGE_FIELDS}&$top=${PAGE_SIZE}`);
+      const page = await get<ItemList>(cursor ?? first, cursor !== null);
+      const next = page["@odata.nextLink"] ?? null;
+      // A child that does not name the folder as its parent could not be told from one that lies outside. Nothing is
+      // left out without a word, so the whole page counts as not read.
+      const isWhole = Array.isArray(page.value) && page.value.every((item) => item.parentReference?.id === folder);
+      if (!isWhole || (next !== null && !isOurs(next))) throw new DriveError("unavailable");
+      const children = page.value.filter((item) => !item.deleted && !item.remoteItem && !item.bundle);
+      return {
+        folders: children.filter(isPlain).map((item) => ({ ref: item.id, special: specialOf(item) })),
+        items: children
+          .filter((item) => !isPlain(item))
+          .map((item) => ({
+            ref: item.id,
+            // cTag changes with the content only, and not every item has one.
+            revision: item.cTag ?? item.eTag ?? item.lastModifiedDateTime,
+            name: item.name,
+            modified_at: item.lastModifiedDateTime,
+            size: item.size ?? null,
+            digest: item.file?.hashes?.quickXorHash ?? null, // the only one that both kinds of OneDrive have
+          })),
+        next,
+      };
+    },
+  };
+}
+
+const READERS: Record<string, typeof googleDrive> = { google_drive: googleDrive, onedrive: oneDrive };
+
+/** The reader of one account, only against a simulator. Any other drive stays visible as a gap. */
 export function openDrive(simulator: string | null, account: { provider: string; connection_id: string }): DriveReader {
-  if (simulator === null || account.provider !== "google_drive") throw new DriveError("not_connected");
-  return googleDrive((url, init) => fetch(url, init), simulator, `simulated.${account.connection_id}`);
+  const reader = READERS[account.provider];
+  if (simulator === null || !reader) throw new DriveError("not_connected");
+  return reader((url, init) => fetch(url, init), simulator, `simulated.${account.connection_id}`);
 }

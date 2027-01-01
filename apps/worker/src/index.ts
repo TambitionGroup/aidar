@@ -37,6 +37,8 @@ function callsOf(data: DataAccess, { credential, drive }: SweepSettings): SweepC
     begin: (job) => asJob(job, JOB_OPERATIONS.beginSweep, {}),
     open: (scan) => openDrive(drive, scan),
     record: (job, page) => asJob(job, JOB_OPERATIONS.recordPage, page),
+    answer: (job, answers) => asJob(job, JOB_OPERATIONS.recordAnswers, { answers }),
+    resume: async (job, path) => void (await asJob(job, JOB_OPERATIONS.resumeSweep, { path })),
     stop: async (job, args) => void (await asJob(job, JOB_OPERATIONS.stopSweep, args)),
     pause: async (job, error, untouched = false) =>
       void (await asJob(job, JOB_OPERATIONS.pauseSweep, { error, untouched })),

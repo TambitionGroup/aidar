@@ -14,7 +14,7 @@ let a: Actor;
 let b: Actor;
 const id = (name: string) => idOf(a.tenant, name);
 
-const { claim, run, jobOf, only } = sweeper(db, () => a.tenant);
+const { claim, run, jobOf, only, record } = sweeper(db, () => a.tenant);
 const REV1 = file("DOC-QUOTE", "r1", "2027-02-11T17:05:00-05:00", "Renewal quote 2027.pdf");
 const REV2 = file("DOC-QUOTE", "r2", "2027-02-12T06:40:00-05:00", "Renewal quote 2027.pdf");
 const page = (cursor: string | null, items: object[], next: string | null = null, root = "SRC-A-GD1.Insurance") =>
@@ -77,17 +77,18 @@ describe("a sweep", () => {
     expect(await run(evening, "begin_sweep", EVENING)).toEqual({
       ...{ outcome: "scan", connection_id: id("SRC-A-GD1"), provider: "google_drive", drive_ref: "main", cursor: null },
       ...{ root_item_ref: "SRC-A-GD1.Insurance", folder: "SRC-A-GD1.Insurance", denied: [], allowed: [] },
+      ...{ inbox: false, ask: null, stopped: [] },
       selected: ["SRC-A-GD1.Inbox", "SRC-A-GD1.Receipts"],
     });
-    expect(await run(evening, "record_page", EVENING, page(null, [REV1]))).toEqual({
+    expect(await record(evening, EVENING, page(null, [REV1]))).toEqual({
       ...{ outcome: "complete", registered: 1 },
     });
     const morning = await only(ROOT, MORNING);
     await run(morning, "begin_sweep", MORNING);
-    expect(await run(morning, "record_page", MORNING, page(null, [REV2]))).toMatchObject({ registered: 1 });
+    expect(await record(morning, MORNING, page(null, [REV2]))).toMatchObject({ registered: 1 });
     const again = await only(ROOT, "2027-02-13T08:04:00-05:00");
     await run(again, "begin_sweep", "2027-02-13T08:04:00-05:00");
-    expect(await run(again, "record_page", "2027-02-13T08:04:00-05:00", page(null, [REV2]))).toMatchObject({
+    expect(await record(again, "2027-02-13T08:04:00-05:00", page(null, [REV2]))).toMatchObject({
       registered: 0,
     });
     expect(await registered("DOC-QUOTE")).toEqual([
@@ -111,7 +112,7 @@ describe("a sweep", () => {
     const now = "2027-02-13T08:05:00-05:00";
     const other = await only("SRC-A-GD1/Receipts", now);
     await run(other, "begin_sweep", now);
-    await run(other, "record_page", now, page(null, [], null, "SRC-A-GD1.Receipts"));
+    await record(other, now, page(null, [], null, "SRC-A-GD1.Receipts"));
     const { verified_through, last_outcome } = await coverage();
     expect([verified_through.toISOString(), last_outcome]).toEqual([at("2027-02-13T08:04:00-05:00"), "completed"]);
     expect((await jobOf("SRC-A-GD1/Receipts")).due_at.toISOString()).toBe(at("2027-02-14T08:00:00-05:00"));
@@ -122,17 +123,17 @@ describe("a sweep", () => {
     const files = [1, 2, 3, 4].map((n) => file(`F-${n}`, "r1", start));
     const first = await only(ROOT, start);
     await run(first, "begin_sweep", start);
-    expect(await run(first, "record_page", start, page(null, files.slice(0, 2), "p2"))).toEqual({
+    expect(await record(first, start, page(null, files.slice(0, 2), "p2"))).toEqual({
       ...{ outcome: "continue", registered: 2, folder: "SRC-A-GD1.Insurance", cursor: "p2" },
     });
     // The runner dies here. Its lease ends, and the next sweep of the hour takes over.
     const [second] = (await claim(later)) as [Lease];
     expect(await run(second, "begin_sweep", later)).toMatchObject({ outcome: "scan", cursor: "p2" });
-    expect(await run(second, "record_page", later, page(null, files.slice(0, 2), "p2"))).toEqual({
+    expect(await record(second, later, page(null, files.slice(0, 2), "p2"))).toEqual({
       outcome: "stale_cursor",
     });
     // One file moved to the second page while the sweep stood still.
-    expect(await run(second, "record_page", later, page("p2", files.slice(1)))).toMatchObject({
+    expect(await record(second, later, page("p2", files.slice(1)))).toMatchObject({
       ...{ outcome: "complete", registered: 2 },
     });
     for (const { ref } of files) expect(await registered(ref)).toMatchObject([{ receipts: 1, evidence: 1 }]);
@@ -148,13 +149,13 @@ describe("a sweep", () => {
     const [start, later] = ["2027-02-15T08:04:00-05:00", "2027-02-15T09:04:00-05:00"];
     const stale = await only(ROOT, start);
     await run(stale, "begin_sweep", start);
-    expect(await errorOf(run(stale, "record_page", later, page(null, [file("LATE", "r1", start)])))).toBe("no context");
+    expect(await errorOf(record(stale, later, page(null, [file("LATE", "r1", start)])))).toBe("no context");
     const [current] = (await claim(later)) as [Lease];
     // Even inside its own time the older lease is worth nothing once another one was given.
-    expect(await errorOf(run(stale, "record_page", start, page(null, [file("LATE", "r1", start)])))).toBe("no context");
+    expect(await errorOf(record(stale, start, page(null, [file("LATE", "r1", start)])))).toBe("no context");
     await run(current, "begin_sweep", later);
-    await run(current, "record_page", later, page(null, []));
-    expect(await errorOf(run(current, "record_page", later, page(null, [])))).toBe("no context");
+    await record(current, later, page(null, []));
+    expect(await errorOf(record(current, later, page(null, [])))).toBe("no context");
     expect(await registered("LATE")).toEqual([]);
   });
 
@@ -200,7 +201,7 @@ describe("a sweep", () => {
     const start = "2027-02-17T08:04:00-05:00";
     const first = await only(ROOT, start);
     await run(first, "begin_sweep", start);
-    await run(first, "record_page", start, page(null, [], "p2"));
+    await record(first, start, page(null, [], "p2"));
     expect(await run(first, "pause_sweep", start, { error: "unavailable" })).toEqual({ outcome: "paused" });
     expect(await coverage()).toMatchObject({ last_outcome: "failed" });
     const waited = async () => ((await jobOf(ROOT)).due_at.getTime() - Date.parse(start)) / 60_000;
@@ -212,7 +213,7 @@ describe("a sweep", () => {
     expect(await waited()).toBe(60 + 100);
     const third = await only(ROOT, "2027-02-17T11:04:00-05:00");
     expect(await run(third, "begin_sweep", "2027-02-17T11:04:00-05:00")).toMatchObject({ cursor: null });
-    await run(third, "record_page", "2027-02-17T11:04:00-05:00", page(null, []));
+    await record(third, "2027-02-17T11:04:00-05:00", page(null, []));
     expect(await coverage()).toMatchObject({ last_outcome: "completed" });
     expect(await jobOf(ROOT)).toMatchObject({ attempt: 0, error_class: null });
   });
@@ -221,7 +222,7 @@ describe("a sweep", () => {
     const start = "2027-02-18T08:04:00-05:00";
     const lease = await only(ROOT, start);
     await run(lease, "begin_sweep", start);
-    await run(lease, "record_page", start, page(null, [], "p2"));
+    await record(lease, start, page(null, [], "p2"));
     await run(lease, "pause_sweep", start, { error: null });
     expect(await jobOf(ROOT)).toMatchObject({ state: "queued", attempt: 0, due_at: new Date(start) });
   });
@@ -238,9 +239,7 @@ describe("a sweep", () => {
       await run(before, "begin_sweep", start);
       await set(table, key, name, "paused");
       // The change of the policy ends the running lease (TA POL-03).
-      expect(await errorOf(run(before, "record_page", start, page("p2", [file("GONE", "r1", start)])))).toBe(
-        "no context",
-      );
+      expect(await errorOf(record(before, start, page("p2", [file("GONE", "r1", start)])))).toBe("no context");
       const after = await only(ROOT, start);
       expect(await run(after, "begin_sweep", start)).toEqual({ outcome: "not_active" });
       expect((await jobOf(ROOT)).due_at.toISOString()).toBe(at("2027-02-20T08:00:00-05:00"));
@@ -303,9 +302,9 @@ describe("a root of health documents", () => {
     });
     const lease = await only("SRC-A-GD1/Health", now);
     await run(lease, "begin_sweep", now);
-    expect(
-      await run(lease, "record_page", now, page(null, [file("LAB", "r1", now)], null, "health-root")),
-    ).toMatchObject({ registered: 1 });
+    expect(await record(lease, now, page(null, [file("LAB", "r1", now)], null, "health-root"))).toMatchObject({
+      registered: 1,
+    });
     expect((await db.admin.query(evidence, ["LAB"])).rows).toEqual([{ health_subject_id: a.self }]);
   });
 
@@ -313,7 +312,7 @@ describe("a root of health documents", () => {
     const lease = await only("SRC-A-GD1/Health", now);
     await run(lease, "begin_sweep", now);
     const moved = file("DOC-QUOTE", "r3", now);
-    expect(await run(lease, "record_page", now, page(null, [moved], null, "health-root"))).toEqual({
+    expect(await record(lease, now, page(null, [moved], null, "health-root"))).toEqual({
       outcome: "complete",
       registered: 0,
     });

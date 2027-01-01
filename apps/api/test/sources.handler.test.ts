@@ -365,12 +365,19 @@ describe("the way up of a folder", () => {
     expect((await source("SRC-A-GD2")).folders[0].state).toBe("active");
   });
 
-  it("cannot be read for an account without a reader, so a new folder of it waits", async () => {
+  it("is read at OneDrive too, and a folder that the provider marks as one of photos cannot be chosen", async () => {
+    const one = drive.account(`simulated.${id("SRC-A-OD1")}`);
+    one.addFolder("od-letters");
+    one.addFolder("od-phone", "main", "cameraRoll");
     const choice = choiceOf(await source("SRC-A-OD1"));
     expect((await preview("SRC-A-OD1", choice)).withdraws).toBe(0);
-    choice.folders.push(folder("letters"));
-    const response = await a.post(`/api/v1/sources/${id("SRC-A-OD1")}/preview`, choice);
-    expect(await refused(response)).toEqual([503, "UNAVAILABLE"]);
+    choice.folders.push(folder("od-letters"), folder("od-phone"));
+    const { folders, to_confirm } = await preview("SRC-A-OD1", choice);
+    expect(folders.map((row: Any) => [row.root_ref, row.result, row.reason]).slice(-2)).toEqual([
+      ["od-letters", "accepted", null],
+      ["od-phone", "refused", "unknown_location"],
+    ]);
+    expect(to_confirm.map((row: Any) => row.code)).toContain("private_folders");
   });
 });
 

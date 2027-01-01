@@ -174,7 +174,7 @@ describe("a restored copy", () => {
     }
   });
 
-  it("answers the published questions as after the withdrawal, and its proposal is withdrawn", async () => {
+  it("answers the published questions as after the withdrawal, and its proposal is on hold", async () => {
     const session = verifierOf(randomBytes(32));
     await inRestored((admin) =>
       admin.query(
@@ -189,8 +189,10 @@ describe("a restored copy", () => {
     await withClient(connection("aidar_app", restored), async (app) => {
       expect(await answers(app, session)).toEqual(expected);
     });
-    const states = await inRestored(async (admin) => (await admin.query("select state from life.proposal")).rows);
-    expect(states).toEqual([{ state: "withdrawn" }]);
+    const states = await inRestored(
+      async (admin) => (await admin.query("select state, life.is_held(p) as held from life.proposal p")).rows,
+    );
+    expect(states).toEqual([{ state: "proposed", held: true }]);
   });
 
   it("refuses every credential from before the restore", async () => {

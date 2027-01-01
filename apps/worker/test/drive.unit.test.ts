@@ -140,6 +140,27 @@ describe("the place of a Google Drive folder", () => {
     expect(await twice.readFolder("X")).toEqual({ parent: null, special: null });
   });
 
+  it("is known for a file and a folder alike when Aidar knows the item already", async () => {
+    simulator.addFolder("SUB", "ROOT");
+    put("A", { parent: "SUB" });
+    expect(await drive().readItem("SUB")).toEqual({ parent: "ROOT", special: null });
+    expect(await drive().readItem("A")).toEqual({ parent: "SUB", special: null });
+    expect(simulator.requests()).toBe(2);
+  });
+
+  it("is missing for an item in the trash and below a folder there, and refused outside the drive", async () => {
+    simulator.addFolder("OLD", "ROOT");
+    put("BELOW", { parent: "OLD" });
+    put("BIN", { trashed: true });
+    simulator.trash("OLD");
+    for (const ref of ["OLD", "BELOW", "BIN", "NEVER"])
+      await expect(drive().readItem(ref)).rejects.toMatchObject({ reason: "missing" });
+    put("LINK", { mimeType: "application/vnd.google-apps.shortcut" });
+    await expect(drive().readItem("LINK")).rejects.toMatchObject({ reason: "shortcut" });
+    put("TEAM", { driveId: "TEAM-DRIVE" });
+    await expect(drive().readItem("TEAM")).rejects.toMatchObject({ reason: "shared_drive" });
+  });
+
   it("belongs to one account: the same reference in another one is another folder", async () => {
     simulator.account("second").addFolder("ROOT", "ELSEWHERE");
     expect(await drive().readFolder("ROOT")).toMatchObject({ parent: "main" });
