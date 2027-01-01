@@ -26,3 +26,5 @@ Rules of this code that are easy to miss:
 - A migration that has joined the common branch is never edited.
 
 For each finding give: file and line, the exact steps or input that lead to the fault, the wrong result, the rule it breaks, and the smallest correction. Say whether you ran it or only read the code. Do not report style, naming, wording, speed without a broken limit, or missing features that the request lists as part of a later step.
+
+**The round 1 record.** In every review add one entry with the title `Round 1 record` and priority P1, at the first changed line of the first changed file, also when nothing blocks the step. It is the proof of what was reviewed and no fault. It holds: the range; `PASSED`, `NOT PASSED` or `INCOMPLETE`; one line for each sentence that the request lists under "The step must achieve", with the code file and the test file that you read for it; the changed files that you did not read; and the commands that you ran, or "Code read only". Without this entry the review counts as INCOMPLETE.
