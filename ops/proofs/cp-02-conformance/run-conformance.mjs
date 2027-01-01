@@ -1,7 +1,7 @@
 // CP-02, last part: the database base of step F-03 on a temporary branch of the Neon test project.
 // Workflow logs of a public repository are public: child output is captured and redacted before it is printed.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, readFileSync, rmSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -140,7 +140,7 @@ function conformance(label, base, { app, migrator }) {
     AIDAR_NEON_TEST_MIGRATOR_URL: migrator,
   });
 }
-/** The project's own scale case: 20,000 files of one source, under the statement limit of the data access (8 seconds). */
+/** The project's own cases with many rows, under the statement limit of the data access (8 seconds). */
 function scale(label, base, { app, migrator }, owner) {
   const times = join(process.env.RUNNER_TEMP ?? tmpdir(), "scale-times.txt");
   rmSync(times, { force: true });
@@ -152,7 +152,13 @@ function scale(label, base, { app, migrator }, owner) {
       return "nothing measured";
     }
   };
-  suite(`${label}: 20,000 files, each call under 8 s`, base, ["--config", SCALE], env, measured);
+  const args = ["--config", SCALE];
+  suite(`${label}: 20,000 files and 50,000 index rows, each call under 8 s`, base, args, env, measured);
+  // One local run of ten took five seconds for the daily run instead of less than one, so this case runs again.
+  for (const nth of ["second", "third", "fourth"]) {
+    rmSync(times, { force: true });
+    suite(`${label}: 50,000 index rows, ${nth} time`, base, [...args, "daily-run"], env, measured);
+  }
 }
 function suite(check, base, args, env, more) {
   const file = join(base, "provider-result.json");
@@ -192,6 +198,12 @@ async function upgrade(project) {
   const drop = ["--input-type=module", "-e", DROP_TEST_SCHEMA];
   step("upgrade: test schema removed, synthetic rows kept", CURRENT, drop, env);
   step("upgrade: synthetic slice added with the previous version", PREVIOUS, [ROWS, "add", COPY], env);
+  // The project default owner adds the role that step DD-04 brings, when the previous version has not got it.
+  const has = (base) => existsSync(join(base, "ops/db/bootstrap/0002_DD-04_eraser.sql"));
+  if (has(CURRENT) && !has(PREVIOUS))
+    step("upgrade: change set of DD-04 as the project default owner", CURRENT, [CLI, "add-eraser"], {
+      AIDAR_DB_URL: target.owner,
+    });
   step("upgrade: bootstrap of the new version changes nothing", CURRENT, [CLI, "bootstrap"], {
     AIDAR_DB_URL: target.owner,
   });

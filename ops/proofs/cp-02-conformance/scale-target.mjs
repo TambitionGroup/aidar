@@ -11,6 +11,17 @@ const LOGINS = {
 };
 export const connection = (user) => ({ connectionString: LOGINS[user] });
 
+/** The same as in the module that this one replaces. Only cases that are left out use it. */
+export async function withClient(config, work) {
+  const client = new pg.Client(config);
+  await client.connect();
+  try {
+    return await work(client);
+  } finally {
+    await client.end();
+  }
+}
+
 const send = pg.Client.prototype.query;
 pg.Client.prototype.query = function (...args) {
   const name = typeof args[0] === "string" && /^select (api\.\w+)\(/.exec(args[0])?.[1];
@@ -37,7 +48,9 @@ export async function cloneDatabase() {
     await migrator.query("begin");
     await migrator.query(readFileSync(join(process.cwd(), "ops/db/test/clock.sql"), "utf8"));
     await migrator.query("set local role aidar_ddl");
-    await migrator.query(`grant maintain on source.drive_item, source.item_revision, source.evidence to ${me}`);
+    await migrator.query(
+      `grant maintain on source.drive_item, source.item_revision, source.evidence, report.event_index to ${me}`,
+    );
     for (const role of ["aidar_ddl", "aidar_ctx"]) {
       await migrator.query(`set local role ${role}`);
       // Triggers and column defaults call functions in the name of the one who writes.

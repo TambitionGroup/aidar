@@ -18,7 +18,7 @@ concurrency:
 jobs:
   conformance:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -26,13 +26,13 @@ jobs:
       - name: Previous version, pinned to the commit that passed before
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 4ce0e65ae906be7930853789e9be0cb7fbe3e383
+          ref: f9bbe61bf96b46ee8106fd9e9bae8ac8c3a12d37
           path: previous
           persist-credentials: false
       - name: Database base under test, pinned to one commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: f9bbe61bf96b46ee8106fd9e9bae8ac8c3a12d37
+          ref: c053d13c697259dd0ca36d101dfa0f69d689e3e0
           path: base
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -44,7 +44,7 @@ jobs:
         working-directory: previous
       - run: npm ci --ignore-scripts --no-audit --no-fund
         working-directory: base
-      - run: npm run --silent fixtures:fetch # the people of the scale case
+      - run: npm run --silent fixtures:fetch # the people of the cases with many rows
         working-directory: base
       - run: node ops/proofs/cp-02-conformance/run-conformance.mjs
         env:

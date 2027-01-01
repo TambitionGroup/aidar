@@ -22,6 +22,9 @@ const FILLED = {
   },
 };
 
+// The rows that a migration adds on purpose: 0044 gives each active workspace the job that builds its projections.
+const ADDED = { "ops.job": { kind: "rebuild", each: "access.tenant" } };
+
 /** The owner of the tables sees no row under forced row security, so it is lifted inside this transaction only. */
 async function lift(c) {
   await c.query("begin; set local role aidar_ddl");
@@ -126,6 +129,18 @@ function expected(name, before, after, said) {
   return filled;
 }
 
+/** The rows of a table without the intended new ones. They have to be one for each active row of the table that `each` names. */
+function without(name, before, after, said) {
+  const rule = ADDED[name];
+  const is = (row) => row.kind === rule?.kind;
+  if (!rule || before[name].some(is) || !after[name].some(is)) return after[name] ?? [];
+  const places = (rows) => rows.map((row) => row.tenant_id).sort();
+  const added = places(after[name].filter(is));
+  if (added.join() !== places(before[rule.each].filter((row) => row.state === "active")).join()) return after[name];
+  said.push(`${added.length} new rows in ${name} of kind ${rule.kind}, one for each active ${rule.each} as intended`);
+  return after[name].filter((row) => !is(row));
+}
+
 async function compare(c, file) {
   const before = JSON.parse(readFileSync(file, "utf8"));
   const said = [];
@@ -143,9 +158,10 @@ async function compare(c, file) {
   }
   const changed = Object.keys(before).filter((name) => {
     const old = expected(name, before, after, said);
-    if (old.length !== (after[name] ?? []).length) return true;
+    const kept = without(name, before, after, said);
+    if (old.length !== kept.length) return true;
     const columns = Object.keys(old[0] ?? {});
-    const now = after[name].map((row) => textOf(row, columns)).sort();
+    const now = kept.map((row) => textOf(row, columns)).sort();
     return old
       .map((row) => textOf(row, columns))
       .sort()
