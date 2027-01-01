@@ -154,9 +154,19 @@ describe("change capture", () => {
   const snapshot = async () =>
     (await db.admin.query("select pg_snapshot_xmin(pg_current_snapshot())::text as x")).rows[0].x as string;
 
-  it("an incremental census counts exactly the rows changed since the last run", async () => {
+  /**
+   * The lower bound is the oldest transaction that is open anywhere in the server, also in the database of another
+   * suite. Only when all that ran beside the seed have ended is every seeded row older than the bound.
+   */
+  const settled = async () => {
+    const { rows } = await db.admin.query("select pg_current_xact_id()::text as x");
+    await expect.poll(async () => BigInt(await snapshot()) > BigInt(rows[0].x), { timeout: 30_000 }).toBe(true);
+    return snapshot();
+  };
+
+  it("an incremental census counts exactly the rows changed since the last run", { timeout: 40_000 }, async () => {
     const migrator = await db.connect("aidar_migrator");
-    const from = await snapshot();
+    const from = await settled();
     expect((await census(migrator, from)).filter((row) => row.changed_count !== "0")).toEqual([]);
     await asPrincipal(
       db.app,

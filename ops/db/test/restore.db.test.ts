@@ -8,8 +8,9 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { connection, withClient } from "../src/connect.ts";
 import { dropDatabase } from "../src/test-stack.ts";
 import { seedMorning } from "./day-seed.ts";
-import { type Copy, digests, readCopy, restore, restrict, revokeCredentials } from "./drill.ts";
+import { type Copy, digests, NARROWER, readCopy, restore, restrict, revokeCredentials } from "./drill.ts";
 import { claimId, northwind } from "./northwind-seed.ts";
+import type { Row } from "./rows.ts";
 import { type Actor, grantHealth, idOf, verifierOf } from "./seed.ts";
 import { asPrincipal, callApi, connectClient, grantClient, keepSessions, useDatabase } from "./suite.ts";
 
@@ -136,6 +137,41 @@ describe("a restored copy", () => {
     expect(await grant("widened")).toMatchObject({ record_types: ["lab_results"] });
     expect(await grant("revoked")).toMatchObject({ state: "revoked" });
     expect(await grant("later")).toBeUndefined();
+  });
+
+  it("has a comparison rule for every column that restricts", async () => {
+    const { rows } = await db.admin.query(
+      "select distinct c from ops.export_object, unnest(restricting_columns) c order by c",
+    );
+    expect(rows.map((row) => row.c).filter((name) => !(name in NARROWER))).toEqual([]);
+  });
+
+  it("keeps every person of both markers, and a switch that is off", () => {
+    const [x, y, z] = ["x", "y", "z"];
+    const also = (row: Row, now: Row) => NARROWER.health_also?.(null as never, null as never, row, now);
+    const mark = (subject: string | null, others: string[] | null = null) => ({
+      health_subject_id: subject,
+      health_also: others,
+    });
+    expect(also(mark(null), mark(x))).toBeNull();
+    expect(also(mark(x), mark(null))).toBeNull();
+    expect(also(mark(x), mark(y))).toEqual([x]);
+    expect(also(mark(x, [y]), mark(y, [z]))).toEqual([x, z]);
+    const value = (restored: unknown, captured: unknown) =>
+      NARROWER.value?.(restored as never, captured as never, {}, {});
+    expect([value(true, false), value(false, true), value("dark", "light")]).toEqual([false, false, "dark"]);
+  });
+
+  it("keeps an exclusion that was lifted after the copy, and ends an inclusion at its earlier end", () => {
+    const [early, late] = ["2027-02-01T05:00:00Z", "2027-02-02T05:00:00Z"];
+    const ended = (kind: string | undefined, restored: string | null, captured: string | null) =>
+      NARROWER.ended_at?.(restored as never, captured as never, { kind }, { kind });
+    expect(ended("exclude", null, late)).toBeNull();
+    expect(ended("selected", null, late)).toBeNull();
+    for (const kind of ["include", undefined]) {
+      expect(ended(kind, null, late)).toBe(late);
+      expect(ended(kind, late, early)).toBe(early);
+    }
   });
 
   it("answers the published questions as after the withdrawal, and its proposal is withdrawn", async () => {

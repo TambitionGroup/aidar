@@ -61,6 +61,14 @@ create index folder_binding_root on source.folder_binding (tenant_id, drive_bind
 create index folder_binding_connection on source.folder_binding (tenant_id, connection_id);
 create index folder_binding_subject on source.folder_binding (tenant_id, subject_id);
 
+-- The intake of step DD-01 waited for this table. Its rows are tested by their owner, whom forced row security would hide
+-- them from (Slice note 140). It is lifted here only.
+alter table source.intake no force row level security;
+alter table source.folder_binding no force row level security;
+alter table source.intake add foreign key (tenant_id, folder_binding_id) references source.folder_binding;
+alter table source.intake force row level security;
+alter table source.folder_binding force row level security;
+
 -- Never a whole drive. A folder that was removed can be selected again with a row of its own.
 alter table source.drive_binding
   add column root_chain text[],                     -- the folders above it, as last verified. Null: never verified
@@ -164,6 +172,13 @@ end $$;
 -- amount or text, and the policies let it write nothing but an end. Each function does only what the stored policy says
 -- already, whoever calls it.
 grant usage on schema source, life, knowledge to aidar_ctx;
+-- access.run_is_whole of step DD-01 reads two of these tables too, until now whole and of one workspace. It keeps the
+-- columns that it uses, the marker of a source among them.
+revoke select on source.connection, source.coverage from aidar_ctx;
+drop policy ctx_read on source.connection;
+drop policy ctx_read on source.coverage;
+grant select (owner_account_id, kind, health_subject_id) on source.connection to aidar_ctx;
+grant select (slot_times, slots_from, verified_through, last_outcome, last_outcome_at, open_failures) on source.coverage to aidar_ctx;
 grant select (tenant_id, connection_id, state, row_version, row_xid) on source.connection to aidar_ctx;
 grant select (tenant_id, connection_id, drive_binding_id, drive_ref, target_ref, kind, reason, ended_at) on source.scope_rule to aidar_ctx;
 grant select (tenant_id, connection_id, drive_binding_id, drive_ref, root_item_ref, root_chain, root_gone_at, state, knowledge_enabled) on source.drive_binding to aidar_ctx;
@@ -206,8 +221,18 @@ begin
   end loop;
 end $$;
 grant execute on function source.classes_of(uuid, uuid, text, boolean), source.set_classes(uuid, uuid, text[]) to aidar_ctx;
-grant create on schema source to aidar_ctx;                               -- only until the three functions are there
+grant create on schema source, access to aidar_ctx;                       -- only until the functions are there
 set local role aidar_ctx;
+
+-- The policies above let this role see every workspace, so the closing of a run names its own.
+do $$
+declare
+  v_text text := pg_get_functiondef('access.run_is_whole(text, timestamptz, time, jsonb)'::regprocedure);
+  c_was constant text := 'c.owner_account_id = access.ctx_actor()';
+begin
+  if array_length(string_to_array(v_text, c_was), 1) <> 3 then raise exception 'access.run_is_whole: the owner is not in two places'; end if;
+  execute replace(v_text, c_was, 'c.tenant_id = access.ctx_tenant() and ' || c_was);
+end $$;
 
 -- Takes the authority from everything that the policy of now does not allow: a source that ended, a folder that is no
 -- longer selected or has no purpose, and whatever lies in an excluded folder or in one that is gone. It never gives any
@@ -261,7 +286,7 @@ language sql stable security definer set search_path = pg_catalog, source, pg_te
 $$;
 grant execute on function source.withdraw(uuid, uuid), source.end_folders(uuid, uuid), source.count_evidence(uuid, text[]) to aidar_app;
 set local role aidar_ddl;
-revoke create on schema source from aidar_ctx;
+revoke create on schema source, access from aidar_ctx;
 
 ------------------------------------------------------------------------------------------------------------------------
 -- A change of the policy and what follows from it

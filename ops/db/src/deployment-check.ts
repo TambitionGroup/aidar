@@ -32,6 +32,11 @@ export const APPEND_ONLY = [
   "health.report_revision",
   "health.panel",
   "health.lab_results",
+  ...["life.proposal_item", "life.proposal_decision", "life.record_version", "life.urgent_notice_event"],
+  ...["knowledge.wiki_authored_section", "health.report_edition", "health.health_sample", "health.health_period"],
+  ...["health.historical_evidence", "report.brief_section", "report.delivery", "report.monitor_result"],
+  ...["report.projection_history", "report.period_summary", "report.kept_edition"],
+  ...["ops.version_history", "ops.permission_history", "family.family_change_log"],
 ];
 
 /** Policies for roles other than aidar_app: section 04, "Cross-tenant reach" and "Other roles". */
@@ -76,6 +81,13 @@ export const CONTROL_POLICIES = new Set([
   "ops.tenant_clock ctx_update aidar_ctx w",
   "ops.receipt ctx_read aidar_ctx r",
   "ops.receipt ctx_insert aidar_ctx a",
+  ...["shared_space", "visibility", "join_link"].flatMap((t) => [
+    `family.${t} ctx_read aidar_ctx r`,
+    `family.${t} ctx_insert aidar_ctx a`,
+    `family.${t} ctx_update aidar_ctx w`,
+  ]),
+  "source.connection ctx_read aidar_ctx r",
+  "source.coverage ctx_read aidar_ctx r",
   "ops.tombstone ctx_insert aidar_ctx a",
   "ops.revocation_journal ctx_insert aidar_ctx a",
 ]);
@@ -352,17 +364,25 @@ const CHECKS: Check[] = [
       union all
       select o.table_name::text, 'column ' || a.attname || ' can restrict, but there are neither restricting columns nor a reason'
         from ops.export_object o join pg_attribute a on a.attrelid = o.table_name and a.attnum > 0 and not a.attisdropped
-        where a.attname in ('state','status','availability','role','scopes','record_types','valid_from','valid_to','revoked_at','health_subject_id')
-          and a.attname <> all (o.restricting_columns) and o.reason is null`,
+        where a.attname in ('state','status','availability','role','scopes','record_types','valid_from','valid_to','revoked_at','health_subject_id','health_also')
+          and a.attname <> all (o.restricting_columns) and o.reason is null
+      union all
+      select o.table_name::text, 'the health marker ' || a.attname || ' is no restricting column, and no reason can excuse that'
+        from ops.export_object o join pg_attribute a on a.attrelid = o.table_name and a.attnum > 0 and not a.attisdropped
+        where o.treatment = 'exported' and a.attname in ('health_subject_id', 'health_also') and a.attname <> all (o.restricting_columns)
+          and o.reason is not null`,
   },
   {
     id: "append-only",
     stages: AFTER_BOOTSTRAP,
-    // Compared by name, not by regclass: aidar_migrator holds no USAGE on the data schemas.
+    // Compared by name, not by regclass: aidar_migrator holds no USAGE on the data schemas. A health or family table with
+    // superseded_by keeps every version of a record as a row, so it only grows, whether the list names it or not.
     sql: `select n.nspname || '.' || c.relname as object, 'aidar_app holds ' || p as detail
       from pg_class c join (${NAMESPACES}) n on n.oid = c.relnamespace, unnest(array['UPDATE','DELETE','TRUNCATE']) p
-      where n.nspname || '.' || c.relname = any ($1) and (has_table_privilege('aidar_app', c.oid, p)
-        or (p = 'UPDATE' and has_any_column_privilege('aidar_app', c.oid, p)))`,
+      where c.relkind = 'r' and (n.nspname || '.' || c.relname = any ($1)
+          or 2 = (select count(*) from pg_attribute where attrelid = c.oid and attname in ('superseded_by', 'row_version')
+                  and not attisdropped and n.nspname in ('health', 'family')))
+        and (has_table_privilege('aidar_app', c.oid, p) or (p = 'UPDATE' and has_any_column_privilege('aidar_app', c.oid, p)))`,
     values: () => [APPEND_ONLY],
   },
   {

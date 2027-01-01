@@ -111,7 +111,7 @@ const first = (a: string | null, b: string | null) =>
 const both = (a: string[] | null, b: string[] | null) =>
   a === null || b === null ? (a ?? b) : a.filter((one) => b.includes(one));
 /** The narrower of two values of one restricting column (Data Design 14, restriction capture, rule 1). */
-const NARROWER: Record<string, (restored: never, captured: never) => unknown> = {
+export const NARROWER: Record<string, (restored: never, captured: never, row: Row, now: Row) => unknown> = {
   state: (restored: string, captured: string) => (captured === "active" ? restored : captured),
   availability: (restored: string, captured: string) => (captured === "available" ? restored : captured),
   role: (restored: string, captured: string) =>
@@ -120,7 +120,6 @@ const NARROWER: Record<string, (restored: never, captured: never) => unknown> = 
   valid_to: first,
   expires_at: (restored: string | null) => restored, // a restriction that the copy still holds stays until a person lifts it
   lifted_at: (restored: string | null) => restored,
-  ended_at: (restored: string | null) => restored, // an exclusion stays, and an inclusion ends with its folder
   valid_from: (a: string, b: string) => (Date.parse(a) >= Date.parse(b) ? a : b),
   scopes: both,
   record_types: both,
@@ -130,6 +129,24 @@ const NARROWER: Record<string, (restored: never, captured: never) => unknown> = 
   knowledge_enabled: (restored: boolean, captured: boolean) => restored && captured,
   epoch: (restored: number, captured: number) => Math.max(restored, captured),
   health_subject_id: (restored: string | null, captured: string | null) => captured ?? restored,
+  health_also: (_: null, __: null, row: Row, now: Row) => {
+    const first = now.health_subject_id ?? row.health_subject_id;
+    const all = [row, now].flatMap((x) => [x.health_subject_id, ...((x.health_also as string[] | null) ?? [])]);
+    const others = [...new Set(all)].filter((one) => one !== null && one !== first).sort();
+    return others.length > 0 ? others : null;
+  },
+  suspended: (restored: boolean, captured: boolean) => restored || captured,
+  // An exclusion that the copy still holds stays, and a boundary ends with its folder. Anything else ends at the earlier end.
+  ended_at: (a: string | null, b: string | null, row: Row) =>
+    ["exclude", "selected"].includes(row.kind) ? a : first(a, b),
+  ended_as: (restored: string | null, captured: string | null) => restored ?? captured,
+  dropped_at: first,
+  role_limit: (restored: string | null, captured: string | null) =>
+    [restored, captured].includes("viewer") ? "viewer" : (captured ?? restored),
+  owner_tenant_id: (_: string | null, captured: string | null) => captured, // the holder is who holds it now
+  value: (restored: unknown, captured: unknown) => (captured === false ? false : restored), // a switch. Any other setting stays
+  scope: (restored: unknown) => restored, // identity of a suppression, never changed
+  key: (restored: unknown) => restored,
 };
 
 /** Applies the state of the broken database, read after its last write, to the restored one. Triggers run as always. */
@@ -146,19 +163,23 @@ export async function restrict(database: string, capture: Copy): Promise<string[
         const now = captured.get(id);
         captured.delete(id);
         if (!now) continue;
+        const narrower: Row = {};
         for (const column of restricting) {
           if (JSON.stringify(row[column]) === JSON.stringify(now[column])) continue;
           const rule = NARROWER[column];
           if (!rule) throw new Error(`no rule for ${name}.${column}`);
-          const value = rule(row[column] as never, now[column] as never);
+          const value = rule(row[column] as never, now[column] as never, row, now);
           if (JSON.stringify(value) === JSON.stringify(row[column])) continue;
-          await client.query(
-            `update ${name} set ${pg.escapeIdentifier(column)} = (jsonb_populate_record(null::${name}, $1::jsonb)).${pg.escapeIdentifier(column)}
-             where (${list(key)}) = (select ${list(key)} from jsonb_populate_record(null::${name}, $2::jsonb))`,
-            [JSON.stringify({ [column]: value }), JSON.stringify(row)],
-          );
+          narrower[column] = value;
           changed.push(`${name}.${column}`);
         }
+        const names = Object.keys(narrower);
+        if (names.length === 0) continue;
+        await client.query(
+          `update ${name} set (${list(names)}) = (select ${list(names)} from jsonb_populate_record(null::${name}, $1::jsonb))
+           where (${list(key)}) = (select ${list(key)} from jsonb_populate_record(null::${name}, $2::jsonb))`,
+          [JSON.stringify(narrower), JSON.stringify(row)],
+        );
       }
       // What was forbidden after the copy is added whole. What was allowed after it stays away.
       if (name !== "knowledge.suppression" && name !== "source.scope_rule") continue;
