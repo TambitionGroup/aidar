@@ -6,7 +6,13 @@ import { useStack } from "./stack.ts";
 
 const stack = useStack("api_assets");
 const navigation = { "sec-fetch-mode": "navigate", accept: "text/html" };
-const open = (path: string) => stack.worker.fetch(path, { headers: navigation });
+/** Every answer is read to its end. The Worker waits with its stop until no answer is left unread, here 22 seconds and more. */
+async function read(path: string, headers: Record<string, string> = {}) {
+  const answer = await stack.worker.fetch(path, { headers });
+  const body = await answer.text();
+  return { status: answer.status, headers: answer.headers, text: () => body, json: (): unknown => JSON.parse(body) };
+}
+const open = (path: string) => read(path, navigation);
 
 describe("the static files of the interface", () => {
   it.each(["/", "/attention?bucket=overdue", "/item/any-id/evidence", "/unknown"])(
@@ -14,7 +20,7 @@ describe("the static files of the interface", () => {
     async (path) => {
       const [answer, shell] = [await open(path), await open("/")];
       expect([answer.status, answer.headers.get("content-type")]).toEqual([200, "text/html; charset=utf-8"]);
-      expect(await answer.text()).toBe(await shell.text());
+      expect(answer.text()).toBe(shell.text());
     },
   );
 
@@ -37,27 +43,27 @@ describe("the static files of the interface", () => {
   });
 
   it("holds no code in the page itself, so that the policy can refuse every such code", async () => {
-    const page = await (await open("/")).text();
+    const page = (await open("/")).text();
     expect(page.match(/<script(?![^>]* src=)[^>]*>|<style|\sstyle=|\son\w+=/g)).toBeNull();
   });
 
   it("keeps a file with a version in its name for good, and asks again for the shell and the service worker", async () => {
-    const page = await (await open("/")).text();
+    const page = (await open("/")).text();
     const script = /src="(\/assets\/[^"]+\.js)"/.exec(page)?.[1] ?? "none";
-    const cache = async (path: string) => (await stack.worker.fetch(path)).headers.get("cache-control");
+    const cache = async (path: string) => (await read(path)).headers.get("cache-control");
     expect(await cache(script)).toContain("immutable");
     for (const path of ["/", "/sw.js"]) expect(await cache(path)).toBe("public, max-age=0, must-revalidate");
   });
 
   it("can be installed: the manifest and every icon it names are there", async () => {
-    const manifest = (await (await stack.worker.fetch("/manifest.webmanifest")).json()) as {
+    const manifest = (await read("/manifest.webmanifest")).json() as {
       display: string;
       start_url: string;
       icons: { src: string }[];
     };
     expect(manifest).toMatchObject({ display: "standalone", start_url: "/" });
     for (const src of ["/icon-180.png", ...manifest.icons.map((icon) => icon.src)])
-      expect([src, (await stack.worker.fetch(src)).headers.get("content-type")]).toEqual([src, "image/png"]);
+      expect([src, (await read(src)).headers.get("content-type")]).toEqual([src, "image/png"]);
   });
 });
 
@@ -83,7 +89,7 @@ describe("the addresses of the service", () => {
     ] as const) {
       const answer = await open(path);
       expect([path, answer.status]).toEqual([path, status]);
-      expect(schemas.ErrorResult.safeParse(await answer.json()).error).toBeUndefined();
+      expect(schemas.ErrorResult.safeParse(answer.json()).error).toBeUndefined();
     }
   });
 });
