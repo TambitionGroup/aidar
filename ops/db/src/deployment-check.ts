@@ -63,6 +63,39 @@ const CLOSER_ENDS: Record<string, string> = {
   "ops.exception": "(state = 'resolved'::text)",
 };
 
+const IN_THIS_WORKSPACE = "(tenant_id = ( SELECT access.ctx_tenant() AS ctx_tenant))";
+
+/**
+ * PA-01: the entry of a file in an Inbox. A sweep holds the right for the person of its folder only, and a client may write
+ * about a person whom it may not read, so these steps take the marker of the file itself.
+ */
+const INBOX_RIGHTS = [
+  "source.drive_item SELECT tenant_id drive_item_id connection_id drive_binding_id drive_ref native_item_ref kind parent_ref current_revision_id removed_at last_seen_at health_subject_id health_also owner_account_id",
+  "source.drive_item UPDATE current_revision_id removed_at drive_binding_id parent_ref last_seen_at owner_account_id",
+  "source.item_revision SELECT tenant_id item_revision_id drive_item_id revision_no revision_ref size_bytes digest",
+  "source.item_revision INSERT tenant_id item_revision_id drive_item_id revision_no revision_ref size_bytes digest modified_at name_label row_xid",
+  "source.evidence SELECT tenant_id evidence_id item_revision_id availability owner_account_id",
+  "source.evidence INSERT tenant_id evidence_id kind connection_id item_revision_id source_at health_subject_id health_also owner_account_id row_xid",
+  "source.evidence UPDATE availability owner_account_id",
+  "source.intake SELECT *",
+  "source.intake INSERT *",
+  "source.intake UPDATE *",
+  "source.filing SELECT tenant_id item_revision_id filing_id",
+  "life.event_evidence SELECT tenant_id evidence_id event_id",
+  "life.event SELECT tenant_id event_id health_subject_id",
+];
+/** Table and commands. Each rule is the workspace and nothing else: the functions name the account of the source. */
+const INBOX_POLICIES: [string, string[]][] = [
+  ["source.drive_item", ["r", "w"]],
+  ["source.item_revision", ["r", "a"]],
+  ["source.evidence", ["r", "a", "w"]],
+  ["source.intake", ["r", "a", "w"]],
+  ...["source.folder_binding", "source.filing", "life.event_evidence", "life.event"].map((t): [string, string[]] => [
+    t,
+    ["r"],
+  ]),
+];
+
 /**
  * What aidar_ctx may do outside the schemas access and family, which are its own work: for the access list of a job, the
  * gaps of a run, the order of the sweeps, the uploads, the jobs and their lines, receipts, audit rows and the clock. A star is every column.
@@ -71,10 +104,11 @@ const CONTEXT_RIGHTS = [
   "source.connection SELECT tenant_id connection_id owner_account_id kind state health_subject_id",
   "source.coverage SELECT tenant_id connection_id folder_class mode slot_times slots_from verified_through slot_outcome slot_outcome_at open_failures",
   "source.drive_binding SELECT tenant_id drive_binding_id connection_id state knowledge_enabled",
-  "source.folder_binding SELECT tenant_id drive_binding_id state",
+  "source.folder_binding SELECT tenant_id drive_binding_id state folder_binding_id connection_id logical_destination health_subject_id",
   "source.scan_checkpoint SELECT tenant_id drive_binding_id turn_at",
   "source.upload SELECT tenant_id upload_id account_id folder_binding_id state encrypted_address key_no expires_at",
   "source.upload UPDATE state encrypted_address key_no ended_at",
+  ...INBOX_RIGHTS,
   "ops.exception INSERT tenant_id kind object_kind object_id reason next_action owner_account_id health_subject_id",
   "ops.exception SELECT tenant_id kind object_kind object_id state",
   "ops.exception UPDATE state closed_at closed_reason",
@@ -90,7 +124,6 @@ const CONTEXT_RIGHTS = [
   "ops.tenant_clock INSERT *",
   "ops.tenant_clock UPDATE change_seq changed_at",
 ];
-const IN_THIS_WORKSPACE = "(tenant_id = ( SELECT access.ctx_tenant() AS ctx_tenant))";
 const OF_A_FAILED_JOB = "((kind = 'job_failed'::text) AND (object_kind = 'job'::text))";
 
 /** The policies of the two on these tables: table, name, command, and the rule for the old and for the new row. */
@@ -109,6 +142,12 @@ const SOURCE_POLICIES: string[][] = [
     ...["(( SELECT access.ctx_kind() AS ctx_kind) = 'job_service'::text)", "-"],
   ]),
   ["aidar_ctx", "source.coverage", "ctx_read", "r", IN_THIS_WORKSPACE, "-"],
+  ...INBOX_POLICIES.flatMap(([table, commands]) =>
+    commands.map((command) => [
+      ...["aidar_ctx", table, { r: "inbox_read", a: "inbox_insert", w: "inbox_write" }[command] as string, command],
+      ...[command === "a" ? "-" : IN_THIS_WORKSPACE, command === "r" ? "-" : IN_THIS_WORKSPACE],
+    ]),
+  ),
   ["aidar_ctx", "source.upload", "ctx_read", "r", "true", "-"],
   ["aidar_ctx", "source.upload", "ctx_end", "w", "true", "(state = 'expired'::text)"],
   ["aidar_ctx", "ops.exception", "ctx_read", "r", OF_A_FAILED_JOB, "-"],
