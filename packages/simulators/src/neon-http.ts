@@ -34,6 +34,8 @@ export function createNeonHttp(target: (connectionString: URL) => pg.PoolConfig)
     if (!pool) {
       pool = new pg.Pool(target(url));
       pool.on("error", () => {});
+      // A connection that a test ends while it is at work fails its query. Its own event must not end the process.
+      pool.on("connect", (client) => client.on("error", () => {}));
       pools.set(key, pool);
     }
     return pool;

@@ -11,8 +11,10 @@ Thread A: DD-01, DD-02, PA-04, PA-02, PA-01, DD-03, DD-04. Baseline: PR 2 at d78
 | F-05 | 0033 | Done, with the pages of thread C. Both reviews passed in round 1 of 3. Notes: Access-Notes.md |
 | XO-01 (thread B) | 0034 | Joined at 0497a1e. Notes: Sources-Notes.md |
 | F-05 and XO-01 together at 0497a1e | 0033, 0034 | Full GitHub run passed. Neon passed on 1 January 2027 at 03:54 UTC: upgrade from 2fddc7d and fresh install, 26 conformance tests each |
-| DD-02 | 0035 | Built, waits for its review. See the section DD-02 |
-| DD-03, DD-04 | from 0036 | Next, in this order. The Owner approved stage 2 on 1 January 2027 |
+| DD-02 | 0035 | Done. Review passed in round 2 of 3, full GitHub run passed, joined at 747ec67. Neon passed on 1 January 2027 at 04:44 UTC: upgrade from 0497a1e and fresh install, 26 conformance tests each |
+| KD-03 and KD-04 (thread B) | 0036 | Reserved. PR 16, in review |
+| DD-03 | 0037 | Built. Review round 1 of 3 found one blocker, B1, which is corrected. Round 2 follows. See the section DD-03 |
+| DD-04 | from 0038 | Next. The Owner approved stage 2 on 1 January 2027 |
 
 ## DD-01
 
@@ -30,7 +32,7 @@ Review round 1 of 3 passed at 3a7fb5b without a blocker. The full GitHub run at 
 | Deployment check: grow-only tables, and the health marker as a restricting column | none | Built |
 | Restore drill: a rule for every restricting column | none | Built |
 
-The next free number is 0036. Another thread asks for a number when its branch joins.
+The next free number is 0038. Another thread asks for a number when its branch joins.
 
 ### Defect of api.close_run, corrected in 0022
 
@@ -140,9 +142,58 @@ Review round 1 of DD-02 (at 23f4ebc) found one blocker, B1: a version of a deadl
 | Upgrade of a database with rows, from 0034 to 0035 | PASSED, 367 rows in 35 tables, no row changed |
 | Type check, lint, scan, contracts, fixtures, build | PASSED |
 | Full GitHub run at 23f4ebc | PASSED |
-| After the correction of B1 | record-versions.db.test.ts PASSED. Full GitHub run: see PR 15 |
+| Independent review | PASSED in round 2 at 747ec67 |
+| Full GitHub run at 747ec67 | PASSED |
 | Neon test project | NOT_RUN |
+
+## DD-03
+
+Built from PR 2 at 95040d4: Data Design 05 (class P), 14 (treatment rebuilt) and 16 (order 7, rebuild), Technical Architecture RET-08 and POL-03, API contract of GET /series, matrix row BF-PAA-155.
+
+| Part, all in migration 0037 | Tests in generations.db.test.ts |
+| --- | --- |
+| report.generation: the register that says which generation of a projection is shown. One live generation for each kind and part | The tables, the check before the switch |
+| report.rebuild: opens a generation, fills it, checks it and switches, in one transaction. The three steps can also be called one by one | What is in a generation, two at the same time |
+| The check before the switch: the number of rows against a count from the side of the sources, and no row that the facts deny. One bad part keeps every part as it was | The check before the switch, 13 tests |
+| report.projection_state: as of when, whether something was written since, whether every person is in it, or not available | Who sees a generation, when rights or facts change |
+| report.event_index, the first projection: one row per verified event, without its title, and the view event_index_live that a page reads | What is in a generation |
+| ops.hold_clock: a write of the workspace waits for a rebuild, so it is never half in a generation | Two at the same time |
+| After an isolated restore the index is built twice with the same content, and no business row changes (AT-48, the part of the series) | restore.db.test.ts |
+
+Nothing calls report.rebuild yet. DD-04 brings the job, UX-02 and PA-05 bring GET /series. Home stays a reading that is not stored (Slice note 7).
+
+| No. | Decision or difference of DD-03 | Reason |
+| --- | --- | --- |
+| 1 | The records of each person stand in a part with the marker of that person, and nobody has a part too. A part without records is written as well | The policies of the tables then keep a count with health records from a caller without that right. A missing part can be told from an empty one. report.projection_history has one row for each part, with scope key workspace and the marker, in place of one scope key for each set of rights |
+| 2 | The builder writes the parts that it may read and write, and leaves the others | A rebuild by an AI client without health must not empty the part of a person |
+| 3 | Nothing that was built under an earlier epoch is shown | TA POL-03. After a change of rights the page says not built until the rebuild |
+| 4 | A generation that was built before a later write is refused with changed. A newer one that is live already refuses it with older | Only possible when the steps run in several transactions |
+| 5 | The number goes on after the highest one of the register and the history | The history is exported and restored, the register is not |
+| 6 | Verified means: not withdrawn, and with one source that is available at least. A source that is revoked or not verified does not count | API contract: built from verified events only. Data Design 08, folder rule 16 |
+| 7 | The day is the one in the zone of the event, or the day it is due. Without either it is empty. A zone that cannot be read falls back to that of the workspace | A guessed day is a wrong result. One unreadable zone must not stop every rebuild |
+| 8 | A gap in the sources does not stop the switch. It is kept as coverage_complete in the history | The page shows the gap. Without a switch it would show older numbers as well |
+| 9 | The view leaves out an event that was withdrawn, whose marker changed, or that has no available source any more (review B1) | This must not wait for a rebuild. A sweep that finds a folder gone changes neither the grant epoch nor the change number |
+| 10 | A tripwire test fails when life.event gets health_also | PA-02 brings that column. The index must then take both (L124) |
+
+| No. | Logged, not built | Needed by |
+| --- | --- | --- |
+| DD03-1 | Generations that are no longer shown stay in the database: about 6 MB for each rebuild of 20,000 events. Settled by row A-92 of the design (PR 2 at ea673b0, review passed) | DD-04 |
+| DD03-2 | A rebuild of 20,000 events takes 1.9 seconds here, and it holds writes of the workspace back for that time. To be measured on Neon before live data | MG-02 |
+| DD03-3 (review L1) | The rows of report.event_index and its history ask for report.read only, so a client without life.read could read IDs, kinds, dates and counts from the table, but not from the view. No route reads the table | The first route that reads the table |
+| DD03-4 (review L2) | A sweep writes no audit row, so behind stays false after it and ops.hold_clock does not hold it back. A file that is found again is missing in the index until the next rebuild, and the page does not say so | UX-02 |
+| DD03-5 (review L3) | The three steps called one by one by principals with different rights switch only the parts of the last one. report.rebuild does not have this | Before a caller uses the steps one by one |
+| DD03-6 (review L4) | The number of sources is stored, so it still counts a source that was revoked later | UX-02 |
+| DD03-7 (review L5) | An event that rests only on a statement of a person counts as verified here. A view of verified events only has to name such a row stated_only, for which it needs the kind of the source | PA-05 |
+
+| Check of DD-03 | Result |
+| --- | --- |
+| Mutation checks: 48 changes of 0037, one at a time | 35 were found at once. Six tests were added or made stricter, and now 43 are found. The other five remove a second defence behind a policy or a right that no scope gives alone, so they change no answer |
+| Projects L1, L2 and L3, full local run | All 1,884 tests passed. The run also reported one error outside a test: a connection that slice.handler.test.ts ends on purpose was still at work. The simulator of the database service now handles that event, and the file passed three times after it |
+| Upgrade of a database with rows, from 0035 to 0037 | PASSED, 367 rows in 35 tables. The only difference is the two new lines of the register of tables |
+| Type check, lint, scan, contracts, fixtures, build | PASSED |
+| Review round 1 and GitHub full run at addcd53 | Tests PASSED, 2,083 of 2,083 with L4. Review NOT PASSED on B1, corrected with a test that failed before |
+| Review round 2, GitHub full run of the correction, Neon | NOT_RUN at the time of this commit |
 
 ## Next action
 
-Review of DD-02, then the common branch and the Neon run. Then DD-03.
+Review of DD-03, then the common branch as migration 0037 after 0036 of KD-03. Then DD-04.

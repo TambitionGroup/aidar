@@ -174,7 +174,8 @@ describe("a restored copy", () => {
     }
   });
 
-  it("answers the published questions as after the withdrawal, and its proposal is on hold", async () => {
+  /** A session that starts after the restore. */
+  async function signIn(): Promise<Buffer> {
     const session = verifierOf(randomBytes(32));
     await inRestored((admin) =>
       admin.query(
@@ -183,6 +184,11 @@ describe("a restored copy", () => {
         [owner().tenant, randomUUID(), owner().account, session],
       ),
     );
+    return session;
+  }
+
+  it("answers the published questions as after the withdrawal, and its proposal is on hold", async () => {
+    const session = await signIn();
     const expected = northwind().variants.note_revoked_no_independent_support.queries.map((q) => q.expected_answer);
     await keepSessions(db.admin);
     expect(await answers(db.app, owner().session)).toEqual(expected);
@@ -193,6 +199,43 @@ describe("a restored copy", () => {
       async (admin) => (await admin.query("select state, life.is_held(p) as held from life.proposal p")).rows,
     );
     expect(states).toEqual([{ state: "proposed", held: true }]);
+  });
+
+  // AT-48: graph, snapshots and series are rebuilt twice from facts after an isolated restore.
+  it("comes without projections and builds the same ones again, twice, without a business write", async () => {
+    await keepSessions(db.admin);
+    const index = async (app: pg.Client, session: Buffer) =>
+      asPrincipal(
+        app,
+        ["user", session, "rest:session"],
+        async () => {
+          const { rows: before } = await app.query("select * from report.event_index_live");
+          const { rows: result } = await app.query("select report.rebuild('event_index') as x");
+          const { rows } = await app.query(
+            "select event_id, event_version, business_date, sources, health_subject_id from report.event_index_live order by event_id",
+          );
+          return { before: before.length, generation: result[0].x.generation, rows };
+        },
+        "commit",
+      );
+    const session = await signIn();
+    const totals = () =>
+      inRestored(async (admin) => {
+        const { rows } = await admin.query(
+          `select (select count(*) from ops.receipt) as receipts, (select count(*) from ops.outbox) as outbox, (select count(*) from ops.audit_event) as audit,
+             (select count(*) from life.reminder) as reminders, (select count(*) from life.proposal) as proposals, (select count(*) from ops.exception) as lines,
+             (select sum(change_seq) from ops.tenant_clock) as changes`,
+        );
+        return rows[0];
+      });
+    const earlier = await totals();
+    const source = await index(db.app, owner().session);
+    expect(source.rows.length).toBeGreaterThan(0);
+    await withClient(connection("aidar_app", restored), async (app) => {
+      expect(await index(app, session)).toEqual({ before: 0, generation: 1, rows: source.rows });
+      expect(await index(app, session)).toEqual({ before: source.rows.length, generation: 2, rows: source.rows });
+    });
+    expect(await totals()).toEqual(earlier);
   });
 
   it("refuses every credential from before the restore", async () => {

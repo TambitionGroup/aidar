@@ -49,7 +49,7 @@ Built from pull request 2 at 71356af (rows A-78, A-85, A-86, A-90 and A-91, Data
 
 | Part | Where |
 | --- | --- |
-| The place of each item, questions by ID at the end of a sweep, the daily check of a stopped folder, `stopped_by` and `not_listed`, proposals on hold, the order of the jobs | Migration 0036, 0051 in the commit of the first review |
+| The place of each item, questions by ID at the end of a sweep, the daily check of a stopped folder, `stopped_by` and `not_listed`, proposals on hold, the order of the jobs | Migration 0038 (0051 in the commit of the first review) |
 | Questions, answers, resuming | `apps/worker/src/sweep.ts` |
 | Readers of Google Drive and OneDrive | `apps/worker/src/drive.ts` |
 | One simulated drive that answers as Google Drive v3 and as Microsoft Graph v1.0 | `packages/simulators/src/drive.ts` |
@@ -80,6 +80,16 @@ Logged, not blocking:
 2. **CP-08:** whether Graph answers 404 for an item in the recycle bin and for everything below a folder there, as the simulator does, and whether the IDs in `parentReference` are written exactly like the IDs of the folders. The pages of Microsoft do not say it. Reading a real OneDrive also needs OD-A12.
 3. When a folder is stopped, the leases of the other folders of the same workspace end with it (the epoch of F-03). They are read in the next hour.
 4. A Worker that is ended by the limit of its computing time would meet the same job first again.
+5. From round 1 of the review (issuecomment-8273318208), for the next version: L206 a line of a failed read on hold is still shown by its ID, can be closed and counts in `open_failures`, for mail after a disconnect only. L207 `proposals_created` counts proposals on hold. L208 a folder that moved after it was listed in the same run is judged by its old place until the next sweep. L209 a folder that stopped before this migration has no `stopped_by`, so the daily check never takes it up; there is no live data yet. L210 `record_answers` does not move `turn_at`, so a folder with many questions keeps the first place.
+6. A selected folder lies in a folder that left a place which is not read any more, because it was excluded or taken out of the choice before a sweep noticed the move. Aidar then still knows the old place of the folder around it. An exclusion of that old place hides the files of the selected folder until its own next sweep, and again with each later change. Nothing is lost.
+7. `source.on_hold` is not used by `life.refuse_change` of DD-02, which has the same test for records in its own words.
+
+Round 1, on d8ad73a, did not pass. Corrected:
+
+- B20, a selected folder in a folder that left another selected folder was hidden with each later removal. Only an exclusion on the way above a selected folder closes it now, as rule 9 says. A folder that is no longer at its stored place is not followed any further.
+- Found while this was corrected, by a generated history: a sweep that broke off with open questions, which another sweep or the person then settled, failed in every later run, and its folder was never read again. The Worker now hands in that no question is left, and the database goes on.
+- The case that only Google Drive can have is registered for Google Drive only. The report counts a skipped case as not passed.
+- `apps/web/test/first-slice.interface.test.ts`, case 9, agreed with thread C: the row of the proposal keeps its state (folder rule 16). The two checks that no reading shows the note are as they were.
 
 ## Stage 1: KD-01 passed its independent review and is joined with DD-01
 

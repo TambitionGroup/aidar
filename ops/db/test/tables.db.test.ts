@@ -39,7 +39,7 @@ const ROOTS = [
     "report.projection",
     "report.projection_history",
   ],
-  ...["report.period_summary", "report.kept_edition", "report.notes_export"],
+  ...["report.period_summary", "report.kept_edition", "report.notes_export", "report.generation", "report.event_index"],
   ...["ops.rules", "ops.config", "ops.version_history", "ops.permission_history"],
   ...["source.filing", "source.intake"],
 ];
