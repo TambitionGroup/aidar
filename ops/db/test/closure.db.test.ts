@@ -289,6 +289,8 @@ describe("the first part of a closure", () => {
     });
     await rows.make("health.health_batch", { subject_id: person.self, binding_id: binding.binding_id });
     await rows.make("access.connector", { state: "active", encrypted_token_ref: "sample-reference" });
+    const token = { encrypted_token: Buffer.from("sample"), key_no: 1 };
+    await rows.make("access.operator_task", { account_id: person.account, task_ref: "trig_SampleTask0001", ...token });
     const upload = { state: "open", encrypted_address: Buffer.from("sample"), key_no: 1 };
     await rows.make("source.upload", { account_id: person.account, ...upload, started_at: at(0), expires_at: at(1) });
     await db.admin.query(
@@ -321,13 +323,15 @@ describe("the first part of a closure", () => {
     ];
     for (const one of credentials) expect([one[0], await holds(...one)]).toEqual([one[0], true]);
 
+    const count = async (table: string, key = "tenant_id", value = person.tenant) =>
+      (await one(`select count(*)::int as n from ${table} where ${key} = $1`, [value])).n;
+    expect(await count("access.operator_task")).toBe(1);
+
     const { now } = await close(person);
 
     for (const one of credentials) expect([one[0], await holds(...one)]).toEqual([one[0], false]);
     expect(await epoch()).toBeGreaterThan(before);
-    const count = async (table: string, key = "tenant_id", value = person.tenant) =>
-      (await one(`select count(*)::int as n from ${table} where ${key} = $1`, [value])).n;
-    for (const table of ["access.session", "access.widget_grant", "access.client_token"])
+    for (const table of ["access.session", "access.widget_grant", "access.client_token", "access.operator_task"])
       expect([table, await count(table)]).toEqual([table, 0]);
     expect(await count("access.session", "account_id", person.account)).toBe(0);
     expect(await count("access.session", "tenant_id", host.tenant)).toBe(1);

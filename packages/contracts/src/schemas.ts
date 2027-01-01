@@ -48,6 +48,7 @@ export {
   Zone,
 } from "./base.ts";
 export * from "./core/schemas.ts";
+export * from "./knowledge/mail.ts";
 export * from "./knowledge/schemas.ts";
 export * from "./phone/schemas.ts";
 
@@ -72,15 +73,19 @@ export const readBody = (name: SchemaName) => envelope(schemas[name]);
 export const writeBody = (name: SchemaName) => written(schemas[name], Place);
 /** The full body of a request whose work goes on later: the receipt and where its state is. */
 export const acceptedBody = (name: SchemaName) => accepted(schemas[name], Place);
-/** What a tool returns in structuredContent: the outcome, or an error with the same code as REST. */
-export const toolOutput = (name: SchemaName, write: boolean) =>
+const readResult = (name: SchemaName) =>
+  object({
+    ...{ contract, code: z.literal("OK"), as_of: Instant, coverage: Coverage, data: schemas[name] },
+    next_cursor: Cursor.optional().describe("Left out when there is no further page"),
+  });
+/**
+ * What a tool returns in structuredContent: the outcome, or an error with the same code as REST. A write that can find
+ * nothing to do has a shape for that answer too.
+ */
+export const toolOutput = (name: SchemaName, write: boolean, empty?: SchemaName) =>
   z.union([
-    write
-      ? written(schemas[name], Readback)
-      : object({
-          ...{ contract, code: z.literal("OK"), as_of: Instant, coverage: Coverage, data: schemas[name] },
-          next_cursor: Cursor.optional().describe("Left out when there is no further page"),
-        }),
+    write ? written(schemas[name], Readback) : readResult(name),
+    ...(empty ? [readResult(empty)] : []),
     ErrorResult,
   ]);
 

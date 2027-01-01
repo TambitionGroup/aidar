@@ -14,6 +14,11 @@ export const BUCKETS = [
   "open_undated",
 ] as const;
 export type Bucket = (typeof BUCKETS)[number];
+export const ACTIVITY_GROUPS = ["runs", "exceptions", "receipts", "audit"] as const;
+export type ActivityGroup = (typeof ACTIVITY_GROUPS)[number];
+/** The kinds of an entry of the Daily Log (LOG-02). */
+export const LOG_KINDS = ["event", "decision", "review", "case", "experience"] as const;
+export type LogKind = (typeof LOG_KINDS)[number];
 export type Hub = "knowledge" | "health";
 const ALONE = ["inbox", "search"] as const; // on no list: a tab and a field
 export type Later = SurfaceName | (typeof ALONE)[number];
@@ -21,7 +26,10 @@ const REASONS = ["disconnected", "moved", "no_permission", "not_found", "unauthe
 
 export type Route =
   | { screen: "today" | "sources" | "menu" | "settings" | "signInEnds" | "notFound" }
+  | { screen: "mailRead" | "mailSetup" }
   | { screen: "attention"; bucket: Bucket }
+  | { screen: "activity"; group: ActivityGroup; until: string | null }
+  | { screen: "log"; date: string | null; kind: LogKind | null }
   | { screen: "item"; id: string; evidence: boolean }
   | { screen: "brief" | "wiki"; id: string }
   | { screen: "claims"; by: "event" | "claim"; id: string }
@@ -33,6 +41,8 @@ export type Route =
   | { screen: "later"; surface: Later };
 
 export const SIGN_IN_ENDS = "/sign-in-ends";
+export const MAIL_READ = "/sources/mail-read";
+export const MAIL_SETUP = "/sources/mail-setup";
 const ID = "([A-Za-z0-9_.:~-]{1,200})";
 const BRIEF = new RegExp(`^/meeting/${ID}(/claims)?$`);
 const CLAIM = new RegExp(`^/claim/${ID}$`);
@@ -71,6 +81,10 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
       return { screen: "hub", hub: name };
     case SIGN_IN_ENDS.slice(1):
       return { screen: "signInEnds" };
+    case MAIL_READ.slice(1):
+      return { screen: "mailRead" };
+    case MAIL_SETUP.slice(1):
+      return { screen: "mailSetup" };
     case "connect": {
       // Opened by an AI client. Null: the service has refused the request and sends nobody back.
       const request = searchParams.has("problem") ? null : searchParams.get("request");
@@ -81,6 +95,14 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
     case "attention": {
       const bucket = BUCKETS.find((known) => known === (searchParams.get("bucket") ?? "needs_attention"));
       return bucket ? { screen: "attention", bucket } : { screen: "notFound" };
+    }
+    case "activity": {
+      const group = ACTIVITY_GROUPS.find((known) => known === searchParams.get("group")) ?? "runs";
+      return { screen: "activity", group, until: group === "runs" ? dayIn(searchParams.get("until")) : null };
+    }
+    case "log": {
+      const kind = LOG_KINDS.find((known) => known === searchParams.get("kind")) ?? null;
+      return { screen: "log", date: dayIn(searchParams.get("date")), kind };
     }
     case "original": {
       const reason = searchParams.get("reason") ?? "";
@@ -95,6 +117,14 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
 export function attentionPath(bucket: Bucket): string {
   if (bucket === "needs_attention") return "/attention";
   return bucket === "agenda_today" ? "/agenda" : `/attention?bucket=${bucket}`;
+}
+export function activityPath(group: ActivityGroup = "runs", until: string | null = null): string {
+  const words = new URLSearchParams({ ...(group !== "runs" && { group }), ...(until && { until }) }).toString();
+  return `/activity${words && `?${words}`}`;
+}
+export function logPath(date: string | null = null, kind: LogKind | null = null): string {
+  const words = new URLSearchParams({ ...(date && { date }), ...(kind && { kind }) }).toString();
+  return `/log${words && `?${words}`}`;
 }
 export const servicePath = (number: number): string => `/service/${number}`;
 export const itemPath = (id: string, evidence = false): string => `/item/${id}${evidence ? "/evidence" : ""}`;

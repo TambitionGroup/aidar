@@ -78,10 +78,11 @@ const FAMILY = ["family.family_members", "family.family_relationships", "family.
 const SPACE = [...FAMILY, "family.family_change_log", "family.shared_space", "family.visibility"];
 /** Tables that the runtime role cannot even read. Only the functions of the design reach them. */
 const CLOSED = [
-  ...["family.join_link", "access.export_request", "access.closure_request", "ops.usage_bucket", "ops.capability"],
+  ...["family.join_link", "access.export_request", "access.closure_request", "access.operator_task"],
+  ...["ops.usage_bucket", "ops.capability"],
 ];
-/** Tables whose rows belong to one account. Their denial test stands in upload. */
-const OWN = ["source.upload"];
+/** Tables whose rows belong to one account. Their denial tests stand in upload and in mail-reading. */
+const OWN = ["source.upload", "source.read_request"];
 /** Tables of the first steps. Their denial tests stand in context, control and client-grant. */
 const FOUNDATION = [
   ...["account", "identity", "tenant", "membership", "subject", "grant", "connector", "session", "client_grant"],

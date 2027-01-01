@@ -5,6 +5,7 @@ import { Link, Panel, Screen, SubHeader, Table, useApp } from "../parts.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
 import { AccessLists } from "./clients.tsx";
+import { SourceTables } from "./source-tables.tsx";
 
 /** Nothing here says whether the address ever led to something (PUB-03). */
 export function NotFound() {
@@ -46,7 +47,8 @@ const AFFECTS: Record<string, TextKey> = {
   ...{ drive: "affects_drive", mail: "affects_mail", evidence: "affects_evidence" },
   next_appointment: "affects_next_appointment",
 };
-export function Sources({ copy: { home } }: { copy: Copy }) {
+export function Sources({ copy }: { copy: Copy }) {
+  const { home } = copy;
   const { text, place } = useApp();
   const { t, word } = text;
   const { coverage } = home;
@@ -100,6 +102,7 @@ export function Sources({ copy: { home } }: { copy: Copy }) {
           <p className="muted">{word("coverage.event_only")}</p>
         </Panel>
       )}
+      <SourceTables copy={copy} />
       <AccessLists />
     </Screen>
   );

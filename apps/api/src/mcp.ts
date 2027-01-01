@@ -17,6 +17,7 @@ const INSTRUCTIONS = [
   `   Stop when your operator pack has another version than pack_version, which is ${PACK_VERSION} now.`,
   "2. Read each source from its position on, or by time from verified_through, or from start_from the first time.",
   "   First read the messages of open_messages again. Submit each business event with submit_event, never message text.",
+  "   A run that a person started with a button calls claim_mail_read next and reads only what its answer names.",
   "3. After a write, call the tool that readback names. After a timeout, call get_receipt with the same request_key",
   "   before you repeat the write. Repeat with the same request_key and the same content only.",
   "4. Call report_coverage for each folder class or message, also when the read failed. Then call close_run, which says",
@@ -58,9 +59,16 @@ export const TOOL_CALLS: Record<string, ToolCall> = {
     written((await app.data.call(client, OPERATIONS.submitEvent, { ...repeatable, input })).result),
   report_coverage: async (app, client, input, repeatable) =>
     written((await app.data.call(client, OPERATIONS.reportCoverage, { ...repeatable, input })).result),
+  claim_mail_read: async (app, client, input, repeatable) => {
+    const { result } = await app.data.call(client, OPERATIONS.claimMailRead, { ...repeatable, input });
+    return "data" in result && !result.outcome ? read(result) : written(result as Stored<Receipt> | Refused);
+  },
   close_run: async (app, client, input, repeatable) =>
     written((await app.data.call(client, OPERATIONS.closeRun, { ...repeatable, input })).result),
 };
+/** What a key stands for. The same message read for a second press is the same event, so the request is no part of it. */
+const meaning = (tool: string, { read_request_id, ...rest }: Args) =>
+  tool === "submit_event" || read_request_id === undefined ? rest : { ...rest, read_request_id };
 const LISTED = { tools: CATALOGUE.tools.filter((tool) => Object.hasOwn(TOOL_CALLS, tool.name)) };
 
 class RpcError extends Error {
@@ -87,7 +95,10 @@ async function callTool(app: App, verifier: Uint8Array, params: Args): Promise<o
     const args = check(schemas[tool.input], params.arguments ?? {}) as Args;
     const repeatable =
       tool.kind === "write"
-        ? { request_key: args.request_key as string, fingerprint: await fingerprint([tool.name, args]) }
+        ? {
+            request_key: args.request_key as string,
+            fingerprint: await fingerprint([tool.name, meaning(tool.name, args)]),
+          }
         : { request_key: "", fingerprint: "" };
     return toolResult(await call(app, { ...anyRoute, route: `mcp:${tool.name}` }, args, repeatable), false);
   } catch (error) {

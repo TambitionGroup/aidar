@@ -7,6 +7,7 @@ const WORDS = {
 
   "run_kind.mail_slot": ["Mail and calendar at a set time", "定时读取邮件和日历"],
   "run_kind.mail_event": ["New mail of the day", "当天的新邮件"],
+  "run_kind.mail_request": ["Mail that you asked for", "您要求读取的邮件"],
   "run_kind.morning_brief": ["Morning Brief", "晨间简报"],
   "run_kind.drive_sweep": ["Files in a drive", "云盘文件"],
 
@@ -62,6 +63,8 @@ const WORDS = {
   "object.submit_event": ["Entry of a record", "记录的写入"],
   "object.report_coverage": ["Report of what was read", "读取情况的报告"],
   "object.close_run": ["End of a run", "运行的结束"],
+  "object.read_request": ["Mail reading that you asked for", "您要求的邮件读取"],
+  "object.claim_mail_read": ["Start of a mail reading", "邮件读取的开始"],
 
   "operation.submit_event": ["Recorded something", "写入记录"],
   "operation.report_coverage": ["Reported what was read", "报告读取情况"],
@@ -75,6 +78,10 @@ const WORDS = {
   "operation.decide_connection": ["Answered the request of an AI client", "答复 AI 客户端的请求"],
   "operation.revoke_client": ["Ended the access of an AI client", "终止 AI 客户端的访问"],
   "operation.set_writer": ["Chose which AI client writes", "选择由哪个 AI 客户端写入"],
+  "operation.create_mail_read": ["Asked to read the mail", "要求读取邮件"],
+  "operation.claim_mail_read": ["Began to read the mail", "开始读取邮件"],
+  "operation.set_mail_reader": ["Set up the mail buttons", "设置邮件按键"],
+  "operation.remove_mail_reader": ["Removed the mail buttons", "移除邮件按键"],
   "operation.logout": ["Signed out", "退出登录"],
   "operation.request_closure": ["Asked to close the workspace", "申请关闭工作区"],
   "operation.cancel_closure": ["Kept the workspace open", "取消关闭工作区"],
@@ -101,6 +108,11 @@ const WORDS = {
   "audit.token_revoked": ["Key of an AI client given back", "AI 客户端交回密钥"],
   "audit.writer_set": ["AI client chosen for writing", "已选择写入的 AI 客户端"],
   "audit.writer_assigned": ["AI client took over the writing", "AI 客户端已接手写入"],
+  "audit.mail_read_requested": ["Mail reading asked for", "已要求读取邮件"],
+  "audit.mail_read_started": ["Start of the mail task", "启动邮件任务"],
+  "audit.claim_mail_read": ["Start of a mail reading", "开始读取邮件"],
+  "audit.mail_reader_set": ["Mail buttons set up", "已设置邮件按键"],
+  "audit.mail_reader_removed": ["Mail buttons removed", "已移除邮件按键"],
   "audit.closure_requested": ["Closing of the workspace asked for", "已申请关闭工作区"],
   "audit.closure_cancelled": ["Closing of the workspace cancelled", "已取消关闭工作区"],
 

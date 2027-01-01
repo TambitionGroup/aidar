@@ -47,8 +47,8 @@ Nothing here is repaired. The full text stands in the review in pull request 12.
 
 | No. | Point | Due |
 | --- | --- | --- |
-| F05-1 | After a real refusal on a phone where somebody else is still signed in, "Use another account" opens Today of that person, without the sign-in page and the chooser. No access is gained. The button should end that session first, as "Change account" does. | **Before live use with a second listed person** |
-| F05-2 | The browser's own list of visited pages keeps the address with the number (seen in Chromium; Safari NOT_RUN). The number is no password. Either accept it, or let the service pass the number another way (A-84). The comment in `refusal.ts` still says "history": correct it with the next change of code. | Decision **before live use**, architecture |
+| F05-1 | After a real refusal on a phone where somebody else is still signed in, "Use another account" opens Today of that person, without the sign-in page and the chooser. No access is gained. The button ends that session first since UX-02, and stays on the page when it could not. | Done in UX-02 |
+| F05-2 | The browser's own list of visited pages keeps the address with the number (seen in Chromium; Safari NOT_RUN). The number is no password. Either accept it, or let the service pass the number another way (A-84). | Decision **before live use**, architecture |
 | F05-3 | After the end date the column "Now" says as a fact that Microsoft sign-in stops. It holds only if the secret was not renewed. | Next version |
 
 ## SCR-ALLOW and the lists in SCR-SOURCES
@@ -116,3 +116,34 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | P-L2 | A list beside its detail on a wide window | UX-03 |
 | P-L3 | The menu shows no state of a service yet, because no service has a summary route. | PA-05 |
 
+
+## UX-02: Home and daily use
+
+| No. | Choice or difference | Reason, and what follows |
+| --- | --- | --- |
+| D1 | Each press of a mail button has a request key of its own. | The service finds the request that is still open by itself. An old key would answer with the past. |
+| D2 | A visit ends when the app was hidden for more than 30 minutes, or starts again. The service is told once for each visit, and only while Today is on the screen. | The contract asks for one call for each visit and names no length. |
+| D3 | The list of changes stays for the whole visit. What the service counts as new after the call is put above it. | Otherwise the next count after a minute would empty the list before the person has read it. Without an answer the list is held and the call is made again with the next copy. |
+| D4 | At most five changes stand on Today, with the number of all. The way to all of them is the Daily Log. | A-97 names Activity. The contract of Activity has no list of changes, and the log holds each of them. Told to the design thread. |
+| D5 | The counts through the day show at most three times: the first and the last two. The title says how many there are. | Four figures do not fit beside each other on a phone. |
+| D6 | A group that the service leaves out draws nothing. A day whose open items are not known any more says so. | An empty panel would read as "nothing". |
+| D7 | An amount that waits stands above the comparison, with every message that names an amount, and two answers that name their amount. | Data Design 09 rule 6. There was no drawing: the words went to the design thread for the specification. |
+| D8 | "Nothing here can be changed by mistake" is gone from the page of a record. | The choice of an amount changes it. |
+| D9 | In Activity a stored value without a word says "No word for this yet". Its key is never shown. | Every value of today has its word (`core/words.ts`, with a test of thread A). This is for a value of a later release. |
+| D10 | On Today, a message that no record holds leads to its line in Activity. It has no page of its own and no evidence link. | Its ID is the one of the line. The page of a record would answer "not found". |
+| D11 | Activity has no tab Effects yet and says so below the runs. | The contract has no group for it. It comes with the writes at a provider (XO-05). |
+| D12 | Every request of Home names the kind of device (phone, tablet, desktop). | The last visit is kept for each kind (A-97). A tablet is a touch device whose shorter side has 600 points or more. |
+| D13 | In the log a client is named only when the entry was said through it. For what a client read from a source, the line says "An AI client from" and the source. | The origin of such an entry names the source and not the client. |
+| D14 | Until the page of the proposals is built (PA-02), a proposed change opens on the page of a record, from Today, from the lists, from the log and from a page of knowledge. | `GET /events/{id}` answers for the ID of a proposal and gives the value before and after. An earlier form led to the place of the later page, where the change could not be seen (review of UX-02, MF-1). |
+
+### Logged, not decided here
+
+| No. | Point | For |
+| --- | --- | --- |
+| D-L1 | Confirm, correct and withdraw an entry that a client reported; the activity of five weeks; search in the log | The steps that bring the routes: KD-09, CP-05, statistics |
+| D-L2 | A run of Activity has no marker, no "not eligible" and no filter in the contract | Next version |
+| D-L3 | The sheet that closes a line keeps the version it opened with: after a refusal it has to be opened again (L1 of the review). | With PA-02 |
+| D-L4 | The sheet offers all six reasons for every kind of line (L2). | Next version |
+| D-L5 | "What changed" has no view since the brief cutoff, and no line for a missing brief (L4). | With PA-03 |
+| D-L6 | A correction in the log has no link to the entry that it corrects (L5). The name of the client of a reported entry is not sent (L3, PA-04). | Next version |
+| D-L7 | Signing out is hard to find: the button stands only at the very bottom of All of Aidar and of Settings (first real sign-in on the test deployment, 1 January 2027). | A coming step of stage 3 |

@@ -10,4 +10,15 @@ export const knowledgeTools: readonly Tool[] = [
     input: "HistoryRequest",
     output: "HistoryAnswer",
   },
+  {
+    name: "claim_mail_read",
+    title: "Claim mail reading",
+    kind: "write",
+    scopes: ["aidar.events.write"],
+    description:
+      "For the task that a mail button starts: take the oldest open request of this person, with the folders to read, where each range starts and the time limit.",
+    input: "ClaimMailReadInput",
+    output: "MailReadClaim",
+    empty: "NoMailRead",
+  },
 ];

@@ -2,17 +2,22 @@
 import { formatDay, formatTime } from "./format.ts";
 import { Icon } from "./icons.tsx";
 import { Chip, iconOf, Link, Outside, toneOf, useApp } from "./parts.tsx";
-import { type Bucket, itemPath, originalAddress, reviewPath } from "./route.ts";
+import { activityPath, type Bucket, itemPath, originalAddress, reviewPath } from "./route.ts";
 import type { TextKey } from "./text.ts";
 import type { Item, Unfiled } from "./types.ts";
 
-/** A failure is no record: what is known about it stands with its source. */
-export const targetOf = ({ next_action, record_id }: Item): string =>
-  next_action?.kind === "open_failure"
-    ? "/sources"
-    : next_action?.kind === "review_claim"
-      ? reviewPath("claim", record_id)
-      : itemPath(record_id);
+type Target = Pick<Item, "next_action" | "record_id">;
+/** What these name is no record: a failure and a line of the exceptions. */
+const ELSEWHERE: Record<string, string> = {
+  open_failure: "/sources", // what is known about a failure stands with its source
+  close_line: activityPath("exceptions"),
+};
+export const hasPage = ({ next_action }: Target): boolean => !(next_action && next_action.kind in ELSEWHERE);
+export function targetOf({ next_action, record_id }: Target): string {
+  const elsewhere = next_action && ELSEWHERE[next_action.kind];
+  if (elsewhere) return elsewhere;
+  return next_action?.kind === "review_claim" ? reviewPath("claim", record_id) : itemPath(record_id);
+}
 
 function useWhen() {
   const { text, place } = useApp();

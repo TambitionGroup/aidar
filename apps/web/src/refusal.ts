@@ -23,7 +23,10 @@ export function refusalIn({ searchParams, hash }: URL, cookies: string): Refused
   return own && ENTRY[provider].test(entry) ? { provider, entry } : null;
 }
 
-/** Reads the number once. After it neither the address, nor the history, nor a cookie holds anything of it. */
+/**
+ * Reads the number once. After it neither the address bar, nor Back and reload in this tab, nor a cookie holds anything
+ * of it. The list of visited pages that the browser keeps by itself may still hold the address (F05-2).
+ */
 export function takeRefusal(): Refused | null {
   const address = new URL(location.href);
   const refused = refusalIn(address, document.cookie);
