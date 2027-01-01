@@ -54,7 +54,7 @@ Ask once, when the delivery is finished and its full GitHub run has passed.
 1. Merge the common branch, so that the branch holds `AGENTS.md` and this file.
 2. Write the request as `docs/development/round-1/<step>.md`, for example `PA-02-A.md`, in the form below. Commit and push it alone. A change under `docs` starts no test run.
 3. Post a new comment in the pull request of the step with the words `@codex review` and nothing else. ChatGPT does not read other comments, and with more words the comment is taken for a coding task and refused.
-4. Push nothing to the branch until the answer is there. It took one to three minutes in the trials.
+4. Push nothing to the branch until the answer is there. It took one to four minutes in the trials.
 
 ```text
 # Round 1 request: <ID and name>
@@ -104,3 +104,11 @@ Documentation of OpenAI, checked on 1 January 2027: [review of GitHub pull reque
 | Limit | Use counts against the ChatGPT plan. Existing credits can be used automatically after the limit on Plus and Pro. Credits are not bought for Aidar without a decision of the Owner |
 | Not stated by OpenAI | The largest size of a review |
 
+Trial on real code: XO-03 at 1d22cf1, where the Sonnet reviewer had found two blocking faults (B23 and B24, pull request 27). ChatGPT was not told of them.
+
+| Trial | Time | Result |
+| --- | --- | --- |
+| Without a request file | 3 minutes | Found B23, not B24. One further finding: two first reports at the same time |
+| With a request file and the contract | 4 minutes | Record with a verdict for each sentence. Did not find B24. One further finding: a check can end an entry outside the days of the list |
+
+The two further findings were given to the thread of XO-03 to be tested. The trial shows why round 2 by Sonnet stays: each reviewer saw a fault that the other had missed or not reported, and only Sonnet runs the tests.
