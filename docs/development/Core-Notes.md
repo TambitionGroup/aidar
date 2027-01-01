@@ -330,6 +330,28 @@ Built from PR 2 at ce305515: Data Design 09 (An amount that waits for a person),
 | Independent review, full GitHub run, Neon test project | NOT_RUN |
 | Real providers, unattended runs, physical devices | NOT_RUN |
 
+## PA-02
+
+Built from PR 2 at ce305515. The step is several times as large as the ones before it, so it is delivered in four parts. The split was fixed on 2027-01-01, before the first review, and agreed with the coordinator. Each part has its own pull request, one full run and at most three review rounds. No part is renamed or split again, and the review of a later part also covers what it changes in an earlier one.
+
+| Part | What it brings | Acceptance sentences of the plan row that it answers |
+| --- | --- | --- |
+| A Open items | Roles aidar_marker and aidar_closer, order 3a of Data Design 16, ops.mark_health and its route, GET /tasks, GET /tasks/{id}, the state of an open item, repetition, two deadlines of one case, a later document that joins | An open item can be done, cancelled and opened again. A verified repeating item goes on. Marking a case for health hides every row that holds its words. Two deadlines of one case each have a task of their own. A later document joins only the same policy |
+| B Records and cases | POST /records and /records/similar, facts that a person states, correcting and withdrawing, one vehicle history for each purchase, closing and reopening a case, its experience | An entered record never doubles one that exists, and can be corrected and withdrawn. A fact that a person stated is marked so and enters no verified total. A case is closed with its outcome by a person only |
+| C Proposals | GET /proposals and the decisions, lists, retry, entries and rules said in an AI client, the three switches, what counted at once | No effect leaves without an approval. A paused or uncertain effect is pending, a failed one a processing failure, neither repeated. A decision binds one revision, a list reports a result per item, a retry needs a check. With every switch off nothing counts before a person confirms it |
+| D Calendar and notices | A calendar or task change, the difference between Aidar and a provider, GET /agenda with overlaps, urgent notices and their closing | A corrected appointment stays one appointment. An urgent notice stands first, counts once and is closed only by a person. An affected vehicle keeps its notice until it is repaired. The counts of FX-DAY-0212 and FX-HOME-0412 come out as published |
+
+The contract of all parts comes first, in commits of its own, because the phone track builds on it. A route answers as not built until its service is there.
+
+| No. | Decision or difference of PA-02: the contract | Reason |
+| --- | --- | --- |
+| 1 | GET /tasks has the parameter group, and GET /tasks/{id} opens one item with its steps and versions | The five filters of UX 16.3 and the page of one item. 05A names one route without them |
+| 2 | One operation for the next version of an open item, with the action as the first field | Each action has other fields. A wrong mix is refused before the database is asked |
+| 3 | GET /proposals has the parameter group, and GET /proposals/{id} opens one. said is a part of waiting | UX 16.2 and 16.4. The detail is too large for 50 rows |
+| 4 | A page shows the fields of any kind as a list of names and typed values. A correction sends the typed fields of its kind | One page serves 16 kinds of record, and the contract still refuses a field of another kind |
+| 5 | The category of a membership is free text | VOC-21 takes its eight values from the register at the transfer. They are not guessed |
+| 6 | The message of a refusal is one of the keys code.* in the schema | The list of all message keys stood in the answer of every tool, 7 KB each, and an AI client can load it into its context |
+
 ## Next action
 
 Stage 3 was approved on 1 January 2027. Order here: PA-04, PA-02 with the calendar and task changes, PA-01. Then stop for the Owner gate. The points that each of them has to settle first stand in the tables "Logged, not built" above.

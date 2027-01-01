@@ -360,6 +360,45 @@ describe("the next version of an open item", () => {
   ])("%s", (_name, value, valid) => expect(change(value)).toBe(valid));
 });
 
+describe("a decision on a proposal", () => {
+  const decide = (value: unknown) =>
+    validate("DecideProposalInput", value) && schemas.DecideProposalInput.safeParse(value).success;
+  const revision = 2;
+  const at = "2027-03-12T09:20:00-05:00";
+  const entry = (type: string, fields: unknown) => ({
+    decision: "correct",
+    revision,
+    changes: { entry: { type, fields } },
+  });
+  test.each([
+    ["approve one revision", { decision: "approve", revision }, true],
+    ["approve without a revision", { decision: "approve" }, false],
+    ["approve with changed fields", { decision: "approve", revision, changes: {} }, false],
+    ["the due date of a deadline", entry("deadline", { due: "2027-06-01" }), true],
+    ["a deadline without a due date", entry("deadline", { due: null }), true],
+    ["a deadline without words", entry("deadline", { what: null }), false],
+    ["a field of another kind", entry("deadline", { km: "52000" }), false],
+    ["a correction of nothing", entry("expense", {}), false],
+    ["a card number", entry("membership", { reference: "4417" }), false],
+    ["the last characters of a card", entry("membership", { reference: "417" }), true],
+    ["another calendar", { decision: "correct", revision, changes: { change: { target: "source-1" } } }, true],
+    ["an item left out", { decision: "correct", revision, changes: { left_out: [3] } }, true],
+    ["no item left out", { decision: "correct", revision, changes: { left_out: [] } }, false],
+    [
+      "withdraw and keep what was read",
+      { decision: "withdraw", revision, keep: { side: "provider", event_version: 3, read_at: at } },
+      true,
+    ],
+    [
+      "keep without the time of a reading",
+      { decision: "withdraw", revision, keep: { side: "provider", event_version: 3 } },
+      false,
+    ],
+    ["check and keep", { decision: "check", revision, keep: { side: "aidar", event_version: 3, read_at: at } }, false],
+    ["a decision of Aidar", { decision: "drop", revision }, false],
+  ])("%s", (_name, value, valid) => expect(decide(value)).toBe(valid));
+});
+
 describe("REST document", () => {
   test("is a valid OpenAPI 3.1 document", async () => {
     expect(openapi.openapi).toMatch(/^3\.1\./);
@@ -480,7 +519,7 @@ test("what waits for a review or a later step is listed and has no schema", () =
   expect(built).toContain("post /api/v1/exceptions/{id}/closure");
   expect(waiting.routes.map((r: { name: string }) => r.name)).toEqual(
     expect.arrayContaining([
-      ...["get /api/v1/proposals", "post /api/v1/proposals/{id}/decisions", "post /api/v1/records"],
+      ...["get /api/v1/agenda", "get /api/v1/rules", "post /api/v1/records"],
       ...["post /api/v1/account/export", "post /api/v1/rules/{id}/versions", "get /api/v1/monitors/{id}"],
     ]),
   );

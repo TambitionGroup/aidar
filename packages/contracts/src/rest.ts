@@ -21,7 +21,8 @@ export type Param = {
     | "LogKind"
     | "ActivityGroup"
     | "DeviceClass"
-    | "TaskGroup";
+    | "TaskGroup"
+    | "ProposalGroup";
 };
 export type Operation = {
   id: string;

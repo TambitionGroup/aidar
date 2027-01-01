@@ -120,6 +120,7 @@ export const ClaimState = z.enum(["proposed", "confirmed", "disputed", "declined
 export const EventState = z.enum(["proposed", "awaiting_decision"]);
 export const ExceptionState = z.enum(["open", "resolved"]);
 export const ItemState = z.enum(["open", "waiting", "done", "cancelled", "withdrawn"]);
+export const ProposalState = z.enum(["proposed", "approved", "rejected", "declined", "dropped", "withdrawn", "closed"]);
 export const Disposition = z.enum(["accept", "correct", "defer", "reject", "undo"]);
 export const editable = {
   due: LocalDate.nullable().optional(),
@@ -130,7 +131,7 @@ export const ErrorResult = z.union([
   object({
     contract,
     code: z.enum(errorCodes.filter((c) => c !== "STALE_VERSION") as [string, ...string[]]),
-    message_key: z.enum(messageKeys as [MessageKey, ...MessageKey[]]),
+    message_key: z.enum(messageKeys.filter((k) => k.startsWith("code.")) as [MessageKey, ...MessageKey[]]),
     issues: z.array(Issue).max(20).optional(),
     retry_after_seconds: z.int().min(1).optional(),
   }),
@@ -142,7 +143,7 @@ export const ErrorResult = z.union([
       row_version: Version,
       fields: object({
         ...editable,
-        state: z.union([EventState, ClaimState, ExceptionState, ItemState]).optional(),
+        state: z.union([EventState, ClaimState, ExceptionState, ItemState, ProposalState]).optional(),
         reason: z
           .string()
           .regex(/^[a-z_]{1,64}$/)
@@ -172,6 +173,25 @@ export const ErrorResult = z.union([
           .max(5)
           .optional()
           .describe("Records that may be the same and that the screen did not name. Nothing was saved"),
+        because: z
+          .enum([
+            "newer_revision",
+            "dropped",
+            "record_changed",
+            "event_changed",
+            "similar_exists",
+            "text_needed",
+            "open_items",
+          ])
+          .optional()
+          .describe("Why a decision on a proposal was refused. text_needed: it became private after the text was made"),
+        revision: Version.optional().describe("The present revision of the proposal"),
+        items: z.array(Version).max(200).optional().describe("The numbers of the items of a list that are out of date"),
+        open_items: z
+          .array(object({ id: Id, title: Title, due: LocalDate.nullable() }))
+          .max(200)
+          .optional()
+          .describe("The open items of a case as they are now"),
         open_item: object({ id: Id, title: Title })
           .optional()
           .describe("Another item of this event is open, so the closed one cannot be opened again"),

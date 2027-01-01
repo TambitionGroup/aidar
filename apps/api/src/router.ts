@@ -8,6 +8,7 @@ import {
   ListBucket,
   LocalDate,
   LogKind,
+  ProposalGroup,
   REST,
   RequestKey,
   type Schema,
@@ -82,7 +83,18 @@ async function userRoute(call: Call): Promise<Response> {
 }
 
 const PARAMETER: Record<string, Schema<string>> = {
-  ...{ Id, Cursor, Bucket: ListBucket, WriterFunction, LocalDate, LogKind, ActivityGroup, DeviceClass, TaskGroup },
+  ...{
+    Id,
+    Cursor,
+    Bucket: ListBucket,
+    WriterFunction,
+    LocalDate,
+    LogKind,
+    ActivityGroup,
+    DeviceClass,
+    TaskGroup,
+    ProposalGroup,
+  },
 };
 /** Checks the parameters of the path and returns those of the query. An unknown or repeated one is refused. */
 function readParameters({ url, operation, params }: Call): Record<string, string> {

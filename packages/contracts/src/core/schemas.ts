@@ -27,10 +27,12 @@ import {
 import { SCOPES } from "../tools.ts";
 import { Activity, Changes, DailyLog, LogSummary, PatchSettingsInput, SettingsReceipt } from "./log.ts";
 import { Action, BUCKETS, counts, Opens, Service, Title } from "./parts.ts";
+import { DecideProposalInput, DecisionReceipt, Proposal, Proposals } from "./proposals.ts";
 import { ChangeItemInput, ItemReceipt, Task, Tasks } from "./work.ts";
 
 export { Activity, ActivityGroup, DailyLog, DeviceClass, LogKind } from "./log.ts";
 export { BUCKETS } from "./parts.ts";
+export { ProposalGroup } from "./proposals.ts";
 export { TaskGroup } from "./work.ts";
 
 // Session and identity
@@ -590,7 +592,11 @@ export const coreSchemas = {
   GetReceiptInput,
   Home,
   HomeCounts,
+  DecideProposalInput,
+  DecisionReceipt,
   ItemReceipt,
+  Proposal,
+  Proposals,
   NoInput,
   PatchEventInput,
   PatchSettingsInput,

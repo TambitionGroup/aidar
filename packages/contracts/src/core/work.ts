@@ -34,11 +34,12 @@ export const DATE_TYPES = [
 ] as const;
 export const DateType = z.enum(DATE_TYPES);
 export const Priority = z.enum(["high", "medium", "low"]);
-const Repeat = {
+const repeat = {
   every: z.int().min(1).max(99),
   unit: z.enum(["day", "week", "month", "year"]),
   from: z.enum(["due", "done"]).describe("The next date is one step after the due date, or after the day it was done"),
 };
+export const Repeat = object(repeat);
 const Row = object({
   id: Id.describe("The open item, or the dated row itself when it has no open item"),
   kind: z.enum(["item", "date"]).describe("date: a dated row without an open item. It takes none of the steps"),
@@ -75,7 +76,7 @@ const Row = object({
     last_check_at: Instant.nullable(),
   }).nullable(),
   repeats: object({
-    ...Repeat,
+    ...repeat,
     stated: object({ by: z.enum(["document", "person"]), on: LocalDate })
       .nullable()
       .describe("Null: nobody confirmed it, and no next item is made"),
@@ -177,7 +178,7 @@ const changes = object({
     .nullable()
     .optional()
     .describe("Null: it waits for nobody any more and is open"),
-  repeats: object(Repeat).nullable().optional().describe("The word of the person confirms it. Needs a due date"),
+  repeats: Repeat.nullable().optional().describe("The word of the person confirms it. Needs a due date"),
   case: Id.nullable().optional().describe("Null takes it out of its case"),
 });
 export const ChangeItemInput = z.discriminatedUnion("action", [
