@@ -386,6 +386,36 @@ describe("a record that a person entered", () => {
     expect(await codeOf(write("contact", id, 3, { phone: "555-0102" }, "corrected", null, last))).toBe("55000");
   });
 
+  it("keeps the statement of every version also when its table names none, as for a deadline", async () => {
+    const [id, said, again, done] = [randomUUID(), await statement(), await statement(), await statement()];
+    const deadline = { domain: "personal", kind: "sample", title: "Sample deadline", state: "open" };
+    expect(await write("obligation", id, null, { ...deadline, due_on: "2027-05-01" }, "entered", null, said)).toBe(1);
+    expect(await write("obligation", id, 1, { due_on: "2027-05-08" }, "corrected", null, again)).toBe(2);
+    expect(await write("obligation", id, 2, { state: "done" }, "corrected", null, done)).toBe(3);
+    const versions = await history(id);
+    expect(versions.map((row) => [row.version_no, row.evidence_id])).toEqual([
+      ...[
+        [1, said],
+        [2, again],
+        [3, done],
+      ],
+    ]);
+    expect(versions.map((row) => row.fields)).toMatchObject([
+      { due_on: "2027-05-01", state: "open" },
+      { due_on: "2027-05-08", state: "open" },
+      { due_on: "2027-05-08", state: "done" },
+    ]);
+    // What the record said before its first change came without a statement, and says so.
+    const earlier = await rows.make("life.obligation", deadline);
+    await write("obligation", earlier.obligation_id, 1, { state: "done" }, "corrected", null, done);
+    expect((await history(earlier.obligation_id)).map((row) => [row.action, row.evidence_id])).toEqual([
+      ...[
+        ["found", null],
+        ["corrected", done],
+      ],
+    ]);
+  });
+
   it("that was made without a version keeps what it said before its first change", async () => {
     const contact = await rows.make("life.contact", { name: "Before", evidence_id: await statement() });
     await write("contact", contact.contact_id, 1, { name: "After" }, "corrected", null, await statement());

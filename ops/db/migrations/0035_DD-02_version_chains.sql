@@ -447,7 +447,8 @@ begin
       string_agg(quote_ident(k), ', '), c_where) from jsonb_object_keys(v_set) k) using p_record, v_set;
   end if;
   execute format('select to_jsonb(t) from %s t where %s', p_table, c_where) into strict v_row using p_record;
-  perform life.keep_version(p_table, p_kind, v_row, p_action, p_reason, p_receipt);
+  -- The statement belongs to the version, also where the record itself has no column for it, as a deadline.
+  perform life.keep_version(p_table, p_kind, v_row || jsonb_build_object('evidence_id', p_evidence), p_action, p_reason, p_receipt);
   perform ops.audit(p_operation, p_kind, p_record, 'committed', p_action, (v_row ->> 'health_subject_id')::uuid);
   return (v_row ->> 'row_version')::integer;
 end $$;

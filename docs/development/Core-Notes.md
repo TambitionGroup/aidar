@@ -123,6 +123,15 @@ No route calls the version functions yet. They come with OP-01 (health) and PA-0
 | 8 | Family rows have the guard and no function that writes a version | OP-07 brings the routes of the family space |
 | 9 | A source that is only revoked closes nothing here. A record of a person is not found while all its sources are revoked, and comes back with any of them | Data Design 08, folder rule 16 |
 
+Review round 1 of DD-02 (at 23f4ebc) found one blocker, B1: a version of a deadline lost its statement, because life.obligation has no column for it. Corrected in migration 0035 with a test. Logged, not built:
+
+| No. | Point of the review | Needed by |
+| --- | --- | --- |
+| DD02-1 | A deadline cannot be withdrawn: the states of life.obligation do not hold withdrawn (Data Design 09, rules 2 and 3) | PA-02 |
+| DD02-2 | life.refuse_change applies folder rule 16 only to tables with evidence_id. A deadline whose event has revoked sources alone answers STALE_VERSION, not NOT_FOUND | PA-02 |
+| DD02-3 | ops.guard_exception refuses that a filing or a newer revision sets filed or replaced on a line that a person closed (Data Design 12). It would also refuse a job that empties closed_note of such a line | The step that raises urgent notices from a filing, and DD-04 |
+| DD02-4 | health.append_version takes a superseded_by that names a record without a current value. merged_into and superseded_by of health.topic are guarded one by one, not together | OP-01 |
+
 | Check of DD-02 | Result |
 | --- | --- |
 | Projects L1, L2 and L3, full local run | 1,833 of 1,835 passed. Two new tests counted the locks of the whole server and so saw those of another test file. They now count their own database, and both files passed again |
@@ -130,6 +139,8 @@ No route calls the version functions yet. They come with OP-01 (health) and PA-0
 | Mutation checks: 64 changes of 0020, 0021 and 0035, one at a time | 55 were found at once. Nine tests were added or made stricter, and now all 64 are found |
 | Upgrade of a database with rows, from 0034 to 0035 | PASSED, 367 rows in 35 tables, no row changed |
 | Type check, lint, scan, contracts, fixtures, build | PASSED |
+| Full GitHub run at 23f4ebc | PASSED |
+| After the correction of B1 | record-versions.db.test.ts PASSED. Full GitHub run: see PR 15 |
 | Neon test project | NOT_RUN |
 
 ## Next action
