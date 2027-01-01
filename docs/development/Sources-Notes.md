@@ -12,7 +12,7 @@ The Owner approved stage 3 on 1 January 2027. This thread has the side of the ex
 | XO-04 Brief author and Watch, PA-03 Morning Brief | Done, one delivery, with the final migrations 0051 to 0053. Review passed in round 3 of 3 at e400208 (L225 to L231 logged). On GitHub the full run passed at e400208 and the page tests at 4b841e7, after a correction of their helper. Neon test project: PASSED at a12d2fc, run 53173951869 |
 | XO-02 Mail operators | Done, with the final migrations 0054 and 0055. Review passed in round 2 of 3 and the full GitHub run passed, both at 47e0566. Round 1 at 3a70e58 found one blocker (B22). Neon test project: PASSED at b39f285, 18:01 UTC on 1 January 2027, run 53176805587 |
 | XO-03 Calendar reading | In the common branch at ac359b4 (pull request 27), with the migration 0062, on PA-02 part A. Review rounds 1 and 2 of 3 did not pass (B23 and B24, then B25), all three corrected. Round 3 of 3 PASSED at d256c06 (L245 logged). What changed after that round stands under "After the third round" and has no independent review yet. It is part of round 1 of XO-05. Full GitHub run 53206666690 at ac359b4: PASSED, 3,530 tests, 1 January 2027, 22:13 UTC. Neon test project: PASSED together with PA-02 part A, run 53208387482 at 7484d31, 1 January 2027, 22:25 UTC |
-| XO-05 Calendar and task changes | Written, with the provisional migration 0077. The final number is given when it joins. Review round 1 of 3 by ChatGPT: NOT PASSED, three findings, all three proven and corrected (see "Review" of this step). Rounds 2 and 3 by Claude Sonnet: the state is in pull request 31, and the state of the full GitHub run too. Neon test project: NOT_RUN |
+| XO-05 Calendar and task changes | Written, with the provisional migration 0077. The final number is given when it joins. Review round 1 of 3 by ChatGPT: NOT PASSED, three findings, all three proven and corrected. Round 2 of 3 by Claude Sonnet: PASSED at 10941cf (see "Review" of this step). The state of the full GitHub run stands in pull request 31. Neon test project: NOT_RUN |
 
 ### XO-08 Mail reading on request
 
@@ -249,6 +249,11 @@ Logged for the next version, none blocking as far as this thread can judge:
 3. The pack R4 finds a create that was written before a run broke by its title and time. Two equal entries that a person made by hand look the same.
 4. N313: an entry that is gone and lies behind the window of 30 days is not found missing by a list until its day comes near. Until then only the attempt says it.
 5. A list makes an event of its own for an entry that an ended change wrote without a report. A person joins the two (choice 13).
+6. L246: after the answer "the reading was wrong" about a task list, the first part of the next list takes the mark away. Until its last part arrives, or until the grace of the slot ends, the source reads as verified up to the reading that the person rejected. No item changes.
+7. L247: a reading that shows the change verifies a failed attempt also when it is older than the one that failed it (choice 9). The contract says this only for readings of the same time. The contract or the code has to change.
+8. L248: the pack R4 looks for an earlier create "through the whole day". A task without a date has no day, so after a lost report it could be made twice. The pack has to say: search the open and the completed tasks of that list. Before a real task list.
+9. L249, for part C of PA-02: an approved completion of a repeating task has to end its item at the approval. A verified report alone leaves the item open, and no later list looks it up.
+10. L250: health words of a task are looked for in the title and the place, not in the words of its repetition.
 
 For other threads:
 
@@ -262,7 +267,8 @@ Review:
   2. New words about health in the present date of a completed task were stored at a record without a marker (choice 16).
   3. An item of which a person had corrected only the type, the priority or the reminder was cancelled when its task was gone (choice 19).
 - The same faults were looked for in the reading of calendars and task lists. None was found: a list marks a record before it writes its words, its receipt holds only counts, and a correction of a calendar entry by a person is always a version of its event.
-- What round 1 did not read in full, as it stated: `effects.db.test.ts`, `report-tasks.db.test.ts`, the whole excerpt of the contract, the differences of the packs R2 and R4, and the sentences 7 to 10 of the request (the changes of XO-03). Round 2 covers them.
+- What round 1 did not read in full, as it stated: `effects.db.test.ts`, `report-tasks.db.test.ts`, the whole excerpt of the contract, the differences of the packs R2 and R4, and the sentences 7 to 10 of the request (the changes of XO-03). Round 2 covered them.
+- Round 2 of 3, 1 January 2027, 23:12 UTC, by Claude Sonnet 5.6: PASSED at 10941cf, no blocker (pull request 31, issuecomment-8293285632). It read the corrections, what round 1 had left unread, the changes of XO-03 after its third round, and the merge. 1,143 of 1,144 related tests passed. The one that failed reads each function with the argument `p jsonb` as an operation that needs no context, so the argument of `access.take_effect_report` is now `p_call`, as the reviewer had tried it. This change alone needs no third round. Logged: L246 to L250.
 
 ### XO-02 Mail operators
 

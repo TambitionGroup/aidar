@@ -896,10 +896,10 @@ end $$;
    audit trail. The target takes only the values of this change from the reading. The next list takes the rest, so that the
    event follows what somebody else changed. The receipt has the marker of the record, so it is written and found again here: its
    client may not be allowed to read it. */
-create function access.take_effect_report(p jsonb) returns jsonb
+create function access.take_effect_report(p_call jsonb) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, access, pg_temp as $$
 declare
-  i         constant jsonb := p -> 'input';
+  i         constant jsonb := p_call -> 'input';
   v_receipt constant uuid := gen_random_uuid();
   v_answer  jsonb;
   c_operation constant text := 'report_effect';
@@ -931,7 +931,7 @@ declare
   e record;
   t life.external_target;
 begin
-  v_answer := ops.earlier_receipt(c_operation, p);
+  v_answer := ops.earlier_receipt(c_operation, p_call);
   if v_answer ? 'conflict' then return '{"outcome": "conflict_key"}'; end if;
   if v_answer is not null then return v_answer; end if;
   select x.effect_id, x.external_target_id, c.connection_id, c.kind, c.provider, c.list_ref into f from life.effect x
@@ -1057,7 +1057,7 @@ begin
     values (access.ctx_tenant(), access.ctx_actor(), access.ctx_kind(), c_operation, 'effect', e.effect_id, 'committed', v_did, v_marker[1], nullif(v_marker[2:], '{}'));
   v_answer := jsonb_build_object('effect_id', e.effect_id, 'state', v_state, 'error_class', v_error, 'ended', e.ended);
   insert into ops.receipt (tenant_id, receipt_id, principal_kind, principal_id, operation, request_key, fingerprint, outcome, result, health_subject_id, health_also)
-    values (access.ctx_tenant(), v_receipt, access.ctx_kind(), access.ctx_principal(), c_operation, p ->> 'request_key', decode(p ->> 'fingerprint', 'hex'), 'committed', v_answer,
+    values (access.ctx_tenant(), v_receipt, access.ctx_kind(), access.ctx_principal(), c_operation, p_call ->> 'request_key', decode(p_call ->> 'fingerprint', 'hex'), 'committed', v_answer,
       v_marker[1], nullif(v_marker[2:], '{}')) returning committed_at into v_at;
   return jsonb_build_object('outcome', 'committed', 'data', v_answer || jsonb_build_object('receipt_id', v_receipt, 'committed_at', v_at));
 end $$;
