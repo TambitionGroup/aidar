@@ -2,7 +2,7 @@
 // task list; AT-014, AT-127).
 import { randomUUID } from "node:crypto";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { Any } from "./calendar-run.ts";
+import { type Any, together } from "./calendar-run.ts";
 import type { Actor } from "./seed.ts";
 import { seedSources } from "./slice-seed.ts";
 import { callApi, connectClient, keepSessions, useDatabase } from "./suite.ts";
@@ -161,6 +161,18 @@ describe("a task list", () => {
     expect(await sql("select * from report.daily_log")).toEqual([]);
     await list(MON, [task("a", WED), task("b", WED)], evening);
     expect(await sql("select change_type from report.daily_log")).toEqual([{ change_type: "item.recorded" }]);
+  });
+  it("is one list also when the first lists of two task lists arrive together", async () => {
+    const first = (list_ref: string, hour: string) => (suite: typeof db) =>
+      taskRun(
+        suite,
+        () => a,
+        () => operator,
+      ).list(MON, [task(list_ref, WED)], { hour, change: { list_ref } });
+    const answers = await together(db, run.binding(), [first("one", "08"), first("two", "22")]);
+    expect(answers.map((x) => x.outcome).sort()).toEqual(["committed", "invalid"]);
+    const kept = answers[0].outcome === "committed" ? "one" : "two";
+    expect((await held()).map((x) => x.ref)).toEqual([kept]);
   });
 });
 

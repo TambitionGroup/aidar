@@ -519,6 +519,8 @@ begin
   end if;
   select * into c from source.connection k where k.connection_id::text = i ->> 'binding' and k.state <> 'removed' and k.owner_account_id = access.ctx_actor();
   select * into v from source.coverage k where k.connection_id = c.connection_id and k.folder_class = 'tasks' and k.mode = 'slot' for update;
+  -- Again, because another report can have named the list while this one waited.
+  select * into c from source.connection k where k.connection_id = c.connection_id and k.state <> 'removed';
   if v_earlier is not null then
     -- The missing tasks are never stored. Who sends the last part again gets those that are still missing.
     if v_last is not null and (v.listing ->> 'read_at')::timestamptz = v_read and v.listing -> 'complete' = 'true' then
