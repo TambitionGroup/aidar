@@ -25,9 +25,9 @@ A role is a function, not a product. External setup assigns each role to one cli
 | Role | Function | Tools | Scopes | Trigger |
 | --- | --- | --- | --- | --- |
 | R1 Gmail event operator | Turn one notified Gmail message into typed events | get_context, submit_event, report_coverage, close_run, get_receipt, get_event | aidar.context, aidar.events.write | Provider event only |
-| R2 Outlook slot operator | Read permitted Outlook folders at 15 local slots | Same as R1, and report_calendar | Same as R1, and aidar.health.read and aidar.health.write for the person of the account when the calendar holds entries about health | One hourly task, 08:00 to 22:00 local |
+| R2 Outlook slot operator | Read permitted Outlook folders at 15 local slots | Same as R1, and report_calendar and report_tasks | Same as R1, and aidar.health.read and aidar.health.write for the person of the account when the calendar holds entries about health | One hourly task, 08:00 to 22:00 local |
 | R3 Brief author | Compose and publish the 06:00 Morning Brief, then close the Watch | get_context, search_records, get_history, publish_brief, close_run | aidar.context, aidar.search, aidar.brief.write | One daily task at 06:00 local |
-| R4 Effect operator | Perform approved calendar and task changes and report the readback | list_pending_actions, report_effect | aidar.effects | Inside R2 and R3 runs, and on request |
+| R4 Effect operator | Perform approved calendar and task changes and report the readback | list_pending_actions, report_effect | aidar.effects, and aidar.health.read and aidar.health.write for a person whose changes it carries out | Inside R2 and R3 runs, and on request |
 | R5 Intake processor | Read one claimed Inbox file and return typed findings | claim_intake, submit_findings | aidar.intake | Interactive, or inside a scheduled run once proven |
 | R6 Meeting operator | Read an authorized meeting note and submit typed claims | submit_meeting_claims, get_receipt | aidar.meetings.write | Interactive after a meeting |
 | R7 Health intake operator | Append health facts from an authorized health document | submit_health_revision, claim_intake, submit_findings | aidar.intake, aidar.health.write | Interactive only until policy is confirmed |
@@ -63,7 +63,7 @@ Request keys are deterministic so that a second delivery of the same thing repla
 | --- | --- |
 | Event from mail | role, binding, provider message reference, attachment reference if any, extraction revision. The revision rises by one when the same message is read again, and for the one repeated submission with received_at (API 05, submit_event). |
 | Slot coverage | role, binding, folder class, policy version, local date, slot hour |
-| Calendar list | role, binding, policy version, local date, slot hour, list or check, number of the part |
+| Calendar or task list | role, binding, policy version, local date, slot hour, list or check, number of the part |
 | Coverage of a reading on request | role, read request ID, connection, folder class |
 | Event coverage | role, binding, provider event or message reference, number of the attempt. The first attempt is 1. The number of a later one comes from open_messages of get_context. |
 | Closing of a run | role, kind of run, local date, and the slot hour, the edition, the reference of the notification or the read request ID |
@@ -115,7 +115,8 @@ On a timeout the operator calls get_receipt with the same key before anything el
    - It does not write a title of its own, does not leave out an entry, and says about_health by the title and the place alone. It sends no description, guest or dial-in data.
    - A calendar that cannot be read does not hold up the mail. Until the first complete list the agenda is shown as not verified, and the mail count is judged without it.
    - In the slot of a complete list nothing else is needed for the class calendar. report_coverage is not called for it, except with the outcome failed when nothing could be listed.
-10. The Aidar sweep runs at minute 4 of the hour so that the slot and the sweep share one database wake (TA JOB-05).
+10. Task lists that get_context names are read in the slots of 08:00 and 22:00 with report_tasks: every open task of this list with every page, then the missing ones by reference. completed is said only with the time that the provider gives for it. For a repeating task the record of completions is read and not the new date alone: completed, not_completed or cannot_read. For Todoist that record is the activity log, because its list of completed tasks leaves out a repeating task that is still active (description of its tools, read on 1 January 2027). Tasks assigned to somebody else are left out.
+11. The Aidar sweep runs at minute 4 of the hour so that the slot and the sweep share one database wake (TA JOB-05).
 
 ### R10 Mail reading on request
 
@@ -161,7 +162,7 @@ So both buttons wake a Claude task. The Gmail event of R1 stays with its own ope
 ### R4 Effects
 
 1. A change to a calendar, a task list or a filed document starts as a proposal in Aidar and needs the user's approval there.
-2. list_pending_actions returns the exact approved operations with provider target, intended version and effect ID. It lists attempts in state prepared of the latest approved revision only, never a change that was withdrawn or closed, and the checks that a person asked for. Directly before each write the operator asks again with the effect ID and writes nothing when the answer is empty. Then it looks for the intended state at the provider.
+2. list_pending_actions returns the exact approved operations with provider target, intended version and effect ID. It lists attempts in state prepared of the latest approved revision only, never a change that was withdrawn or closed, and the checks that a person asked for. Directly before each write the operator asks again with the effect ID and writes nothing when the answer is empty, is DENIED or does not come. It writes within two minutes of this answer, otherwise it asks again. Then it looks for the intended state at the provider.
 3. The operator performs one operation, reads the provider object back and calls report_effect with the before state, the attempted action, the readback and the time of that reading.
 4. A saved receipt and a verified effect are different states. A missing readback leaves the effect unverified and blocks an automatic repeat.
 5. A check that a person asked for is a read only. The operator looks for the intended state and reports absent, present, different or unavailable. It writes nothing, also when the change is absent. A new attempt comes only from a person (Data Design 09).
@@ -169,6 +170,8 @@ So both buttons wake a Claude task. The Gmail event of R1 stays with its own ope
 7. An update reuses the bound provider object. One active target exists per event, purpose and provider target.
 8. Complete sets one task, or one occurrence of a repeating task, to completed and reads it back. The operation names the date of the occurrence. The operator writes only while the open occurrence has that date, and not when it is a later one, because the provider has moved on to the next. It then reports present with no attempted action when the provider's own record shows the completion of that occurrence, otherwise different. The same test decides a check, and absent is reported only while that occurrence is open (Data Design 09, A calendar or task change).
 9. A change of an object that came from the provider and not from Aidar carries the values that were read before the approval. The operator compares them first. When one differs it writes nothing and reports different with the readback.
+10. Each report names the calendar or the list in which the object lies. An operation is carried out only in the one that it names.
+11. A change that was withdrawn before it was reported comes back once as a check. It is a read only, like every check.
 
 ### Urgent marks in R1, R5 and R7
 
@@ -284,6 +287,7 @@ All rows are NOT_RUN. Simulated operators are test programs that follow section 
 | A press: one request, one start, one run, for a source in mode slot and one in mode event. A press by another person, for another person's source or without a named reader. Two presses at once. A replay with the same key. A start that is refused, limited or not answered. Two runs for one request. A run without a request. A message that a slot or an event has already brought. More than 50 messages, with two of the same time at the cut. A first reading of a source that was connected seven days ago and never read, for both modes. A run that stops halfway, followed by a slot. | FX-MAIL, generated | XO-08 |
 | Fifteen slots, early and late firings, clock change, missed slot shown as a gap, one failing folder | FX-MAIL | XO-03 |
 | Gmail coverage stays event only. The message that was never notified is not claimed as covered, and no zero is shown. | FX-MAIL | XO-02 |
+| An operator whose answer is DENIED, empty or late writes nothing. A check of a withdrawn change writes nothing and finds what was written. | generated | XO-05 |
 | A calendar is listed in one and in three parts, with a failing second page, with a missing entry that was moved and one that is gone, and with a look-up that fails. Nothing is ended without the word of the provider. | FX-DATES, generated | XO-03 |
 | A message that arrives during the reading is read once, by the next range. A moved older message after a lost position is not claimed as covered. A notification without a message stays a gap until the range that covers it. A masked field does not make a run fail. | FX-MAIL, generated | XO-02 |
 | One brief per date, frozen content, one Watch closure | FX-MORNING-SEED | XO-04 |

@@ -398,6 +398,9 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | A-103 | N239, XO-01 | Outlook references with equals signs were written with a tilde | Before XO-03 | References are stored as they are. One function for the stored form and one for the form in a key. | Data Design 08, 17. Operator Contracts 03 |
 | FA-01 | Round 1 of A-94 to A-101, B21, with N263 to N266 | A document without a readable instance could take the place of the date of another policy of the same issuer, and a completed item then got no next one | Blocking, a date is lost without a sign | Joined only when the instance is known on both sides and equal. Otherwise both items stay. Beside it: a range without a start position closes no line of a notification, the title of a case only with the same marker, and the rights that other functions of aidar_ctx need stay when aidar_closer is made. | Data Design 04, 08, 09, 17. API 07 |
 | FA-02 | Round 1 of A-102 and A-103, B22, with N269 to N275 | The reference of one occurrence was not kept, so a deleted occurrence could not be looked up, and an answer could give it the values of its series | Blocking, a deleted appointment stays or another date is written | entry_ref on the target, in missing and in each answer of a check. An answer for another entry changes nothing. A change of an occurrence finds exactly that one. Beside it: joining at the last part, an entry listed as cancelled is like gone, and who sees the question of an emptied calendar. | Data Design 08, 09, 17. API 07, 09. Operator Contracts R2 |
+| A-104 | N42, N61, N140, N144, N180, BRD ACT-04, CARE-06 | Which calendar may be written, what must have been read, and what a marked change needs were open | Before XO-05 | write_allowed per connection, one calendar. The list that is read is bound. Values that must be there. Two occurrences on one date. Both health rights and no second payload. A text from before a marking cannot be approved. | Data Design 08, 09 Carrying out an approved change, 17. API 03, 05C, 07. Operator Contracts R4 |
+| A-105 | N66, N109, N110, N111, N166 | Lost, late and crossing reports, and which function a call belongs to | Before XO-05, CP-05 | verified is final, any client with the scope may report, two minutes of margin, ten minutes after a move, one check of a withdrawn change. Which function a source has. | Data Design 06, 09, 17. API 07. Operator Contracts R4 |
+| A-106 | N262, BRD ACT-03, ACT-05 | A task list was not read | Before XO-05 | Reading a task list twice a day with the tool report_tasks. Completed at the provider is done in Aidar. | Data Design 08, 17. API 07. Operator Contracts R2 |
 
 ## 09 / Logged for the next version
 
@@ -444,7 +447,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N39 | L27. The line for an unplaced urgent item has no health marker, also when it comes from a health folder | A caller without a health scope can see that something urgent waits, without content | Settled by A-72 |
 | N40 | L28. claim_intake is not a write route, so a client with health.write alone finds no intake item from a health folder. The folder list of get_context may have the same gap. | Health files in an Inbox wait and are not processed by such a client. Nothing is lost. | Settled in A-76 |
 | N41 | L30. Data Design 05 asks for read and write to correct a record, and submit_health_revision appends a correction with write alone | Two developers could decide the same call differently | Step OP-02: appending a new version needs write alone, changing a record on screen or deciding on it needs both |
-| N42 | A health item reaches a calendar only through an operator whose client holds aidar.health.read for the person. The operator of calendars usually has no such right. | The approved entry waits, and the screen says so | Step XO-05: a payload of its own that holds only the approved text and times, or the right for that client |
+| N42 | A health item reaches a calendar only through an operator whose client holds aidar.health.read for the person. The operator of calendars usually has no such right. | The approved entry waits, and the screen says so | Settled with row A-104 |
 | N43 | An expense that a person entered without a receipt is in no actual total. The requirements name verified rows and not this case. | A total can look low until a receipt arrives. The sum beside it shows the difference. | Settled. The requirements track confirmed it from the inherited rules at 4e870ab, with a variant in FX-FINVEH. |
 | N44 | Four values are architecture defaults: three days for a similar expense, 24 hours for an export, 14 days for a closure, ten minutes for the sign-in before it | None in the pilot | Settled as PAR-39 to PAR-41 at 4e870ab. The sign-in before a closure is removed (row A-26). The Owner confirms the 14 days before public registration opens. |
 | N45 | A free text that a person enters outside Health can speak of health and carries no marker | Another member with the life purpose can read it | Step UX-02: the sheet says who can see the entry and offers the marker |
@@ -463,12 +466,12 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N58 | L15. The Daily Log row and the case link of a withdrawn entry remain, and an event that a proposal names can be withdrawn | A withdrawn entry can still show in the log and the case | Settled by row A-36, passed at b6ac2d5 |
 | N59 | L16. A correction does not repeat the check for similar records | Two entered expenses with the same amount and date can result, outside actual totals | Settled by A-73 |
 | N60 | L17. The answer of POST /connections carries the authorization code, and the text does not say that the receipt must leave it out | A code would stand in an exported table. The code at 236a078 stores the grant ID only. | Settled with row A-24, reviewed at 060fa6c |
-| N61 | L18. operator_available tests the right to read only, and a relative without ownership has no ops.read for the own receipt | An operator can look available when its report would be refused | Step XO-05 for the test, step OP-07 for the relative |
+| N61 | L18. operator_available tests the right to read only, and a relative without ownership has no ops.read for the own receipt | An operator can look available when its report would be refused | Settled with row A-104 for the test. Step OP-07 for the relative. |
 | N62 | A line that a person closed without filing the item prevents the statement for every person of the workspace, because the line names nobody | The statement stays away longer than needed. It is never untrue. | Step OP-04: ask whom the item concerns when the line is closed |
 | N63 | The access of an AI client can be ended only as a whole, and two installations of one assistant look alike in the list | One more step for the person | Step CP-03 and CP-04: decide after the real clients were seen |
 | N64 | A waiting Inbox file can be about health before it is sorted, and aidar.intake alone hands it out | A client without a health scope could be handed such a file | Settled with row A-100 |
 | N65 | L19. aidar.review needs aidar.health.read only, and a health table is written with health.write | submit_review_sections would be refused. Fails closed. | Step OP-04: say what lets a leased review write its sections |
-| N66 | L20. An operator writes a change, its report is lost, and the change is then withdrawn | Aidar shows withdrawn while the provider holds it, and no check can be asked for, because the attempt is still prepared | Step XO-05: allow a check on such a change |
+| N66 | L20. An operator writes a change, its report is lost, and the change is then withdrawn | Aidar shows withdrawn while the provider holds it, and no check can be asked for, because the attempt is still prepared | Settled with row A-105 |
 | N67 | L21. A correction of an appointment ends its unwritten calendar change, and nothing offers the new time | The calendar lacks the appointment, and Home does not say so | Settled with BB-03 for an appointment that its approval made: the change has ended and there is no entry, so it differs, and the answer send offers the new time |
 | N68 | L22. For a program on the device and a self-registered client the present access is information only | The page as drawn may show it as kept | iPhone design follow-up |
 | N69 | L23. The addresses localhost. with a final dot, [::ffff:127.0.0.1] and 0.0.0.0 with https are not counted as the device itself | Such an address could be marked verified. A client would have to publish it, and a program would need a trusted certificate for it. | Settled by row A-35, passed at b6ac2d5 |
@@ -511,9 +514,9 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N106 | Requirements track. An outstanding amount can contain a refund of the provider that nothing explains. | The person could read the amount as a bill | OP-03: name the refund beside the amount |
 | N107 | iPhone design, A32. POST /connections/describe does not say which functions the client would take because they have no writer. | The page can say it only in general words | Before CP-05: the free functions among the scopes asked for |
 | N108 | iPhone design, A33. No route lists the statements of one client over several days, also after its access ended. GET /daily-log is paged by date. | The list that Data Design 09 promises cannot be built | Before KD-09 |
-| N109 | L59. A report of the earlier client for a change that it had already received is accepted, but nothing records who received it, and the test row says the opposite. A late report of failure after a verified one is not described. | The rule cannot be checked as written | Before XO-05 and CP-05. Proposed: any client of the account with aidar.effects may report, because a report writes nothing at a provider, and a later failure never replaces a verified state. |
-| N110 | L60. A check by effect ID can pass directly before a move, and the new writer can look before that write arrives. After a move the check answers DENIED. | A rare double entry at a provider | Before XO-05 and CP-05. DENIED also means: write nothing. |
-| N111 | L61. It is not said how a source belongs to mail_event or mail_slot, which function a calendar reading has, and which calls count as a write of a function. | The writer could be checked on different calls | Before CP-05 |
+| N109 | L59. A report of the earlier client for a change that it had already received is accepted, but nothing records who received it, and the test row says the opposite. A late report of failure after a verified one is not described. | The rule cannot be checked as written | Settled with row A-105 |
+| N110 | L60. A check by effect ID can pass directly before a move, and the new writer can look before that write arrives. After a move the check answers DENIED. | A rare double entry at a provider | Settled with row A-105 |
+| N111 | L61. It is not said how a source belongs to mail_event or mail_slot, which function a calendar reading has, and which calls count as a write of a function. | The writer could be checked on different calls | Settled with row A-105 |
 | N112 | L62. A second client that submits the same meeting claims has no described answer. | Claims could wait for review twice | Before the meeting operator: the stored claims come back and nothing is written |
 | N113 | L63. The words entered or stated in section 05, rule 5 do not match the origin words, and the test row is wider than the rule. Calendar entries and rows derived from an entry are not named. | A reported entry could be skipped | Settled by A-70 |
 | N114 | L64. Marking existing entries needs an UPDATE right that Data Design 03 does not give to the runtime role on log and evidence tables. | The marking fails as written | Settled by A-70 |
@@ -542,11 +545,11 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N137 | L83. Done needs the ID and the version of an item, and the conversation role has no read that gives them. | The assistant cannot name the item | KD-09: name the read |
 | N138 | L84. resume needs the ID of a paused rule, and get_context leaves paused rules out. | A paused rule cannot be resumed from a chat | KD-09 |
 | N139 | L85. Only an item of the type compliance is rolled forward at done, while DATE-01 rolls every verified recurrence. What reopen does with the successor is not said. | A recurring date can end | Settled by A-73 |
-| N140 | L86. The values that must have been read before a change are not named, and the reference is not said to lie in an approved calendar or list. | An empty comparison could pass | XO-05: at least the start or due date and the title, and only an approved target |
+| N140 | L86. The values that must have been read before a change are not named, and the reference is not said to lie in an approved calendar or list. | An empty comparison could pass | Settled with row A-104 |
 | N141 | L87. A file that Aidar cannot read without the open read grant (OD-A5) answers as not found. A filed item with a new revision, archives and generated files are not in the table. | A wrong reason is shown | Settled with row A-100 |
 | N142 | L88. It is not said that the relationships and the account link of a marked row count on the remaining one, nor that an exclusion needs no space and no editor role. | The screen decides alone | OP-07 |
 | N143 | L89. A text of an assistant stays as it is when the value of a record that it names is corrected. | The text can repeat the old value | Settled by A-64 |
-| N144 | L92. A task that repeats within one day has two occurrences with one date. | The second could be completed for the first | XO-05: hold the time too when the task has one |
+| N144 | L92. A task that repeats within one day has two occurrences with one date. | The second could be completed for the first | Settled with row A-104 |
 | N145 | L93. It is not said that done takes only the open item whose due date is that occurrence, also after the item has rolled forward. | The next item could be done | Settled with row A-96 |
 | N146 | L94. The call has no field for the reference of the series. | The series of one occurrence may not be found | KD-09 |
 | N147 | L95. After link_to to an event without a provider entry it is not said which time the new entry takes, nor what happens when the event that holds the reference may not be seen. | The screen decides alone | Settled with row A-96 |
@@ -568,7 +571,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N163 | L111. A change that was handed out before a forget can be reported late, and its proposal is hidden then. | Nobody could see or close the mark | Settled by BB-02 |
 | N164 | L112. on the way is decided by the field and not by the value. | After an uncertain change and an edit in Aidar, the edited value shows as on the way, and the question comes only after a check | Settled with row A-96 |
 | N165 | L113. A reminder that was sent or has passed for the earlier value can use up the one for the later value. The last day in the counts should be the later of the two. | A reminder for the later value is missing | Settled with row A-96 |
-| N166 | L114. A reading from before the approval counts as missing. | An operator clock a few seconds slow leaves a good report unverified | XO-05: allow a small margin |
+| N166 | L114. A reading from before the approval counts as missing. | An operator clock a few seconds slow leaves a good report unverified | Settled with row A-105 |
 | N167 | L115. ops.run holds free text (summary, next_step) and life.effect.undo an earlier due date. The table of forgetting does not name them. | A word or a date of a forgotten record can stay | KD-09: add both to what the act empties |
 | N168 | Two spaces of one family that both hold relatives and conditions cannot be joined into one. | The rows are entered again by hand | Next version |
 | N169 | After a restore without a capture the holder is the one of the restored copy, also when the space was handed over in the lost window. | An earlier holder opens the space again | DD-06: list the hand-overs of Activity for the Owner before the space opens |
@@ -582,7 +585,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N177 | The working slice at 80086d9 of the development track adds fields to the contract: a filter and a field of the claims list, and what brief and page return. | The files here are behind the code | Settled in A-75 and A-77. Notes 115 and 116 are N206 |
 | N178 | L122. Rule 7 of the family space says the row of the holder is checked before every commit, and rule 10 allows a space with no holder. | The check could refuse a closure | OP-07: the check applies while there is a holder, with that state in the test row |
 | N179 | L123. In a space with no holder nobody can end the access of a viewer who joined by link. | A viewer keeps reading until a holder is back | OP-07 |
-| N180 | A calendar or task change that still waits when its record is marked keeps the text that was proposed. A new one about health carries the neutral word only. | The person sees the text and approves it, and it could go to a shared calendar | XO-05: the marking writes the next revision with the neutral word while the change is in state proposed |
+| N180 | A calendar or task change that still waits when its record is marked keeps the text that was proposed. A new one about health carries the neutral word only. | The person sees the text and approves it, and it could go to a shared calendar | Settled with row A-104 |
 | N181 | L124. It is not said that a row made later from a row with two persons takes both marker columns: a new version, reminder, proposal, brief section or summary. | Built with health_subject_id only, words of such a row reach a reader of one of the two | Settled by A-71 |
 | N182 | L125. marker_path has four forms, but a revision and an item of a list are child rows whose reference must mark the parent. A waiting new entry names its case only in its content and is not reached. | A developer must add a form. The waiting entry is seen only by the account that proposed it. | Settled by A-70 |
 | N183 | L126. Rule 4 of When a marker is set later gives the person of the case to a deadline or an expense of another person, while marker rule 5 lets an entry keep its own. | A member with the right to that other person only no longer sees the own deadline and can miss its date | Settled by A-71 |
@@ -664,7 +667,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N259 | DD-04. A family space with ended_with set goes with a closure that is running. | Somebody who joined in that moment would lose what they contribute | OP-07: joining is refused for such a space |
 | N260 | A-102. An entry that is moved from one calendar of the person to another ends in the first and is new in the second. What a person had attached to it stays with the first. | The person sees an open difference and joins the two by hand | Next version |
 | N261 | A-102. An entry that the provider marks as private is visible to every member with the life purpose, like every other one. | None while a workspace has one person. The page that connects a calendar says it. | Before a second member with a calendar: entries for their owner only |
-| N262 | A-102. A task list has no folder class and no reading of its own. Aidar sees a task only when a change of it is approved, checked or reported. | A task that is completed or moved at the provider alone is not seen | Before XO-05 |
+| N262 | A-102. A task list has no folder class and no reading of its own. Aidar sees a task only when a change of it is approved, checked or reported. | A task that is completed or moved at the provider alone is not seen | Settled with row A-106 |
 | N263 | FA-01, review of A-101. A range by time closed the line of a notification without having read its message. | A moved older message counted as read | Settled with row FA-01 |
 | N264 | Review of A-97. The title of a case could stand in the search document of an item with another marker. | A health word in a row without a marker | Settled with row FA-01 |
 | N265 | Review of A-98. Rule 5 took rights from aidar_ctx that other functions use, and rule 2 named too few columns. | Disconnecting a source would have failed, or an upload address would have stayed | Settled with row FA-01 |
@@ -676,7 +679,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N271 | Review of A-102. Nothing said what the agenda shows for the event of a whole series. | An entry beside its own occurrences | Settled with row FA-02 |
 | N272 | Review of A-102. The limits of an emptied calendar counted days that a long list did not reach. | A question without need | Settled with row FA-02 |
 | N273 | Review of A-102. Two events with different markers could be joined by hand. | A health entry under another marker | Settled with row FA-02 |
-| N274 | Review of A-102. The line of an emptied calendar could be seen by another member. A list of the wrong calendar can still end up to three events. | A number about entries that somebody may not see | Settled with row FA-02. The wrong calendar with XO-05 (list_ref). |
+| N274 | Review of A-102. The line of an emptied calendar could be seen by another member. A list of the wrong calendar can still end up to three events. | A number about entries that somebody may not see | Settled with row FA-02, the wrong calendar with row A-104 (list_ref) |
 | N275 | Review of A-102. It was not said that a complete list is the completed report of a slot. | A run with a calendar would never close | Settled with row FA-02 |
 
 ### Where this track stopped
@@ -699,6 +702,7 @@ The pause of 30 December 2026 ended on 31 December 2026 with a new way of workin
 | Stage 3, row A-100 with FA-01 | Round 1 at 1729bde found B21. In review round 2. |
 | Stage 3, row A-103 | Reviewed and passed in round 1 at 7f313fe. |
 | Stage 3, row A-102 with FA-02 | Round 1 at 7f313fe found B22. In review round 2. |
+| Stage 3, rows A-104 to A-106 | Written on 1 January 2027. In review round 1. |
 
 The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. N243 and N248 to N251 are the exception: they come from the last reviews, block nothing, and name the answer that the reviewer or this track gives. The step builds that answer, and its own review checks it. All other items of this section wait for the step in their last column.
 
@@ -707,7 +711,7 @@ The logged items that are due next, by the step that needs them. A step does not
 | F-05 | N213 to N215, N217, N232 |
 | DD-02 | N231 |
 | DD-04 | N233, N234, N235 |
-| OP-07, beside the older ones | N259 |
+| OP-07, beside the older ones | N61, N259 |
 | KD-02 | N250, N251 |
 | KD-03 | N236, N243, N248, N249 |
 | XO-08, CP-14 | N218, N219, N220 |
@@ -719,7 +723,6 @@ The logged items that are due next, by the step that needs them. A step does not
 | OP-06 | N2 |
 | DD-05, DD-06 | N19, N20, N21, N25, N169, N204, N206 |
 | UX-02 | N45, N205 |
-| CP-03, CP-05, CP-07 | N12, N63, N98, N103, N107, N109, N110, N111, N120, N127, N198, N227 |
-| XO-05 | N42, N61, N66, N140, N144, N166, N180, N262 |
+| CP-03, CP-05, CP-07 | N12, N63, N98, N103, N107, N120, N127, N198, N227 |
 | Migration loader | N212 |
 | Live data | N8, N29, N115, N190, N228, N241 |
