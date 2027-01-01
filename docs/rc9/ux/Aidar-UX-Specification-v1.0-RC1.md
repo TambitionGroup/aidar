@@ -952,7 +952,10 @@ Filters: All dates, Due in 30 days, Overdue, Waiting, Closed. Fixture FX-DATES o
 
 | Case | What the page says | Requirement |
 | --- | --- | --- |
-| The word of the person is not enough: a bill or an invoice, vehicle care, pending write-backs, an item that waits for a decision | "Done" is refused and the item names what is missing. The first two can be cancelled, the last two cannot. | ACT-05, ACT-08 |
+| The word of the person is not enough: an invoice that the person issued, vehicle care, pending write-backs, an item that waits for a decision | "Done" is refused and the item names what is missing. The first two can be cancelled, the last two cannot. | ACT-05, ACT-08 |
+| A bill that the person paid | "Done" with the day, like every other date. The page says "By your word". It enters no total of payments. | ACT-05 |
+| Its only source is out of reach and nobody corrected the item | The type and the date stay, here, in the lists, on Today and in the Daily Log. In place of the words it says "The source is not available". Done, Cancel and Correct stay. | ACT-02 |
+| Withdrawn | The page opens from an older line of the Daily Log, says "Withdrawn" with the reason and has no button. | LOG-02 |
 | A task at the provider belongs to it | "The task stays open there." The person can ask for a proposal that completes it (section 16.5). | ACT-03, ACT-11 |
 | Two values | The value of Aidar and the one of the task list, the earlier date holds, and each has its reminder. Opens section 16.6. | ACT-06 |
 | In a case | The case as a field, with "Take it out of the case" and "Another case" | LOG-02 |
@@ -2479,6 +2482,7 @@ The review of `8e1eb5a`, which passed in round 1, logged L47 to L50. L51 to L58 
 | L71 | More than three marked mails of one mailbox, and the question about the sender (N298 of the architecture track) | Section 03.7, in words. Not drawn. |
 | L72 | What a closed case taught had a contract and no place on a page (D-L15 of the phone development track) | Section 16.7, in words. Not drawn. |
 | L73 | No to "Is this the same?", the way from a saved record to a calendar, and the list behind a field that names a record (N301, N303 and N304 of the architecture track) | Sections 16.1 and 21.1, in words. Not drawn. |
+| L74 | A bill was refused like an invoice, and two states of the page of an item were missing (N308 and N309 of the architecture track) | Section 16.3, in words. Not drawn. |
 
 The phone development track found that rule N4 contradicts rules S7 and S8 on the Health tab (point U3 of its review in draft pull request 9). Settled in section 02.3: the tab is absent for an account without any health right.
 
