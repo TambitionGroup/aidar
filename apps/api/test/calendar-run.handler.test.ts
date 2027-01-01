@@ -2,6 +2,7 @@
 // broken where a real one can break (Data Design 08, Reading a calendar; External Operator Contracts 04, R2). The calendar
 // and the operator are simulated. Nothing here is evidence about a real calendar, AI client or unattended run.
 import { randomUUID } from "node:crypto";
+import { writeBody } from "@aidar/contracts";
 import { idOf, seedSources } from "@aidar/db/testing";
 import type { SimulatedCalendar, SimulatedEntry } from "@aidar/simulators/calendar";
 import { createMailbox, runSlot, type Tools } from "@aidar/simulators/operator";
@@ -81,7 +82,23 @@ describe("a slot run with a calendar", () => {
     const { data } = await get(home, "/api/v1/home");
     expect(data.next_appointment).toMatchObject({ title: { text: "Entry e-2" } });
     const sources = (await get(home, "/api/v1/sources")).data.sources;
-    expect(sources.find((one: Any) => one.list_name)).toMatchObject({ list_name: "Calendar" });
+    const calendar = sources.find((one: Any) => one.source_id === home.binding);
+    expect(calendar.write_target).toEqual({ list_name: "Calendar", write_allowed: false });
+    // The person lets Aidar have changes written there, and sees why another source cannot have it.
+    const put = async (source: Any, on: boolean) => {
+      const headers = { "idempotency-key": randomUUID() };
+      const response = await home.browser.fetch(`/api/v1/sources/${source.source_id}/write-target`, {
+        ...{ method: "PUT", headers, body: { on, expected_version: source.row_version } },
+      });
+      return [response.status, await response.json()] as [number, Any];
+    };
+    const [status, answer] = await put(calendar, true);
+    expect([status, answer.data]).toMatchObject([201, { source_id: home.binding, write_allowed: true }]);
+    expect(writeBody("WriteTargetReceipt").safeParse(answer).error).toBeUndefined();
+    expect((await put(calendar, false))[1].code).toBe("STALE_VERSION");
+    const mail = sources.find((one: Any) => one.kind === "mail");
+    expect(mail.write_target).toBeNull();
+    expect(await put(mail, true)).toMatchObject([422, { issues: [{ path: ["on"], reason: "issue.not_allowed" }] }]);
   });
   it("sends more than 100 entries in parts, and an event is one in all of them", async () => {
     const home = await household();

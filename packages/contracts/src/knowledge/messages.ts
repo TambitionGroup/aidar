@@ -43,6 +43,8 @@ export const knowledgeEn = {
   "issue.rule_ended": "This rule has ended. Write a new one instead.",
   "issue.not_proposed": "Only a rule that waits for a decision can be rejected.",
   "issue.other_list": "This connection reads another calendar or list. Connect this one as a source of its own.",
+  "issue.list_unknown": "Aidar has not read this list completely yet, so its name is not known.",
+  "issue.other_calendar": "Another calendar already takes your changes. Switch that one off first.",
 } as const;
 
 export const knowledgeZhCN: Record<keyof typeof knowledgeEn, string> = {
@@ -86,4 +88,6 @@ export const knowledgeZhCN: Record<keyof typeof knowledgeEn, string> = {
   "issue.rule_ended": "这条规则已经结束。请写一条新的。",
   "issue.not_proposed": "只有等待决定的规则才能拒绝。",
   "issue.other_list": "此连接读取的是另一个日历或列表。请把这一个另行连接为来源。",
+  "issue.list_unknown": "Aidar 尚未完整读取过这个列表，还不知道它的名称。",
+  "issue.other_calendar": "已有另一个日历接收您的更改。请先关闭那一个。",
 };

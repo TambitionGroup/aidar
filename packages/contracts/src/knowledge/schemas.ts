@@ -338,7 +338,13 @@ export const Sources = object({
         ]),
       ),
       allowed_locations: z.array(object({ ...Location, since: Instant })),
-      list_name: Label.nullable().optional().describe("The name of this calendar at the provider, once it was read"),
+      write_target: object({
+        list_name: Label.nullable().describe("Its name at the provider. Null while nothing was listed"),
+        write_allowed: z.boolean().describe("Approved changes may be written there"),
+      })
+        .nullable()
+        .optional()
+        .describe("Of a calendar or a task list"),
       folder_classes: z.array(
         object({
           folder_class: FolderClass,
@@ -422,6 +428,14 @@ export const SourceReceipt = object({
   row_version: Version,
   evidence_withdrawn: Total,
 });
+export const WriteTargetInput = object({ on: z.boolean(), expected_version: Version });
+export const WriteTargetReceipt = object({
+  receipt_id: Id,
+  committed_at: Instant,
+  source_id: Id,
+  write_allowed: z.boolean(),
+  row_version: Version,
+});
 /** Another version, or another result than the person saw. The answer has what would happen now. */
 export const StaleSource = object({
   contract,
@@ -486,6 +500,8 @@ export const knowledgeSchemas = {
   SourceChoice,
   SourcePreview,
   SourceReceipt,
+  WriteTargetInput,
+  WriteTargetReceipt,
   Sources,
   StaleSource,
   UploadedItem,

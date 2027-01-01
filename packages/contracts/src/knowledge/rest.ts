@@ -175,6 +175,18 @@ export const knowledgeRoutes: readonly Operation[] = [
     refusal: { status: [412], schema: "StaleSource" },
   },
   {
+    id: "setWriteTarget",
+    method: "put",
+    path: "/api/v1/sources/{id}/write-target",
+    principal: "user",
+    summary: "Let Aidar have approved changes written into this calendar or task list, or end that.",
+    write: true,
+    params: [id],
+    body: "WriteTargetInput",
+    answer: { kind: "write", schema: "WriteTargetReceipt" },
+    errors: ["NOT_FOUND", "CONFLICT_KEY", "STALE_VERSION", "INVALID"],
+  },
+  {
     id: "openUpload",
     method: "post",
     path: "/api/v1/uploads",

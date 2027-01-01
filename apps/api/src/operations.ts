@@ -224,6 +224,10 @@ export const OPERATIONS = {
     Repeatable & { client: string } & { [Part in keyof KeptTask]: KeptTask[Part] | null },
     Stored<object> | Refused
   >("api.set_mail_reader", "write"),
+  setWriteTarget: principalOperation<
+    Repeatable & { id: string; on: boolean; expected_version: number },
+    Stored<object> | Refused | Stale
+  >("api.set_write_target", "write"),
   unmuteSender: principalOperation<Repeatable & { id: string; key: string }, Stored<object> | Refused>(
     "api.unmute_sender",
     "write",

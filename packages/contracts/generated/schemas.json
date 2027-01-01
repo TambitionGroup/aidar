@@ -420,6 +420,7 @@
                 "audit.report_calendar",
                 "audit.report_coverage",
                 "audit.review_claim",
+                "audit.set_write_target",
                 "audit.sign_in",
                 "audit.sign_out",
                 "audit.submit_event",
@@ -536,6 +537,7 @@
                 "issue.folder_refused",
                 "issue.health_part",
                 "issue.keep_only",
+                "issue.list_unknown",
                 "issue.mandatory",
                 "issue.mark_apart",
                 "issue.missing",
@@ -548,6 +550,7 @@
                 "issue.not_json",
                 "issue.not_proposed",
                 "issue.not_waiting",
+                "issue.other_calendar",
                 "issue.other_list",
                 "issue.other_way",
                 "issue.out_of_range",
@@ -654,6 +657,7 @@
                 "operation.review_claim",
                 "operation.revoke_client",
                 "operation.set_mail_reader",
+                "operation.set_write_target",
                 "operation.set_writer",
                 "operation.submit_event",
                 "operation.unmute_sender",
@@ -809,6 +813,7 @@
                       "issue.folder_refused",
                       "issue.health_part",
                       "issue.keep_only",
+                      "issue.list_unknown",
                       "issue.mandatory",
                       "issue.mark_apart",
                       "issue.missing",
@@ -821,6 +826,7 @@
                       "issue.not_json",
                       "issue.not_proposed",
                       "issue.not_waiting",
+                      "issue.other_calendar",
                       "issue.other_list",
                       "issue.other_way",
                       "issue.out_of_range",
@@ -17362,6 +17368,59 @@
       ],
       "additionalProperties": false
     },
+    "WriteTargetInput": {
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "expected_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "on",
+        "expected_version"
+      ],
+      "additionalProperties": false
+    },
+    "WriteTargetReceipt": {
+      "type": "object",
+      "properties": {
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "committed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "source_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "write_allowed": {
+          "type": "boolean"
+        },
+        "row_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        }
+      },
+      "required": [
+        "receipt_id",
+        "committed_at",
+        "source_id",
+        "write_allowed",
+        "row_version"
+      ],
+      "additionalProperties": false
+    },
     "Sources": {
       "type": "object",
       "properties": {
@@ -17730,13 +17789,35 @@
                   "additionalProperties": false
                 }
               },
-              "list_name": {
-                "description": "The name of this calendar at the provider, once it was read",
+              "write_target": {
+                "description": "Of a calendar or a task list",
                 "anyOf": [
                   {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 200
+                    "type": "object",
+                    "properties": {
+                      "list_name": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Its name at the provider. Null while nothing was listed"
+                      },
+                      "write_allowed": {
+                        "type": "boolean",
+                        "description": "Approved changes may be written there"
+                      }
+                    },
+                    "required": [
+                      "list_name",
+                      "write_allowed"
+                    ],
+                    "additionalProperties": false
                   },
                   {
                     "type": "null"

@@ -4065,6 +4065,171 @@
         }
       }
     },
+    "/api/v1/sources/{id}/write-target": {
+      "put": {
+        "operationId": "setWriteTarget",
+        "summary": "Let Aidar have approved changes written into this calendar or task list, or end that.",
+        "security": [
+          {
+            "user": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,200}$",
+              "description": "Idempotency key chosen by the caller"
+            },
+            "description": "The request key of this write"
+          },
+          {
+            "name": "X-Aidar-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            },
+            "description": "Refuses a cross-site form"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteTargetInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "REPLAY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteTargetReceiptWrite"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "COMMITTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteTargetReceiptWrite"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "HELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteTargetReceiptWrite"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "DENIED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_KEY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "STALE_VERSION",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/uploads": {
       "post": {
         "operationId": "openUpload",
@@ -5675,6 +5840,7 @@
                   "audit.report_calendar",
                   "audit.report_coverage",
                   "audit.review_claim",
+                  "audit.set_write_target",
                   "audit.sign_in",
                   "audit.sign_out",
                   "audit.submit_event",
@@ -5791,6 +5957,7 @@
                   "issue.folder_refused",
                   "issue.health_part",
                   "issue.keep_only",
+                  "issue.list_unknown",
                   "issue.mandatory",
                   "issue.mark_apart",
                   "issue.missing",
@@ -5803,6 +5970,7 @@
                   "issue.not_json",
                   "issue.not_proposed",
                   "issue.not_waiting",
+                  "issue.other_calendar",
                   "issue.other_list",
                   "issue.other_way",
                   "issue.out_of_range",
@@ -5909,6 +6077,7 @@
                   "operation.review_claim",
                   "operation.revoke_client",
                   "operation.set_mail_reader",
+                  "operation.set_write_target",
                   "operation.set_writer",
                   "operation.submit_event",
                   "operation.unmute_sender",
@@ -6064,6 +6233,7 @@
                         "issue.folder_refused",
                         "issue.health_part",
                         "issue.keep_only",
+                        "issue.list_unknown",
                         "issue.mandatory",
                         "issue.mark_apart",
                         "issue.missing",
@@ -6076,6 +6246,7 @@
                         "issue.not_json",
                         "issue.not_proposed",
                         "issue.not_waiting",
+                        "issue.other_calendar",
                         "issue.other_list",
                         "issue.other_way",
                         "issue.out_of_range",
@@ -22617,6 +22788,59 @@
         ],
         "additionalProperties": false
       },
+      "WriteTargetInput": {
+        "type": "object",
+        "properties": {
+          "on": {
+            "type": "boolean"
+          },
+          "expected_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "on",
+          "expected_version"
+        ],
+        "additionalProperties": false
+      },
+      "WriteTargetReceipt": {
+        "type": "object",
+        "properties": {
+          "receipt_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Opaque reference"
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "source_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Opaque reference"
+          },
+          "write_allowed": {
+            "type": "boolean"
+          },
+          "row_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          }
+        },
+        "required": [
+          "receipt_id",
+          "committed_at",
+          "source_id",
+          "write_allowed",
+          "row_version"
+        ],
+        "additionalProperties": false
+      },
       "Sources": {
         "type": "object",
         "properties": {
@@ -22985,13 +23209,35 @@
                     "additionalProperties": false
                   }
                 },
-                "list_name": {
-                  "description": "The name of this calendar at the provider, once it was read",
+                "write_target": {
+                  "description": "Of a calendar or a task list",
                   "anyOf": [
                     {
-                      "type": "string",
-                      "minLength": 1,
-                      "maxLength": 200
+                      "type": "object",
+                      "properties": {
+                        "list_name": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 200
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Its name at the provider. Null while nothing was listed"
+                        },
+                        "write_allowed": {
+                          "type": "boolean",
+                          "description": "Approved changes may be written there"
+                        }
+                      },
+                      "required": [
+                        "list_name",
+                        "write_allowed"
+                      ],
+                      "additionalProperties": false
                     },
                     {
                       "type": "null"
@@ -26789,6 +27035,70 @@
           },
           "data": {
             "$ref": "#/components/schemas/SourceReceipt"
+          },
+          "readback": {
+            "type": "object",
+            "properties": {
+              "href": {
+                "type": "string",
+                "format": "starts_with",
+                "pattern": "^\\/api\\/v1\\/.*"
+              }
+            },
+            "required": [
+              "href"
+            ],
+            "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "required": [
+          "contract",
+          "code",
+          "data",
+          "readback"
+        ],
+        "additionalProperties": false
+      },
+      "WriteTargetReceiptWrite": {
+        "type": "object",
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "aidar.v1"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "COMMITTED",
+              "REPLAY",
+              "HELD"
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/WriteTargetReceipt"
           },
           "readback": {
             "type": "object",
