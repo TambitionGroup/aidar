@@ -1075,9 +1075,21 @@
                       "type": "object",
                       "properties": {
                         "intake_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "provider_ref": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                          "description": "Opaque reference"
+                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                          "description": "A reference as the provider gives it"
                         },
                         "name": {
                           "type": "string",
@@ -1101,6 +1113,7 @@
                       },
                       "required": [
                         "intake_id",
+                        "provider_ref",
                         "name",
                         "folder_class"
                       ],
@@ -2313,9 +2326,21 @@
                       "type": "object",
                       "properties": {
                         "intake_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "provider_ref": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                          "description": "Opaque reference"
+                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                          "description": "A reference as the provider gives it"
                         },
                         "name": {
                           "type": "string",
@@ -2339,6 +2364,7 @@
                       },
                       "required": [
                         "intake_id",
+                        "provider_ref",
                         "name",
                         "folder_class"
                       ],
@@ -3954,9 +3980,21 @@
                       "type": "object",
                       "properties": {
                         "intake_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "provider_ref": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                          "description": "Opaque reference"
+                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                          "description": "A reference as the provider gives it"
                         },
                         "name": {
                           "type": "string",
@@ -3980,6 +4018,7 @@
                       },
                       "required": [
                         "intake_id",
+                        "provider_ref",
                         "name",
                         "folder_class"
                       ],
@@ -5137,9 +5176,21 @@
                       "type": "object",
                       "properties": {
                         "intake_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "provider_ref": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                          "description": "Opaque reference"
+                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                          "description": "A reference as the provider gives it"
                         },
                         "name": {
                           "type": "string",
@@ -5163,6 +5214,7 @@
                       },
                       "required": [
                         "intake_id",
+                        "provider_ref",
                         "name",
                         "folder_class"
                       ],
@@ -6371,9 +6423,21 @@
                       "type": "object",
                       "properties": {
                         "intake_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "provider_ref": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                          "description": "Opaque reference"
+                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                          "description": "A reference as the provider gives it"
                         },
                         "name": {
                           "type": "string",
@@ -6397,6 +6461,7 @@
                       },
                       "required": [
                         "intake_id",
+                        "provider_ref",
                         "name",
                         "folder_class"
                       ],
@@ -7488,9 +7553,21 @@
                       "type": "object",
                       "properties": {
                         "intake_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "provider_ref": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                          "description": "Opaque reference"
+                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                          "description": "A reference as the provider gives it"
                         },
                         "name": {
                           "type": "string",
@@ -7514,6 +7591,7 @@
                       },
                       "required": [
                         "intake_id",
+                        "provider_ref",
                         "name",
                         "folder_class"
                       ],
@@ -9274,9 +9352,21 @@
                       "type": "object",
                       "properties": {
                         "intake_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "provider_ref": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                          "description": "Opaque reference"
+                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                          "description": "A reference as the provider gives it"
                         },
                         "name": {
                           "type": "string",
@@ -9300,6 +9390,7 @@
                       },
                       "required": [
                         "intake_id",
+                        "provider_ref",
                         "name",
                         "folder_class"
                       ],
@@ -11785,9 +11876,21 @@
                       "type": "object",
                       "properties": {
                         "intake_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "provider_ref": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                          "description": "Opaque reference"
+                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                          "description": "A reference as the provider gives it"
                         },
                         "name": {
                           "type": "string",
@@ -11811,6 +11914,7 @@
                       },
                       "required": [
                         "intake_id",
+                        "provider_ref",
                         "name",
                         "folder_class"
                       ],
@@ -13543,9 +13647,21 @@
                       "type": "object",
                       "properties": {
                         "intake_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "provider_ref": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                          "description": "Opaque reference"
+                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                          "description": "A reference as the provider gives it"
                         },
                         "name": {
                           "type": "string",
@@ -13569,6 +13685,7 @@
                       },
                       "required": [
                         "intake_id",
+                        "provider_ref",
                         "name",
                         "folder_class"
                       ],
@@ -14897,9 +15014,21 @@
                       "type": "object",
                       "properties": {
                         "intake_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "provider_ref": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                          "description": "Opaque reference"
+                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                          "description": "A reference as the provider gives it"
                         },
                         "name": {
                           "type": "string",
@@ -14923,6 +15052,7 @@
                       },
                       "required": [
                         "intake_id",
+                        "provider_ref",
                         "name",
                         "folder_class"
                       ],
@@ -16653,9 +16783,21 @@
                       "type": "object",
                       "properties": {
                         "intake_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "provider_ref": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                          "description": "Opaque reference"
+                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                          "description": "A reference as the provider gives it"
                         },
                         "name": {
                           "type": "string",
@@ -16679,6 +16821,7 @@
                       },
                       "required": [
                         "intake_id",
+                        "provider_ref",
                         "name",
                         "folder_class"
                       ],
@@ -18050,9 +18193,21 @@
                       "type": "object",
                       "properties": {
                         "intake_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "provider_ref": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                          "description": "Opaque reference"
+                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                          "description": "A reference as the provider gives it"
                         },
                         "name": {
                           "type": "string",
@@ -18076,6 +18231,7 @@
                       },
                       "required": [
                         "intake_id",
+                        "provider_ref",
                         "name",
                         "folder_class"
                       ],
@@ -19526,9 +19682,21 @@
                       "type": "object",
                       "properties": {
                         "intake_id": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ]
+                        },
+                        "provider_ref": {
                           "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                          "description": "Opaque reference"
+                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                          "description": "A reference as the provider gives it"
                         },
                         "name": {
                           "type": "string",
@@ -19552,6 +19720,7 @@
                       },
                       "required": [
                         "intake_id",
+                        "provider_ref",
                         "name",
                         "folder_class"
                       ],

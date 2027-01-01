@@ -315,7 +315,12 @@ describe("an upload that is completed", () => {
     expect(done).toEqual({
       outcome: "committed",
       data: {
-        ...{ item_id: expect.any(String), item_revision_id: expect.any(String), revision_no: 1, intake_id: expect.any(String) },
+        ...{
+          item_id: expect.any(String),
+          item_revision_id: expect.any(String),
+          revision_no: 1,
+          intake_id: expect.any(String),
+        },
         ...{ receipt_id: expect.any(String), committed_at: expect.any(String) },
       },
     });
