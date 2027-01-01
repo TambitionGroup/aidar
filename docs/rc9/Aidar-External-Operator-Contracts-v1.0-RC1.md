@@ -154,9 +154,9 @@ So both buttons wake a Claude task. The Gmail event of R1 stays with its own ope
 
 ### R3 Morning Brief and Watch
 
-1. At 06:00 local the author calls get_context for the reporting subject, the local date and the committed cutoff.
+1. At 06:00 local the author calls get_context for the local date and the cutoff value. When the edition is published already, the run ends. Before 06:00 there is no cutoff, and the run waits or ends.
 2. It gathers verified facts with the read tools and composes the twelve sections MB-01 to MB-12. It does not read Outlook and does not wait for 08:00. It reads each active monitor at its public source and sends what the source published, or the reason why nothing was read. It sends no change, distance, state or flag, because Aidar computes them (Data Design 14). The section text names no limit condition and never suggests a trade. The edition shows the computed state beside the text. The brief states the last verified Outlook boundary and the next slot.
-3. publish_brief stores one immutable original per workspace and local date. A second original returns CONFLICT_KEY. A changed fact after the cutoff appears in live views and in the Daily Log, never in the stored edition.
+3. publish_brief stores one immutable original per person and local date, with the cutoff value as get_context gave it. All 12 sections are sent, each written, nothing or gap with a reason. Each item names its records and its mark. The health of a person stands in a part of its own. When the answer names a record that can no longer stand in the brief, the author gathers again and sends the corrected edition under the same request key, because a refused call stores nothing. It reads the stored edition back with search_records. A second original returns CONFLICT_KEY. A changed fact after the cutoff appears in live views and in the Daily Log, never in the stored edition.
 4. Delivery states are reported as evidence, each separately: requested, accepted, delivered, archived, verified.
 5. close_run closes one Watch against that evidence. A missing author or an incomplete edition stays visible on Home. Aidar may record that no run arrived. It never writes a substitute edition.
 
