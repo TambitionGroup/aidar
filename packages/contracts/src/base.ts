@@ -163,7 +163,7 @@ export const ErrorResult = z.union([
     message_key: z.enum(messageKeys.filter((k) => k.startsWith("code.")) as [MessageKey, ...MessageKey[]]),
     issues: z.array(Issue).max(20).optional(),
     candidates: z
-      .array(object({ intake_id: Id, name: Label, folder_class: FolderClass }))
+      .array(object({ intake_id: Id.nullable(), provider_ref: Reference, name: Label, folder_class: FolderClass }))
       .max(5)
       .optional()
       .describe("The files that carry the name that was given. Ask the person which one"),

@@ -11,7 +11,13 @@ export const CENSUS_FUNCTIONS = ["ops.export_census", "api.widget_counts"];
 export const ERASER_FUNCTIONS = ["access.erase_workspace", "ops.expire_rows"];
 
 /** The four functions of aidar_marker, which owns nothing else (Data Design 04 and 05, When a marker is set later). */
-export const MARKER_FUNCTIONS = ["ops.mark_health", "ops.clear_health", "ops.spread_marker", "ops.level_parts"];
+export const MARKER_FUNCTIONS = [
+  "ops.mark_health",
+  "ops.clear_health",
+  "ops.spread_marker",
+  "ops.level_parts",
+  "ops.hold_for_person",
+];
 
 /** What aidar_marker reads and writes beside the columns that the register of markers names: table and column. */
 const MARKER_READS = [
@@ -71,6 +77,7 @@ const IN_THIS_WORKSPACE = "(tenant_id = ( SELECT access.ctx_tenant() AS ctx_tena
  */
 const INBOX_RIGHTS = [
   "source.drive_item SELECT tenant_id drive_item_id connection_id drive_binding_id drive_ref native_item_ref kind parent_ref current_revision_id removed_at last_seen_at health_subject_id health_also owner_account_id",
+  "source.drive_item INSERT tenant_id drive_item_id connection_id drive_binding_id drive_ref native_item_ref kind parent_ref health_subject_id owner_account_id last_seen_at row_xid",
   "source.drive_item UPDATE current_revision_id removed_at drive_binding_id parent_ref last_seen_at owner_account_id",
   "source.item_revision SELECT tenant_id item_revision_id drive_item_id revision_no revision_ref size_bytes digest name_label",
   "source.item_revision INSERT tenant_id item_revision_id drive_item_id revision_no revision_ref size_bytes digest modified_at name_label row_xid",
@@ -86,7 +93,7 @@ const INBOX_RIGHTS = [
 ];
 /** Table and commands. Each rule is the workspace and nothing else: the functions name the account of the source. */
 const INBOX_POLICIES: [string, string[]][] = [
-  ["source.drive_item", ["r", "w"]],
+  ["source.drive_item", ["r", "a", "w"]],
   ["source.item_revision", ["r", "a"]],
   ["source.evidence", ["r", "a", "w"]],
   ["source.intake", ["r", "a", "w"]],

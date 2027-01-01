@@ -94,7 +94,8 @@ begin
   if i.row_version <> (p -> 'input' ->> 'expected_version')::integer then
     return ops.stale(i.row_version, jsonb_build_object('state', i.state, 'closed_as', i.closed_as, 'question', i.question));
   end if;
-  select d.drive_item_id, d.drive_binding_id, array_remove(d.health_subject_id || d.health_also, null) into v_item, v_folder, v_persons
+  -- A named file that everybody saw before has the marker on its entry alone.
+  select d.drive_item_id, d.drive_binding_id, ops.marker_key(null, array_remove(d.health_subject_id || d.health_also || i.health_subject_id || i.health_also, null)) into v_item, v_folder, v_persons
   from source.item_revision r join source.drive_item d on d.drive_item_id = r.drive_item_id where r.item_revision_id = i.item_revision_id;
   if exists (select 1 from source.item_revision r join source.item_revision o on o.item_revision_id = i.item_revision_id
       join source.intake n on n.item_revision_id = r.item_revision_id where r.drive_item_id = v_item and r.revision_no > o.revision_no) then
@@ -112,12 +113,14 @@ begin
     -- Both rights for everybody whom the file concerns now, so that nothing is changed in part.
     if not v_persons <@ ops.full_rights() then return ops.not_changeable(c_operation, 'intake'); end if;
     if c_health then
+      if i.health_subject_id is not null then perform ops.mark_health('source.intake', i.intake_id, c_subject, true); end if;
       v_marked := ops.mark_health('source.drive_item', v_item, c_subject, true);
       if v_marked ->> 'outcome' <> 'done' then return ops.not_changeable(c_operation, 'intake'); end if;
     else
       -- The evidence and the entries of a file are the file itself. A record that was made from it keeps its marker until a person clears that one.
       for m in select t.name, t.id, x.person from unnest(v_persons) x (person) cross join lateral (
-          select 1 as n, 'source.drive_item'::regclass as name, v_item as id
+          select 1 as n, 'source.drive_item'::regclass as name, d.drive_item_id as id from source.drive_item d
+            where d.drive_item_id = v_item and x.person = any (d.health_subject_id || d.health_also)
           union all select 2, 'source.evidence', e.evidence_id from source.evidence e join source.item_revision r on r.item_revision_id = e.item_revision_id
             where r.drive_item_id = v_item and x.person = any (e.health_subject_id || e.health_also)
           union all select 3, 'source.intake', n.intake_id from source.intake n join source.item_revision r on r.item_revision_id = n.item_revision_id

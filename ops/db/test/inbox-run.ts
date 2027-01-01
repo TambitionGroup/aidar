@@ -109,10 +109,12 @@ export async function inbox(db: Suite) {
   const call = (who: Who, route: string, name: string, args: object, now: string) =>
     callApi<Any>(db.app, [...who, route], `api.${name}`, args, { now, mode: "write" });
   const user: Who = ["user", a.session];
-  const client = async (scopes: string[], health: Parameters<typeof grantClient>[3] = {}): Promise<Who> => [
-    "client",
-    (await grantClient(db.admin, a, scopes, health)).verifier,
-  ];
+  /** An AI client with the scope of the Inbox, and with these rights for the health of these people. */
+  const client = async (health: { read?: string[]; add?: string[] } = {}): Promise<Who> => {
+    const scopes = ["aidar.context", "aidar.intake", ...(health.read ? ["aidar.health.read"] : [])];
+    const all = [...scopes, ...(health.add ? ["aidar.health.write"] : [])];
+    return ["client", (await grantClient(db.admin, a, all, health)).verifier];
+  };
   type Options = { now?: string; key?: string; who?: Who };
   const keyed = (input: object, key: string) => ({
     ...{ request_key: key, input },
