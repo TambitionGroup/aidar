@@ -81,14 +81,21 @@ export function TasksScreen({ group }: { group: TaskGroup }) {
 }
 
 /** The name of a row leads to the item, or to the record of a date that has no item. */
-function RowName({ row: { id, kind, record_id, title } }: { row: TaskRow }) {
+function RowName({ row: { id, kind, record_id, title, said_through } }: { row: TaskRow }) {
   const { text } = useApp();
   const to = kind === "item" ? taskPath(id) : record_id && itemPath(record_id);
-  if (!to) return text.title(title);
-  return (
+  const name = to ? (
     <Link className="cell-link" to={to}>
       {text.title(title)}
     </Link>
+  ) : (
+    text.title(title)
+  );
+  if (!said_through) return name;
+  return (
+    <>
+      {name} <small className="block">{text.t("task_said_through", { name: said_through })}</small>
+    </>
   );
 }
 /** What waits for the person somewhere else, by the name of what it opens. */

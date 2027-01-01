@@ -250,7 +250,7 @@ export const Activity = z.discriminatedUnion("group", [
           id: Id.describe("The proposal behind it"),
           kind: Word.describe("fact, note, date or open_item"),
           record: object({ kind: Word, id: Id, row_version: Version }).describe(
-            "What is confirmed, corrected or withdrawn",
+            "What is confirmed, corrected or withdrawn. edge for a fact and a note, by POST /edges/{id}/decisions",
           ),
           title: Title,
           value: Text.nullable(),

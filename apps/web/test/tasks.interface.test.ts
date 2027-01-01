@@ -23,7 +23,8 @@ const row = (title: string, more: Partial<Row> = {}): Row => ({
   ...{ service: null, person: null, store: "open_item", state: "open", date_state: null, priority: null },
   ...{ due: null, days_left: null, overdue: false, due_within_30_days: false, in_lead_window: false },
   ...{ remind_on: null, amount: null, amount_waits: false, waiting: null, repeats: null, case: null },
-  ...{ provider: null, difference_open: false, possibly_same: null, closed: null, next_action: null, ...more },
+  ...{ provider: null, difference_open: false, possibly_same: null, closed: null, next_action: null },
+  ...{ said_through: null, ...more },
 });
 const DAY = 86_400_000;
 const dated = (title: string, type: Row["type"], due: string, more: Partial<Row> = {}): Row => {
@@ -43,7 +44,7 @@ const tasks = (rows: Row[], more: Partial<Tasks["data"]> = {}): Tasks["data"] =>
 const steps = (more: Partial<Steps> = {}): Steps => ({
   ...{ correct: { allowed: true }, priority: { allowed: true }, waiting: { allowed: true } },
   ...{ done: { allowed: true, needs: null }, cancel: { allowed: true, scope_needed: false } },
-  ...{ reopen: { allowed: false }, withdraw: { allowed: true }, ...more },
+  ...{ reopen: { allowed: false }, withdraw: { allowed: true }, confirm: { allowed: false }, ...more },
 });
 const task = (one: Row, more: Partial<Task["data"]> = {}): Task["data"] =>
   TaskShape.parse({
@@ -469,7 +470,18 @@ describe("one open item", () => {
     ]);
   });
 
-  it("keeps an amount and a repetition that were typed as a whole after another change", async () => {
+  it.each([
+    {
+      name: "the amount and the unit",
+      typed: { amount: "120.00", unit: "year" },
+      sends: { amount: { amount: "120.00", currency: "USD" }, repeats: { every: 2, unit: "year", from: "done" } },
+    },
+    {
+      name: "the currency and the number of units",
+      typed: { currency: "EUR", every: "3" },
+      sends: { amount: { amount: "131.00", currency: "EUR" }, repeats: { every: 3, unit: "week", from: "done" } },
+    },
+  ])("never writes an old value that the person did not type over a newer one: $name", async ({ typed, sends }) => {
     let now = dated("Utility bill", "bill", "2027-03-20", {
       ...{ id: "IT-1", amount: { amount: "118.40", currency: "CAD" } },
       repeats: { every: 1, unit: "month", from: "due", stated: null },
@@ -486,20 +498,38 @@ describe("one open item", () => {
     await open("/tasks/IT-1");
     await button(page, "Correct").tap();
     const field = (name: string) => sheet(page).getByLabel(name, { exact: true });
-    await field("Amount").fill("120.00");
-    await field("Unit").selectOption("year");
+    if (typed.amount) await field("Amount").fill(typed.amount);
+    if (typed.currency) await field("Currency").fill(typed.currency);
+    if (typed.every) await field("Repeats every").fill(typed.every);
+    if (typed.unit) await field("Unit").selectOption(typed.unit);
     const save = sheet(page).getByRole("button", { name: "Save" });
     await save.tap();
     await sheet(page)
       .getByText(/The record changed in the meantime/)
       .waitFor();
+    await sheet(page)
+      .getByText("Look again at what you typed here: amount, repeats every.", { exact: false })
+      .waitFor();
+    const shown = { amount: await field("Amount").inputValue(), currency: await field("Currency").inputValue() };
+    expect(shown).toEqual(sends.amount);
     await save.tap();
     await sheet(page).waitFor({ state: "detached" });
-    const typed = {
-      amount: { amount: "120.00", currency: "CAD" },
-      repeats: { every: 1, unit: "year", from: "due" },
+    expect(changes.at(-1)?.body).toMatchObject({ expected_version: 4, changes: sends });
+  });
+
+  it("says for whom it waits already when another device said so meanwhile", async () => {
+    let now = row("Call the garage", { id: "IT-1" });
+    const sent = (body: Body) => {
+      if (body.expected_version === 4) return committed({});
+      now = row("Call the garage", { id: "IT-1", row_version: 4, state: "waiting", waiting });
+      return stale({ state: "waiting" });
     };
-    expect(changes.map(({ body }) => body.changes)).toEqual([typed, typed]);
+    const { page, open } = await opened({ one: () => task(now), sent });
+    await open("/tasks/IT-1");
+    await button(page, "Waiting").tap();
+    await sheet(page).getByLabel("For whom or what").fill("The garage");
+    await sheet(page).getByRole("button", { name: "Save" }).tap();
+    await sheet(page).getByText("It waits already: Jordan Patel.", { exact: false }).waitFor();
   });
 
   it("says the reason of a refusal in words", async () => {
@@ -549,6 +579,28 @@ describe("one open item", () => {
     await button(page, "Open again").tap();
     await page.getByText("Another item of the same record is open:").waitFor();
     expect(await page.getByRole("link", { name: "Phone plans" }).getAttribute("href")).toBe("/tasks/IT-8");
+  });
+
+  it("says that an assistant reported it and nobody verified it, until the person makes it their own", async () => {
+    let said_through: string | null = "Assistant A";
+    const one = () => row("Buy a shelf", { said_through });
+    const { page, open, changes } = await opened({
+      list: () => ({ data: tasks([one()]) }),
+      one: () => task(one(), { steps: steps({ confirm: { allowed: said_through !== null } }) }),
+      sent: () => {
+        said_through = null;
+        return committed({ disposition: "confirmed" });
+      },
+    });
+    await open("/tasks");
+    expect(await textOf(page)).toContain("Said through Assistant A. Not verified.");
+    await open("/tasks/IT-1");
+    expect(await pairs(page)).toMatchObject({ Origin: "Said through Assistant A. Not verified." });
+    await button(page, "Confirm").tap();
+    await page.getByText("It is your own entry now. No value changed.").waitFor();
+    expect(changes[0]?.body).toEqual({ action: "confirm", expected_version: 3 });
+    expect(await button(page, "Confirm").count()).toBe(0);
+    expect(await textOf(page)).not.toContain("Said through");
   });
 
   it("is taken out of its case", async () => {

@@ -102,6 +102,7 @@ const Row = object({
   })
     .nullable()
     .describe("Only for an item that is done or cancelled, as state says"),
+  said_through: Label.nullable().describe("The client through which it was said, until the person confirms it"),
   next_action: Action.nullable(),
   opens: Opens.optional(),
 });
@@ -121,6 +122,7 @@ const Steps = object({
   cancel: object({ allowed: z.boolean(), scope_needed: z.boolean().describe("Ask for this date or the whole series") }),
   reopen: step,
   withdraw: step,
+  confirm: step.describe("Only for an item that was said in an AI client and counted at once"),
 });
 const ItemVersion = object({
   row_version: Version,
@@ -207,6 +209,9 @@ export const ChangeItemInput = z.discriminatedUnion("action", [
   }),
   object({ action: z.literal("reopen"), expected_version }),
   object({ action: z.literal("withdraw"), expected_version, reason: Text }),
+  object({ action: z.literal("confirm"), expected_version }).describe(
+    "Makes an item that was said in an AI client the own one of the person. It changes no value",
+  ),
 ]);
 /** An approved change at a provider that was not written yet and ended with a version of its record */
 export const EndedChange = object({
@@ -219,7 +224,7 @@ export const ItemReceipt = object({
   receipt_id: Id,
   id: Id,
   row_version: Version,
-  disposition: z.enum(["corrected", "done", "cancelled", "reopened", "withdrawn"]),
+  disposition: z.enum(["corrected", "done", "cancelled", "reopened", "withdrawn", "confirmed"]),
   next_item: NextItem.nullable().describe("The next date of an item that repeats, made by this step"),
   no_next_item: z
     .enum(["does_not_repeat", "already_there"])

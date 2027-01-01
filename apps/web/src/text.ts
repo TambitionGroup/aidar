@@ -1822,6 +1822,12 @@ const en = {
   case_none_open: "Nothing is open in this case.",
   case_ends_none: "Closing ends none of them. They stay in their lists, with their reminders, until you end each one.",
   case_no_new: "Another item is open in this case by now. Look at the list and decide again.",
+  task_said_confirmed: "It is your own entry now. No value changed.",
+  task_said_through: "Said through {name}. Not verified.",
+  task_confirm_own: "Confirm",
+  task_waits_already: "It waits already: {on}. Saving puts your words in its place.",
+  draft_clash: "Look again at what you typed here: {fields}. It was changed elsewhere meanwhile.",
+  f_record: "which record it changes",
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -3612,6 +3618,12 @@ const zh: Record<TextKey, string> = {
   case_none_open: "此案例中没有未完成的事项。",
   case_ends_none: "结束案例不会结束其中任何一项。它们会连同提醒一起留在各自的清单中，直到您逐项结束。",
   case_no_new: "此案例中现在又有一项未完成的事项。请查看清单后再决定。",
+  task_said_confirmed: "现在这是您自己的记录，内容未变。",
+  task_said_through: "由 {name} 转述，未核实。",
+  task_confirm_own: "确认",
+  task_waits_already: "此项已在等待：{on}。保存后将以您填写的内容取代。",
+  draft_clash: "请再次核对您在此填写的内容：{fields}。在此期间已在别处更改。",
+  f_record: "要更改哪条记录",
 };
 export const UI: Record<Locale, Record<TextKey, string>> = { en, "zh-CN": zh };
 

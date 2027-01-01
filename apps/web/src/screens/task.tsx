@@ -196,6 +196,7 @@ function Now({ data: { row, steps }, act, busy, show }: { data: Task["data"]; sh
     [t("task_repeats"), repeats && <Repeats repeats={repeats} />],
     [t("task_service"), text.service(row.service)],
     [t("task_person"), row.person],
+    [t("origin"), row.said_through && t("task_said_through", { name: row.said_through })],
   ];
   return (
     <Panel
@@ -262,6 +263,7 @@ function Now({ data: { row, steps }, act, busy, show }: { data: Task["data"]; sh
             {t(`opens_${opens.kind}`)}
           </Link>
         )}
+        {steps.confirm.allowed && at_once(t("task_confirm_own"), { action: "confirm" })}
         {steps.done.allowed && step("done", t("task_done"), !elsewhere)}
         {steps.waiting.allowed &&
           (waiting ? at_once(t("task_not_waiting"), correct({ waiting: null })) : step("waiting", t("task_waiting")))}
@@ -435,12 +437,13 @@ function History({ data: { versions, earlier, next } }: { data: Task["data"] }) 
 
 type FormProps = { row: TaskRow; steps: Task["data"]["steps"]; refused: Refused | null; close: () => void } & Act;
 /** The button that sends the form, with what stands in its way above it. */
-function Send({ words, problem, refused, busy }: { words: string; problem: string | null } & Sending) {
-  const { state } = useApp();
+function Send({ words, problem, refused, busy, clash = [] }: SendProps & Sending) {
+  const { state, text } = useApp();
   return (
     <>
       {problem && <Problem>{problem}</Problem>}
       {!problem && refused && <Refusing refused={refused} />}
+      {clash.length > 0 && <Problem>{text.t("draft_clash", { fields: clash.join(", ").toLocaleLowerCase() })}</Problem>}
       <div className="actions">
         <button type="submit" className="button primary" aria-disabled={busy || !state.online || undefined}>
           {words}
@@ -449,6 +452,7 @@ function Send({ words, problem, refused, busy }: { words: string; problem: strin
     </>
   );
 }
+type SendProps = { words: string; problem: string | null; clash?: readonly string[] };
 type Sending = { refused: Refused | null; busy: boolean };
 
 function DoneSheet({ act, close, refused, busy }: FormProps) {
@@ -474,7 +478,7 @@ function DoneSheet({ act, close, refused, busy }: FormProps) {
 }
 
 const LOOK_AGAIN = 7; // days, unless the person says otherwise (ACT-02)
-function WaitingSheet({ act, close, refused, busy }: FormProps) {
+function WaitingSheet({ row, act, close, refused, busy }: FormProps) {
   const { text, place } = useApp();
   const { t } = text;
   const [on, setOn] = useState("");
@@ -494,6 +498,7 @@ function WaitingSheet({ act, close, refused, busy }: FormProps) {
         <Field label={t("task_since_when")} type="date" max={place.today} value={since} onChange={setSince} />
         <Field label={t("task_next_look")} type="date" value={look} onChange={setLook} />
       </div>
+      {row.waiting && <p>{t("task_waits_already", { on: row.waiting.on ?? t("task_unnamed") })}</p>}
       <Send words={t("save")} {...{ problem, refused, busy }} />
       <Note>{t("task_then_waiting")}</Note>
     </Sheet>
@@ -546,6 +551,14 @@ const PARTS: readonly Part[] = [
     ["every", "unit", "from"],
   ] as const),
 ];
+const LABELS = {
+  what: "task_what",
+  type: "task_type",
+  due: "task_due",
+  remind_on: "task_reminder",
+  amount: "task_amount",
+  every: "task_every",
+} as const;
 /** Only what was typed is sent, so that nothing else is taken for the word of the person. */
 function CorrectSheet({ row, act, close, refused, busy }: FormProps) {
   const { text, place } = useApp();
@@ -558,7 +571,8 @@ function CorrectSheet({ row, act, close, refused, busy }: FormProps) {
     ...{ every: row.repeats ? `${row.repeats.every}` : "", unit: row.repeats?.unit ?? "month" },
     from: row.repeats?.from ?? "due",
   };
-  const { form: filled, put, typed } = useDraft(row.row_version, now, PARTS);
+  const { form: filled, put, typed, clash } = useDraft(row.row_version, now, PARTS);
+  const clashing = clash.map((first) => t(LABELS[first as keyof typeof LABELS]));
   const form = filled as typeof now;
   const [problem, setProblem] = useState<string | null>(null);
   const similar = (refused?.current.similar ?? []) as Similar[];
@@ -647,10 +661,10 @@ function CorrectSheet({ row, act, close, refused, busy }: FormProps) {
               </ul>
             </div>
           </div>
-          <Send words={t("task_save_beside")} refused={null} {...{ problem, busy }} />
+          <Send words={t("task_save_beside")} refused={null} clash={clashing} {...{ problem, busy }} />
         </>
       ) : (
-        <Send words={t("save")} {...{ problem, refused, busy }} />
+        <Send words={t("save")} clash={clashing} {...{ problem, refused, busy }} />
       )}
       <Note>{t("task_correct_note")}</Note>
     </Sheet>
