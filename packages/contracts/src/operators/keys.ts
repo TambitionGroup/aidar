@@ -75,3 +75,7 @@ export function requestKey(name: KeyName, parts: Record<string, string | number>
     return value.slice(-(LONGEST[part] ?? value.length));
   });
 }
+
+// The reference of an Outlook message ends with =, which no reference in Aidar may hold. No provider uses ~ in one.
+export const storedRef = (ref: string): string => ref.replaceAll("=", "~");
+export const providerRef = (ref: string): string => ref.replaceAll("~", "=");
