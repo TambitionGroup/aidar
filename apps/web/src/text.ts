@@ -2194,6 +2194,8 @@ const en = {
   rec_correct_note: "Everyone who can see the record sees the reason. The earlier values stay in the history.",
   rec_withdraw_ask: "It leaves every list, count and total. This cannot be undone. You can enter it again.",
   tau_past_check: "The day to check it again is in the past.",
+  add_looking: "Looking for similar records. Nothing is saved yet.",
+  add_saving: "Saving. This sheet closes when it is done.",
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -4347,6 +4349,8 @@ const zh: Record<TextKey, string> = {
   rec_correct_note: "能看到这条记录的人也能看到更正原因。原来的值保留在历史中。",
   rec_withdraw_ask: "它将从所有列表、计数和合计中移除。此操作无法撤销，您可以重新录入。",
   tau_past_check: "重新核对的日期已经过去。",
+  add_looking: "正在查找相似的记录，尚未保存任何内容。",
+  add_saving: "正在保存，完成后此窗口会关闭。",
 };
 export const UI: Record<Locale, Record<TextKey, string>> = { en, "zh-CN": zh };
 

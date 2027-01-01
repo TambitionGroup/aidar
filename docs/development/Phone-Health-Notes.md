@@ -175,6 +175,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D52 | More than three characters of an account, card or membership number are not sent at all, in a new record and in a correction. | PUB-04: a longer one is not kept, so it need not leave the phone. |
 | D53 | A value that stands beside an empty first field (a time without its day, a currency without its amount) is named and not dropped. | A new record would lose it without a word. |
 | D54 | The page of a record (`/record/{kind}/{id}`) leaves out of its correction what a document decides, and names these fields. A correction shows the earlier value beside the new one and needs a reason. | UX 05.2, 14.1 |
+| D55 | While Aidar looks for similar records and saves, no field of the entry can be changed. Who closes the sheet while it still looks takes the save back. Once the entry was sent, the sheet stays until the answer is there, at most 20 seconds for each request. | Review of delivery 4, MF-1: an entry was saved after "Close without saving", and a health mark chosen after Save was not sent. |
 
 ### Logged, not decided here
 
@@ -204,3 +205,6 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L22 | The browser's own Back leaves an open sheet with its text and does not ask. Close, Escape and a press beside the sheet do ask. Every sheet of Aidar is the same in this. | Next version |
 | D-L23 | The reason of a correction is asked for on the page of a record and not on the page of an open item, where the contract does not need it either. | Next version |
 | D-L24 | Review of delivery 3, L24: the switch for facts can be turned on while a counted fact has no Confirm, Correct or Withdraw on the page before stage 5. | Settle before part C joins |
+| D-L25 | Review of delivery 4: L28 (an entry on a case with a health mark still says that every member can see it; the detail of a case carries no mark) and L29 (an entered event, decision, review, experience or case has no page that corrects or withdraws it, and no page sets a health mark after saving). | L28 before the first health pages; L29 next version |
+| D-L26 | Review of delivery 4: L30 (urgent notices must not leave the list after "Show more") and L33 (a day of repair after the day of confirmation). | Settle with part D |
+| D-L27 | Review of delivery 4: L31, L32 and L34 (words of a correction sheet and of a failed lookup). | Next version |

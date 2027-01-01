@@ -1,6 +1,6 @@
 // "Add a record" (UX 21.1): one sheet for everything that a person enters. The kind comes first, and only its fields
 // follow. What is similar stands on the sheet before anything is saved.
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type Draft, useEntry } from "../draft.ts";
 import { recordPath } from "../opens.ts";
 import { Link, Note, useApp } from "../parts.tsx";
@@ -81,7 +81,15 @@ function AddSheet({ title, start, shown, saved, close }: SheetProps) {
   const [problem, setProblem] = useState<string | null>(null);
   const [refused, setRefused] = useState<Refused | null>(null);
   const [seen, setSeen] = useState<Seen | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<"looking" | "saving" | null>(null);
+  // The save under way. Who leaves while Aidar still looks takes it back, and then nothing is sent.
+  const wanted = useRef<object | null>(null);
+  useEffect(
+    () => () => {
+      wanted.current = null;
+    },
+    [],
+  );
   const [leaving, setLeaving] = useState(false);
   const form = kind && recordForm(kind, [], place.zone);
   const draft = useEntry(form?.now ?? {}, form?.parts ?? []);
@@ -89,7 +97,7 @@ function AddSheet({ title, start, shown, saved, close }: SheetProps) {
   const lines = (form?.lines ?? []).filter(
     ([, shape]) => shape !== "record" && (shape !== "case_part" || start?.field === "case"),
   );
-  const off = busy || !state.online;
+  const off = busy !== null || !state.online;
 
   const entryOf = (fields: Record<string, unknown>) => ({
     kind,
@@ -109,6 +117,7 @@ function AddSheet({ title, start, shown, saved, close }: SheetProps) {
   const near = seen?.entry === known ? seen : null;
 
   async function send(more: { similar_seen?: string[]; link_to?: string }): Promise<void> {
+    setBusy("saving");
     const sent = await store.send<RecordReceipt>("/api/v1/records", { ...(made as object), ...more }, shown);
     if (!sent) return;
     if ("value" in sent) return saved(sent.value);
@@ -121,19 +130,30 @@ function AddSheet({ title, start, shown, saved, close }: SheetProps) {
     setRefused(null);
     setProblem(typeof made === "string" ? made : null);
     if (typeof made === "string") return;
-    setBusy(true);
     if (near) await send({ similar_seen: near.similar.map(({ id }) => id), ...(link_to && { link_to }) });
     else {
+      const own = {};
+      wanted.current = own;
+      setBusy("looking");
       const found = await store.look<{ similar: SimilarRecord[] }>({ path: "/api/v1/records/similar", body: made });
+      if (wanted.current !== own) return;
       if (found && "failure" in found) setRefused(found);
       else if (found && found.value.similar.length > 0)
         setSeen({ entry: known, similar: found.value.similar, late: false });
       else if (found) await send({});
     }
-    setBusy(false);
+    setBusy(null);
   }
 
   const holds = Object.keys(draft.form).some((name) => (draft.form[name] ?? "").trim() !== (form?.now[name] ?? ""));
+  /** An entry that was sent cannot be taken back, so the sheet stays until its answer is there. */
+  function leave(): void {
+    if (busy === "saving") return;
+    wanted.current = null;
+    setBusy(null);
+    if (holds) setLeaving(true);
+    else close();
+  }
   if (leaving)
     return (
       <Dialog title={title} onClose={() => setLeaving(false)}>
@@ -145,40 +165,41 @@ function AddSheet({ title, start, shown, saved, close }: SheetProps) {
       </Dialog>
     );
   return (
-    <Sheet title={title} onSubmit={() => void save()} onClose={() => (holds ? setLeaving(true) : close())}>
+    <Sheet title={title} onSubmit={() => void save()} onClose={leave}>
       {start && (
         <p>
           {words.label(start.field)}: <b>{start.title}</b>
         </p>
       )}
-      {kinds.length > 1 && (
-        <div>
-          {" "}
-          <Pick
-            label={t("add_what")}
-            value={kind ?? ""}
-            options={[
-              ...(kind ? [] : [{ value: "", name: t("add_choose") }]),
-              ...kinds.map((one) => ({ value: one, name: words.record(one) })),
-            ]}
-            onChange={(chosen) => {
-              setKind((chosen || null) as FormKind | null);
-              setProblem(null);
-              setRefused(null);
-            }}
-          />
-        </div>
-      )}
-      {kind ? (
-        <Fields {...{ kind, lines, draft, about, setAbout }} />
-      ) : (
-        !start && (
-          <>
-            <Note>{t("add_km_hint")}</Note>
-            <Note>{t("add_case_hint")}</Note>
-          </>
-        )
-      )}
+      <fieldset className="fields" disabled={busy !== null}>
+        {kinds.length > 1 && (
+          <div>
+            <Pick
+              label={t("add_what")}
+              value={kind ?? ""}
+              options={[
+                ...(kind ? [] : [{ value: "", name: t("add_choose") }]),
+                ...kinds.map((one) => ({ value: one, name: words.record(one) })),
+              ]}
+              onChange={(chosen) => {
+                setKind((chosen || null) as FormKind | null);
+                setProblem(null);
+                setRefused(null);
+              }}
+            />
+          </div>
+        )}
+        {kind ? (
+          <Fields {...{ kind, lines, draft, about, setAbout }} />
+        ) : (
+          !start && (
+            <>
+              <Note>{t("add_km_hint")}</Note>
+              <Note>{t("add_case_hint")}</Note>
+            </>
+          )
+        )}
+      </fieldset>
       {near && (
         <div>
           <p role="alert">
@@ -189,6 +210,7 @@ function AddSheet({ title, start, shown, saved, close }: SheetProps) {
         </div>
       )}
       {problem ? <Problem>{problem}</Problem> : refused && <Refusing refused={refused} />}
+      {busy && <p role="status">{t(busy === "looking" ? "add_looking" : "add_saving")}</p>}
       <div className="actions">
         <button type="submit" className="button primary" aria-disabled={off || undefined}>
           {t(near ? "pro_a_save_new" : "save")}

@@ -47,6 +47,9 @@ export const done = (disposition: string, more: object = {}): Answer => ({
     },
   },
 });
+/** What the service answers when an entry of the case was saved. */
+const entered = (): Answer =>
+  done("created", { kind: "event", id: "entry-1", row_version: 1, differs: [], conflict: false, ended_changes: [] });
 type Given = { one: () => { version: number; case: CaseDetail }; sent?: (body: Body) => Answer };
 type Options = NonNullable<Parameters<ReturnType<typeof usePhone>>[1]>;
 export function useCasePage(name: string) {
@@ -76,22 +79,22 @@ export function useCasePage(name: string) {
       });
       await route.fulfill({ json: { ...home, data, next_cursor: null } as Detail });
     });
-    const answer = async (route: Route, body: Body, disposition: string) => {
+    const answer = async (route: Route, body: Body, usual: Answer) => {
       changes.push(body);
-      const { status = 200, json } = sent?.(body) ?? done(disposition);
+      const { status = 200, json } = sent?.(body) ?? usual;
       await route.fulfill({ status, json });
     };
     const asSent = (route: Route) => route.request().postDataJSON();
     await made.context.route(`**/api/v1/records/case/${ID}/versions`, (route) => {
       const body = ChangeCaseInput.parse(asSent(route));
-      return answer(route, body, { close: "closed", correct: "corrected", reopen: "reopened" }[body.action]);
+      return answer(route, body, done({ close: "closed", correct: "corrected", reopen: "reopened" }[body.action]));
     });
     await made.context.route(`**/api/v1/records/case_experience/${TAUGHT}/versions`, (route) => {
       const body = ChangeExperienceInput.parse(asSent(route));
-      return answer(route, body, body.action === "correct" ? "corrected" : "withdrawn");
+      return answer(route, body, done(body.action === "correct" ? "corrected" : "withdrawn"));
     });
     await made.context.route("**/api/v1/records", (route) =>
-      answer(route, CreateRecordInput.parse(asSent(route)), "created"),
+      answer(route, CreateRecordInput.parse(asSent(route)), entered()),
     );
     await made.open(`/item/${ID}`);
     return { ...made, changes };

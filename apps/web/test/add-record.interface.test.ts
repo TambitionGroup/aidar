@@ -39,9 +39,18 @@ const stale = (similar: object[]): Answer => ({
     current: { row_version: 1, fields: { because: "similar", similar } },
   },
 });
-type Given = { similar?: () => object[]; sent?: () => Answer; health?: boolean };
+/** An answer that arrives only when the test lets it go. */
+function held() {
+  let go = () => {};
+  const until = new Promise<void>((done) => {
+    go = done;
+  });
+  return { until, go };
+}
+type Waits = { look?: Promise<void>; save?: Promise<void> };
+type Given = { similar?: () => object[]; sent?: () => Answer; health?: boolean; waits?: Waits };
 async function opened(
-  { similar = () => [], sent = receipt, health = false }: Given = {},
+  { similar = () => [], sent = receipt, health = false, waits = {} }: Given = {},
   options: Parameters<typeof phone>[1] = {},
   add = "Add a record",
 ) {
@@ -59,11 +68,13 @@ async function opened(
     });
   await made.context.route("**/api/v1/records/similar", async (route) => {
     asked.push(FindSimilarInput.parse(route.request().postDataJSON()));
+    await waits.look;
     const home = (await (await a.fetch("/api/v1/home")).json()) as Home;
     await route.fulfill({ json: { ...home, data: SimilarRecords.parse({ similar: similar() }), next_cursor: null } });
   });
   await made.context.route("**/api/v1/records", async (route) => {
     saved.push(CreateRecordInput.parse(route.request().postDataJSON()));
+    await waits.save;
     const { status = 200, json } = sent();
     await route.fulfill({ status, json });
   });
@@ -161,7 +172,7 @@ describe("saving", () => {
     await field(page, "Due date").fill("2027-06-01");
     await field(page, "Repeats every").fill("10");
     await button(page, "Save").tap();
-    await page.getByRole("status").filter({ hasText: "Saved" }).waitFor();
+    await page.getByRole("status").filter({ hasText: "Saved, as you said it." }).waitFor();
     const repeats = { every: 10, unit: "month", from: "due" };
     expect(saved).toEqual([{ kind: "deadline", fields: { what: "Renew the passport", due: "2027-06-01", repeats } }]);
     expect(await page.getByRole("link", { name: "Open the record" }).getAttribute("href")).toBe("/tasks/item-1");
@@ -235,6 +246,70 @@ describe("something similar", () => {
     await page.getByText("A similar record appeared meanwhile. Look at it and decide again.").waitFor();
     await button(page, "Save as new").tap();
     await expect.poll(() => saved).toEqual([EXPENSE, { ...EXPENSE, similar_seen: ["old-2"] }]);
+  });
+});
+
+describe("while Aidar looks and saves", () => {
+  const isOff = (page: Page, label: string) => field(page, label).isDisabled();
+  it("nothing is saved when the person closes before the answer about similar records", async () => {
+    const wait = held();
+    const { page, asked, saved } = await opened({ waits: { look: wait.until } });
+    await expense(page);
+    await button(page, "Save").tap();
+    await expect.poll(() => asked).toHaveLength(1);
+    await button(page, "Close").tap();
+    const answer = page.waitForResponse("**/api/v1/records/similar");
+    wait.go();
+    await (await answer).finished();
+    await page.waitForTimeout(300);
+    expect(saved).toEqual([]);
+    await button(page, "Close without saving").tap();
+    await page.waitForTimeout(300);
+    expect(saved).toEqual([]);
+    expect(await page.getByRole("status").filter({ hasText: "Saved" }).count()).toBe(0);
+  });
+  it("the person who stays finds the text, and saves with a press of their own", async () => {
+    const wait = held();
+    const { page, asked, saved } = await opened({ waits: { look: wait.until } });
+    await expense(page);
+    await button(page, "Save").tap();
+    await expect.poll(() => asked).toHaveLength(1);
+    await button(page, "Close").tap();
+    await button(page, "Stay").tap();
+    await field(page, "Amount").fill("90");
+    const answer = page.waitForResponse("**/api/v1/records/similar");
+    wait.go();
+    await (await answer).finished();
+    await page.waitForTimeout(300);
+    expect(saved).toEqual([]);
+    await button(page, "Save").tap();
+    await expect
+      .poll(() => saved)
+      .toEqual([{ ...EXPENSE, fields: { ...EXPENSE.fields, amount: { amount: "90", currency: "CAD" } } }]);
+  });
+  it("no field can be changed, the health mark among them, and the sheet cannot close on a save under way", async () => {
+    const [look, save] = [held(), held()];
+    const { page, asked, saved } = await opened({ health: true, waits: { look: look.until, save: save.until } });
+    await expense(page);
+    await button(page, "Save").tap();
+    await expect.poll(() => asked).toHaveLength(1);
+    for (const label of ["What is it?", "Amount", ABOUT]) expect(await isOff(page, label)).toBe(true);
+    expect(await sheet(page)).toContain("Looking for similar records. Nothing is saved yet.");
+    look.go();
+    await expect.poll(() => saved).toEqual([EXPENSE]);
+    for (const label of ["What is it?", "Amount", ABOUT]) expect(await isOff(page, label)).toBe(true);
+    expect(await sheet(page)).toContain("Saving. This sheet closes when it is done.");
+    await button(page, "Close").tap();
+    expect(await page.getByText("Close and lose it?").count()).toBe(0);
+    save.go();
+    await page.getByRole("status").filter({ hasText: "Saved, as you said it." }).waitFor();
+  });
+  it("the fields can be used again after a refusal", async () => {
+    const { page } = await opened({ sent: () => ({ status: 422, json: { code: "INVALID", issues: [] } }) });
+    await expense(page);
+    await button(page, "Save").tap();
+    await page.getByRole("alert").waitFor();
+    expect(await isOff(page, "Amount")).toBe(false);
   });
 });
 

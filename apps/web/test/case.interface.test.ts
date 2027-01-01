@@ -216,5 +216,6 @@ describe("an entry of the case", () => {
     await button(page, "Save").tap();
     const fields = { what: "The part arrived", case_part: "timeline", case: ID };
     await expect.poll(() => changes).toEqual([{ kind: "event", fields }]);
+    await page.getByRole("status").filter({ hasText: "Saved, as you said it." }).waitFor();
   });
 });
