@@ -441,6 +441,35 @@ api.expire_rows for 50,000 rows took 403, 479, 413 and 433 ms in four runs, with
 
 Not covered on Neon: the synthetic rows of the upgrade hold none in life.urgent_notice, which also gets new columns. The functions that 0054 and 0055 add or change are installed and not called for the mail cases. The database tests of PR 10 cover them on a local database.
 
+### Repeat with PA-02 part A (tasks and dates) and XO-03 (calendar)
+
+Three commits of PR 10 and PR 32 are involved. All runs are on 1 January 2027, and the upgrade starts at b39f285.
+
+| Run | Code under test | Upgrade | Fresh install |
+| --- | --- | --- | --- |
+| 53207829608, 22:17 UTC, commit debccba | adf3b12, migrations 0056 to 0061 | FAILED at the comparison of the rows | FAILED at 4 of 5 cases with many rows, a fault of the test script |
+| 53208387482, 22:25 UTC, commit 5ee8fb3 | 7484d31, migrations 0056 to 0063 | PASSED | PASSED |
+
+The failure of the upgrade was a real defect. Migration 0060 fills two new values of each reminder and reads access.tenant for the time zone. Row security hides that table from the role that migrates, so the step changed no row. A reminder from before the upgrade would not have moved with its item. Migration 0056 had the same gap for invoices of a health contract, found by reading. Migration 0063 corrects both. The cause was shown in a local database before the run: with row security lifted for that table, the same statement filled 3 of 3 reminders.
+
+The failure of the cases with many rows was in the script of this test: it did not give the project default owner the rights to functions that the two new roles own. The script is corrected. The product did not change for it.
+
+| Part at 7484d31 | Upgrade from b39f285 | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| add-marker-closer as the project default owner | PASSED, the roles aidar_marker and aidar_closer are in place | Not needed |
+| Migrations | PASSED, 0002 to 0055 with the old version, then 0056 to 0063 with the new one | PASSED, 0002 to 0063 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 26 of 26 before and after | PASSED, 26 of 26 |
+| Rows of the old version | PASSED, 275 rows in 58 tables. One intended change: lead_days is filled in 3 of 3 reminders | Not applicable |
+| Cases with many rows, 5 tests | Not run | PASSED, 5 of 5 |
+
+The old version now also holds one row each in report.brief, report.brief_section, report.monitor_result, ops.rules and life.urgent_notice. All five stayed as they were.
+
+api.expire_rows for 50,000 rows took 386, 416, 404 and 438 ms in four runs, with a limit of 8,000 ms.
+
+Not covered on Neon: the rows hold no item that names a case, no second item of one event, and no invoice of a health contract. The database tests of PR 10 and PR 32 cover them on a local database. 7484d31 was not yet reviewed or joined when this run ended, so another commit needs a repeat.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
