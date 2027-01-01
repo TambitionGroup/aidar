@@ -6,7 +6,6 @@ import { Icon } from "../icons.tsx";
 import { wayTo } from "../opens.ts";
 import { Chip, Choice, Link, Note, Panel, Table, useAnswer, useApp } from "../parts.tsx";
 import { itemPath, taskPath, tasksPath } from "../route.ts";
-import { navigate } from "../router.ts";
 import { Field, Pick as PickOne, Problem, Refusal, type Refused, Said, Sheet } from "../sheet.tsx";
 import type { ChangeItemInput, ItemReceipt, Task, TaskRow } from "../types.ts";
 import { Answered } from "./answered.tsx";
@@ -39,8 +38,6 @@ export function TaskScreen({ id }: { id: string }) {
     setBusy(false);
     if (!sent) return;
     if ("failure" in sent) return setResult({ refused: sent });
-    // A withdrawn item has no page any more.
-    if (sent.value.disposition === "withdrawn") return navigate(tasksPath(), { replace: true });
     // Only the form that was sent is done. One that was opened meanwhile stays.
     setOpen((now) => (now === open ? null : now));
     setResult({ receipt: sent.value });
@@ -156,7 +153,7 @@ function Now({ data: { row, steps }, act, busy, show }: { data: Task["data"]; sh
   const correct = (changes: Changes): Step => ({ action: "correct", changes });
   const facts: [string, ReactNode][] = [
     [
-      closed ? t(row.state === "done" ? "task_done" : "task_cancelled") : "",
+      closed && row.state ? t(`task_${row.state}`) : "",
       closed && (
         <>
           {full(closed.on)}, <ClosedBy closed={closed} state={row.state} />

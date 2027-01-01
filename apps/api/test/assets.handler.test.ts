@@ -24,7 +24,12 @@ describe("the static files of the interface", () => {
       (headers.get("content-security-policy") ?? "").split("; ").map((part) => part.split(/ (.*)/)),
     );
     expect(policy).toMatchObject({
-      ...{ "default-src": "'none'", "script-src": "'self'", "connect-src": "'self' https://www.googleapis.com/upload/drive/v3/files", "style-src": "'self'" },
+      ...{
+        "default-src": "'none'",
+        "script-src": "'self'",
+        "connect-src": "'self' https://www.googleapis.com/upload/drive/v3/files",
+        "style-src": "'self'",
+      },
       ...{ "frame-ancestors": "'none'", "base-uri": "'none'", "form-action": "'self'" },
     });
     expect(headers.get("referrer-policy")).toBe("no-referrer");

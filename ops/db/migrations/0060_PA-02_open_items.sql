@@ -657,7 +657,7 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
     select o.obligation_id, o.previous_id, o.event_id from life.item o where o.obligation_id = p_item
     union select o.obligation_id, o.previous_id, o.event_id from chain c join life.item o on o.obligation_id = c.previous_id
   )
-  select exists (select 1 from chain c join life.event_version v on v.event_id = c.event_id where v.actor_kind = 'user' and v.change_key <> 'event.withdrawn'
+  select exists (select 1 from chain c join life.event_version v on v.event_id = c.event_id where v.actor_kind = 'user' and v.change_key not in ('event.withdrawn', 'event.classified')
       and not exists (select 1 from life.event e where e.event_id = c.event_id and e.for_item_id is not null))
     or exists (select 1 from chain c join life.record_version v on v.record_kind = 'deadline' and v.record_id = c.id
       where v.actor_kind = 'user' and (v.action in ('entered', 'corrected', 'confirmed') or v.action = 'recorded' and c.previous_id is null))

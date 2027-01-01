@@ -191,6 +191,18 @@ export const OPERATIONS = {
   getHistory: principalOperation<Record<string, unknown>, Frame<object> | StaleCursor>("api.get_history", "read"),
   prepareBrief: principalOperation<Record<string, unknown>, Frame<object> | NotFound>("api.meeting_brief", "read"),
   resolvePage: principalOperation<Record<string, unknown>, Frame<object> | NotFound>("api.resolve_page", "read"),
+  listTasks: principalOperation<Record<string, string>, Frame<object> | StaleCursor>("api.list_tasks", "read"),
+  getTask: principalOperation<{ id: string }, Frame<object> | NotFound>("api.get_task", "read"),
+  changeItem: principalOperation<
+    Repeatable & { id: string },
+    Stored<{ id: string }> | Refused | { outcome: "stale_version"; current: Current }
+  >("api.change_item", "write"),
+  setHealthMarker: principalOperation<
+    Repeatable & { kind: string; id: string },
+    | (Stored<{ kind: string; id: string }> & { case: string | null })
+    | Refused
+    | { outcome: "stale_version"; current: Current }
+  >("api.set_health_marker", "write"),
   listClaims: principalOperation<Record<string, string>, Frame<object> | StaleCursor>("api.list_claims", "read"),
   reviewClaim: principalOperation<
     Repeatable & Record<string, unknown>,

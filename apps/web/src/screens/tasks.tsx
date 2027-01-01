@@ -15,7 +15,7 @@ import { Answered } from "./answered.tsx";
 const BARS = 14;
 
 export const STATE_TONE = {
-  ...{ open: "plain", waiting: "waiting", done: "ok", cancelled: "unavailable" },
+  ...{ open: "plain", waiting: "waiting", done: "ok", cancelled: "unavailable", withdrawn: "unavailable" },
 } as const satisfies Record<NonNullable<TaskRow["state"]>, Tone>;
 
 /** The words that the list and the page of one item share. */
@@ -406,8 +406,8 @@ export function ClosedBy({ closed, state }: ClosedProps) {
     <>
       {who(closed)}{" "}
       <small>
+        {!evidence && state === "done" && closed.by === "user" && closed.self && t("task_own_word")}{" "}
         {reason && <span className="block">{t("quoted", { words: reason })}</span>}
-        {!reason && !evidence && state === "done" && closed.by === "user" && closed.self && t("task_own_word")}
       </small>{" "}
       {evidence && (
         <Outside className="more" href={originalAddress(evidence)}>
