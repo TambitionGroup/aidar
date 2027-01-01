@@ -4,8 +4,14 @@
 set local role aidar_ddl;
 
 -- The answer "health" marks the file and what rests on it, so the route takes the lock of the markers alone from the start.
-create or replace function access.marking_routes() returns text[]
-language sql immutable set search_path = pg_catalog, access, pg_temp as $$ select array['rest:setHealthMarker', 'rest:decideIntake', 'mcp:submit_findings'] $$;
+create function ops.swap_text(p_function regprocedure, p_was text, p_now text) returns void language plpgsql as $$
+declare v_text text := pg_get_functiondef(p_function);
+begin
+  if array_length(string_to_array(v_text, p_was), 1) <> 2 then raise exception '% has another text than expected: %', p_function, p_was; end if;
+  execute replace(v_text, p_was, p_now);
+end $$;
+select ops.swap_text('access.marking_routes()', $q$array['rest:setHealthMarker', $q$, $q$array['rest:setHealthMarker', 'rest:decideIntake', 'mcp:submit_findings', $q$);
+drop function ops.swap_text(regprocedure, text, text);
 
 /* The state of an entry as a person reads it. */
 create function source.entry_state(p_state text, p_reason text, p_until timestamptz, p_now timestamptz) returns text
