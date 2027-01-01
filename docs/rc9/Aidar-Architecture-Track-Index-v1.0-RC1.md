@@ -199,6 +199,8 @@ Row A-92 is a scope of its own with its own count of rounds. Development thread 
 
 Round 1 on 71356af..ea673b0 passed A-92 without a blocker. The reviewer ran rules 1 and 2 as SQL on the tables of DD-03: no shown part lost a row in 500 random steps with two builders. The items L211 to L215 are N253 to N257. N253 must be built as written there, because another reading of section 04 takes shown rows.
 
+Row A-93 takes over what development thread A built in DD-04 (pull request 19, at c053d13) beyond or beside these texts. It follows the code, and the code review of that pull request judges it. It opens no scope of its own.
+
 The answers to the questions of step KD-01, all in Data Design 08 (Folders, exclusions and what a sweep may read) and API 05C (Sources and folders):
 
 | Question | Answer |
@@ -383,6 +385,7 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | A-90 | Question of development thread B for KD-02 | An upload from the browser had two lines in the catalogue and no contract: no limits, no rule for a page that is loaded again, and nothing that says how the callback and the sweep meet | Gap before KD-02 | Routes, limits, the address as a secret that is kept at most 24 hours, and one function for the callback and the sweep | API 03, 04, 05C An upload from the browser, Data Design 02, 07, 08, 17 |
 | A-91 | Questions of development thread B for KD-03, with L170 of the KD-01 review | A selected folder that was deleted and restored stayed empty without a word. The place of the folder that has waited longest could not be kept with certainty. The number of folders that could not be listed had no field. | Gap before KD-03 | stopped_by and not_listed in GET /sources, one check of the chain a day, and the longest waiting folder first | API 05C Sources and folders, Data Design 08 rules 8 and 15, 17 |
 | A-92 | Question of development thread A from DD-03 | Rebuilt tables kept the rows of every generation, about 6 MB for each rebuild of 20,000 events on a database of 1 GB. The daily limit of 1,000 rows could not have caught up. report.generation and report.event_index were in no table of this set. | Gap before DD-04 | The rows of a part that is not shown leave, by number and marker and not by number alone. A limit of its own, a bound on open generations, and when the job rebuilds. | Data Design 04, 07 Generations of a projection, 14, 17. Plan DD-04 |
+| A-93 | DD-04 as built, with N253 and N255 | Two rights of aidar_ctx, the place of the request ID of a closure, when a rebuild is due and how many run, and who empties the address of an upload were missing or said otherwise. | None, the texts follow the code | The five places are in the texts. The wait after a failed job has no random part, beside JOB-02 of the Technical Architecture: at most nine jobs run in an hour, one after the other. N253 and N255 are in the rules. | Data Design 04, 06, 07, 17 |
 
 ## 09 / Logged for the next version
 
@@ -640,11 +643,13 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N250 | L204. An upload that expires gets no ended_at, so the removal 30 days after the end does not apply to it. | The small row stays. Its encrypted address can stay up to a day longer than its expiry. | KD-02: its end is expires_at |
 | N251 | L205. The host for uploads in connect-src also serves other interfaces of the provider. | The page could reach more than it needs | KD-02: name the path of the upload. CP-07: show that an upload into the chosen folder works under drive.file, together with N240. |
 | N252 | Row A-92. The snapshots of Home in report.projection have no rule that removes them. | None today: Home is read anew each time and nothing is stored there. | The step that stores a Home snapshot: how long it is kept |
-| N253 | L211. Data Design 04 asks for one policy per table with the rule for generations in it. With the state and the age in the policy for reading the register, the removal does not see the parts that are shown. | The reviewer lost 23 of 23 shown rows with that reading, and none when the register is read in full | DD-04: aidar_eraser reads every row of report.generation under its kind and route. Rule 2 stands in the policy for DELETE only, and the question whether rows are left is asked by the function and not by a policy. The test row of section 17 shows the fault. |
+| N253 | L211. Data Design 04 asks for one policy per table with the rule for generations in it. With the state and the age in the policy for reading the register, the removal does not see the parts that are shown. | The reviewer lost 23 of 23 shown rows with that reading, and none when the register is read in full | Settled with row A-93 |
 | N254 | L212. A part holds the records of one person or of nobody. A record of two persons has no part. | From PA-02 on such a record would be missing in the series, and the page would still say complete | PA-02, design: which part holds it and who sees it. It needs the right to both persons (section 05). |
-| N255 | L213. Rule 5 counts builds that stopped, and rule 1 keeps their rows for a day although nothing can switch them after one hour. | After five such failures and a change of rights, the series can stay not built for up to a day. The page says so. | DD-04: six hours in rules 1 and 2 in place of one day. A rebuild that meets the limit leaves a line in ops.exception. |
+| N255 | L213. Rule 5 counts builds that stopped, and rule 1 keeps their rows for a day although nothing can switch them after one hour. | After five such failures and a change of rights, the series can stay not built for up to a day. The page says so. | Settled with row A-93 |
 | N256 | L214. A live part of an earlier grant epoch is never shown, and its rows stay when nobody can build that part any more. | Some rows without use | Next version |
 | N257 | L215. A build that runs at the same moment as the forgetting of a record can still write its row. | None: that part is refused, is never shown, and leaves with the next run | Next version |
+| N258 | DD-04. The tombstone of a deleted access.identity keeps the issuer and the subject, because they are its key. | After a closure the identifier of the person at the sign-in provider stays in the database, without a name or a mail address | Before public registration: the page of the closure says it, or the tombstone holds a digest in its place |
+| N259 | DD-04. A family space with ended_with set goes with a closure that is running. | Somebody who joined in that moment would lose what they contribute | OP-07: joining is refused for such a space |
 
 ### Where this track stopped
 
@@ -661,14 +666,16 @@ The pause of 30 December 2026 ended on 31 December 2026 with a new way of workin
 | Stage 2, row A-85 with EB-01 | Reviewed and passed in round 3 at 695d4c2. |
 | Stage 2, rows A-90 and A-91 | Reviewed and passed in round 1 at baf3f11. |
 | Stage 2, row A-92 | Reviewed and passed in round 1 at ea673b0. |
+| Stage 2, row A-93 | Follows the code of DD-04, which is in its code review (pull request 19). |
 
-The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. N242, N243, N248 to N251, N253 and N255 are the exception: they come from the last reviews, block nothing, and name the answer that the reviewer or this track gives. The step builds that answer, and its own review checks it. All other items of this section wait for the step in their last column.
+The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. N242, N243 and N248 to N251 are the exception: they come from the last reviews, block nothing, and name the answer that the reviewer or this track gives. The step builds that answer, and its own review checks it. All other items of this section wait for the step in their last column.
 
 | Before | Items |
 | --- | --- |
 | F-05 | N213 to N215, N217, N232 |
 | DD-02 | N231 |
-| DD-04 | N233, N234, N235, N253, N255 |
+| DD-04 | N233, N234, N235 |
+| OP-07, beside the older ones | N259 |
 | KD-02 | N250, N251 |
 | KD-03 | N236, N242, N243, N248, N249 |
 | XO-08, CP-14 | N218, N219, N220 |
