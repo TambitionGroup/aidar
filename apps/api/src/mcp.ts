@@ -3,6 +3,7 @@
 import { CONTRACT, maskFreeText, PACK_VERSION, PENDING, schemas, TOOLS, type Tool } from "@aidar/contracts";
 import CATALOGUE from "@aidar/contracts/mcp-tools.json" with { type: "json" };
 import type { Principal } from "@aidar/data-access";
+import { withHealthWords } from "./about-health.ts";
 import { challenge } from "./authorization.ts";
 import { openCutoff, sealCutoff } from "./brief-cutoff.ts";
 import { auditDenial, fingerprint, notBuilt, resolve, toRefusal } from "./caller.ts";
@@ -78,7 +79,9 @@ export const TOOL_CALLS: Record<string, ToolCall> = {
   report_coverage: async (app, client, input, repeatable) =>
     written((await app.data.call(client, OPERATIONS.reportCoverage, { ...repeatable, input })).result),
   report_calendar: async (app, client, input, repeatable) =>
-    written((await app.data.call(client, OPERATIONS.reportCalendar, { ...repeatable, input })).result),
+    written(
+      (await app.data.call(client, OPERATIONS.reportCalendar, { ...repeatable, input: withHealthWords(input) })).result,
+    ),
   claim_mail_read: async (app, client, input, repeatable) => {
     const { result } = await app.data.call(client, OPERATIONS.claimMailRead, { ...repeatable, input });
     return "data" in result && !result.outcome ? read(result) : written(result as Stored<Receipt> | Refused);

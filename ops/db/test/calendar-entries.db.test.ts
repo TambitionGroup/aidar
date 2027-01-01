@@ -113,6 +113,13 @@ beforeEach(async () => {
   await useClient(operator);
 });
 
+/** A reminder so many days before the date that it belongs to. */
+const remind = (owner: "event_id" | "obligation_id", id: string, on: string, lead: number) =>
+  sql(
+    `insert into life.reminder (tenant_id, ${owner}, remind_on, lead_days, for_date) values ($1, $2, $3::date, $4, $3::date + $4::integer)`,
+    [a.tenant, id, on, lead],
+  );
+
 describe("an event follows its calendar", () => {
   it("with its reminders and the open item that was due on its day", async () => {
     await list("2027-04-01", [entry("e-1", "2027-04-22")]);
@@ -122,34 +129,53 @@ describe("an event follows its calendar", () => {
       ["2027-04-15", 7],
       ["2027-04-21", 1],
     ])
-      await sql("insert into life.reminder (tenant_id, event_id, remind_on, lead_days) values ($1, $2, $3, $4)", [
-        a.tenant,
-        only.event_id,
-        day,
-        lead,
-      ]);
-    await sql(
-      "insert into life.reminder (tenant_id, obligation_id, remind_on, lead_days) values ($1, $2, '2027-04-20', 2)",
-      [a.tenant, item],
-    );
+      await remind("event_id", only.event_id, day as string, lead as number);
+    await remind("obligation_id", item, "2027-04-20", 2);
+    // The event has a date of its own beside its time, and a reminder of that date.
+    await remind("event_id", only.event_id, "2027-04-22", 8);
     await list("2027-04-02", [entry("e-1", "2027-04-23")]);
-    expect(await sql("select remind_on::text, lead_days, state from life.reminder order by state, remind_on")).toEqual([
+    expect(
+      await sql("select remind_on::text, lead_days, state from life.reminder order by state, remind_on, lead_days"),
+    ).toEqual([
       { remind_on: "2027-04-16", lead_days: 7, state: "active" },
       { remind_on: "2027-04-21", lead_days: 2, state: "active" },
       { remind_on: "2027-04-22", lead_days: 1, state: "active" },
+      { remind_on: "2027-04-22", lead_days: 8, state: "active" },
       { remind_on: "2027-04-15", lead_days: 7, state: "cancelled" },
       { remind_on: "2027-04-20", lead_days: 2, state: "cancelled" },
       { remind_on: "2027-04-21", lead_days: 1, state: "cancelled" },
     ]);
     expect(await sql("select due_on::text from life.obligation")).toEqual([{ due_on: "2027-04-23" }]);
+    // The item keeps its earlier date in its history, and the log of the day has the line of the event only.
+    expect(
+      await sql(
+        "select version_no, action, fields ->> 'due_on' as due_on from life.record_version order by version_no",
+      ),
+    ).toEqual([
+      { version_no: 1, action: "found", due_on: "2027-04-22" },
+      { version_no: 2, action: "corrected", due_on: "2027-04-23" },
+    ]);
+    expect(await sql("select distinct object_kind from report.daily_log")).toEqual([{ object_kind: "event" }]);
+  });
+  it.each([
+    ["an entry of its own, which is the new beginning", (day: string) => entry("e-1", day), "2027-04-23"],
+    ["one occurrence of a series, and stays", (day: string) => occurrence("s-1", "2027-04-22", day), "2027-04-22"],
+  ])("with an item that repeats, when it is %s", async (_, one, due) => {
+    await list("2027-04-01", [one("2027-04-22")]);
+    const item = await openItem((await held(db.admin))[0].event_id, "2027-04-22");
+    await sql(
+      "update life.obligation set repeat_every = 1, repeat_unit = 'month', repeat_from = 'due', repeat_anchor = due_on, repeat_evidence_id = (select min(evidence_id::text)::uuid from source.evidence where tenant_id = obligation.tenant_id) where obligation_id = $1",
+      [item],
+    );
+    await list("2027-04-02", [one("2027-04-23")]);
+    expect(await sql("select due_on::text, repeat_anchor::text from life.obligation")).toEqual([
+      { due_on: due, repeat_anchor: due },
+    ]);
   });
   it("and makes no reminder for a day that is past", async () => {
     await list("2027-04-01", [entry("e-1", "2027-04-22")]);
     const [only] = await held(db.admin);
-    await sql(
-      "insert into life.reminder (tenant_id, event_id, remind_on, lead_days) values ($1, $2, '2027-04-15', 7)",
-      [a.tenant, only.event_id],
-    );
+    await remind("event_id", only.event_id, "2027-04-15", 7);
     await list("2027-04-10", [entry("e-1", "2027-04-16")]);
     expect(await sql("select state from life.reminder")).toEqual([{ state: "cancelled" }]);
   });
@@ -196,7 +222,7 @@ describe("an entry with an unknown reference", () => {
     (await sql("select event_id from life.event where state <> 'withdrawn'")).map((x) => x.event_id);
   it("does not join an event with another marker, because others may read that one", async () => {
     await other("Dentist Lee", NEXT);
-    await list(DAY, [entry("e-1", NEXT, "10:00", { title: "Dentist Lee" })]);
+    await list(DAY, [entry("e-1", NEXT, "10:00", { title: "Dentist Lee", about_health: "yes" })]);
     expect(await live()).toHaveLength(2);
     expect((await held(db.admin))[0].health_subject_id).toBe(a.self);
   });
@@ -390,11 +416,7 @@ describe("an entry that is missing", () => {
   it("ends its reminder, and both come back when it is listed again", async () => {
     await list(DAY, entries);
     const [first] = await held(db.admin);
-    await sql("insert into life.reminder (tenant_id, event_id, remind_on, lead_days) values ($1, $2, $3, 0)", [
-      a.tenant,
-      first.event_id,
-      NEXT,
-    ]);
+    await remind("event_id", first.event_id, NEXT, 0);
     await gone(await list(DAY, entries.slice(1), near("10")), "10");
     expect(await sql("select state from life.reminder")).toEqual([{ state: "cancelled" }]);
     await list(DAY, entries, near("11"));
@@ -429,6 +451,15 @@ describe("an entry that is missing", () => {
     await gone(answer, "10");
     await check(DAY, "11", [ask({ entry_ref: "e-1", series_ref: null, occurrence_on: null }, "gone")]);
     expect((await held(db.admin)).map((x) => x.state)).toEqual(Array(5).fill("confirmed"));
+  });
+  it("is answered only for the days of the list that missed it", async () => {
+    const LATER = "2027-05-05";
+    await list(DAY, [entry("e-1", NEXT), entry("e-2", LATER)]);
+    expect((await list(DAY, [entry("e-1", NEXT)], near("10"))).data.missing.total).toBe(0);
+    const asked = { entry_ref: "e-2", series_ref: null, occurrence_on: null };
+    for (const found of ["gone", entry("e-2", LATER, "16:00")])
+      expect((await check(DAY, "10", [ask(asked, found)])).data).toMatchObject({ changed: 0, same: 1 });
+    expect((await held(db.admin))[1]).toMatchObject({ entry_ref: "e-2", state: "confirmed", row_version: 1 });
   });
 });
 
@@ -508,6 +539,19 @@ describe("too much that is gone", () => {
     expect(await sql("select closed_reason from ops.exception where kind = 'calendar_emptied'")).toEqual([
       { closed_reason: "replaced" },
     ]);
+  });
+  it("makes no words of the person from the answer, so they are withheld when the calendar is no source any more", async () => {
+    await list(DAY, many(6));
+    await gone(await list(DAY, [], near("10")), "10");
+    const [line] = await openLines();
+    await close("removed_there", line);
+    const withheld = async () =>
+      (await sql("select distinct life.event_withheld(event_id) as is from life.event where state = 'cancelled'")).map(
+        (x) => x.is,
+      );
+    expect(await withheld()).toEqual([false]);
+    await sql("update source.evidence set availability = 'revoked' where connection_id = $1", [run.binding()]);
+    expect(await withheld()).toEqual([true]);
   });
   it("applies only what no later reading contradicts", async () => {
     await list(DAY, many(6));
@@ -619,15 +663,13 @@ describe("too much that is gone", () => {
 describe("an entry about health", () => {
   const checkup = (ref: string, day = NEXT, change: Entry = {}) =>
     entry(ref, day, "10:00", { title: "Annual visit", about_health: "yes", ...change });
-  it("is marked with the person of the account, also by the words of its title or place", async () => {
+  it("is marked with the person of the account", async () => {
     await list(DAY, [
       checkup("e-1"),
-      entry("e-2", NEXT, "12:00", { title: "Dentist", about_health: "no" }),
-      entry("e-3", NEXT, "13:00", { title: "看牙医", about_health: "not_said" }),
-      entry("e-4", NEXT, "14:00", { title: "Visit", place: "Hôpital général" }),
-      entry("e-5", NEXT, "15:00", { title: "Doctorate party" }),
+      entry("e-2", NEXT, "12:00", { about_health: "no" }),
+      entry("e-3", NEXT, "13:00", { about_health: "not_said" }),
     ]);
-    expect((await held(db.admin)).map((x) => x.health_subject_id)).toEqual([a.self, a.self, a.self, a.self, null]);
+    expect((await held(db.admin)).map((x) => x.health_subject_id)).toEqual([a.self, null, null]);
   });
   it("is not stored for a client that may not write it, and the calendar is then not verified", async () => {
     await useClient(blind);
@@ -654,12 +696,87 @@ describe("an entry about health", () => {
     await list(DAY, [entry("e-1", DAY), checkup("e-2")], { hour: "10" });
     expect(await openLines()).toEqual([]);
   });
-  it("that had nothing to do with health before never writes its new words where everyone reads them", async () => {
+  /** The words that stand where every member reads them. */
+  const openWords = async () =>
+    (
+      await sql(`select v.title from life.event_version v join life.event e using (event_id) where e.health_subject_id is null
+        union all select last_reading ->> 'title' from life.external_target where health_subject_id is null
+        union all select title from life.obligation where health_subject_id is null`)
+    ).map((x) => x.title);
+  const markers = async () =>
+    (await held(db.admin)).map((x) => [x.entry_ref, x.health_subject_id, x.health_also, x.row_version, x.change_key]);
+  it("that had nothing to do with health before is marked before its new words are written", async () => {
     await list(DAY, [entry("e-1", NEXT, "10:00", { title: "Visit" })]);
+    const answer = await list(DAY, [checkup("e-1")], { hour: "10" });
+    expect(answer.data).toMatchObject({ changed: 1, held: [] });
+    expect(await openWords()).toEqual([]);
+    expect(await markers()).toEqual([["e-1", a.self, null, 3, "event.calendar_changed"]]);
+    expect(await sql("select version_no, title, change_key from life.event_version order by version_no")).toEqual([
+      { version_no: 1, title: "Visit", change_key: "event.created" },
+      { version_no: 2, title: "Visit", change_key: "event.classified" },
+      { version_no: 3, title: "Annual visit", change_key: "event.calendar_changed" },
+    ]);
+    const proof =
+      "select health_subject_id from source.evidence where kind = 'operator_readback' order by observed_at desc limit 1";
+    expect(await sql(proof)).toEqual([{ health_subject_id: a.self }]);
+    // The same list again marks nothing a second time.
+    await list(DAY, [checkup("e-1")], { hour: "11" });
+    expect((await markers())[0]?.[3]).toBe(3);
+  });
+  it("is not marked by a client without the rights, and its new words are stored nowhere", async () => {
+    await list(DAY, [entry("e-1", NEXT, "10:00", { title: "Visit" })]);
+    await useClient(blind);
+    const answer = await list(DAY, [checkup("e-1")], { hour: "10" }, blind);
+    expect(answer.data.held).toEqual([{ entry: 1, reason: "no_health_right" }]);
+    expect(await markers()).toEqual([["e-1", null, null, 1, "event.created"]]);
+    expect(await openWords()).toEqual(["Visit", "Visit"]);
+  });
+  it("marks the item that the event belongs to, and what stands beside it", async () => {
+    await list(DAY, [entry("e-1", NEXT, "10:00", { title: "Visit" })]);
+    const [{ event_id }] = await held(db.admin);
+    const item = await openItem(event_id);
+    await sql("update life.event set for_item_id = $1 where event_id = $2", [item, event_id]);
     await list(DAY, [checkup("e-1")], { hour: "10" });
-    const open = `select v.title from life.event_version v join life.event e using (event_id) where e.health_subject_id is null
-      union all select last_reading ->> 'title' from life.external_target where health_subject_id is null`;
-    expect((await sql(open)).map((x) => x.title)).not.toContain("Annual visit");
+    const [row] = await sql("select health_subject_id, row_version from life.obligation where obligation_id = $1", [
+      item,
+    ]);
+    expect(row).toEqual({ health_subject_id: a.self, row_version: 2 });
+    expect((await held(db.admin))[0].health_subject_id).toBe(a.self);
+    expect(await sql("select action from life.record_version where record_id = $1", [item])).toEqual([
+      { action: "found" }, // the words of the item before it had a version
+      { action: "classified" },
+    ]);
+  });
+  it("takes each person of its series in one version, and stays as it is when one of them is hidden", async () => {
+    const child = db.seed.subjects["S-A3"] as string;
+    const both = { read: [a.self, child], add: [a.self, child] };
+    const family = await connectClient(db.admin, a, [...SCOPES, "aidar.health.read", "aidar.health.write"], both);
+    const visit = (day: string) => occurrence("s-1", day, day, "10:00", { title: "Visit" });
+    await list(DAY, [visit(NEXT), visit("2027-04-20")]);
+    const [first] = await held(db.admin);
+    for (const table of ["life.event", "life.external_target"])
+      await sql(`update ${table} set health_subject_id = $2, health_also = array[$3::uuid] where event_id = $1`, [
+        first.event_id,
+        a.self,
+        child,
+      ]);
+    const answer = await list(DAY, [visit(NEXT), visit("2027-04-20")], { hour: "10" });
+    expect(answer.data.held.length).toBeGreaterThan(0);
+    expect((await markers())[1]).toEqual(["s-1.2027-04-20", null, null, 1, "event.created"]);
+    await useClient(family);
+    await list(DAY, [visit(NEXT), visit("2027-04-20")], { hour: "11" }, family);
+    expect((await markers())[1]).toEqual(["s-1.2027-04-20", a.self, [child], 2, "event.classified"]);
+  });
+  it("waits for the next list when too many others were marked in the same call", async () => {
+    const visits = (title: string, about_health = "no") =>
+      many(26, "v").map((x, k) => ({ ...x, title: `${title} ${k}`, about_health }));
+    await list(DAY, visits("Visit"));
+    const first = await list(DAY, visits("Checkup", "yes"), near("10"));
+    expect(first.data).toMatchObject({ changed: 25, held: [], verified_through: "2027-04-12T13:05:00+00:00" });
+    expect(await openWords()).toEqual(["Visit 25", "Visit 25"]);
+    const second = await list(DAY, visits("Checkup", "yes"), near("11"));
+    expect(second.data).toMatchObject({ changed: 1, held: [], verified_through: "2027-04-12T15:05:00+00:00" });
+    expect(await openWords()).toEqual([]);
   });
   it("is held from a client that may not read it, also when it says nothing about health", async () => {
     await list(DAY, [checkup("e-1"), occurrence("s-1", NEXT, NEXT, "12:00", { title: "Visit", about_health: "yes" })]);
