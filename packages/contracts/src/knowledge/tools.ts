@@ -51,4 +51,14 @@ export const knowledgeTools: readonly Tool[] = [
     input: "ReportCalendarInput",
     output: "CalendarReceipt",
   },
+  {
+    name: "report_tasks",
+    title: "Report tasks",
+    kind: "write",
+    scopes: ["aidar.events.write"],
+    description:
+      "One task list as it stands: every open task with every page, at most 100 in a part. The answer to the last part names the tasks that Aidar holds and the list does not. Look them up and send what you found with mode check: completed with its time, moved, gone, or not to be found out.",
+    input: "ReportTasksInput",
+    output: "TasksReceipt",
+  },
 ];

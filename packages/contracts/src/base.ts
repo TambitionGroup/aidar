@@ -105,6 +105,7 @@ export const FolderClass = z.enum([
   "archive",
   "other",
   "calendar",
+  "tasks",
   "drive_inbox",
   "drive_knowledge",
 ]);

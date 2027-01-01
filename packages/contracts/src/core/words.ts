@@ -31,8 +31,11 @@ const WORDS = {
   "exception.refused_write": ["Aidar refused an entry", "Aidar 拒绝了一次写入"],
   "exception.held_message": ["A message waits for your answer", "有一封邮件等待您的答复"],
   "exception.unknown_location": ["A folder is at an unknown place", "有一个文件夹的位置不明"],
-  "exception.calendar_held": ["A calendar entry about health was not stored", "一条与健康有关的日程未保存"],
-  "exception.calendar_emptied": ["Many entries are gone from a calendar", "日历中有许多日程不见了"],
+  "exception.calendar_held": ["An entry about health was not stored", "一条与健康有关的日程或待办未保存"],
+  "exception.calendar_emptied": [
+    "Many entries are gone from a calendar or a task list",
+    "日历或待办清单中有许多条目不见了",
+  ],
   "exception.job_failed": ["A task of Aidar failed", "Aidar 的一项任务失败"],
 
   "object.inbox": ["Inbox", "收件箱"],
@@ -42,6 +45,7 @@ const WORDS = {
   "object.archive": ["Archive", "存档"],
   "object.other": ["Other folders", "其他文件夹"],
   "object.calendar": ["Calendar", "日历"],
+  "object.tasks": ["Task list", "待办清单"],
   "object.drive_inbox": ["Inbox folder", "收件箱文件夹"],
   "object.drive_knowledge": ["Knowledge folder", "知识文件夹"],
   "object.drive_binding": ["Folder", "文件夹"],
@@ -66,6 +70,7 @@ const WORDS = {
   "object.submit_event": ["Entry of a record", "记录的写入"],
   "object.report_coverage": ["Report of what was read", "读取情况的报告"],
   "object.report_calendar": ["Report of a calendar", "日历内容的报告"],
+  "object.report_tasks": ["Report of a task list", "待办清单内容的报告"],
   "object.close_run": ["End of a run", "运行的结束"],
   "object.read_request": ["Mail reading that you asked for", "您要求的邮件读取"],
   "object.claim_mail_read": ["Start of a mail reading", "邮件读取的开始"],
@@ -77,6 +82,7 @@ const WORDS = {
   "operation.submit_event": ["Recorded something", "写入记录"],
   "operation.report_coverage": ["Reported what was read", "报告读取情况"],
   "operation.report_calendar": ["Reported a calendar", "报告日历内容"],
+  "operation.report_tasks": ["Reported a task list", "报告待办清单内容"],
   "operation.close_run": ["Closed a run", "结束运行"],
   "operation.choose_amount": ["Chose an amount", "选择金额"],
   "operation.review_claim": ["Answered a statement", "答复陈述"],
@@ -104,6 +110,7 @@ const WORDS = {
   "audit.submit_event": ["Entry of a record", "写入记录"],
   "audit.report_coverage": ["Report of what was read", "报告读取情况"],
   "audit.report_calendar": ["Report of a calendar", "报告日历内容"],
+  "audit.report_tasks": ["Report of a task list", "报告待办清单内容"],
   "audit.close_run": ["End of a run", "结束运行"],
   "audit.choose_amount": ["Choice of an amount", "选择金额"],
   "audit.review_claim": ["Answer to a statement", "答复陈述"],
@@ -145,6 +152,7 @@ const WORDS = {
   // Why something was held or refused
   "reason.several_matches": ["More than one record fits", "有不止一条记录相符"],
   "reason.decided": ["It was decided already", "此前已经决定"],
+  "reason.list_changed": ["Changed in its task list", "已在待办清单中更改"],
   "reason.corrected_by_person": ["You corrected this record", "您更正过这条记录"],
   "reason.other_amount_in_message": [
     "The message was read before with another amount",

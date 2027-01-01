@@ -23,6 +23,7 @@ import { briefSchemas } from "./brief.ts";
 import { calendarSchemas } from "./calendar.ts";
 import { MailReader, mailSchemas } from "./mail.ts";
 import { ruleSchemas } from "./rules.ts";
+import { taskSchemas } from "./tasks.ts";
 
 // Originals
 export const OpenOriginalFailure = object({
@@ -484,6 +485,7 @@ export const UploadedItem = object({
 export const knowledgeSchemas = {
   ...briefSchemas,
   ...calendarSchemas,
+  ...taskSchemas,
   ...mailSchemas,
   ...ruleSchemas,
   BriefRequest,
