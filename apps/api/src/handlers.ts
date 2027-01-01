@@ -259,7 +259,11 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
   async createRecord({ app, person, body, repeatable }) {
     const input = { ...(body as Record<string, unknown>), ...repeatable };
     const { result } = await app.data.call(person, OPERATIONS.createRecord, input);
-    return written(result, ({ kind, id }) => pageOf(kind, id));
+    const { fields } = body as { fields: { case?: string } };
+    // What a case taught is read on the page of the case.
+    return written(result, ({ kind, id }) =>
+      kind === "case_experience" && fields.case ? pageOf("case", fields.case) : pageOf(kind, id),
+    );
   },
   async getRecord({ app, person, params }) {
     const input = { kind: params.kind as string, id: params.id as string };
@@ -277,6 +281,18 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     const input = { ...(body as object), ...repeatable, id: params.id as string, expected_version };
     const { result } = await app.data.call(person, OPERATIONS.correctEvent, input);
     return written(result, ({ event_id }) => pageOf("event", event_id));
+  },
+  async changeCase({ app, person, params, body, repeatable }) {
+    const input = { ...(body as object), ...repeatable, id: params.id as string };
+    const { result } = await app.data.call(person, OPERATIONS.changeCase, input);
+    return written(result, ({ id }) => pageOf("case", id));
+  },
+  async changeExperience({ app, person, params, body, repeatable }) {
+    const input = { ...(body as object), ...repeatable, id: params.id as string };
+    const { result } = await app.data.call(person, OPERATIONS.changeExperience, input);
+    return written(result, ({ id }) =>
+      "case" in result ? pageOf("case", result.case) : pageOf("case_experience", id),
+    );
   },
   async setHealthMarker({ app, person, params, body, repeatable }) {
     const input = { ...(body as object), ...repeatable, kind: params.kind as string, id: params.id as string };

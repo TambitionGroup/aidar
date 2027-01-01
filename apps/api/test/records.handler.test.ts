@@ -241,3 +241,80 @@ describe("the correction of an entry of the log", () => {
       expect((await patch(id, '"2"', wrong)).status).toBe(422);
   });
 });
+
+describe("a case and what it taught", () => {
+  const CASES = `${RECORDS}/case`;
+  const step = (id: string, body: object, asked?: Asked) =>
+    post(writeBody("CaseReceipt"), `${CASES}/${id}/versions`, body, asked);
+  const change = (id: string, body: object, asked?: Asked) =>
+    post(writeBody("ExperienceReceipt"), `${RECORDS}/case_experience/${id}/versions`, body, asked);
+  const detail = async (id: string): Promise<Body> => {
+    const body = await (await a.fetch(`/api/v1/events/${id}`)).json();
+    expect(readBody("EventDetail").safeParse(body).error).toBeUndefined();
+    return (body as Body).data;
+  };
+
+  it("is closed with its outcome, teaches something, and is opened again", async () => {
+    const id = (await enter("case", { what: "Sample leak", when: "2027-03-01" })).body.data.id;
+    const ending = { closed_on: "2027-04-11", result: "reached", outcome: "The pipe was replaced." };
+    const close = { action: "close", expected_version: 1, ...ending, open_items_seen: [] };
+    expect(await step(id, { ...close, closed_on: "2027-04-13" })).toMatchObject({
+      ...{ status: 422, body: { issues: [{ path: ["closed_on"], reason: "issue.date_in_future" }] } },
+    });
+    expect(await step(id, close)).toMatchObject({
+      status: 201,
+      body: {
+        ...{ code: "COMMITTED", readback: { href: `/api/v1/events/${id}` } },
+        data: { id, row_version: 2, disposition: "closed", experience: null },
+      },
+    });
+    const lesson = { case: id, lessons: "Call the plumber first.", triggers: [{ words: "Check the pipe" }] };
+    const made = await enter("case_experience", lesson);
+    expect(made).toMatchObject({
+      status: 201,
+      body: { readback: { href: `/api/v1/events/${id}` }, data: { kind: "case_experience", row_version: 1 } },
+    });
+    const experience = made.body.data.id;
+    expect((await detail(id)).case).toMatchObject({
+      ...{ state: "closed", closed: { on: ending.closed_on, result: "reached", outcome: ending.outcome } },
+      experience: { id: experience, row_version: 1, triggers: [{ words: "Check the pipe" }], mark: null },
+      open_items: [{ title: { text: "Check the pipe" }, state: "open", due: null }],
+    });
+    const text = { action: "correct", expected_version: 1, changes: { lessons: "Call the plumber at once." } };
+    expect(await change(experience, text)).toMatchObject({
+      status: 201,
+      body: {
+        readback: { href: `/api/v1/events/${id}` },
+        data: { id: experience, row_version: 2, disposition: "corrected" },
+      },
+    });
+    expect((await change(experience, text)).status).toBe(412);
+    const { row_version } = await detail(id);
+    expect((await step(id, { action: "reopen", expected_version: row_version, reason: "It leaks again" })).status).toBe(
+      201,
+    );
+    expect((await detail(id)).case).toMatchObject({ state: "open", experience: { mark: "case_reopened" } });
+    const gone = { action: "withdraw", expected_version: 2, reason: "It was wrong" };
+    expect((await change(experience, gone, { browser: b })).status).toBe(404);
+    expect((await change(experience, gone)).body.data.disposition).toBe("withdrawn");
+    expect((await detail(id)).case).toMatchObject({ experience: null, open_items: [] });
+  });
+
+  it("names the open items that the page did not show, and is withdrawn as an entry", async () => {
+    const id = (await enter("case", { what: "Sample refund" })).body.data.id;
+    const item = (await enter("deadline", { what: "Send the receipt", case: id })).body.data.id;
+    const { row_version } = await detail(id);
+    const close = { action: "close", expected_version: row_version, closed_on: "2027-04-12", open_items_seen: [] };
+    expect(await step(id, { ...close, result: "partly", outcome: "Half was paid." })).toMatchObject({
+      status: 412,
+      body: {
+        current: { fields: { because: "open_items", open_items: [{ id: item, title: { text: "Send the receipt" } }] } },
+      },
+    });
+    const body = { action: "withdraw", expected_version: row_version, reason: "Entered twice" };
+    expect(await post(writeBody("RecordReceipt"), `${RECORDS}/event/${id}/versions`, body)).toMatchObject({
+      status: 201,
+    });
+    expect((await detail(id)).case).toMatchObject({ state: "withdrawn", steps: { close: false } });
+  });
+});
