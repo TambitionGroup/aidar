@@ -12,7 +12,7 @@ The Owner approved stage 3 on 1 January 2027. This thread has the side of the ex
 | XO-04 Brief author and Watch, PA-03 Morning Brief | Done, one delivery, with the final migrations 0051 to 0053. Review passed in round 3 of 3 at e400208 (L225 to L231 logged). On GitHub the full run passed at e400208 and the page tests at 4b841e7, after a correction of their helper. Neon test project: PASSED at a12d2fc, run 53173951869 |
 | XO-02 Mail operators | Done, with the final migrations 0054 and 0055. Review passed in round 2 of 3 and the full GitHub run passed, both at 47e0566. Round 1 at 3a70e58 found one blocker (B22). Neon test project: PASSED at b39f285, 18:01 UTC on 1 January 2027, run 53176805587 |
 | XO-03 Calendar reading | Written, with the provisional migration 0076. Review rounds 1 and 2 of 3 did not pass (B23 and B24, then B25), all three corrected. Round 3 of 3 PASSED at d256c06 (L245 logged). The full GitHub run passed at b44b0c7, before B25 was corrected, and the tests of a push at d256c06. Waits for PA-02 part A before it joins. Neon test project: NOT_RUN |
-| XO-05 | Not begun |
+| XO-05 Calendar and task changes | Written, with the provisional migration 0077. Waits for PA-02 part A and XO-03 before it gets its pull request. Review: NOT_RUN. Full GitHub run: NOT_RUN. Neon test project: NOT_RUN |
 
 ### XO-08 Mail reading on request
 
@@ -197,6 +197,57 @@ For other threads:
 
 1. Thread A: the functions above, and the additional key `about` in `last_reading`. `life.entry_marker` and `life.join_listed` read `life.event.health_also` as soon as part A has it.
 2. Thread C: a source has `list_name`, and its calendar class has `near_until`, `full_until` and `full_verified_through`. An exception has the kinds `calendar_held` and `calendar_emptied`, `entries` and the answer `emptied_calendar`, and it closes with `removed_there` or `reading_wrong`. No page is built for them.
+
+### XO-05 Calendar and task changes
+
+Built from pull request 2 (rows A-104 to A-106; Data Design 08, Reading a task list; Data Design 09, Calendar or task change and Carrying out an approved change; API 05C and 07; Operator Contracts R2 and R4), on top of XO-03 and PA-02 part A. Thread A builds the proposals, the approval, the corrections, the check that a withdrawal asks for, `life.compare_target` and the agenda in the parts C and D of PA-02. Until then the tests write what an approval writes with a helper (`ops/db/test/effects-run.ts`).
+
+| Part | Where |
+| --- | --- |
+| Which calendar or list may be written (`write_allowed`, its route, its line in the journal of revocations, `source.write_target`) | Migration 0077, part 1 |
+| The folder class `tasks`, the lists of open tasks, joining with open items, missing and repeating tasks, `report_tasks` | Migration 0077, part 2 |
+| `list_pending_actions`, `report_effect`, the checks, `life.operator_available` | Migration 0077, part 3 |
+| The contract, the keys, the words, the packs R2 and R4 | `packages/contracts/src/knowledge/tasks.ts`, `effects.ts`, `operators`, written to `integrations/operators` |
+| A simulated task list, writes of a simulated provider with its faults, and the operator of approved changes | `packages/simulators/src/tasks.ts`, `calendar.ts`, `effects.ts` |
+| Tests | `ops/db/test/write-target.db.test.ts`, `report-tasks.db.test.ts`, `effects.db.test.ts`, `apps/api/test/tasks-run.handler.test.ts`, `effects-run.handler.test.ts`, `packages/contracts/test/changes.unit.test.ts` |
+
+Evidence is simulation only. NOT_RUN: a real calendar or task list at any provider, a write at a provider, a run that nobody watches, a physical phone.
+
+What an approval writes in `life.effect.attempted_action`, agreed with thread A: `{"action", "scope", "set", "expect", "notice_to_others", "occurrence"}`. `set` holds only what to write and is empty for complete and cancel. `expect` holds every value that was read before the approval, and is empty for create. A key that was not read is absent, and a value that was read as empty is null. The keys are those of `last_reading`. No reference and no name of a list stands in it: both come from `life.external_target`.
+
+Choices in the code, lists of tasks:
+
+1. Only a missing task whose reference is not listed either counts for the limit of 50 in one answer.
+2. A task that the provider opens again after Aidar had it as done stays done in Aidar. The list makes no second item of it.
+3. The words of a repetition stand only in `last_reading`. The columns for a repetition of an item in Aidar are not filled from a provider.
+4. A task joins an open item at once when exactly one item has its title and date, also when two equal tasks are listed: the second one gets an item of its own. They join only when both have the same marker.
+5. An item whose kind needs other evidence stays open when its task was completed, and the task is not asked for again.
+
+Choices in the code, approved changes:
+
+6. A change is handed out only while its proposal is approved, its attempt is prepared and its calendar may be written. A check is handed out also after that, because it writes nothing.
+7. A question with the effect ID of a change that was handed out less than two minutes ago gets an empty answer (N283). So two runs of one client do not write the same change.
+8. After the function went to another client the new one gets only checks for ten minutes, because a change can still be on its way in the old one.
+9. `verified` needs a reading from after the approval that shows the intended state. It is final. In every other state a later reading counts, and one that shows the intended state counts also when it is earlier than the reading that failed.
+10. A report writes into `last_reading` only the values of this change, the time values together. Data Design 08 says that every report replaces the reading. The next list takes the rest, because only a list moves the event after something that somebody else changed. Given to the design thread.
+11. "Gone" in the report of a failed change stands in the attempt. The record follows at the next list, with the limits that protect from a wrong reading.
+12. Of a whole series the record takes the times of an occurrence only when it is its own one, or when the intended state stands there.
+13. A new entry is bound by the report or by the list, whichever comes first. A list that the client may not join with a marked event leaves the entry for the report. When the entry belongs to another event already, nothing is joined, and a person joins them (`life.join_target`).
+14. `before_state` is kept once, from the first report that has it.
+15. Every client of the account may report, because a report writes nothing at a provider. Only the writer of the function `effects` gets changes.
+16. New words about health in a reading are not stored at a record without a marker. The next list marks the record first and writes them then.
+17. An ID that is no ID of a change gets no change, and its report answers NOT_FOUND.
+
+Logged for the next version, none blocking as far as this thread can judge:
+
+1. A list that was read shortly before a report can be partial when the entry was only written after it. The next list settles it.
+2. Choice 2: a person who opens a completed task again at the provider does not see it in Aidar.
+3. The pack R4 finds a create that was written before a run broke by its title and time. Two equal entries that a person made by hand look the same.
+
+For other threads:
+
+1. Thread A: `life.operator_available(p_connection, p_persons)`, the columns `asked_at`, `read_at` and `wrote` of `life.effect`, `held_by` and `held_until` of `access.writer_role`, the words `reason.<class>` of the error classes, and `last_reading` with `present: false` after a verified cancel or complete.
+2. Thread C: a source has `write_target` with the name of its list and `write_allowed`, and an exception can have the object kind `tasks`.
 
 ### XO-02 Mail operators
 
