@@ -508,19 +508,7 @@ begin
   return false;
 end $$;
 
--- 7. Health (rule 9).
-
-/* A word about health stands in this text: English, French and Chinese, on purpose a few too many. */
-create function ops.health_words(p_text text) returns boolean
-language sql immutable set search_path = pg_catalog, ops, pg_temp as $$
-  select coalesce(lower(p_text) ~ ('\m(doctor|dr\.|physician|gp|clinic|hospital|surgery|surgeon|surgical|dentist|dental|orthodont\w*|endodont\w*|periodont\w*|hygienist|optometr\w*|ophthalmolog\w*|'
-    || 'dermatolog\w*|cardiolog\w*|cardiac|neurolog\w*|oncolog\w*|urolog\w*|gyn\w*colog\w*|obstetric\w*|prenatal|ultrasound|radiolog\w*|x-?ray|mri|ct scan|ecg|ekg|mammogram|colonoscopy|endoscopy|'
-    || 'biopsy|blood ?(test|work|pressure|sugar)|lab ?(test|work)|physio\w*|chiropract\w*|massage therap\w*|psycholog\w*|psychiatr\w*|therapist|therapy|counsell?ing|vaccin\w*|immuni[sz]ation|'
-    || 'flu shot|booster shot|prescription|pharmacy|medication|medicine|medical|diabet\w*|dialysis|chemo\w*|fertility|ivf|pregnan\w*|midwife|pa?ediatric\w*|allerg\w*|patient|health|'
-    || 'm[ée]decin|docteur|clinique|h[ôo]pital|chirurg\w*|dentiste|dentaire|optom[ée]tr\w*|ophtalmolog\w*|dermatologue|cardiologue|[ée]chographie|radiographie|prise de sang|analyse de sang|'
-    || 'kin[ée]sith\w*|ostéopath\w*|psychologue|vaccination|ordonnance|pharmacie|m[ée]dicament\w*|m[ée]dical\w*|sant[ée]|grossesse|sage-femme|allergie\w*)(?!\w)')
-    or p_text ~ '医院|医生|醫院|醫生|门诊|門診|诊所|診所|看病|就诊|就診|复诊|複診|复查|複查|体检|體檢|手术|手術|牙医|牙醫|牙科|洗牙|补牙|眼科|验光|驗光|皮肤科|皮膚科|心脏|心臟|妇科|婦科|产检|產檢|孕|儿科|兒科|化验|化驗|验血|驗血|抽血|血压|血壓|血糖|超声|B超|超音波|CT检查|核磁|核磁共振|X光|胃镜|胃鏡|肠镜|腸鏡|理疗|理療|针灸|針灸|推拿|心理咨询|心理諮詢|心理医生|疫苗|打针|打針|接种|接種|药房|藥房|处方|處方|取药|吃药|服药|健康|过敏|過敏|化疗|化療|透析', false)
-$$;
+-- 7. Health (rule 9). about_health says yes also when a word of the health vocabulary stands in the title or the place: the Worker asks that.
 
 /* Whose health an entry is about: nobody, or the persons of the marker that it gets. The answer of a person about an entry, or
    about its series under the same title, stands until the title changes. */
@@ -573,7 +561,7 @@ declare
   t life.external_target;
   x life.event;
 begin
-  v_about := e ->> 'about_health' = 'yes' or ops.health_words(r ->> 'title') or ops.health_words(r ->> 'place');
+  v_about := e ->> 'about_health' = 'yes';
   r := r || jsonb_build_object('about', v_about);
   if p_target is not null then
     select * into strict t from life.external_target o where o.external_target_id = p_target;
@@ -940,6 +928,6 @@ grant execute on function source.calendar_window(source.coverage, timestamptz, t
   life.follow_dates(uuid, date, date, timestamptz, timestamptz), life.calendar_evidence(uuid, timestamptz, uuid, uuid[]),
   life.write_reading(life.event, jsonb, text, text, timestamptz, uuid, boolean, text), life.take_reading(uuid, jsonb, timestamptz, uuid),
   life.join_target(uuid, uuid), life.join_listed(uuid, timestamptz, timestamptz), life.held_entries(uuid, date, date, timestamptz),
-  life.missing_entries(source.coverage), life.not_seen(uuid, timestamptz, date, text), life.calendar_of(uuid), life.settle_gone(source.coverage, boolean), life.answer_emptied(uuid, boolean), ops.health_words(text),
+  life.missing_entries(source.coverage), life.not_seen(uuid, timestamptz, date, text), life.calendar_of(uuid), life.settle_gone(source.coverage, boolean), life.answer_emptied(uuid, boolean),
   life.entry_marker(source.connection, life.external_target, text, text, boolean), life.entry_issue(jsonb), life.occurrence_day(jsonb),
   life.take_entry(source.connection, jsonb, timestamptz, uuid), api.report_calendar(jsonb) to aidar_app;

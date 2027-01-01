@@ -222,7 +222,7 @@ describe("an entry with an unknown reference", () => {
     (await sql("select event_id from life.event where state <> 'withdrawn'")).map((x) => x.event_id);
   it("does not join an event with another marker, because others may read that one", async () => {
     await other("Dentist Lee", NEXT);
-    await list(DAY, [entry("e-1", NEXT, "10:00", { title: "Dentist Lee" })]);
+    await list(DAY, [entry("e-1", NEXT, "10:00", { title: "Dentist Lee", about_health: "yes" })]);
     expect(await live()).toHaveLength(2);
     expect((await held(db.admin))[0].health_subject_id).toBe(a.self);
   });
@@ -650,15 +650,13 @@ describe("too much that is gone", () => {
 describe("an entry about health", () => {
   const checkup = (ref: string, day = NEXT, change: Entry = {}) =>
     entry(ref, day, "10:00", { title: "Annual visit", about_health: "yes", ...change });
-  it("is marked with the person of the account, also by the words of its title or place", async () => {
+  it("is marked with the person of the account", async () => {
     await list(DAY, [
       checkup("e-1"),
-      entry("e-2", NEXT, "12:00", { title: "Dentist", about_health: "no" }),
-      entry("e-3", NEXT, "13:00", { title: "看牙医", about_health: "not_said" }),
-      entry("e-4", NEXT, "14:00", { title: "Visit", place: "Hôpital général" }),
-      entry("e-5", NEXT, "15:00", { title: "Doctorate party" }),
+      entry("e-2", NEXT, "12:00", { about_health: "no" }),
+      entry("e-3", NEXT, "13:00", { about_health: "not_said" }),
     ]);
-    expect((await held(db.admin)).map((x) => x.health_subject_id)).toEqual([a.self, a.self, a.self, a.self, null]);
+    expect((await held(db.admin)).map((x) => x.health_subject_id)).toEqual([a.self, null, null]);
   });
   it("is not stored for a client that may not write it, and the calendar is then not verified", async () => {
     await useClient(blind);

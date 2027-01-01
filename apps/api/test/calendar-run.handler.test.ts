@@ -242,6 +242,17 @@ describe("report_calendar", () => {
     const receipt = await home.tools("get_receipt", { lookup: { request_key: call?.args.request_key } });
     expect(receipt.data.result).toMatchObject({ held: [{ entry: 1 }], links_left_out: [2] });
   });
+  it("counts a word about health in a title or a place, also when the client says no", async () => {
+    const home = await household();
+    home.calendar.put(
+      entry("e-1", "10", { title: "Dentist" }),
+      entry("e-2", "11", { place: "看牙医" }),
+      entry("e-3", "12", { title: "Doctorate party" }),
+    );
+    await slot(home);
+    const call = home.calls.find((one) => one.name === "report_calendar");
+    expect(call?.answer.data).toMatchObject({ new: 1, held: [{ entry: 1 }, { entry: 2 }] });
+  });
   it("refuses a list for another calendar and a field that no entry has", async () => {
     const home = await household();
     some(home.calendar);
