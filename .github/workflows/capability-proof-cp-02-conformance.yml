@@ -46,6 +46,6 @@ jobs:
         working-directory: base
       - run: node ops/proofs/cp-02-conformance/run-conformance.mjs
         env:
-          3a7fb5b314ddcc308f69591d67fe3d498a3d58a8IOUS_DIR: previous
+          PREVIOUS_DIR: previous
           BASE_DIR: base
           NEON_KEY: ${{ secrets.AIDAR_TEST_NEON_API_KEY }}
