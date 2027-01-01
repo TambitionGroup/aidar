@@ -338,7 +338,7 @@ describe("GET /activity", () => {
     await put(stack.admin, "ops.exception", {
       ...{ tenant_id: tenant, exception_id: exception, kind: "failed_read", object_kind: "message" },
     });
-    await submit(event(randomUUID(), { instance_ref: "policy-in-activity" }));
+    const sent = await submit(event(randomUUID(), { instance_ref: "policy-in-activity" }));
     const groups: Record<string, Body> = {};
     for (const group of ["runs", "exceptions", "receipts", "audit"]) {
       const shown = await read("Activity", `/api/v1/activity?group=${group}`);
@@ -347,7 +347,9 @@ describe("GET /activity", () => {
     }
     const ids = groups.exceptions?.rows.map((one: Body) => one.id);
     expect(ids).toContain(exception);
-    expect(groups.receipts?.rows[0]).toMatchObject({ operation: "submit_event" });
+    // The clock stands still here, so the receipts of this file have one time and their order says nothing.
+    const receipt = groups.receipts?.rows.find((one: Body) => one.id === sent.body.data.receipt_id);
+    expect(receipt).toMatchObject({ operation: "submit_event" });
     const other = await read("Activity", "/api/v1/activity?group=exceptions", b);
     expect(other.data.rows.map((one: Body) => one.id)).not.toContain(exception);
   });
