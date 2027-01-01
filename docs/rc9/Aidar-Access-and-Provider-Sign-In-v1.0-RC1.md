@@ -57,7 +57,7 @@ AIDAR_ACCOUNT_LIMIT and AIDAR_MICROSOFT_TENANTS are removed. One list replaces b
 3. The account of a job is the owner of its workspace and, for a job that reads a source, also the account that owns the source.
 4. The credentials that are not a person's keep their own rule: the scheduled handler, the recovery export, the migration loader and the restore utility (Data Design 06). Revoking a token at the wish of the client also needs no entry, because it only takes access away.
 5. The static files of the app are public and hold no data. Everybody can open the sign-in page.
-6. The job of a requested closure needs no entry. It only deletes, it can read nothing for anybody (Data Design 06, What a closure does), and the person asked for it while they were listed. Otherwise the data of somebody whose entry was removed would stay for good although they had asked for its deletion.
+6. The job of a requested closure needs no entry. Its only test is the closure request, which is due or running (Data Design 06). It only deletes, it can read nothing for anybody (Data Design 06, What a closure does), and the person asked for it while they were listed. Otherwise the data of somebody whose entry was removed would stay for good although they had asked for its deletion.
 
 ### When an entry is removed
 

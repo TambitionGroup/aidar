@@ -181,6 +181,8 @@ Round 3, the last, on ecd85d2..a43a95a closed B13 and L150 with CC-01. A-78 is N
 
 Rows A-84 to A-89 are a new scope with its own count of rounds, at most three. The Owner approved stage 2 on 1 January 2027, and these rows are the points that its steps wait for. The scope starts from 1559c87. It does not touch A-65, BB-01 or the calendar. The author ran the sweep rules of A-85 and A-86 on the model of Data Design 08. Everything else was reasoned, not run.
 
+Round 1 on 1559c87..3ae4aef passed A-84, A-86, A-87 and A-89. F-05, DD-02 and XO-01 can be built from 3ae4aef. B18 in A-88 and B19 in A-85 were open. EA-01 and EA-02 fix them. The items L174 to L179 are settled with EA-01, because they concern the same text. L180 is in N226, and L181 to L183 are N230 to N232.
+
 The answers to the questions of step KD-01, all in Data Design 08 (Folders, exclusions and what a sweep may read) and API 05C (Sources and folders):
 
 | Question | Answer |
@@ -358,6 +360,8 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | A-87 | N208 for mail, N221, N222, N223, questions of step XO-01, and L3 of the DD-01 review | A slot run did not know where to start, a day of mail events that closed with gaps stayed so, an expired position closed a source for good, and a run could close although a source was expired | Gap before XO-01 | start_from and the stored position in get_context. One rule for the start of every reading of mail. A mail range by time heals an expired position. close_run names what is missing, and an expired, paused or unverified source is missing. Four points from building the simulated operator: a mail_event day can be closed again, a key for closing a run, what a second run of a slot asks first, and the zone in get_context. | Data Design 08 rules 2, 6, 8, and 17. API 07, 09. Operator Contracts 03, R2. |
 | A-88 | Row A-30 and the acceptance of DD-04 | No role could delete the rows of a closed workspace, and the job of a person who was taken off the list never ran. Receipts were to move to an export that is deleted after eight weeks. | Gap before DD-04 | The role aidar_eraser with two functions, the parts and the order of a closure, what stays, and a table of what the daily run removes. Receipts and audit rows stay until the Owner sets a period. | Data Design 02, 04, 05, 06, 07, 14 to 17. ACS 01, 02. Plan DD-04. |
 | A-89 | N23 | How an update of no row is answered was open | Gap before DD-02 | NOT_FOUND, STALE_VERSION or INVALID after one more read, and what current holds for a claim and a section of the Wiki | Data Design 07, 17 |
+| EA-01 | Round 1 of A-84 to A-89, B18, with L174 to L179 | The job of a closure stood under the ordinary rules for jobs. Ending one connection in the 14 days made it stale for good, and after the first part the closed tenant gave it no context. The new role also lacked the rights for the first part. | Blocking, a promised deletion never happens | The closure request alone gives the job its right to run, in ops.claim_jobs and in access.resolve_credential. The first part is access.begin_closure of aidar_ctx, with its rights listed. Order of the parts, tables that refer to each other, the job itself, family spaces without a member, a restore, and ended_at of a job are said. | Data Design 04, 05, 06, 07, 13, 17. ACS 01. |
+| EA-02 | Round 1 of A-84 to A-89, B19 | Files that went out of scope unasked with a deleted folder came back, and their waiting proposals did not. The author found the same at a selected folder that is deleted itself. | Blocking, a proposal lost without a sign | A folder is not taken out while a file below it with a waiting proposal has not been asked about. The same holds for the selected folder. Run on a model. | Data Design 08 rules 8 and 14, 17 |
 
 ## 09 / Logged for the next version
 
@@ -588,9 +592,13 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N223 | L165. It is not said that a connection that is connected again keeps its slots_from. | A later time set at that moment would bring B15 back | Settled with row A-87 |
 | N224 | Question of KD-01 (pull request 11, 09a5c90). An exclusion or a disconnect ends every row of a source, also one that the owner can no longer see. The three functions for it, source.withdraw, source.end_folders and source.count_evidence, belong to aidar_ctx, which for that reads references and states in 15 tables of source, life, knowledge and ops, and writes only an end. Data Design 04 gives aidar_ctx none of these rights. | No wrong result. The role that can read the signing key also reaches content tables of every tenant, and each trigger on them runs with its rights. The limited policy on ops.exception limits nothing beside the wide one. | PA-02, its first migration (order 3a of Data Design 16), at the latest before live data. The three functions get a role of their own, aidar_closer, made by the same change set as aidar_marker: no login, rights on the columns they use, policies for the tenant of the signed context, and for a change only an end. aidar_ctx then loses these rights and policies. It keeps SELECT of tenant_id, drive_binding_id and state on source.folder_binding, which the order of the jobs needs. Before the move the text says what a restore needs, because it has no such context. Until then the functions stay with aidar_ctx as they are, and no other function uses these rights. |
 | N225 | Decision of the Owner, 1 January 2027, on CON-009: option B. What a person states to an AI client is confirmed in Aidar by default. A switch per kind and per client can let it count without that. All switches are off at the start. Health, money, completion, rules and the calendar are always confirmed. | None before the switch exists: every kind waits, as today | Decided. The contract belongs to the design before stage 3 (N122: a second value in ops.config and a second caller of the one function). Nothing is designed for it yet. |
-| N226 | Row A-86. A file that was moved out of a folder that cannot be listed stays available as long as that folder fails. | A file can be read in Aidar although it has left the selected folders. The source shows the gap. | After KD-03, when a real drive shows how often it happens: ask about single files of such a folder too |
+| N226 | Row A-86. A file that was moved out of a folder that cannot be listed, or was deleted there, stays available as long as that folder fails (L180). | A file can be read in Aidar although it has left the selected folders. The source shows the gap. | After KD-03, when a real drive shows how often it happens: ask about single files of such a folder too |
 | N227 | Row A-88. A closure deletes the credential of a provider in Aidar and does not withdraw the authorization at the provider. | The entry for Aidar stays visible in the account at the provider, without a token that Aidar could use | Before CP-07: the revoke call of each provider in the first part, or a line on the page of the closure |
 | N228 | Row A-88. No period exists for receipts and audit rows (DD-O2, GAP-018). When one is set, a request that comes again after it is no longer recognised as a repetition. | The two tables grow. Nothing is lost. | The Owner sets the period before live data. The text that is then written keeps the key of a receipt longer than any client can repeat a request. |
+| N229 | Row EA-02. A selected folder that a person moved into an excluded folder goes out of scope at once, without the questions of rule 14. A file that was moved out of it shortly before loses its waiting proposal. | A proposal ends although its file is in scope. It happens only when both moves fall between two sweeps. | After KD-03. The exclusion counts first on purpose. A way would be a notice that names the number of ended proposals. |
+| N230 | L181. The end position has to be taken before a reading starts. And a reading by time after an expired position does not see an older message that was moved into the folder meanwhile. | A message that came in during the reading, or was moved, could be missed | XO-02 and XO-03: one sentence in Operator Contracts 03, and a case with a message that arrives during the reading |
+| N231 | L182. A row that the caller may read and may not change is in none of the three answers to an update of no row. | A wrong reason in the answer. Nothing is written. | DD-02: DENIED |
+| N232 | L183. A cookie with the prefix __Host- also needs Path=/. | The browser refuses the cookie, and the page shows no entry | F-05: set it with Path=/ |
 
 ### Where this track stopped
 
@@ -602,17 +610,19 @@ The pause of 30 December 2026 ended on 31 December 2026 with a new way of workin
 | Not passed, with the Owner: B5 | A-65 with BB-01. The end of a calendar or task change is not built from it (PA-02, XO-05). The Owner decided on 1 January 2027: one extra check of the corrected sentence. |
 | Not passed in review, closed by decision of the Owner: B14 | A-78, only rule 13 on items in the trash, with CD-01. It was not reviewed again. The acceptance case of KD-03 checks it, status NOT_RUN. |
 | Stage 1, rows A-80 to A-83 | Reviewed and passed. A-80, A-81 and A-83 in round 1 at a0be3d9. A-82 in round 2 at 7c15192, with DA-01. |
-| Stage 2, rows A-84 to A-89 | In review. No step builds from a row before it has passed. |
+| Stage 2, rows A-84, A-86, A-87 and A-89 | Reviewed and passed in round 1 at 3ae4aef. |
+| Stage 2, rows A-85 and A-88 with EA-01 and EA-02 | In review, round 2. KD-03 and the closure and removal parts of DD-04 wait for it. |
 
 The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. All other items of this section wait for the step in their last column.
 
 | Before | Items |
 | --- | --- |
-| F-05 | N213 to N215, N217 |
+| F-05 | N213 to N215, N217, N232 |
+| DD-02 | N231 |
 | XO-08, CP-14 | N218, N219, N220 |
 | PA-02 | N199, N200, N202, N209, N224. For calendar and task changes also B5, N67, N125, N145, N147, N164, N165, N196 |
 | PA-01 | N64, N141, N194, N201 |
-| XO-02 | N13, N22, N31, N34, N48 |
+| XO-02 | N13, N22, N31, N34, N48, N230 |
 | XO-03 | N22, N196, N208 for a calendar |
 | XO-04 | N203 |
 | XO-06 | N5, N57, N112 |
