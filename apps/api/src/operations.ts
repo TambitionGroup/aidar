@@ -271,6 +271,15 @@ export const OPERATIONS = {
     "api.report_tasks",
     "write",
   ),
+  // A read for the client. It notes when a change was asked for, so that two runs do not write the same one.
+  listPendingActions: principalOperation<{ effect_id?: string }, Frame<object> | Refused>(
+    "api.list_pending_actions",
+    "write",
+  ),
+  reportEffect: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>(
+    "api.report_effect",
+    "write",
+  ),
   claimMailRead: principalOperation<
     Repeatable & { input: object },
     Stored<{ receipt_id: string }> | Frame<object> | Refused

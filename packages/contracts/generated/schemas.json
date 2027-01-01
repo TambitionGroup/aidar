@@ -32782,7 +32782,7 @@
                   }
                 },
                 "additionalProperties": false,
-                "description": "What the provider had before the approval. When one of these differs now, write nothing. [removed] in a text stands for a number that Aidar does not keep"
+                "description": "What the provider had before the approval. When one of these differs now, write nothing. In a text [removed], or three dots before three characters, stands for a number that Aidar does not keep"
               },
               "notice_to_others": {
                 "description": "Whether the provider tells other people. Null: nobody else is in it",
@@ -33222,7 +33222,7 @@
                   }
                 },
                 "additionalProperties": false,
-                "description": "What the provider had before the approval. When one of these differs now, write nothing. [removed] in a text stands for a number that Aidar does not keep"
+                "description": "What the provider had before the approval. When one of these differs now, write nothing. In a text [removed], or three dots before three characters, stands for a number that Aidar does not keep"
               },
               "notice_to_others": {
                 "description": "Whether the provider tells other people. Null: nobody else is in it",

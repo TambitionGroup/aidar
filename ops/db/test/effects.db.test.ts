@@ -534,6 +534,34 @@ describe("what a report changes at the entry", () => {
     expect(await target(id)).toMatchObject({ series_ref: "s", on: THU, entry_ref: "renamed" });
   });
 
+  it("moves the occurrence with a whole series, and takes the times of no other occurrence", async () => {
+    const FRI = "2027-04-16";
+    await calendar.list(MON, [entry("a", WED), occurrence("s", THU)], { hour: "21" });
+    const { effect, target: id } = await approve({
+      ...{ source: CALENDAR, ref: `s.${THU}`, action: "change", scope: "series", at: at("21:30") },
+      ...{ set: hour(FRI, "11:00"), expect: { title: "Series s", ...hour(THU, "10:00") } },
+      occurrence: { on: THU, time: null, repeats: true },
+    });
+    const late = occurrence("s", "2027-04-23", "2027-04-23", "11:00");
+    await attempt(effect, "written", at("21:40"), { readback: read("21:35", late) });
+    expect(await row(effect)).toMatchObject({ state: "failed", error_class: "target_changed" });
+    expect(await target(id)).toMatchObject({ on: THU, entry_ref: `s.${THU}` });
+    same((await target(id)).last_reading.start, at("10:00", THU));
+    const main = entry("s", FRI, "11:00", { title: "Series s" });
+    await attempt(effect, "written", at("21:42"), { readback: read("21:41", main) });
+    expect((await row(effect)).state).toBe("verified");
+    expect(await target(id)).toMatchObject({ on: THU, entry_ref: `s.${THU}`, provider_object_ref: "s" });
+    const two = await approve({
+      ...{ source: CALENDAR, ref: `s.${THU}`, action: "change", scope: "series", at: at("21:50") },
+      ...{ set: hour(FRI, "12:00"), expect: {}, occurrence: { on: THU, time: null, repeats: true } },
+    });
+    await attempt(two.effect, "written", at("21:55"), {
+      readback: read("21:54", occurrence("s", FRI, FRI, "12:00")),
+    });
+    expect((await row(two.effect)).state).toBe("verified");
+    expect(await target(id)).toMatchObject({ on: FRI, entry_ref: `s.${FRI}`, series_ref: "s" });
+  });
+
   it("does not store new words about health at an entry without a marker", async () => {
     const { effect, target: id } = await moveIt();
     const found = after({ title: "Heart clinic", place: "Hospital", about_health: "yes" });
@@ -564,7 +592,7 @@ describe("the report about a task", () => {
 
   it("tells a completed task without a repetition from one that is still open or was changed", async () => {
     const expected = { title: "Task t", day: WED, time: null };
-    const open = (change: object = {}) => task("t", WED, null, change);
+    const open = (change: Record<string, unknown> = {}) => task("t", WED, null, change);
     const states: Any[] = [];
     for (const found of [
       open(),

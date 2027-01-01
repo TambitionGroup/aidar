@@ -33,6 +33,18 @@ export function effectRun(db: Suite, person: () => Actor, verifier: () => Buffer
     return callApi<Any>(db.app, ["client", by, `mcp:${tool}`], `api.${tool}`, args, { now, mode: "write" });
   };
 
+  /** The next version of the event, with the values of a change or as cancelled. */
+  async function follow(event: string, { action, set = {} }: Change) {
+    if (action !== "change" && action !== "cancel") return;
+    const state = action === "cancel" ? "cancelled" : "confirmed";
+    await sql(
+      `insert into life.event_version (tenant_id, event_id, version_no, title, state, starts_at, ends_at, source_zone, fields, change_key, actor, actor_kind)
+       select v.tenant_id, v.event_id, v.version_no + 1, coalesce($2, v.title), $3, coalesce($4, v.starts_at), coalesce($5, v.ends_at), coalesce($6, v.source_zone),
+         v.fields, 'event.changed', $7, 'user' from life.event_version v where v.event_id = $1 order by v.version_no desc limit 1`,
+      [event, set.title, state, set.start, set.end, set.zone, person().account],
+    );
+    await sql("update life.event set state = $2, row_version = row_version + 1 where event_id = $1", [event, state]);
+  }
   /** Writes what the approval of a change writes: the proposal, its revision, the target and the first attempt. */
   async function approve(change: Change): Promise<{ effect: string; proposal: string; target: string }> {
     const { tenant } = person();
@@ -98,6 +110,7 @@ export function effectRun(db: Suite, person: () => Actor, verifier: () => Buffer
        values ($1, $2, $3, 1, $4, $5, $6) returning effect_id`,
       [tenant, target.external_target_id, proposal, change.item ?? 0, action, change.at],
     );
+    if (change.ref && change.scope !== "series") await follow(target.event_id, change);
     return { effect: effect.effect_id, proposal, target: target.external_target_id };
   }
 

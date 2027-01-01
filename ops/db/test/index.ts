@@ -2,6 +2,7 @@ export { cloneDatabase, dropDatabase, TEMPLATE } from "../src/test-stack.ts";
 export { emptyList } from "./calendar-run.ts";
 export * from "./day-seed.ts";
 export * from "./drill.ts";
+export { effectRun } from "./effects-run.ts";
 export * from "./mail-read.ts";
 export * from "./northwind-seed.ts";
 export * from "./seed.ts";

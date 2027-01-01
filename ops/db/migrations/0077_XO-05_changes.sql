@@ -1004,8 +1004,9 @@ begin
       elsif e.a ->> 'action' = 'create' then
         v_known := t.entry_ref = v_ref;
       elsif f.kind = 'calendar' then
-        v_known := v_ref is distinct from t.series_ref;          -- of a whole series only the occurrence has the times of this record
-        v_on := t.occurrence_on;
+        -- Of a whole series only the occurrence of this record has its times. It can stand on another date after the change.
+        v_known := v_ref is distinct from t.series_ref and (t.series_ref is null or v_on = t.occurrence_on or v_seen = 'present');
+        if t.series_ref is null then v_on := t.occurrence_on; end if;
       elsif t.occurrence_on is null or v_seen is distinct from 'present' then
         v_on := t.occurrence_on;
         v_time := t.occurrence_time;

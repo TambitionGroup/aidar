@@ -1,5 +1,7 @@
 // A simulated task list of a provider with its record of completions, and the part of the slot operator that lists it whole
 // (pack R2; Data Design 08, Reading a task list). Nothing here is evidence about a real task list or a real AI client.
+
+import type { Operation, WriteFault, WriteResult } from "./effects.ts";
 import { type Listed, readWhole } from "./lists.ts";
 import type { Run } from "./operator.ts";
 
@@ -24,6 +26,10 @@ export class SimulatedTaskList {
   #closed = new Set<string>();
   #hidden = new Set<string>();
   #fault: { kind: "down" | "slow"; after: number } | null = null;
+  #broken: WriteFault = null;
+  #made = 0;
+  /** How many writes changed something. */
+  writes = 0;
   readonly #request: () => boolean;
   constructor(binding: string, request: () => boolean) {
     this.list_ref = `project/${binding}`;
@@ -69,6 +75,45 @@ export class SimulatedTaskList {
     const most = Math.min(this.#fault?.after ?? MOST, MOST);
     if (this.#fault || items.length > most) return { state: "slow", items: items.slice(0, most) };
     return { state: "complete", items };
+  }
+  /** The next write is refused, is done without an answer, or gets lost on the way. */
+  failWrite(kind: WriteFault): void {
+    this.#broken = kind;
+  }
+  /** Carries out one operation of list_pending_actions. A completed task that repeats goes on a week later. */
+  write({ action, entry, set }: Operation, at: string): WriteResult {
+    if (!this.#request()) return "refused";
+    const fault = this.#broken;
+    this.#broken = null;
+    if (fault === "refused") return "refused";
+    if (fault === "lost") return "no_answer";
+    this.writes++;
+    const task = this.#open.get(entry?.entry_ref ?? "");
+    const due = (old: Due) =>
+      set.day === undefined ? old : set.day && { day: set.day, time: set.time ?? null, zone: set.zone ?? null };
+    if (!entry) {
+      const task_ref = `made-${++this.#made}`;
+      this.put({ task_ref, title: set.title ?? null, due: due(null), repeats: null, about_health: "no", link: null });
+    } else if (!task) return "refused";
+    else if (action === "cancel") this.remove(task.task_ref);
+    else if (action === "complete") {
+      const week = task.due && new Date(Date.parse(task.due.day) + 7 * 86_400_000).toISOString().slice(0, 10);
+      this.complete(task.task_ref, at, task.repeats && task.due && week ? { ...task.due, day: week } : null);
+    } else {
+      if (set.title !== undefined) this.put({ ...task, title: set.title });
+      if (set.day !== undefined) this.move(task.task_ref, due(task.due));
+    }
+    return fault === null ? "written" : "no_answer";
+  }
+  search(stands: (task: SimulatedTask) => boolean): SimulatedTask | "gone" | "cannot_read" | "signed_out" {
+    if (!this.#request()) return "signed_out";
+    if (this.#fault) return "cannot_read";
+    return [...this.#open.values()].find(stands) ?? "gone";
+  }
+  /** The task as it stands, or its completion on this date. */
+  state(ref: string, day: string | null, time: string | null): Found | "gone" | "cannot_read" | "signed_out" {
+    const found = this.find(ref, day, time);
+    return found === "cannot_read" && !this.#closed.has(ref) ? (this.#open.get(ref) ?? found) : found;
   }
   /** What became of one occurrence, as the operator reports it. A later date alone says nothing about the earlier one. */
   find(ref: string, day: string | null, time: string | null): Found | "gone" | "cannot_read" | "signed_out" {

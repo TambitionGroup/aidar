@@ -79,7 +79,7 @@ const Operation = {
     .describe("complete writes only while the open occurrence has this date and this time"),
   set: Values.describe("What to write, and nothing else. Empty for complete and cancel"),
   expect: Values.describe(
-    "What the provider had before the approval. When one of these differs now, write nothing. [removed] in a text stands for a number that Aidar does not keep",
+    "What the provider had before the approval. When one of these differs now, write nothing. In a text [removed], or three dots before three characters, stands for a number that Aidar does not keep",
   ),
   notice_to_others: z
     .boolean()
