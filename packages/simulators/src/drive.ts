@@ -1,5 +1,5 @@
-// A local stand-in for the file listing of Google Drive v3: files.get for the root and files.list for its children, with
-// the fields, the page token and the error form of the published discovery document (revision 20261215). It is not
+// A local stand-in for the file listing of Google Drive v3: files.get for one folder and files.list for its children,
+// with the fields, the page token and the error form of the published discovery document (revision 20261215). It is not
 // evidence about the real service.
 import { createHash, randomUUID } from "node:crypto";
 import type { SimulatedRequest, SimulatedResponse } from "./identity.ts";
@@ -9,20 +9,27 @@ const FOLDER = "application/vnd.google-apps.folder";
 
 export type SimulatedFile = {
   id: string;
-  parent: string;
+  parent: string | null;
   name: string;
   revision: string;
   modified: string;
   mimeType?: string;
   trashed?: boolean;
+  /** The shared drive in which the file resides. Such a file is found only by a caller that says it knows shared drives. */
+  driveId?: string;
 };
-export type SimulatedDrive = {
-  origin: string;
-  serves(url: string): boolean;
-  handle(request: SimulatedRequest): SimulatedResponse;
+export type SimulatedAccount = {
+  /** Without a parent the folder lies directly in the drive, whose own reference is main. */
   addFolder(id: string, parent?: string): void;
   /** Adds a file, or a new revision of one that is there. */
   put(file: SimulatedFile): void;
+};
+export type SimulatedDrive = SimulatedAccount & {
+  origin: string;
+  serves(url: string): boolean;
+  handle(request: SimulatedRequest): SimulatedResponse;
+  /** The files of the account that a token opens. Any token without an account of its own opens the first one. */
+  account(token: string): SimulatedAccount;
   /** One request, after so many that still succeed, is answered with this status instead. */
   fail(status: number, reason?: string, after?: number): void;
   /** Page tokens that were handed out stop working. */
@@ -30,6 +37,8 @@ export type SimulatedDrive = {
   /** The service may return fewer files than were asked for. */
   limitPages(size: number): void;
   requests(): number;
+  /** The address of every request, so that a test can show what was never asked for. */
+  trace(): string[];
 };
 
 const json = (value: unknown, status = 200): SimulatedResponse => ({
@@ -41,11 +50,21 @@ const problem = (code: number, reason: string) =>
   json({ error: { code, message: "simulated", errors: [{ domain: "global", reason, message: "simulated" }] } }, code);
 
 export function createSimulatedDrive(): SimulatedDrive {
-  const files = new Map<string, SimulatedFile>();
+  type Files = Map<string, SimulatedFile>;
+  const folder = (id: string, parent: string | null): SimulatedFile => ({
+    ...{ id, parent, name: id, revision: "", modified: "2027-01-04T09:00:00-05:00", mimeType: FOLDER },
+  });
+  const empty = (): Files => new Map([["main", folder("main", null)]]);
+  const first = empty();
+  const accounts = new Map<string, Files>();
+  const accountOf = (files: Files): SimulatedAccount => ({
+    addFolder: (id, parent = "main") => void files.set(id, folder(id, parent)),
+    put: (file) => void files.set(file.id, file),
+  });
   const tokens = new Map<string, { query: string; from: number }>();
   let failure: { status: number; reason: string; after: number } | null = null;
   let limit = 1000;
-  let requests = 0;
+  const trace: string[] = [];
 
   const resource = ({
     id,
@@ -55,8 +74,10 @@ export function createSimulatedDrive(): SimulatedDrive {
     modified,
     mimeType = "application/pdf",
     trashed = false,
+    driveId,
   }: SimulatedFile) => ({
-    ...{ id, name, mimeType, trashed, parents: [parent], modifiedTime: modified },
+    ...{ id, name, mimeType, trashed, ...(parent && { parents: [parent] }), modifiedTime: modified },
+    ...(driveId && { driveId }),
     ...(!mimeType.startsWith("application/vnd.google-apps.") && {
       ...{
         headRevisionId: revision,
@@ -68,7 +89,7 @@ export function createSimulatedDrive(): SimulatedDrive {
     }),
   });
 
-  function list(query: URLSearchParams): SimulatedResponse {
+  function list(files: Files, query: URLSearchParams): SimulatedResponse {
     const q = query.get("q") ?? "";
     const parent = /^'((?:[^'\\]|\\.)+)' in parents and trashed = false$/.exec(q)?.[1]?.replace(/\\(.)/g, "$1");
     if (!parent) return problem(400, "invalid");
@@ -90,29 +111,28 @@ export function createSimulatedDrive(): SimulatedDrive {
     origin: ORIGIN,
     serves: (url) => new URL(url).origin === ORIGIN,
     handle({ method, url, headers }) {
-      requests += 1;
+      trace.push(url);
       if (failure && failure.after-- === 0) {
         const { status, reason } = failure;
         failure = null;
         return problem(status, reason);
       }
-      if (!headers.get("authorization")?.startsWith("Bearer ")) return problem(401, "authError");
+      const token = /^Bearer (.+)$/.exec(headers.get("authorization") ?? "")?.[1];
+      if (!token) return problem(401, "authError");
+      const files = accounts.get(token) ?? first;
       const { pathname, searchParams } = new URL(url);
       if (method !== "GET") return problem(405, "methodNotAllowed");
-      if (pathname === "/drive/v3/files") return list(searchParams);
+      if (pathname === "/drive/v3/files") return list(files, searchParams);
       const file = files.get(decodeURIComponent(pathname.replace("/drive/v3/files/", "")));
-      return file ? json(resource(file)) : problem(404, "notFound");
+      const hidden = file?.driveId && searchParams.get("supportsAllDrives") !== "true";
+      return file && !hidden ? json(resource(file)) : problem(404, "notFound");
     },
-    addFolder: (id, parent = "root") =>
-      void files.set(id, {
-        id,
-        parent,
-        name: id,
-        revision: "",
-        modified: "2027-01-04T09:00:00-05:00",
-        mimeType: FOLDER,
-      }),
-    put: (file) => void files.set(file.id, file),
+    ...accountOf(first),
+    account: (token) => {
+      const files = accounts.get(token) ?? empty();
+      accounts.set(token, files);
+      return accountOf(files);
+    },
     fail: (status, reason = "backendError", after = 0) => {
       failure = { status, reason, after };
     },
@@ -120,6 +140,7 @@ export function createSimulatedDrive(): SimulatedDrive {
     limitPages: (size) => {
       limit = size;
     },
-    requests: () => requests,
+    requests: () => trace.length,
+    trace: () => [...trace],
   };
 }

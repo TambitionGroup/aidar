@@ -3,7 +3,7 @@ import type pg from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seedAnswers, seedMeetings, seedReviewDay } from "./northwind-seed.ts";
 import { type Actor, idOf, seedTenants } from "./seed.ts";
-import { type ExamFixture, type Places, rowsOf, seedHome0412, seedSlice } from "./slice-seed.ts";
+import { type ExamFixture, type Places, rowsOf, SLICE_TABLES, seedHome0412, seedSlice } from "./slice-seed.ts";
 import { asPrincipal, errorOf, grantClient, useDatabase } from "./suite.ts";
 
 const db = useDatabase("slice");
@@ -29,11 +29,14 @@ async function contents(): Promise<Record<string, unknown[]>> {
 let once: Record<string, unknown[]>;
 beforeAll(async () => {
   tables = (
-    await db.admin.query(`select n.nspname || '.' || c.relname as name,
+    await db.admin.query(
+      `select n.nspname || '.' || c.relname as name,
         exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 't_read') as root,
         exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'health_subject_id') as marked
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname in ('source', 'life', 'health', 'report', 'knowledge') and c.relkind = 'r' order by 1`)
+      where n.nspname || '.' || c.relname = any ($1) and c.relkind = 'r' order by 1`,
+      [SLICE_TABLES],
+    )
   ).rows;
   await seedSlice(db.admin, places());
   once = await contents();
@@ -41,41 +44,7 @@ beforeAll(async () => {
 
 describe("the seed of the slice", () => {
   it("covers the tables that the slice needs", () => {
-    expect(tables.map((table) => table.name)).toEqual([
-      "health.diagnostic_reports",
-      "health.examination",
-      "health.lab_results",
-      "health.panel",
-      "health.report_revision",
-      "knowledge.decision",
-      "knowledge.edge_basis",
-      "knowledge.edge_version",
-      "knowledge.node",
-      "knowledge.node_version",
-      "knowledge.suppression",
-      "knowledge.typed_edge",
-      "life.claim_decision",
-      "life.event",
-      "life.event_evidence",
-      "life.event_version",
-      "life.meeting_claim",
-      "life.obligation",
-      "life.proposal",
-      "life.proposal_revision",
-      "life.reminder",
-      "report.daily_log",
-      "source.connection",
-      "source.coverage",
-      "source.drive_binding",
-      "source.drive_item",
-      "source.evidence",
-      "source.item_revision",
-      "source.locator",
-      "source.meeting_binding",
-      "source.meeting_revision",
-      "source.scan_checkpoint",
-      "source.source_event",
-    ]);
+    expect(tables.map((table) => table.name)).toEqual(SLICE_TABLES);
   });
 
   it("gives the same rows when it runs twice, the people included", async () => {
@@ -98,7 +67,7 @@ describe("the seed of the slice", () => {
     expect({
       sourcesOfA: await count(db.admin, "source.connection where tenant_id = $1", [who("U-A1").tenant]),
       sourcesOfB: await count(db.admin, "source.connection where tenant_id = $1", [who("U-B1").tenant]),
-      files: await count(db.admin, "source.drive_item where health_subject_id is null"),
+      files: await count(db.admin, "source.drive_item where kind = 'file' and health_subject_id is null"),
       revisions: await count(
         db.admin,
         "source.item_revision r join source.drive_item i using (tenant_id, drive_item_id) where i.health_subject_id is null",
@@ -124,7 +93,7 @@ describe("the seed of the slice", () => {
 });
 
 describe("denial on every new table", () => {
-  // The table names come from the catalog, so a new table of these schemas is tested without a change here.
+  // tables.db.test.ts holds the tables that came later, and its first test finds a table that neither file names.
   beforeAll(async () => {
     await seedHome0412(db.admin, places()); // adds proposals and reminders, so that no table is empty
     await seedReviewDay(db.admin, who("U-A1"));

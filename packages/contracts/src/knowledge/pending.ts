@@ -9,5 +9,5 @@ export const knowledgePending = {
     "submit_meeting_claims",
     "claim_review",
   ],
-  routes: ["post /api/v1/search", "get /api/v1/sources"],
+  routes: ["post /api/v1/search"],
 };

@@ -1,7 +1,7 @@
 // The settings of one deployment. The values are secrets or belong to the deployment, so the repository names only
 // the keys. A deployment with a missing or malformed setting serves nothing.
 import { createNeonDataAccess, type DataAccess } from "@aidar/data-access";
-import type { SweepEnv } from "@aidar/worker";
+import { isSimulator, type SweepEnv } from "@aidar/worker";
 import { type AuthorizationStore, createDatabaseStore } from "./authorization-store.ts";
 import { createDocumentReader, type DocumentReader } from "./client-document.ts";
 import { type Client, isRedirectAddress } from "./client-identity.ts";
@@ -35,6 +35,8 @@ export type App = {
   clients: ReadonlyMap<string, Client>;
   readDocument: DocumentReader;
   accountLimit: number;
+  /** The simulated drive of the tests, or null: no real drive is connected yet. */
+  drive: string | null;
 };
 
 const PERSONAL_ACCOUNTS = "9188040d-6c67-4c5b-b112-36a304b66dad"; // published tenant of personal Microsoft accounts
@@ -90,6 +92,7 @@ export async function createApp(env: Env): Promise<App> {
   if (!Number.isSafeInteger(accountLimit) || accountLimit < 0) return fail("AIDAR_ACCOUNT_LIMIT");
   const tenants = (env.AIDAR_MICROSOFT_TENANTS || PERSONAL_ACCOUNTS).split(",").map((tenant) => tenant.trim());
   if (!tenants.every((tenant) => GUID.test(tenant))) return fail("AIDAR_MICROSOFT_TENANTS");
+  if (env.AIDAR_SIMULATED_DRIVE && !isSimulator(env.AIDAR_SIMULATED_DRIVE)) return fail("AIDAR_SIMULATED_DRIVE");
   const data = createNeonDataAccess(text("AIDAR_DATABASE_URL"));
   return {
     origin,
@@ -104,5 +107,6 @@ export async function createApp(env: Env): Promise<App> {
     clients: readClients(env.AIDAR_MCP_CLIENTS || "[]"),
     readDocument: createDocumentReader(),
     accountLimit,
+    drive: env.AIDAR_SIMULATED_DRIVE || null,
   };
 }

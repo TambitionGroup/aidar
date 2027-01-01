@@ -12,8 +12,8 @@ const send = async (url: string, init: { headers: Record<string, string> }) => {
   });
   return new Response(body, { status, headers });
 };
-const read = (cursor: string | null = null, root = "ROOT"): Promise<DrivePage> =>
-  googleDrive(send, simulator.origin, "token").readPage(root, cursor);
+const drive = () => googleDrive(send, simulator.origin, "token");
+const read = (cursor: string | null = null, root = "ROOT"): Promise<DrivePage> => drive().readPage(root, cursor);
 const NOW = "2027-02-11T17:05:00-05:00";
 const put = (id: string, more: object = {}) =>
   simulator.put({ ...{ id, parent: "ROOT", name: `${id}.pdf`, revision: "r1", modified: NOW }, ...more });
@@ -28,6 +28,7 @@ describe("a page of a Google Drive folder", () => {
     put("A");
     expect(await read()).toEqual({
       next: null,
+      folders: [],
       items: [
         {
           ...{ ref: "A", revision: "r1", name: "A.pdf", modified_at: NOW, size: 2048 },
@@ -37,12 +38,18 @@ describe("a page of a Google Drive folder", () => {
     });
   });
 
-  it("leaves out folders, shortcuts, files in the bin and files of other folders", async () => {
+  it("names the folders in it apart from the files, by reference only", async () => {
     simulator.addFolder("SUB", "ROOT");
+    simulator.addFolder("OTHER", "SUB");
+    expect(await read()).toEqual({ items: [], folders: [{ ref: "SUB", special: null }], next: null });
+  });
+
+  it("leaves out shortcuts, whatever is in the bin and files of other folders", async () => {
     put("LINK", { mimeType: "application/vnd.google-apps.shortcut" });
+    put("OLD", { trashed: true, mimeType: "application/vnd.google-apps.folder" });
     put("BIN", { trashed: true });
     put("ELSEWHERE", { parent: "OTHER" });
-    expect((await read()).items).toEqual([]);
+    expect(await read()).toEqual({ items: [], folders: [], next: null });
   });
 
   it("takes the time of the change as the revision of a document that has no head revision", async () => {
@@ -52,25 +59,19 @@ describe("a page of a Google Drive folder", () => {
     ]);
   });
 
-  it("goes on at the position of the provider and checks the folder at the first page only", async () => {
+  it("goes on at the position of the provider, with one request for each page", async () => {
     for (const id of ["A", "B", "C"]) put(id);
     simulator.limitPages(2);
     const first = await read();
-    expect([first.items.length, simulator.requests()]).toEqual([2, 2]);
+    expect([first.items.length, simulator.requests()]).toEqual([2, 1]);
     const second = await read(first.next);
-    expect([second.items.map((item) => item.ref), second.next, simulator.requests()]).toEqual([["C"], null, 3]);
+    expect([second.items.map((item) => item.ref), second.next, simulator.requests()]).toEqual([["C"], null, 2]);
   });
 
   it("finds a folder whose reference holds a quotation mark", async () => {
     simulator.addFolder("it's\\here");
     put("Q", { parent: "it's\\here" });
     expect((await read(null, "it's\\here")).items).toHaveLength(1);
-  });
-
-  it("never reports an empty folder when the folder itself is gone", async () => {
-    await expect(read(null, "MISSING")).rejects.toMatchObject({ reason: "root_missing" });
-    put("ROOT", { trashed: true, mimeType: "application/vnd.google-apps.folder" });
-    await expect(read()).rejects.toMatchObject({ reason: "root_missing" });
   });
 
   it("tells a lost position from a refusal and from a service that does not answer", async () => {
@@ -81,7 +82,7 @@ describe("a page of a Google Drive folder", () => {
     await expect(read(next)).rejects.toMatchObject({ reason: "cursor_expired" });
     for (const [status, detail, reason] of [
       [401, "authError", "not_permitted"],
-      [403, "insufficientFilePermissions", "not_permitted"],
+      [403, "insufficientFilePermissions", "not_readable"],
       [403, "userRateLimitExceeded", "unavailable"],
       [429, "rateLimitExceeded", "unavailable"],
       [500, "backendError", "unavailable"],
@@ -105,5 +106,45 @@ describe("a page of a Google Drive folder", () => {
       "token",
     );
     await expect(partial.readPage("ROOT", null)).rejects.toMatchObject({ reason: "unavailable" });
+  });
+});
+
+describe("the place of a Google Drive folder", () => {
+  it("is known by its parent, with one request", async () => {
+    simulator.addFolder("SUB", "ROOT");
+    expect(await drive().readFolder("SUB")).toEqual({ parent: "ROOT", special: null });
+    expect(simulator.requests()).toBe(1);
+  });
+
+  it("is not known for a file, a folder in the bin or one that is gone", async () => {
+    put("A");
+    put("OLD", { trashed: true, mimeType: "application/vnd.google-apps.folder" });
+    for (const ref of ["A", "OLD", "MISSING"])
+      await expect(drive().readFolder(ref)).rejects.toMatchObject({ reason: "missing" });
+  });
+
+  it("is refused by its own name for a shortcut and for a folder of a shared drive", async () => {
+    put("LINK", { mimeType: "application/vnd.google-apps.shortcut" });
+    put("TEAM", { mimeType: "application/vnd.google-apps.folder", driveId: "TEAM-DRIVE" });
+    await expect(drive().readFolder("LINK")).rejects.toMatchObject({ reason: "shortcut" });
+    await expect(drive().readFolder("TEAM")).rejects.toMatchObject({ reason: "shared_drive" });
+  });
+
+  it("has no parent when the service names none or more than one", async () => {
+    expect(await drive().readFolder("main")).toEqual({ parent: null, special: null });
+    const twice = googleDrive(
+      async () => Response.json({ id: "X", mimeType: "application/vnd.google-apps.folder", parents: ["A", "B"] }),
+      simulator.origin,
+      "token",
+    );
+    expect(await twice.readFolder("X")).toEqual({ parent: null, special: null });
+  });
+
+  it("belongs to one account: the same reference in another one is another folder", async () => {
+    simulator.account("second").addFolder("ROOT", "ELSEWHERE");
+    expect(await drive().readFolder("ROOT")).toMatchObject({ parent: "main" });
+    expect(await googleDrive(send, simulator.origin, "second").readFolder("ROOT")).toMatchObject({
+      parent: "ELSEWHERE",
+    });
   });
 });

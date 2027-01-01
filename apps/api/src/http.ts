@@ -27,6 +27,15 @@ export class Refusal extends Error {
 export const invalid = (path: (string | number)[], reason: NonNullable<Issues>[number]["reason"]) =>
   new Refusal("INVALID", [{ path, reason }]);
 
+/** The version that a change is based on, as the ETag form or as the bare number. */
+export function readVersion(request: Request): number {
+  const text = request.headers.get("if-match");
+  if (text === null) throw invalid(["if-match"], "issue.missing");
+  const version = Number(/^(?:"(\d{1,9})"|(\d{1,9}))$/.exec(text)?.slice(1).join("") || Number.NaN);
+  if (!(version >= 1)) throw invalid(["if-match"], "issue.bad_format");
+  return version;
+}
+
 const COMMON = {
   "cache-control": "no-store",
   "x-content-type-options": "nosniff",

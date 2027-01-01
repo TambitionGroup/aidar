@@ -5,6 +5,7 @@ import { MESSAGES, messageKeys, readBody, type SchemaName, schemas, writeBody } 
 import { idOf, put, seedExaminations, seedHome0412 } from "@aidar/db/testing";
 import { loadFixtures } from "@aidar/fixtures";
 import { beforeAll, describe, expect, it } from "vitest";
+import { reconnect } from "../../../ops/db/test/slice-seed.ts";
 import { Browser, pinClock, placeOf, useStack } from "./stack.ts";
 
 const stack = useStack("api_slice");
@@ -152,6 +153,7 @@ describe("one record", () => {
     const response = await a.fetch(`/api/v1/evidence/${id("evidence/DOC-QUOTE/2")}/open`);
     const body: Body = await response.json();
     await stack.admin.query(`update ${change.split(" set ")[0]} set ${back} where ${column} = $1`, [id(name)]);
+    if (reason === "disconnected") await reconnect(stack.admin, id(name));
     expect(schemas.OpenOriginalFailure.safeParse(body).error).toBeUndefined();
     expect([response.status, body.reason, body.message_key]).toEqual([status, reason, `original.${reason}`]);
   });
