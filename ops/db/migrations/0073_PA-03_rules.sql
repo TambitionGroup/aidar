@@ -268,7 +268,7 @@ begin
   select * into r from ops.every_rule() e where e.rule_id = p_rule;
   if not found then return '{"outcome": "not_found"}'; end if;
   if not ops.may_rule(r.people) then return ops.not_changeable('change_rule', 'rule'); end if;
-  if r.row_version <> p_expected then return ops.stale(r.row_version, jsonb_build_object('words', r.words, 'status', r.status)); end if;
+  if r.row_version <> p_expected then return ops.stale(r.row_version, jsonb_build_object('words', r.words, 'state', r.status)); end if;
   if r.status = 'ended' then return ops.issue('["expected_version"]', 'issue.rule_ended'); end if;
   if p_change ? 'scope' then
     v_scope := ops.scope_text(p_change -> 'scope');
@@ -295,7 +295,7 @@ begin
   select * into r from ops.every_rule() e where e.rule_id = p_rule;
   if not found then return '{"outcome": "not_found"}'; end if;
   if not ops.may_rule(r.people) then return ops.not_changeable('decide_rule', 'rule'); end if;
-  if r.row_version <> p_expected then return ops.stale(r.row_version, jsonb_build_object('words', r.words, 'status', r.status)); end if;
+  if r.row_version <> p_expected then return ops.stale(r.row_version, jsonb_build_object('words', r.words, 'state', r.status)); end if;
   if r.status = 'ended' then return ops.issue('["decision"]', 'issue.rule_ended'); end if;
   if p_decision = 'reject' and r.status <> 'proposed' then return ops.issue('["decision"]', 'issue.not_proposed'); end if;
   if r.status = v_to then

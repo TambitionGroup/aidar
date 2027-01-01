@@ -26,6 +26,7 @@ const MORE: Record<string, () => Row> = {
   "ops.config": () => ({ key: "sample.setting", scope_ref: randomUUID(), value: "1" }),
   "ops.version_history": () => ({ record_kind: "rule", record_id: randomUUID(), version_no: 1 }),
   "report.brief": () => ({ canonical: false, edition: randomInt(2, 1_000_000) }),
+  "report.brief_section": () => ({ body: "Sample" }),
   "report.generation": () => ({ kind: "sample", generation: randomInt(2, 1_000_000) }),
   "report.kept_edition": () => ({ kind: "analysis", pieces: JSON.stringify([{ text: "Sample" }]) }),
   "report.period_summary": () => ({ edition: randomInt(2, 1_000_000) }),

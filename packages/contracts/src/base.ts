@@ -122,6 +122,7 @@ export const Issue = object({
 export const ClaimState = z.enum(["proposed", "confirmed", "disputed", "declined", "superseded"]);
 export const EventState = z.enum(["proposed", "awaiting_decision"]);
 export const ExceptionState = z.enum(["open", "resolved"]);
+export const RuleStatus = z.enum(["active", "proposed", "paused", "ended"]);
 export const Disposition = z.enum(["accept", "correct", "defer", "reject", "undo"]);
 export const editable = {
   due: LocalDate.nullable().optional(),
@@ -144,7 +145,8 @@ export const ErrorResult = z.union([
       row_version: Version,
       fields: object({
         ...editable,
-        state: z.union([EventState, ClaimState, ExceptionState]).optional(),
+        state: z.union([EventState, ClaimState, ExceptionState, RuleStatus]).optional(),
+        words: Text.optional().describe("The words of a rule"),
         reason: z
           .string()
           .regex(/^[a-z_]{1,64}$/)

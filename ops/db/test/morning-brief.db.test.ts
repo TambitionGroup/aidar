@@ -2,7 +2,7 @@
 // the check of every named record, one edition for a person and a day, the parts about health, what is withheld later, and
 // the closing Watch. A simulated author only.
 import { randomBytes, randomUUID } from "node:crypto";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CODES,
   type Edition,
@@ -102,6 +102,16 @@ const change = (name: string, recorded_at: string, more: object = {}) =>
     ...{ change_type: "event.moved", recorded_at, business_date: DAY, zone: "America/Toronto", actor: a.account },
     ...{ provenance: "operator", certainty: "evidenced", ...more },
   });
+
+/** A transaction that another suite holds open would count as one that had begun before the change, and show it twice. */
+const settled = async () => {
+  const { rows } = await db.admin.query("select pg_current_xact_id()::text as now");
+  const past = "select pg_snapshot_xmin(pg_current_snapshot()) > $1::text::xid8 as past";
+  await vi.waitFor(async () => expect((await db.admin.query(past, [rows[0].now])).rows).toEqual([{ past: true }]), {
+    timeout: 25_000,
+    interval: 50,
+  });
+};
 
 beforeAll(async () => {
   a = db.seed.actors["U-A1"] as Actor;
@@ -293,6 +303,7 @@ describe("the records that a text names", () => {
       ...{ outcome: "invalid", issues: [gone(["sections", 2, "general", "items", 0, "records", 0, record.id])] },
     });
     // From now on the record is read without that source, so its text holds nothing of it.
+    await settled();
     expect((await send(editionOf(await cutoff(), part))).outcome).toBe("committed");
   });
   it("refuses an event that was withdrawn", async () => {
@@ -462,6 +473,7 @@ describe("since the brief", () => {
   beforeEach(() => db.admin.query("delete from report.daily_log where change_type = 'event.moved'"));
   it("lists what was recorded after the cutoff, and marks what the brief names", async () => {
     await change("EV-CLIENT", `${DAY}T07:00:00-05:00`);
+    await settled();
     await publish({ "MB-03": { general: written([item("Call", ref("event", id("EV-CLIENT")))], null) } });
     expect((await home()).changes).not.toHaveProperty("since_brief");
     await change("EV-PICKUP", `${DAY}T07:06:00-05:00`);
@@ -485,6 +497,7 @@ describe("since the brief", () => {
     });
     await change("EV-CLIENT", `${DAY}T07:00:00-05:00`);
     await change("EV-PICKUP", `${DAY}T07:01:00-05:00`);
+    await settled();
     await publish({ "MB-03": { general: written([item("Call", ref("event", id("EV-CLIENT")))], null) } });
     await change("EV-CLIENT", `${DAY}T08:00:00-05:00`, { material_revision: 2 });
     const { rows } = (await home()).changes.since_last_visit;

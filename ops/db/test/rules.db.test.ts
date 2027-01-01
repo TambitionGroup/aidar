@@ -208,7 +208,7 @@ describe("the next version", () => {
       expect(answer).toEqual({
         ...{
           outcome: "stale_version",
-          current: { row_version: 2, fields: { words: "Other text.", status: "proposed" } },
+          current: { row_version: 2, fields: { words: "Other text.", state: "proposed" } },
         },
       });
     expect((await rule(data.rule_id)).words).toBe("Other text.");

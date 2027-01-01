@@ -250,7 +250,7 @@ describe("the log of today on Home", () => {
       )
     ).data;
     expect(log_summary).toEqual({
-      ...{ date: "2027-03-11", entries: 2 },
+      ...{ date: "2027-03-11", entries: 2, watch: { state: "missing", closed_at: null } },
       outcomes: Object.fromEntries(log.outcomes.map((g) => [g.outcome, g.total])),
     });
     expect(log.total).toBe(2);

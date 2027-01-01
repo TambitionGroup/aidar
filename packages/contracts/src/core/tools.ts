@@ -7,7 +7,7 @@ export const coreTools: readonly Tool[] = [
     kind: "read",
     scopes: ["aidar.context"],
     description:
-      "What this client may do now: scopes, capabilities, writer roles, expected slots, verified boundaries and messages to read again.",
+      "What this client may do now: scopes, capabilities, writer roles, expected slots, verified boundaries and messages to read again. Also the rules of the person, and for the author the work of the Morning Brief.",
     input: "NoInput",
     output: "Context",
   },

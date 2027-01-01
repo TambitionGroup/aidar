@@ -132,7 +132,7 @@ export const ROLES: readonly Role[] = [
     ],
     steps: [
       "Take the cutoff of brief in get_context and keep it unchanged for publish_brief. It fixes what Aidar counts as later than the brief. Write in the language that locale names.",
-      "Gather facts with search_records and the filter records: what is due, starts or reminds from today to 30 days ahead, and what changed since the brief of yesterday. Follow next_cursor to the end. Use get_history for a fact at two times. Do not read Outlook and do not wait for 08:00.",
+      "Gather facts with search_records and the filter records, in two readings: with to = 30 days ahead and without from, which also gives what is overdue or has no day, and with changed_since = 06:00 of yesterday. Follow next_cursor to the end. Use get_history for a fact at two times. Do not read Outlook and do not wait for 08:00.",
       "Write all twelve sections, MB-01 to MB-12 in this order. Each part is written, nothing when you looked and there is nothing, or gap with the reason. Never call a part nothing that you could not look at.",
       "MB-01 reminders, MB-02 priority actions, MB-03 calendar and tasks of today and the next seven days, MB-04 actions that come from mail, meetings and school, MB-05 intake and records, MB-06 GitHub, MB-07 financial handoff, MB-08 vehicle, travel and other, MB-09 news, exchange rates and monitors, MB-10 open items and risks with the deadlines of the next 30 days, MB-11 proposed external changes, MB-12 delivery and status.",
       "Name for each item, each text and the lead the records that it rests on, with kind, ID and version as search_records gave them. Mark each item: observed, carried_forward, prior_edition or not_verified. An item without a record is not_verified.",

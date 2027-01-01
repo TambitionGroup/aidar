@@ -13,6 +13,7 @@ import {
   object,
   PAGE_SIZE,
   RequestKey,
+  RuleStatus,
   Text,
   Version,
   Zone,
@@ -228,7 +229,7 @@ export const Monitor = object({
   row_version: Version,
   name: Label,
   type: MonitorType,
-  status: z.enum(["active", "proposed", "paused", "ended"]),
+  status: RuleStatus,
   may_change: z.boolean(),
   items: z.array(object({ item: PartKey, name: Label, unit: Label, source_address: SourceAddress })),
   terms: z.array(Term),
@@ -267,7 +268,14 @@ export const Brief = object({
   lead: object({ text: z.string().min(1).max(2000), records: z.array(RecordRef) }).nullable(),
   coverage: Coverage.describe("What Aidar had verified at the cutoff"),
   author_coverage: z.array(SourceRead).max(50),
-  sections: z.array(object({ code: z.enum(SECTION_CODES), parts: z.array(Part).min(1) })).length(SECTION_CODES.length),
+  sections: z
+    .array(
+      object({
+        code: z.enum(SECTION_CODES),
+        parts: z.array(Part).describe("Empty when nothing of the section may be shown to the caller"),
+      }),
+    )
+    .length(SECTION_CODES.length),
   delivery: z
     .array(
       object({
@@ -352,7 +360,9 @@ export const SearchRecordsInput = object({
     object({
       kind: z.literal("records"),
       kinds: z.array(z.enum(SEARCH_KINDS)).min(1).max(SEARCH_KINDS.length).optional().describe("All when left out"),
-      from: LocalDate.optional().describe("First day on which a record is due, starts or reminds"),
+      from: LocalDate.optional().describe(
+        "First day on which a record is due, starts or reminds. Left out: also what is overdue or has no day",
+      ),
       to: LocalDate.optional(),
       changed_since: Instant.optional(),
     }),

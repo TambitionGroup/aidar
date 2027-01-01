@@ -95,7 +95,10 @@ describe("search_records without a window", () => {
     expect(general.length).toBeGreaterThan(8);
     const input = editionOf(context.data.brief.cutoff, { "MB-01": { general: written([item("All", ...general)]) } });
     const answer = await callApi<Any>(
-      ...([db.app, ["client", author, "mcp:publish_brief"], "api.publish_brief", framed(input)] as const),
+      db.app,
+      ["client", author, "mcp:publish_brief"],
+      "api.publish_brief",
+      framed(input),
       { now: NOW, mode: "write" },
     );
     expect(answer).toMatchObject({ outcome: "committed" });
