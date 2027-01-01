@@ -10,9 +10,9 @@ The Owner lifted the pause of 2026-12-30 and set a gate at the end of each stage
 
 | Part | State |
 | --- | --- |
-| UX-01, f1af792 with the repair cfa8108 | Built. Review round 1: one blocker, B1, repaired in cfa8108. Points U1 to U7 of that review are logged for the next version. |
-| SCR-ALLOW, 75e77aa and the commit after cfa8108 | Built. |
-| Clients and daily work in SCR-SOURCES, the commit after cfa8108 | Built. |
+| UX-01, f1af792 with the repair cfa8108 | Built. Review PASSED in round 2 of 3, 2027-01-01 00:00 UTC. |
+| SCR-ALLOW, 75e77aa and a740c30 | Built. Review PASSED in round 1 of 3, 2027-01-01 00:05 UTC, with R1 as a condition for later. |
+| Clients and daily work in SCR-SOURCES, a740c30 | Built. Part of the same review. |
 | DD-05, OP-02, OP-01, OP-06, OP-03, DD-06, UX-02, routes of the settings | Later stages. They wait for DD-01, DD-02 or DD-03 and for the Owner's gate. |
 | Buttons for mail on Today | Not begun. Their design comes first. |
 
@@ -37,7 +37,28 @@ What B1 taught: the faces of a device decide whether a word has room. Every narr
 | S11 | "Nobody" can be saved also where nobody does the work already. | Only this keeps a new client from taking it (`left_open`). |
 | S12 | Two clients of one name carry their address, or the day of the connection when they have no address of their own. | Otherwise the wrong access could be ended. |
 | S13 | The daily work is not shown before the first client. It stays when the last client is gone. | The person then must see that no mail arrives. |
-| S14 | A person whose health the account may no longer see has the name "–" in the list of a client. | No route gives the name any more. The right itself is still shown and ends with the access. |
+| S14 | A person whose health the account may no longer see has the name "–" in the list of a client. | This happens only when the session lacks the name. A right that the account no longer holds has no effect and is left out of the list (see R7). |
+
+### Logged by the reviews of stage 1
+
+Nothing here is repaired. The full text stands in the reviews in pull request 9.
+
+| No. | Point | Due |
+| --- | --- | --- |
+| R1 | "Your answer" keeps health lines that are switched off when two people have the same display name. Cause: the lines have their text as key (`YourAnswer` in `connect.tsx`, `OneClient` in `clients.tsx`). Key them by person and right, and tell the two people apart. The rights that are sent are correct. | **Before any step that can create a second person record** |
+| R2 | Taking away an access that is already gone says "Not saved". In a narrow case it can say "taken away" while a new access of the same client stands. Read the list again after every failure and do not trust the old id alone. | Next version |
+| R3 | The sentence on daily work that nobody does needs "unless you left it open". | Next version |
+| R4 | "Asked for" also shows kept rights that the client did not ask for this time. | Next version |
+| R5 | A host with a character such as `_` is accepted by the service, and the pages say "Not checked" or "It gives none". | Next version |
+| R6 | "Change account" does not ask the provider for its account chooser. | Before a real provider is connected |
+| R7 | The health cell is empty, not "Not included", when the account may no longer read the person. | Next version |
+| U1, U2 | Offline: no line and no time of the copy on All of Aidar and Settings. Refresh and Sign out stay enabled. | Next version |
+| U3 | The Health tab is offered to every signed-in person. Rules S7 and S8 of the specification and N4 disagree. | **Before the first health screen**, UX track |
+| U4, U6 | A partial count on the badge looks like a full one. At 310 % the badge covers a part of the Agenda icon. | Next version |
+| U5 | "Not saved" stays until a later choice is saved. | Next version |
+| U7 | The later parts of Settings do not name the step that builds them. | DD-05 |
+| U8, U9 | At 320 points with a wide face, short words in Facts by origin split without a hyphen, and amounts in the millions squeeze the first column of the quote table. | Next version |
+| U10, U11 | Tests only: `overflow` can miss a break behind a soft hyphen. Narrow and enlarged pages are drawn with the wide face only. | Next version |
 
 ## UX-01: the shell, the themes and Settings
 
