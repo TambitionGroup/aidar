@@ -108,6 +108,16 @@ describe("the agenda of today on Home", () => {
     });
     expect(Date.parse(next.verified_at)).toBe(Date.parse(at(DAY, "09")));
   });
+  it("names the calendar that still holds the appointment, not the one where it was removed later", async () => {
+    await list(DAY, [entry("e-1", DAY, "11:00")]);
+    await sql(
+      `insert into life.external_target (tenant_id, event_id, provider, purpose, target_ref, entry_ref, last_reading, last_read_at)
+       select tenant_id, event_id, provider, purpose, $1, 'other-1', '{"present": false}', last_read_at + interval '5 minutes'
+       from life.external_target where target_ref = $2`,
+      [idOf(a.tenant, "SRC-A-OUTLOOK"), run.binding()],
+    );
+    expect((await home()).next.source_alias).toBe("Outlook calendar • Personal primary");
+  });
   it("makes no conflict of two entries with the same title, start and end, and one of any other overlap", async () => {
     const same = { title: "Budget review" };
     await list(DAY, [entry("e-1", DAY, "10:00", same), entry("e-2", DAY, "10:00", same)]);
@@ -199,8 +209,9 @@ describe("the sources", () => {
   });
   it("show what waits for the person: how much would be ended, and an entry that was held", async () => {
     const all = ["08", "10", "12", "14", "16"].map((hour) => entry(`e-${hour}`, DAY, `${hour}:30`));
-    await list(DAY, all);
-    const answer = await list(DAY, [], near("10"));
+    const kept = entry("k-1", DAY, "17:30");
+    await list(DAY, [...all, kept]);
+    const answer = await list(DAY, [kept], near("10"));
     await check(
       DAY,
       "10",
@@ -223,6 +234,6 @@ describe("the sources", () => {
     await list(DAY, all as Entry[], near("11"));
     await list(DAY, [...all, entry("h-1", DAY, "15:00", { about_health: "yes" })], near("12"));
     expect((await home(at(DAY, "12", "20"))).failures).toBe(1);
-    expect(await held(db.admin)).toHaveLength(5);
+    expect(await held(db.admin)).toHaveLength(6);
   });
 });

@@ -493,6 +493,18 @@ describe("too much that is gone", () => {
       ...Array(4).fill("cancelled"),
     ]);
   });
+  it("is not answered again after it was settled", async () => {
+    await list(DAY, many(6));
+    await gone(await list(DAY, [], near("10")), "10");
+    await list(DAY, many(6), near("11"));
+    const [line] = await sql("select * from ops.exception where kind = 'calendar_emptied'");
+    expect(line.state).toBe("resolved");
+    expect((await close("reading_wrong", line)).outcome).toBe("invalid");
+    const [{ near_until }] = await sql("select near_until from source.coverage where connection_id = $1", [
+      run.binding(),
+    ]);
+    expect(near_until).not.toBeNull();
+  });
   it("is answered by no other reason, and these reasons close no other line", async () => {
     await sql(
       "insert into ops.exception (tenant_id, kind, object_kind, connection_id, source_ref, next_action) values ($1, 'failed_read', 'inbox', $2, 'm-1', 'read_again')",
