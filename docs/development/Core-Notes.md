@@ -351,6 +351,12 @@ The contract of all parts comes first, in commits of its own, because the phone 
 | 4 | A page shows the fields of any kind as a list of names and typed values. A correction sends the typed fields of its kind | One page serves 16 kinds of record, and the contract still refuses a field of another kind |
 | 5 | The category of a membership is free text | VOC-21 takes its eight values from the register at the transfer. They are not guessed |
 | 6 | The message of a refusal is one of the keys code.* in the schema | The list of all message keys stood in the answer of every tool, 7 KB each, and an AI client can load it into its context |
+| 7 | What counted at once is the group counted_at_once of GET /activity, with the parameter client. GET /clients gives the number | The list is long and belongs to one client. The page of the switches needs the number only |
+| 8 | GET /records/{kind}/{id} is added | A correction needs the present values and the version, and 05C names no reading for a record without an event of its own |
+| 9 | A record of health is no kind of POST /records, and the schema refuses it | POST /health/{subject}/records takes it (stage 4). concerns_health_of stays possible on every kind here |
+| 10 | The page of a case, a difference and an urgent notice are optional parts of GET /events/{id}. The tool get_event does not have them | They stand on the page of the record, and only a person answers them. Left out means that there is none |
+| 11 | GET /agenda says for each day whether the readings cover it, and answers at most 31 days and 200 entries | A day without a reading is never called free. A longer range says that there is more |
+| 12 | GET /session names the providers of the account in sign_in_with, optional until the service fills it | Row N296 of PR 2. No identifier and no address |
 
 ## Next action
 

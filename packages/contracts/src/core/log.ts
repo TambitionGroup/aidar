@@ -10,6 +10,7 @@ import {
   object,
   PAGE_SIZE,
   Phrase,
+  Similar,
   Text,
   Total,
   Version,
@@ -176,7 +177,7 @@ const exceptionLine = object({
     ),
   closed: object({ at: Instant, reason: Word, by_person: z.boolean(), note: Text.nullable() }).nullable(),
 });
-export const ACTIVITY_GROUPS = ["runs", "exceptions", "receipts", "audit"] as const;
+export const ACTIVITY_GROUPS = ["runs", "exceptions", "receipts", "audit", "counted_at_once"] as const;
 export const ActivityGroup = z.enum(ACTIVITY_GROUPS);
 export const Activity = z.discriminatedUnion("group", [
   object({
@@ -240,5 +241,25 @@ export const Activity = z.discriminatedUnion("group", [
       .describe(
         "No content, no value and no identifier of a record. What concerns the access of one person is shown to this person alone",
       ),
+  }),
+  object({
+    group: z.literal("counted_at_once"),
+    rows: z
+      .array(
+        object({
+          id: Id.describe("The proposal behind it"),
+          kind: Word.describe("fact, note, date or open_item"),
+          record: object({ kind: Word, id: Id, row_version: Version }).describe(
+            "What is confirmed, corrected or withdrawn",
+          ),
+          title: Title,
+          value: Text.nullable(),
+          said: object({ at: Instant, through: Label }),
+          state: z.enum(["not_verified", "confirmed", "corrected", "withdrawn"]),
+          similar: Similar.nullable().describe("Another record that may be the same, by the rights of the person"),
+        }),
+      )
+      .max(PAGE_SIZE)
+      .describe("What own clients said and what counted without a confirmation, the newest first"),
   }),
 ]);

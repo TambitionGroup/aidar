@@ -1,12 +1,25 @@
 // The records that a person enters or states (section 05C, Data Design 09, Records that a person enters). One shape for
 // each kind serves the sheet, the proposal of an AI client and its correction. Owned by the core thread.
 import * as z from "zod";
-import { Decimal, Id, Instant, Label, LocalDate, Money, object, Text, Title } from "../base.ts";
+import {
+  Decimal,
+  Id,
+  Instant,
+  Label,
+  LocalDate,
+  Money,
+  object,
+  Similar,
+  Text,
+  Title,
+  Total,
+  Version,
+} from "../base.ts";
 import { Service, Word } from "./parts.ts";
-import { DateType, Repeat } from "./work.ts";
+import { DateType, EndedChange, Repeat } from "./work.ts";
 
 export const CASE_PARTS = ["timeline", "decision", "obstacle", "fix", "open_question"] as const;
-const Long = z.string().min(1).max(2000);
+export const Long = z.string().min(1).max(2000);
 const Reference = z
   .string()
   .min(1)
@@ -164,3 +177,126 @@ export const FieldValue = z.union([
   object({ record: object({ kind: Word, id: Id, title: Title }) }),
   object({ rows: z.array(object({ text: Text.nullable(), amount: Decimal.nullable(), on: LocalDate.nullable() })) }),
 ]);
+
+/** Kinds whose next version is written by one route. An open item and a case have a route of their own */
+export const VERSIONED_KINDS = [
+  "event",
+  "expense",
+  "odometer",
+  "points_balance",
+  "membership",
+  "contact",
+  "contract",
+  "invoice",
+  "vehicle",
+  "trip_purpose",
+] as const;
+export const RecordKindName = z.enum(VERSIONED_KINDS);
+export const MARKED_KINDS = [...VERSIONED_KINDS, "deadline", "case", "case_experience"] as const;
+export const MarkedKind = z.enum(MARKED_KINDS);
+
+const similar_seen = z.array(Id).max(5).optional().describe("The similar records that the page showed");
+const concerns_health_of = Id.optional().describe("The person whose health it concerns. Needs both rights for them");
+const typed = <More extends z.ZodRawShape>(more: More) => {
+  const ofKind = (kind: RecordKind) =>
+    object({ kind: z.literal(kind), fields: recordFields[kind] as z.ZodType, concerns_health_of, ...more });
+  type One = ReturnType<typeof ofKind>;
+  return RECORD_KINDS.map(ofKind) as [One, ...One[]];
+};
+export const FindSimilarInput = z.discriminatedUnion("kind", typed({}));
+export const SimilarRecords = object({ similar: z.array(Similar).max(5) });
+export const CreateRecordInput = z.discriminatedUnion(
+  "kind",
+  typed({
+    similar_seen,
+    link_to: Id.optional().describe("One of them: the statement is added there and no second record is made"),
+  }),
+);
+const expected_version = Version.describe("The version that the page showed");
+const ofKind = (kind: RecordKind) => object({ kind: z.literal(kind), fields: changedFields(kind) });
+const correctable = VERSIONED_KINDS.filter((kind) => kind !== "event").map(ofKind) as [
+  ReturnType<typeof ofKind>,
+  ...ReturnType<typeof ofKind>[],
+];
+export const ChangeRecordInput = z
+  .discriminatedUnion("action", [
+    object({
+      action: z.literal("correct"),
+      expected_version,
+      changes: z.discriminatedUnion("kind", correctable),
+      similar_seen,
+      reason: Text.optional(),
+    }),
+    object({ action: z.literal("withdraw"), expected_version, reason: Text }),
+    object({ action: z.literal("confirm"), expected_version }),
+  ])
+  .describe("confirm makes an entry that was said in an AI client the own one of the person. It changes no value");
+const RecordField = object({
+  field: Word.describe("The name in a correction, and the key of its label"),
+  value: FieldValue.nullable().describe("Null: not recorded"),
+  by: z
+    .enum(["person", "client", "document"])
+    .nullable()
+    .describe("Who said it. A document is corrected by a document only"),
+  other: FieldValue.nullable().optional().describe("Another value that a statement or a document names beside it"),
+});
+export const RecordDetail = object({
+  kind: Word,
+  id: Id,
+  row_version: Version,
+  title: Title,
+  state: z.enum(["entered", "withdrawn"]),
+  fact_state: z.enum(["stated", "supported"]),
+  said_through: Label.nullable().describe("The client that reported it, until the person confirms it"),
+  fields: z.array(RecordField).max(40),
+  similar: z.array(Similar).max(5),
+  steps: object({ correct: z.boolean(), withdraw: z.boolean(), confirm: z.boolean() }),
+  versions: z
+    .array(
+      object({
+        row_version: Version,
+        action: z.enum(["entered", "corrected", "withdrawn", "confirmed"]),
+        recorded_at: Instant,
+        ...{ actor: z.enum(["user", "client", "job"]), self: z.boolean(), reason: Text.nullable() },
+      }),
+    )
+    .max(50),
+});
+export const RecordReceipt = object({
+  receipt_id: Id,
+  kind: Word,
+  id: Id,
+  row_version: Version,
+  disposition: z.enum(["created", "linked", "corrected", "withdrawn", "confirmed"]),
+  differs: z.array(Word).max(40).describe("For linked: the fields in which the statement differs from the record"),
+  conflict: z.boolean().describe("For an odometer reading: it does not fit with another one, and neither counts"),
+  ended_changes: z.array(EndedChange).max(50),
+  committed_at: Instant,
+});
+
+const MarkedRow = object({ kind: Word, id: Id, version: Version });
+export const SetHealthMarkerInput = z.discriminatedUnion("action", [
+  object({ action: z.literal("set"), expected_version, subject: Id }),
+  object({
+    action: z.literal("clear"),
+    expected_version,
+    subject: Id,
+    rows: z.array(MarkedRow).max(50).optional().describe("Rows of an earlier answer that are to lose the marker too"),
+  }),
+]);
+export const HealthMarkerReceipt = object({
+  receipt_id: Id,
+  kind: Word,
+  id: Id,
+  row_version: Version,
+  persons: z.array(Id).describe("Whose health the record concerns now"),
+  marked: Total.describe("For set: the rows that the caller may read and that took the marker with it"),
+  left: object({ total: Total, rows: z.array(object({ ...MarkedRow.shape, title: Title })).max(50) })
+    .nullable()
+    .describe("For clear: rows that took this person from the record and still carry them"),
+  unwritten: z
+    .array(object({ proposal: Id, text: Text }))
+    .max(50)
+    .describe("Approved changes of this record that no provider has yet, with the text that was made before"),
+  committed_at: Instant,
+});

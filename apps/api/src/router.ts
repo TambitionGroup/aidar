@@ -8,8 +8,10 @@ import {
   ListBucket,
   LocalDate,
   LogKind,
+  MarkedKind,
   ProposalGroup,
   REST,
+  RecordKindName,
   RequestKey,
   type Schema,
   schemas,
@@ -94,6 +96,8 @@ const PARAMETER: Record<string, Schema<string>> = {
     DeviceClass,
     TaskGroup,
     ProposalGroup,
+    RecordKind: RecordKindName,
+    MarkedKind,
   },
 };
 /** Checks the parameters of the path and returns those of the query. An unknown or repeated one is refused. */

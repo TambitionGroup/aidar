@@ -67,10 +67,6 @@
   ],
   "routes": [
     {
-      "name": "get /api/v1/agenda",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
       "name": "get /api/v1/services",
       "reason": "Added by the step that builds it, with the other routes of its section"
     },
@@ -84,18 +80,6 @@
     },
     {
       "name": "get /api/v1/briefs/{date}",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "post /api/v1/records/similar",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "post /api/v1/records",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "post /api/v1/records/{kind}/{id}/versions",
       "reason": "Added by the step that builds it, with the other routes of its section"
     },
     {

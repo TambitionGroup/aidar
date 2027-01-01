@@ -399,6 +399,88 @@ describe("a decision on a proposal", () => {
   ])("%s", (_name, value, valid) => expect(decide(value)).toBe(valid));
 });
 
+describe("records, cases and answers of a person", () => {
+  const expected_version = 3;
+  const closing = { closed_on: "2027-03-12", result: "reached", outcome: "The roof is dry" };
+  const at = "2027-03-12T09:20:00-05:00";
+  const confirmed = { state: "confirmed", expected_version, confirmed_on: "2027-03-12", confirmed_by: "retailer" };
+  const spent = { what: "Brake pads", on: "2027-03-12" };
+  test.each([
+    ["CreateRecordInput", "a deadline", { kind: "deadline", fields: { what: "Library card" } }, true],
+    [
+      "CreateRecordInput",
+      "a deadline with a field of a vehicle",
+      { kind: "deadline", fields: { what: "Card", make: "X" } },
+      false,
+    ],
+    [
+      "CreateRecordInput",
+      "an amount with its currency",
+      { kind: "expense", fields: { ...spent, amount: { amount: "80", currency: "CAD" } } },
+      true,
+    ],
+    [
+      "CreateRecordInput",
+      "an amount without a currency",
+      { kind: "expense", fields: { ...spent, amount: { amount: "80" } } },
+      false,
+    ],
+    ["CreateRecordInput", "a record of health", { kind: "allergy", fields: { what: "Nuts" } }, false],
+    [
+      "FindSimilarInput",
+      "similar records that were seen",
+      { kind: "vehicle", fields: { make: "A", model: "B" }, similar_seen: [] },
+      false,
+    ],
+    ["ChangeRecordInput", "withdrawn without a reason", { action: "withdraw", expected_version }, false],
+    [
+      "ChangeRecordInput",
+      "a correction of an entry",
+      { action: "correct", expected_version, changes: { kind: "event", fields: { what: "A" } } },
+      false,
+    ],
+    [
+      "ChangeRecordInput",
+      "another day of a reading",
+      { action: "correct", expected_version, changes: { kind: "odometer", fields: { on: "2027-03-01" } } },
+      true,
+    ],
+    ["ChangeCaseInput", "a closing", { action: "close", expected_version, ...closing, open_items_seen: [] }, true],
+    ["ChangeCaseInput", "a closing that names no open items", { action: "close", expected_version, ...closing }, false],
+    [
+      "ChangeCaseInput",
+      "a closing without an outcome",
+      { action: "close", expected_version, ...closing, outcome: "", open_items_seen: [] },
+      false,
+    ],
+    [
+      "SetHealthMarkerInput",
+      "a marker set with rows",
+      { action: "set", expected_version, subject: "P1", rows: [] },
+      false,
+    ],
+    [
+      "AnswerDifferenceInput",
+      "the value that was read",
+      { target: "T1", answer: "provider", event_version: 2, read_at: at },
+      true,
+    ],
+    ["AnswerDifferenceInput", "no time", { target: "T1", answer: "provider", event_version: 2 }, false],
+    [
+      "AnswerDifferenceInput",
+      "both times",
+      { target: "T1", answer: "aidar", event_version: 2, read_at: at, base_at: at },
+      false,
+    ],
+    ["CloseNoticeInput", "a vehicle that is not affected", { ...confirmed, affected: false }, true],
+    ["CloseNoticeInput", "a confirmation without an answer", confirmed, false],
+    ["SetEntrySwitchInput", "a switch for money", { kind: "amount", on: true, expected_version: 0 }, false],
+    ["SetEntrySwitchInput", "the first switch", { kind: "date", on: true, expected_version: 0 }, true],
+  ] as const)("%s: %s", (name, _case, value, valid) =>
+    expect(validate(name, value) && schemas[name].safeParse(value).success).toBe(valid),
+  );
+});
+
 describe("REST document", () => {
   test("is a valid OpenAPI 3.1 document", async () => {
     expect(openapi.openapi).toMatch(/^3\.1\./);
@@ -519,7 +601,7 @@ test("what waits for a review or a later step is listed and has no schema", () =
   expect(built).toContain("post /api/v1/exceptions/{id}/closure");
   expect(waiting.routes.map((r: { name: string }) => r.name)).toEqual(
     expect.arrayContaining([
-      ...["get /api/v1/agenda", "get /api/v1/rules", "post /api/v1/records"],
+      ...["get /api/v1/inbox", "get /api/v1/rules", "get /api/v1/services"],
       ...["post /api/v1/account/export", "post /api/v1/rules/{id}/versions", "get /api/v1/monitors/{id}"],
     ]),
   );

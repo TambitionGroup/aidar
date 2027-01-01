@@ -22,7 +22,9 @@ export type Param = {
     | "ActivityGroup"
     | "DeviceClass"
     | "TaskGroup"
-    | "ProposalGroup";
+    | "ProposalGroup"
+    | "RecordKind"
+    | "MarkedKind";
 };
 export type Operation = {
   id: string;
