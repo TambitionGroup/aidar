@@ -204,7 +204,7 @@ async function deploy(account, origin) {
     mode: 0o600,
   });
   step("pages built", "npx", ["vite", "build", "--config", "apps/web/vite.config.ts"], {}, () => "");
-  const args = ["wrangler", "deploy", "--config", configFile, "--minify", "--autoconfig=false"];
+  const args = ["wrangler", "deploy", "--config", configFile, "--minify", "--autoconfig=false", "--keep-vars"];
   if (missing.length) args.push("--secrets-file", secretsFile);
   try {
     const env = {
@@ -274,9 +274,12 @@ async function registered(check, address, callback) {
   }
   const page = await r.text();
   const codes = [
-    ...new Set(page.match(/AADSTS\d+|redirect_uri_mismatch|invalid_client|deleted_client|invalid_request/g)),
+    ...new Set(
+      page.match(/AADSTS\d+|redirect_uri_mismatch|unauthorized_client|invalid_client|deleted_client|invalid_request/g),
+    ),
   ];
-  const said = page.match(/(AADSTS\d+:|redirect_uri|invalid_request)[^<]{0,300}/g)?.slice(0, 4) ?? [];
+  const said =
+    page.match(/(AADSTS\d+:|redirect_uri|unauthorized_client|invalid_request)[^<]{0,300}/g)?.slice(0, 4) ?? [];
   record(check, "FAILED", `HTTP ${r.status}, the provider says ${codes.join(", ") || "something else"}`);
   seal("detail", JSON.stringify({ check, path, title: /<title>([^<]*)/.exec(page)?.[1], said }).slice(0, 6000));
 }
@@ -310,25 +313,18 @@ async function provider(origin, id) {
   hide(q.get("client_id"));
   seal("detail", `${id} client ID ${q.get("client_id")}`);
   record(`${name}: client ID is entered`, "PASSED");
-  await registered(`${name}: knows this client and this callback`, to, callback);
-  if (id === "microsoft") {
-    const personal = to.href.replace("/common/", "/consumers/");
-    await registered(`${name}: lets personal accounts use this client`, personal, callback);
-  }
+  // Microsoft gives no such answer on the address for all accounts, so the one for personal accounts is asked.
+  const address = to.href.replace("/common/", "/consumers/");
+  await registered(`${name}: knows this client and this callback`, address, callback);
   const login = started.headers.getSetCookie().find((one) => one.startsWith("__Host-aidar_login="));
   const made = new URLSearchParams({ code: "not-a-real-code", state: q.get("state") });
-  const ended = await fetch(`${callback}?${made}`, {
-    redirect: "manual",
-    headers: { cookie: login?.split(";")[0] ?? "", "sec-fetch-mode": "navigate", accept: "text/html" },
-  });
-  const result = new URL(ended.headers.get("location") ?? "https://nowhere.invalid").searchParams.get("sign_in");
-  // "unavailable" here means that the provider refused this deployment, which a wrong client secret causes.
-  const says = { stopped: "PASSED", unavailable: "BLOCKED" }[result] ?? "FAILED";
-  const detail = {
-    stopped: "refused as it should be",
-    unavailable: "the provider refused the client, look at the client secret",
-  };
-  record(`${name}: a made-up code signs nobody in`, says, detail[result] ?? `HTTP ${ended.status}`);
+  const ended = await fetch(`${callback}?${made}`, { headers: { cookie: login?.split(";")[0] ?? "" } });
+  const { code } = await ended.json().catch(() => ({}));
+  // UNAVAILABLE means that the provider refused this deployment, which a wrong client secret causes. The other answer
+  // does not prove the secret: a provider may look at the code first.
+  const says = { UNAUTHENTICATED: "PASSED", UNAVAILABLE: "BLOCKED" }[code] ?? "FAILED";
+  const detail = code === "UNAVAILABLE" ? "the provider refused the client, look at the client secret" : code;
+  record(`${name}: a made-up code signs nobody in`, says, detail ?? `HTTP ${ended.status}`);
 }
 
 /** When a setting was changed last, and whether each one is still a secret. Values are neither asked for nor printed. */
