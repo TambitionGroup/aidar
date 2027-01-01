@@ -9,7 +9,7 @@ The Owner approved stage 3 on 1 January 2027. This thread has the side of the ex
 | Step | State |
 | --- | --- |
 | XO-08 Mail reading on request | Done, with the final migration 0050. Review passed in round 1 of 3 at 741a3ff (L220 to L224 logged), full GitHub run passed at 741a3ff. Neon test project: PASSED, run 53166511154 |
-| XO-04 Brief author and Watch, PA-03 Morning Brief | Built, one delivery, provisional migrations 0071 to 0073. Review passed in round 3 of 3 at e400208 (L225 to L231 logged). Neon test project: NOT_RUN |
+| XO-04 Brief author and Watch, PA-03 Morning Brief | Done, one delivery, with the final migrations 0051 to 0053. Review passed in round 3 of 3 at e400208 (L225 to L231 logged). On GitHub the full run passed at e400208 and the page tests at 4b841e7, after a correction of their helper. Neon test project: NOT_RUN |
 | XO-02 Mail operators | Built, provisional migrations 0074 and 0075. Independent review: NOT_RUN. Neon test project: NOT_RUN |
 | XO-03, XO-05 | Not begun |
 
@@ -77,9 +77,9 @@ Built from pull request 2 at 7ef385a (row A-107, Data Design 14: The Morning Bri
 
 | Part | Where |
 | --- | --- |
-| The cutoff, `publish_brief`, reading an edition, the results of the monitors, since the brief, brief and Watch on Home | Migration 0071 |
-| `search_records` without words | Migration 0072 |
-| Saving, changing and deciding rules, the limits of a monitor, the rules in `get_context` | Migration 0073 |
+| The cutoff, `publish_brief`, reading an edition, the results of the monitors, since the brief, brief and Watch on Home | Migration 0051 |
+| `search_records` without words | Migration 0052 |
+| Saving, changing and deciding rules, the limits of a monitor, the rules in `get_context` | Migration 0053 |
 | The routes `/briefs/{date}`, `/monitors/{id}`, `/rules` and the two tools | `packages/contracts/src/knowledge/brief.ts`, `apps/api/src/operations.ts`, `handlers.ts`, `mcp.ts` |
 | The sealed cutoff | `apps/api/src/brief-cutoff.ts` |
 | The pack R3 | `packages/contracts/src/operators/roles.ts`, written to `integrations/operators` |
@@ -105,7 +105,7 @@ Choices in the code:
 For other threads:
 
 1. Thread A, PA-02: `ops.new_rule`, `ops.change_rule` and `ops.decide_rule` are what the approval of a proposal of the kind rule calls. They take the expected version, raise nothing for a stale version or a refusal, and answer `{outcome: done, result, health}` or the refusal. The caller keeps the receipt. `report.brief_section` and `report.monitor_result` must take a marker that is set later. The edition itself never has one.
-2. Thread A: 0071 replaces `report.changes_since` and edits `report.log_summary`, `api.home`, `api.get_context` and `api.close_run` by single lines, each with a check that it was found once.
+2. Thread A: 0051 replaces `report.changes_since` and edits `report.log_summary`, `api.home`, `api.get_context` and `api.close_run` by single lines, each with a check that it was found once.
 3. Thread C: the contract of Home has `brief`, `monitors`, `changes.since_brief` and `log_summary.watch`. The pages for an edition, a monitor and the rules are not built.
 4. DD-05 and DD-07: text that Aidar withholds from an edition is still in the table, and goes with the closure of the workspace.
 
