@@ -984,6 +984,9 @@ li.row + li.row {
   border-radius: 0 4px 4px 0;
   background: var(--series);
 }
+.bar-fill.near {
+  background: var(--series-2);
+}
 .hatched {
   border: 1.5px solid var(--series);
   background: repeating-linear-gradient(45deg, var(--series) 0 2px, var(--panel) 2px 6px);
@@ -993,6 +996,10 @@ li.row + li.row {
   text-align: right;
   font-variant-numeric: tabular-nums lining-nums;
   color: var(--ink);
+}
+/* The names may be long here: they break, and the bars keep their room. */
+.days-left {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) max-content;
 }
 .legend {
   display: flex;
@@ -1016,6 +1023,9 @@ li.row + li.row {
 }
 .swatch.series {
   background: var(--series);
+}
+.swatch.near {
+  background: var(--series-2);
 }
 .swatch.hatched {
   background: repeating-linear-gradient(45deg, var(--series) 0 2px, var(--panel) 2px 6px);
@@ -1481,7 +1491,8 @@ fieldset.choice {
   font-size: calc(13 * var(--u));
   color: var(--ink2);
 }
-.field input {
+.field input,
+.field select {
   width: 100%;
   min-width: 0;
   min-height: 44px;

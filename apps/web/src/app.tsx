@@ -22,6 +22,8 @@ import { NotFound, Original, Sources } from "./screens/plain.tsx";
 import { Settings } from "./screens/settings.tsx";
 import { SignIn } from "./screens/sign-in.tsx";
 import { SignInEnds } from "./screens/sign-in-ends.tsx";
+import { TaskScreen } from "./screens/task.tsx";
+import { TasksScreen } from "./screens/tasks.tsx";
 import { Today } from "./screens/today.tsx";
 import { WikiScreen } from "./screens/wiki.tsx";
 import type { Copy, Store } from "./store.ts";
@@ -85,6 +87,10 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
       return <SignInEnds copy={copy} />;
     case "activity":
       return <ActivityScreen group={route.group} until={route.until} />;
+    case "tasks":
+      return <TasksScreen group={route.group} />;
+    case "task":
+      return <TaskScreen key={route.id} id={route.id} />;
     case "log":
       return <LogScreen key={route.date} date={route.date} kind={route.kind} />;
     case "mailRead":
@@ -110,6 +116,7 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
 const screenOf = (route: Route) => {
   const { screen, ...which } = route;
   if ("id" in which) return `${screen} ${which.id}`;
+  if (screen === "tasks") return screen;
   if (route.screen === "log") return `log ${route.date}`;
   return screen === "attention" || screen === "original" ? screen : `${screen} ${Object.values(which).join()}`;
 };

@@ -135,6 +135,11 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D12 | Every request of Home names the kind of device (phone, tablet, desktop). | The last visit is kept for each kind (A-97). A tablet is a touch device whose shorter side has 600 points or more. |
 | D13 | In the log a client is named only when the entry was said through it. For what a client read from a source, the line says "An AI client from" and the source. | The origin of such an entry names the source and not the client. |
 | D14 | Until the page of the proposals is built (PA-02), a proposed change opens on the page of a record, from Today, from the lists, from the log and from a page of knowledge. | `GET /events/{id}` answers for the ID of a proposal and gives the value before and after. An earlier form led to the place of the later page, where the change could not be seen (review of UX-02, MF-1). |
+| D15 | The table "Open items" of Tasks and dates holds the items without a due date and the row of the write-backs. Every item with a date stands in the bars (the nearest 14) and in the table "Dated items", with what waits beside it. | Otherwise an item would stand twice, and its two rows could differ while pages are loaded. |
+| D16 | The steps stand on the page of the item, not in the list. "Set a date" and a closed item lead there. | A step needs the version that the person has seen. |
+| D17 | An amount with a comma is refused with a word and not read as a guess. | "1,234" means two things in the two languages of the accounts. |
+| D18 | After "Withdraw" the page goes to the list. | The item has no page any more. |
+| D19 | The page of an item offers to take it out of its case, not to move it to another one. | No reading gives the open cases yet. Asked of thread A. |
 
 ### Logged, not decided here
 
@@ -142,7 +147,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | --- | --- | --- |
 | D-L1 | Confirm, correct and withdraw an entry that a client reported; the activity of five weeks; search in the log | The steps that bring the routes: KD-09, CP-05, statistics |
 | D-L2 | A run of Activity has no marker, no "not eligible" and no filter in the contract | Next version |
-| D-L3 | The sheet that closes a line keeps the version it opened with: after a refusal it has to be opened again (L1 of the review). | With PA-02 |
+| D-L3 | The sheet that closes a line keeps the version it opened with: after a refusal it has to be opened again (L1 of the review). | Done with the pages of PA-02 |
 | D-L4 | The sheet offers all six reasons for every kind of line (L2). | Next version |
 | D-L5 | "What changed" has no view since the brief cutoff, and no line for a missing brief (L4). | With PA-03 |
 | D-L6 | A correction in the log has no link to the entry that it corrects (L5). The name of the client of a reported entry is not sent (L3, PA-04). | Next version |

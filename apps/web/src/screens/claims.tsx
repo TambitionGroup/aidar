@@ -1,12 +1,13 @@
 // SCR-CLAIMS: each statement that was found in a meeting note gets one answer of the person (UX 17.2). Nothing becomes
 // knowledge, a record or a proposal before that answer.
-import { type FormEvent, type ReactNode, useId, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import type { FailureCode } from "../api.ts";
 import { addDays } from "../format.ts";
 import { Icon } from "../icons.tsx";
 import { useSay } from "../lines.tsx";
 import { Chip, Link, Note, Panel, Table, type Tone, useAnswer, useApp } from "../parts.tsx";
 import { briefPath, historyPath } from "../route.ts";
+import { Field } from "../sheet.tsx";
 import type { Question } from "../store.ts";
 import type { Claim, ClaimReceipt, Claims, ReviewClaimInput } from "../types.ts";
 import { Answered } from "./answered.tsx";
@@ -64,23 +65,6 @@ function StateChip({ claim }: { claim: Claim }) {
   if (claim.review_on && claim.review_on > place.today)
     return <Chip tone="waiting">{t("deferred_to", { day: say.day(claim.review_on) })}</Chip>;
   return <Chip tone="pending">{t("pending")}</Chip>;
-}
-
-type FieldProps = {
-  label: string;
-  type?: "text" | "date";
-  value: string;
-  onChange: (value: string) => void;
-  min?: string;
-};
-function Field({ label, type = "text", value, onChange, min }: FieldProps) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <input id={id} type={type} value={value} min={min} onChange={({ target }) => onChange(target.value)} />
-    </div>
-  );
 }
 
 type Change = NonNullable<ReviewClaimInput["change_kind"]>;

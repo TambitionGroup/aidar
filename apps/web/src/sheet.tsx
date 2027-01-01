@@ -1,0 +1,109 @@
+// A sheet over the page, with a form in it, and the fields of a form.
+import { type FormEvent, type HTMLAttributes, type ReactNode, useId, useRef } from "react";
+import type { FailureCode, Issue } from "./api.ts";
+import { Icon } from "./icons.tsx";
+import { useApp } from "./parts.tsx";
+import { isUnsure } from "./store.ts";
+
+type SheetProps = { title: string; onSubmit: () => void; onClose: () => void; children: ReactNode };
+export function Sheet({ title, onSubmit, onClose, children }: SheetProps) {
+  const { t } = useApp().text;
+  const heading = useId();
+  const sheet = useRef<HTMLDialogElement>(null);
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the Escape key arrives as the cancel event.
+    <dialog
+      ref={(dialog) => {
+        sheet.current = dialog;
+        if (dialog && !dialog.open) dialog.showModal();
+      }}
+      className="sheet"
+      aria-labelledby={heading}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={(event) => event.target === sheet.current && onClose()}
+    >
+      <form
+        className="sheet-body fields"
+        noValidate
+        onSubmit={(event: FormEvent) => {
+          event.preventDefault();
+          onSubmit();
+        }}
+      >
+        <div className="panel-head">
+          <h2 id={heading}>{title}</h2>
+          <button type="button" className="round" aria-label={t("close")} onClick={onClose}>
+            <Icon name="close" size={20} />
+          </button>
+        </div>
+        {children}
+      </form>
+    </dialog>
+  );
+}
+
+type FieldProps = {
+  label: string;
+  type?: "text" | "date";
+  value: string;
+  onChange: (value: string) => void;
+  min?: string;
+  max?: string;
+  inputMode?: HTMLAttributes<HTMLInputElement>["inputMode"];
+};
+export function Field({ label, type = "text", value, onChange, min, max, inputMode }: FieldProps) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input {...{ id, type, value, min, max, inputMode }} onChange={({ target }) => onChange(target.value)} />
+    </div>
+  );
+}
+type PickProps = {
+  label: string;
+  value: string;
+  options: { value: string; name: string }[];
+  onChange: (value: string) => void;
+};
+export function Pick({ label, value, options, onChange }: PickProps) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <select id={id} value={value} onChange={({ target }) => onChange(target.value)}>
+        {options.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.name}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+export type Refused = { failure: FailureCode; issues: Issue[]; current: Record<string, unknown> };
+/** Why a change was not taken: the outcome is not known, or the reasons of the service in words. */
+export function Refusal({ refused: { failure, issues }, children }: { refused: Refused; children?: ReactNode }) {
+  const { text } = useApp();
+  const { t } = text;
+  const reasons = [...new Set(issues.map(({ reason }) => text.word(reason)))].filter(Boolean);
+  const moved = failure === "STALE_VERSION" || failure === "NOT_FOUND";
+  const said = isUnsure(failure)
+    ? [t("outcome_unknown")]
+    : [t("not_saved_change"), ...reasons, moved && !children && t("amount_moved")];
+  return (
+    <Problem>
+      {said.filter(Boolean).join(" ")} {children}
+    </Problem>
+  );
+}
+export const Problem = ({ children }: { children: ReactNode }) => (
+  <p className="line tone-failed" role="alert">
+    <Icon name="failed" size={16} />
+    <span>{children}</span>
+  </p>
+);

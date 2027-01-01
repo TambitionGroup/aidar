@@ -1,5 +1,5 @@
 // SCR-ACTIVITY: what ran, what stayed open, what was committed and who did it (UX 21.4; REL-03, REL-05, FAM-04).
-import { type FormEvent, type ReactNode, useId, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
 import type { FailureCode } from "../api.ts";
 import { PartsBar } from "../changes.tsx";
 import { addDays, formatDate, formatDay, formatNear, formatTime } from "../format.ts";
@@ -8,6 +8,7 @@ import { BeganAgain, type More, MoreButton, useMore } from "../more.tsx";
 import { Chip, Choice, Link, Note, Outside, Panel, Table, type Tone, useAnswer, useApp } from "../parts.tsx";
 import { ACTIVITY_GROUPS, type ActivityGroup, activityPath, itemPath, originalAddress } from "../route.ts";
 import { navigate } from "../router.ts";
+import { Field, Sheet } from "../sheet.tsx";
 import type { Question } from "../store.ts";
 import type { Activity, CloseExceptionInput, ExceptionReceipt } from "../types.ts";
 import { Answered } from "./answered.tsx";
@@ -349,7 +350,7 @@ function Exceptions({ data, rows, head, foot, shown }: ExceptionsProps) {
       {foot}
       {closing && (
         <ClosingSheet
-          line={closing}
+          line={rows.find(({ id }) => id === closing.id) ?? closing}
           name={named("exception", closing.kind)}
           shown={shown}
           onEnd={(closed) => {
@@ -371,16 +372,12 @@ type SheetProps = { line: Line; name: string; shown: Question; onEnd: (closed: b
 function ClosingSheet({ line, name, shown, onEnd }: SheetProps) {
   const { store, state, text } = useApp();
   const { t } = text;
-  const note = useId();
-  const title = useId();
-  const sheet = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState<CloseExceptionInput["reason"] | "">("");
   const [words, setWords] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const blocked = busy || !state.online;
-  async function save(event: FormEvent) {
-    event.preventDefault();
+  async function save() {
     if (blocked) return;
     if (!reason) return setProblem("choose");
     setBusy(true);
@@ -396,62 +393,38 @@ function ClosingSheet({ line, name, shown, onEnd }: SheetProps) {
   const uncertain = problem === "OFFLINE" || problem === "UNAVAILABLE";
   const moved = problem === "STALE_VERSION" || problem === "INVALID" || problem === "NOT_FOUND";
   return (
-    // biome-ignore lint/a11y/useKeyWithClickEvents: the Escape key arrives as the cancel event.
-    <dialog
-      ref={(dialog) => {
-        sheet.current = dialog;
-        if (dialog && !dialog.open) dialog.showModal();
-      }}
-      className="sheet"
-      aria-labelledby={title}
-      onCancel={(event) => {
-        event.preventDefault();
-        onEnd(false);
-      }}
-      onClick={(event) => event.target === sheet.current && onEnd(false)}
-    >
-      <form className="sheet-body fields" onSubmit={save}>
-        <div className="panel-head">
-          <h2 id={title}>{t("act_close_title")}</h2>
-          <button type="button" className="round" aria-label={t("close")} onClick={() => onEnd(false)}>
-            <Icon name="close" size={20} />
-          </button>
-        </div>
-        <p>{[name, line.source_alias].filter(Boolean).join(", ")}</p>
-        <Choice
-          label={t("act_close_title")}
-          options={REASONS.map((one) => ({ value: one, name: text.word(`closing.${one}`) }))}
-          value={reason as CloseExceptionInput["reason"]}
-          choose={(chosen) => {
-            setReason(chosen);
-            setProblem(null);
-          }}
-        />
-        <div className="field wide">
-          <label htmlFor={note}>{t("act_close_note")}</label>
-          <input id={note} type="text" value={words} onChange={({ target }) => setWords(target.value)} />
-        </div>
-        {problem && (
-          <p className="line tone-failed" role="alert">
-            <Icon name="failed" size={16} />
-            <span>
-              {problem === "choose"
-                ? t("act_choose_reason")
-                : uncertain
-                  ? t("outcome_unknown")
-                  : t("not_recorded_answer")}
-              {moved && ` ${t("amount_moved")}`}
-            </span>
-          </p>
-        )}
-        <div className="actions">
-          <button type="submit" className="button primary" aria-disabled={blocked || undefined}>
-            {t("act_close_it")}
-          </button>
-        </div>
-        <Note>{t("act_close_means")}</Note>
-      </form>
-    </dialog>
+    <Sheet title={t("act_close_title")} onSubmit={save} onClose={() => onEnd(false)}>
+      <p>{[name, line.source_alias].filter(Boolean).join(", ")}</p>
+      <Choice
+        label={t("act_close_title")}
+        options={REASONS.map((one) => ({ value: one, name: text.word(`closing.${one}`) }))}
+        value={reason as CloseExceptionInput["reason"]}
+        choose={(chosen) => {
+          setReason(chosen);
+          setProblem(null);
+        }}
+      />
+      <Field label={t("act_close_note")} value={words} onChange={setWords} />
+      {problem && (
+        <p className="line tone-failed" role="alert">
+          <Icon name="failed" size={16} />
+          <span>
+            {problem === "choose"
+              ? t("act_choose_reason")
+              : uncertain
+                ? t("outcome_unknown")
+                : t("not_recorded_answer")}
+            {moved && ` ${t("amount_moved")}`}
+          </span>
+        </p>
+      )}
+      <div className="actions">
+        <button type="submit" className="button primary" aria-disabled={blocked || undefined}>
+          {t("act_close_it")}
+        </button>
+      </div>
+      <Note>{t("act_close_means")}</Note>
+    </Sheet>
   );
 }
 
