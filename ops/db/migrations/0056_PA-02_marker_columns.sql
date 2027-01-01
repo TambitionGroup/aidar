@@ -46,7 +46,6 @@ alter table life.event add column health_taken boolean not null default false, a
 alter table life.obligation add column health_taken boolean not null default false,
   add column case_id uuid, add foreign key (tenant_id, case_id) references knowledge."case",
   add column beside_event_id uuid, add foreign key (tenant_id, beside_event_id) references life.event,
-  add constraint one_event check (num_nonnulls(event_id, beside_event_id) <= 1),
   add column priority text check (priority in ('high', 'medium', 'low')),
   add column done_on date,
   add column repeat_every integer check (repeat_every between 1 and 1000),
