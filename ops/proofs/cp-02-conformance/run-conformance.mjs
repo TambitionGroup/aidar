@@ -81,7 +81,7 @@ try { await c.connect(); await c.query("begin; set local role aidar_ddl; drop sc
   const { rows } = await c.query("select count(*)::int as n from ops.schema_migration"); console.log("removed, " + rows[0].n + " migrations in the ledger"); }
 catch (e) { console.log("database error " + e.code); process.exitCode = 1; } finally { await c.end().catch(() => {}); }`;
 
-// The free plan allows ten branches at a time, so a temporary one lives for two hours only.
+// The free plan allows ten branches at a time, so a temporary one is deleted after it passed, and lives for two hours at most.
 async function temporaryBranch(project, label) {
   const made = await nn(`/projects/${project}/branches`, "POST", {
     branch: {
@@ -116,7 +116,13 @@ async function temporaryBranch(project, label) {
     return hide(url.href);
   };
   record(`${label}: temporary branch of the test project`, "PASSED", "expires after 2 hours, 0.25 CU");
-  return { owner, as, ready: () => settled(project) };
+  // Only the branch that this run made, by its own ID. After a failure it stays until it expires, so that one can look.
+  const remove = async () => {
+    await settled(project);
+    await nn(`/projects/${project}/branches/${branch}`, "DELETE");
+    record(`${label}: temporary branch deleted`, "PASSED");
+  };
+  return { owner, as, ready: () => settled(project), remove };
 }
 
 /** Bootstrap, API passwords, migrations and release check with one version of the database base. */
@@ -211,12 +217,14 @@ async function upgrade(project) {
   step("upgrade: release check as aidar_migrator", CURRENT, [CLI, "check"], env);
   step("upgrade: every row of the previous version is still there", CURRENT, [ROWS, "compare", COPY], env);
   conformance("upgrade", CURRENT, logins);
+  await target.remove();
 }
 async function fresh(project) {
   const target = await temporaryBranch(project, "fresh");
   const logins = await install("fresh", CURRENT, target);
   conformance("fresh", CURRENT, logins);
   scale("fresh", CURRENT, logins, target.owner); // last, because it replaces the clock and gives the owner more rights
+  await target.remove();
 }
 
 async function main() {
