@@ -170,6 +170,119 @@ describe("the evening of 12 February", () => {
     expect(next.outcomes?.find((g) => g.outcome === "completed")).toMatchObject({ total: 0, items: [] });
     expect(next).toMatchObject({ date: "2027-02-13", total: 0, earlier: "2027-02-12" });
   });
+
+  const group = async (outcome: string, now = EVENING) =>
+    (await read({}, now)).outcomes?.find((g) => g.outcome === outcome);
+
+  it("asks for an answer to an urgent message that could not be filed, and not only for a look", async () => {
+    const line = { tenant_id: a.tenant, exception_id: id("x/urgent"), kind: "marked_urgent_unplaced" };
+    const source = { connection_id: id("SRC-A-GMAIL"), source_ref: "DOC-NOTICE", source_revision: "1" };
+    const { rows: known } = await db.admin.query(
+      "select evidence_id from source.evidence where tenant_id = $1 limit 1",
+      [a.tenant],
+    );
+    await put(db.admin, "ops.exception", {
+      ...line,
+      ...source,
+      evidence_id: known[0].evidence_id,
+      object_kind: "message",
+      owner_account_id: a.account,
+    });
+    expect((await group("failed"))?.items.find((i) => i.record_id === line.exception_id)?.next).toEqual({
+      key: "next.your_answer",
+    });
+    await db.admin.query("delete from ops.exception where exception_id = $1", [line.exception_id]);
+  });
+
+  it("does not name who an item about health waits for", async () => {
+    const item = { tenant_id: a.tenant, obligation_id: id("OB-HEALTH-WAITS"), domain: "health", kind: "follow_up" };
+    const waits = { state: "waiting", waiting_on: "Clinic of a secret", waiting_since: "2027-02-10" };
+    await put(db.admin, "life.obligation", {
+      ...item,
+      ...waits,
+      title: "Call about a secret",
+      health_subject_id: a.self,
+    });
+    const waiting = await group("waiting");
+    expect(waiting?.items.find((i) => i.record_id === item.obligation_id)?.next).toEqual({ key: "next.waits" });
+    expect(JSON.stringify(waiting)).not.toContain("secret");
+    await db.admin.query("delete from life.obligation where obligation_id = $1", [item.obligation_id]);
+  });
+
+  it("does not take an item that is open again for a completed one", async () => {
+    const turn = (state: string) =>
+      db.admin.query("update life.obligation set state = $2 where obligation_id = $1", [id("M1"), state]);
+    await turn("open");
+    expect(await group("completed")).toMatchObject({ total: 0, items: [] });
+    await turn("done");
+    expect(await group("completed")).toMatchObject({ total: 1 });
+  });
+
+  it("shows no reviewed statement of a note that is not proven any more", async () => {
+    const turn = (state: string) =>
+      db.admin.query(
+        "update source.evidence e set availability = $1 from source.meeting_revision r where r.evidence_id = e.evidence_id",
+        [state],
+      );
+    await turn("unverified");
+    expect((await read({ kind: "review" })).entries).toEqual([]);
+    await turn("available");
+    expect((await read({ kind: "review" })).entries).toHaveLength(2);
+  });
+
+  it("does not show a proposal that ended with the source of its last revision", async () => {
+    const proposal_id = id("PROP-GONE");
+    const own = { tenant_id: a.tenant, proposal_id };
+    await put(db.admin, "life.proposal", {
+      ...own,
+      kind: "task_move",
+      changes_provider: false,
+      state: "proposed",
+      current_revision_no: 2,
+    });
+    const { rows } = await db.admin.query(
+      "select evidence_id from source.evidence where tenant_id = $1 and availability = 'available' order by evidence_id limit 2",
+      [a.tenant],
+    );
+    for (const [n, { evidence_id }] of rows.entries())
+      await put(db.admin, "life.proposal_revision", {
+        ...{ ...own, revision_no: n + 1, title: "Move a task", content: {}, digest: Buffer.alloc(32, n + 1) },
+        ...{ made_by: a.account, evidence_id },
+      });
+    await put(db.admin, "report.daily_log", {
+      ...{ tenant_id: a.tenant, object_kind: "proposal", object_id: proposal_id, material_revision: 1 },
+      ...{ change_type: "proposal.proposed", recorded_at: EVENING, business_date: "2027-02-12" },
+      ...{ zone: "America/Toronto", actor: a.account, provenance: "operator", certainty: "evidenced" },
+    });
+    const shown = async () => (await read()).entries.filter((e) => e.record_id === proposal_id).length;
+    expect(await shown()).toBe(1);
+    await db.admin.query("update source.evidence set availability = 'suppressed' where evidence_id = $1", [
+      rows[1].evidence_id,
+    ]);
+    await db.admin.query("update life.proposal set state = 'withdrawn' where proposal_id = $1", [proposal_id]);
+    expect(await shown()).toBe(0);
+  });
+
+  it("counts a statement that was put off once, from its day on among what is pending", async () => {
+    const claim = claimId(a, "CLAIM-ACT-1", 2);
+    const body = { disposition: "defer", review_on: "2027-02-16" };
+    const put_off = await callApi<Answer>(
+      db.app,
+      ["user", a.session, "rest:reviewClaim"],
+      "api.review_claim",
+      { ...write(body), claim_id: claim, expected_version: 1, ...body },
+      { now: EVENING, mode: "write" },
+    );
+    expect(put_off.outcome).toBe("committed");
+    const places = async (now: string) =>
+      ((await read({}, now)).outcomes ?? []).flatMap((g) =>
+        g.items.filter((i) => i.record_id === claim).map((i) => [g.outcome, i.next]),
+      );
+    expect(await places("2027-02-15T12:00:00-05:00")).toEqual([
+      ["deferred", { key: "next.look_again", params: { date: "2027-02-16" } }],
+    ]);
+    expect(await places("2027-02-16T12:00:00-05:00")).toEqual([["pending", { key: "next.your_answer" }]]);
+  });
 });
 
 describe("the entries of messages", () => {
@@ -246,6 +359,12 @@ describe("the entries of messages", () => {
     const first = await send(noon(2), { amount: "1400.00", received_at: noon(2) });
     await send(noon(3), { amount: "1400.00", received_at: noon(3), instance: first.instance });
     expect(await read(noon(3))).toMatchObject({ total: 0, entries: [] });
+  });
+
+  it("puts a change of the evening into the day of the person, and not into the next one", async () => {
+    const evening = "2027-03-24T21:30:00-04:00";
+    const { event_id } = await send(evening, { amount: "1400.00" });
+    expect(await read(evening)).toMatchObject({ date: "2027-03-24", total: 1, entries: [{ record_id: event_id }] });
   });
 
   it("leaves out an entry whose only source was withdrawn, also as a day to go to", async () => {
@@ -327,6 +446,10 @@ describe("the entries of messages", () => {
     const corrected = await change(2, 11, "event.corrected", made.id, null);
     expect((await read(noon(11))).entries).toMatchObject([{ id: corrected, corrects: made.id, withdrawn: null }]);
     expect((await read(noon(11), { date: "2027-03-10" })).entries, "the earlier entry stays").toEqual([made]);
+
+    await availability(event.message, "revoked");
+    expect((await read(noon(11))).entries, "no way to an entry that is not shown").toMatchObject([{ corrects: null }]);
+    await availability(event.message, "available");
 
     await change(3, 12, "event.withdrawn", corrected, "Entered twice");
     await db.admin.query("update life.event set state = 'withdrawn' where event_id = $1", [event.event_id]);

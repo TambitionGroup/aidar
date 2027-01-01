@@ -369,6 +369,26 @@ describe("a submission that is held", () => {
     expect(await r.state()).toEqual({ stands: ["100.00"], waits: ["106.00 other_amount_in_message"] });
     expect(await r.lines()).toHaveLength(1);
   });
+  it("adds nothing when a message that waits is read again with the amount that stands", async () => {
+    const r = renewal();
+    const message = `m-${randomUUID()}`;
+    await r.send("100.00", { received: -60 });
+    await r.send("110.00", { message });
+    const before = await facts(r.event);
+    expect((await r.send("100.00", { message })).data.disposition).toBe("unchanged");
+    expect(await facts(r.event)).toEqual(before);
+    expect(await r.state()).toEqual({ stands: ["100.00"], waits: ["110.00 order_unknown"] });
+  });
+  it("gives the present reason when the same message is sent again after the decision", async () => {
+    const r = renewal();
+    const message = `m-${randomUUID()}`;
+    await r.send("100.00", { received: -60 });
+    await r.send("110.00", { message });
+    await db.admin.query("update life.event set state = 'confirmed' where event_id = $1", [r.event]);
+    expect((await r.send("110.00", { message })).data).toMatchObject({ reason: "decided", resend: null });
+    expect(await r.state()).toEqual({ stands: ["100.00"], waits: ["110.00 decided"] });
+    expect(open(await r.lines())).toHaveLength(1);
+  });
   it("asks also when the amount that waits is read again with another one", async () => {
     const r = renewal();
     const message = `m-${randomUUID()}`;
@@ -408,6 +428,19 @@ describe("a submission that is held", () => {
         expect.objectContaining({ kind: "held_message", object_kind: "message", object_id: r.event, state: "open" }),
       ]);
     }
+  });
+  it("puts the question about the amount in the place of that line when the message is read again", async () => {
+    const r = renewal();
+    const message = `m-${randomUUID()}`;
+    await r.send("100.00", { received: -60 });
+    await db.admin.query("update life.event set state = 'confirmed' where event_id = $1", [r.event]);
+    await r.send(null, { message, received: -30 });
+    r.at(5);
+    expect((await r.send("110.00", { message, received: -30 })).data.reason).toBe("decided");
+    expect((await r.lines()).map((l) => [l.object_kind, l.state, l.closed_reason])).toEqual([
+      ["message", "resolved", "replaced"],
+      ["event", "open", null],
+    ]);
   });
   it("asks nobody about a message that Aidar knew before the decision", async () => {
     const r = renewal();
@@ -560,6 +593,24 @@ describe("the answer of a person", () => {
       expect((await r.send("130.00", { received: 150 })).data.disposition, answer).toBe("revised");
       expect(await r.state()).toMatchObject({ stands: ["130.00"] });
     }
+  });
+  it("covers a mail that the person saw, also when the clock of its sender was ahead", async () => {
+    const r = renewal();
+    await r.send("100.00", { received: -60 });
+    await r.send("105.00", { received: 4 });
+    const message = `m-${randomUUID()}`;
+    await r.send("110.00", { message });
+    await r.at(1).choose(await r.evidenceOf(message), "use");
+    expect((await r.at(3).send("120.00", { received: 2 })).data.disposition).toBe("revised");
+    expect(await r.state()).toEqual({ stands: ["120.00"], waits: [] });
+  });
+  it("does not cover the next revision of a file, which has no time of its own", async () => {
+    const r = renewal();
+    await r.file("F", 1, "100.00");
+    await r.at(1).file("F", 1, "104.00");
+    await r.at(2).choose((await r.waiting())[0]?.evidence as string, "use");
+    expect((await r.at(3).file("F", 2, "120.00")).data.reason).toBe("order_unknown");
+    expect(await r.state()).toEqual({ stands: ["104.00"], waits: ["120.00 order_unknown"] });
   });
   it("still keeps a mail as support that is older than a mail with the current amount", async () => {
     const { r, evidence } = await waitingOne();
