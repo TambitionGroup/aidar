@@ -367,13 +367,18 @@ const REASONS = [
   ...(["handled_elsewhere", "filed_by_hand", "not_needed"] as const),
   ...(["not_urgent", "no_mark_in_source", "not_health"] as const),
 ] satisfies CloseExceptionInput["reason"][];
-type Problem = FailureCode | "choose";
+/** With these two the person says that the sender marked without need, so the sheet asks about the sender (UX 03.7). */
+const ABOUT_SENDER: CloseExceptionInput["reason"][] = ["not_urgent", "no_mark_in_source"];
+const hasSender = ({ kind, object_kind }: Line) => kind === "marked_urgent_unplaced" && object_kind === "message";
+type Problem = FailureCode | "choose" | "senders_full" | "sender_stays";
 type SheetProps = { line: Line; name: string; shown: Question; onEnd: (closed: boolean) => void };
 function ClosingSheet({ line, name, shown, onEnd }: SheetProps) {
   const { store, state, text } = useApp();
   const { t } = text;
   const [reason, setReason] = useState<CloseExceptionInput["reason"] | "">("");
   const [words, setWords] = useState("");
+  const [counts, setCounts] = useState<"yes" | "no">("yes");
+  const asks = reason !== "" && hasSender(line) && ABOUT_SENDER.includes(reason);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const blocked = busy || !state.online;
@@ -383,14 +388,27 @@ function ClosingSheet({ line, name, shown, onEnd }: SheetProps) {
     setBusy(true);
     setProblem(null);
     const said = words.trim();
-    const input: CloseExceptionInput = { expected_version: line.row_version, reason, ...(said && { note: said }) };
+    const input: CloseExceptionInput = {
+      ...{ expected_version: line.row_version, reason },
+      ...(said && { note: said }),
+      ...(asks && counts === "no" && { sender_counts: false }),
+    };
     const sent = await store.send<ExceptionReceipt>(`/api/v1/exceptions/${line.id}/closure`, input, shown);
     setBusy(false);
     if (!sent) return;
-    if ("failure" in sent) return setProblem(sent.failure);
+    if ("failure" in sent) {
+      const sender = sent.issues.find(({ path }) => path[0] === "sender_counts");
+      if (!sender) return setProblem(sent.failure);
+      return setProblem(sender.reason === "issue.out_of_range" ? "senders_full" : "sender_stays");
+    }
     onEnd(true);
   }
-  const uncertain = problem === "OFFLINE" || problem === "UNAVAILABLE";
+  const said = (): string => {
+    if (problem === "choose") return t("act_choose_reason");
+    if (problem === "senders_full") return `${t("act_senders_full")} ${t("act_sender_without")}`;
+    if (problem === "sender_stays") return `${t("act_sender_stays")} ${t("act_sender_without")}`;
+    return t(problem === "OFFLINE" || problem === "UNAVAILABLE" ? "outcome_unknown" : "not_recorded_answer");
+  };
   const moved = problem === "STALE_VERSION" || problem === "INVALID" || problem === "NOT_FOUND";
   return (
     <Sheet title={t("act_close_title")} onSubmit={save} onClose={() => onEnd(false)}>
@@ -404,16 +422,30 @@ function ClosingSheet({ line, name, shown, onEnd }: SheetProps) {
           setProblem(null);
         }}
       />
+      {asks && (
+        <div>
+          <p aria-hidden="true">{t("act_sender")}</p>
+          <Choice
+            label={t("act_sender")}
+            options={[
+              { value: "yes", name: t("yes") },
+              { value: "no", name: t("pro_no") },
+            ]}
+            value={counts}
+            choose={(chosen) => {
+              setCounts(chosen);
+              setProblem(null);
+            }}
+          />
+          {counts === "no" && <Note>{t("act_sender_no")}</Note>}
+        </div>
+      )}
       <Field label={t("act_close_note")} value={words} onChange={setWords} />
       {problem && (
         <p className="line tone-failed" role="alert">
           <Icon name="failed" size={16} />
           <span>
-            {problem === "choose"
-              ? t("act_choose_reason")
-              : uncertain
-                ? t("outcome_unknown")
-                : t("not_recorded_answer")}
+            {said()}
             {moved && ` ${t("amount_moved")}`}
           </span>
         </p>

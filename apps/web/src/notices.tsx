@@ -3,7 +3,7 @@ import { formatDay, formatTime } from "./format.ts";
 import { Icon } from "./icons.tsx";
 import { Link, useApp } from "./parts.tsx";
 import { proposalsPath } from "./route.ts";
-import { UnfiledLines, UrgentLines } from "./row.tsx";
+import { UnfiledLines, UnfiledMoreLines, UrgentLines } from "./row.tsx";
 import { SignInLine } from "./sign-in-notice.tsx";
 import type { Copy } from "./store.ts";
 
@@ -30,6 +30,7 @@ export function Notices({ copy, unfiled = true }: { copy: Copy; unfiled?: boolea
         </Link>
       )}
       {unfiled && <UnfiledLines lines={home.data.unfiled_urgent} />}
+      {unfiled && <UnfiledMoreLines lines={home.data.unfiled_urgent_more} />}
       {!state.online ? (
         <p className="line tone-stale" role="status">
           <Icon name="stale" size={16} />

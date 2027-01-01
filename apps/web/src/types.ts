@@ -4,7 +4,7 @@ import type * as contract from "@aidar/contracts";
 type Name =
   | ("Coverage" | "Session" | "Home" | "Attention" | "EventDetail")
   | ("MeetingBrief" | "Claims" | "ClaimReceipt" | "WikiPage" | "HistoryAnswer")
-  | ("Sources" | "Clients" | "ConnectionOffer" | "ConnectionAnswer")
+  | ("Sources" | "UnmuteReceipt" | "Clients" | "ConnectionOffer" | "ConnectionAnswer")
   | (
       | "DailyLog"
       | "AmountReceipt"
@@ -58,12 +58,14 @@ export type LogEntry = DailyLog["data"]["entries"][number];
 export type MailButtons = NonNullable<Home["data"]["mail_buttons"]>;
 export type MailProvider = keyof MailButtons;
 export type MailButton = NonNullable<MailButtons[MailProvider]>;
+export type UnmuteReceipt = Of<"UnmuteReceipt">;
 export type MailReader = NonNullable<Sources["data"]["mail_reader"]>;
 export type Attention = Envelope<Of<"Attention">>;
 export type Detail = Envelope<Of<"EventDetail">>;
 export type CaseDetail = NonNullable<Detail["data"]["case"]>;
 export type Item = Home["data"]["next_items"][number];
 export type Unfiled = NonNullable<Home["data"]["unfiled_urgent"]>[number];
+export type UnfiledMore = NonNullable<Home["data"]["unfiled_urgent_more"]>[number];
 export type Brief = Envelope<Of<"MeetingBrief">>;
 export type BriefLine = Brief["data"]["items"][number];
 export type Claims = Envelope<Of<"Claims">>;

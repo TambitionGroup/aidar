@@ -36,12 +36,19 @@ type Fact = Event["facts"][number];
 const MAP_LIMIT = 4;
 
 function useNames() {
-  const { t } = useApp().text;
+  const { text, place } = useApp();
+  const { t } = text;
   const kind = (source: Source): TextKey =>
     source.kind === "mail_reference" ? "mail_message" : source.kind === "meeting_note" ? "meeting_note" : "document";
   return {
     name: (source: Source) => source.name ?? t(kind(source)),
     revision: ({ revision }: Source) => (revision === null ? "" : t("revision", { revision })),
+    /** The day that puts a source in its order. It stands only where the service says something about it. */
+    day: ({ received_at: came, document_date: dated }: Source): string => {
+      if (came !== undefined) return came ? t("ev_received", { when: formatDay(came, place) }) : t("ev_not_received");
+      if (dated === undefined) return "";
+      return dated ? t("ev_dated", { day: formatDate(dated, place.zone, place.locale) }) : t("ev_not_dated");
+    },
     icon: ({ kind }: Source) => (kind === "mail_reference" ? "mail" : "document") as "mail" | "document",
   };
 }
@@ -229,7 +236,7 @@ function Original({ source, children }: { source: Source; children: ReactNode })
 
 function Evidence({ id, event, from }: { id: string; event: Event; from: Bucket | null }) {
   const { t } = useApp().text;
-  const { name, revision, icon } = useNames();
+  const { name, revision, day, icon } = useNames();
   const { evidence } = event;
   return (
     <Panel
@@ -252,7 +259,8 @@ function Evidence({ id, event, from }: { id: string; event: Event; from: Bucket 
             </span>
             <span className="row-body">
               <strong>{name(source)}</strong>
-              <span>{[source.source_alias, revision(source)].filter(Boolean).join(" · ")}</span>
+              <span>{[source.source_alias, revision(source), day(source)].filter(Boolean).join(" · ")}</span>
+              {source.sender_calls_urgent && <span>{t("ev_calls_urgent")}</span>}
             </span>
             <Original source={source}>{null}</Original>
           </li>
@@ -394,7 +402,7 @@ function EvidenceMap({ event }: { event: Event }) {
 function EvidenceSheet({ id, event, from }: { id: string; event: Event; from: Bucket | null }) {
   const { text } = useApp();
   const { t } = text;
-  const { name, revision } = useNames();
+  const { name, revision, day } = useNames();
   const sheet = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = sheet.current;
@@ -441,6 +449,8 @@ function EvidenceSheet({ id, event, from }: { id: string; event: Event; from: Bu
                     {name(source)}
                     <small>{source.source_alias}</small>
                     {source.revision !== null && <small>{revision(source)}</small>}
+                    {day(source) && <small>{day(source)}</small>}
+                    {source.sender_calls_urgent && <small>{t("ev_calls_urgent")}</small>}
                   </>,
                   supportOf(source, facts).own.length === 0 ? (
                     t("linked_only")

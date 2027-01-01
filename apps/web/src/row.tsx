@@ -3,9 +3,9 @@ import { formatDay, formatTime } from "./format.ts";
 import { Icon } from "./icons.tsx";
 import { wayTo } from "./opens.ts";
 import { Chip, iconOf, Link, Outside, toneOf, useApp } from "./parts.tsx";
-import { activityPath, type Bucket, itemPath, originalAddress, reviewPath } from "./route.ts";
+import { activityPath, attentionPath, type Bucket, itemPath, originalAddress, reviewPath } from "./route.ts";
 import type { TextKey } from "./text.ts";
-import type { Item, OnToday, Unfiled } from "./types.ts";
+import type { Item, OnToday, Unfiled, UnfiledMore } from "./types.ts";
 
 type Target = Pick<Item, "next_action" | "record_id" | "opens">;
 /** What these name is no record: a failure and a line of the exceptions. */
@@ -114,5 +114,16 @@ export function UnfiledLines({ lines }: { lines: Unfiled[] | undefined }) {
       <span>{text.word(line.text_key)}</span>
       <Icon name="external" size={14} />
     </Outside>
+  ));
+}
+/** Everybody can send a mail that calls itself urgent. So Today has three lines of a mailbox, and a number for the others. */
+export function UnfiledMoreLines({ lines }: { lines: UnfiledMore[] | undefined }) {
+  const { t } = useApp().text;
+  return lines?.map(({ source_id, source_alias: source, count }) => (
+    <Link key={source_id} className="line tone-overdue" to={attentionPath("needs_attention")}>
+      <Icon name="overdue" size={16} />
+      <span>{t(count === 1 ? "unfiled_one_more" : "unfiled_more", { count, source })}</span>
+      <Icon name="chevron" size={14} />
+    </Link>
   ));
 }

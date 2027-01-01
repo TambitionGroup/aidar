@@ -1,5 +1,6 @@
 // One change that a person sends from a page, and what came of it.
 import { useState } from "react";
+import type { Method } from "./api.ts";
 import { useApp } from "./parts.tsx";
 import type { Refused } from "./sheet.tsx";
 import type { Question } from "./store.ts";
@@ -17,11 +18,11 @@ export function useStep<Receipt>(shown: Question) {
   return {
     ...{ off, receipt, refused, clear },
     /** The receipt, or null when nothing was sent or the service did not take it. */
-    async act(path: string, body: object): Promise<Receipt | null> {
+    async act(path: string, body: object | undefined, method?: Method): Promise<Receipt | null> {
       if (off) return null;
       setBusy(true);
       clear();
-      const sent = await store.send<Receipt>(path, body, shown);
+      const sent = await store.send<Receipt>(path, body, shown, method);
       setBusy(false);
       if (!sent) return null;
       if ("failure" in sent) {
