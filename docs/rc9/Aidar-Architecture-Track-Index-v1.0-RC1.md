@@ -697,6 +697,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N288 | Review of FA-03. An earlier item that ends after a cannot_read took its reminder, priority, waiting state and case with it. | A reminder that the person set is gone | Settled with row FA-03, round 2 |
 | N289 | Review of FA-03. It was not said that a waiting item is an open one here, and that the date shown until the answer is not written. | Two readings of one rule | Settled with row FA-03, round 2 |
 | N290 | Review of N284. retry after an uncertain attempt can answer text_needed, where correct is not accepted. | The person has no next step on that page | The screen offers close and a new proposal, XO-05 and the UX commit |
+| N291 | Review of FA-03. An item that a person finished in Aidar while its task is open can be the earlier item of rule 4. | A done item could be shown as cancelled | It stays done (rule 5) and is not ended as cancelled. The code of XO-05 builds it so, and its review checks it |
 
 ### Where this track stopped
 
@@ -718,7 +719,7 @@ The pause of 30 December 2026 ended on 31 December 2026 with a new way of workin
 | Stage 3, row A-100 with FA-01 | Reviewed and passed in round 2 at ba45ca3. |
 | Stage 3, row A-103 | Reviewed and passed in round 1 at 7f313fe. |
 | Stage 3, row A-102 with FA-02 | Reviewed and passed in round 2 at b44929a. |
-| Stage 3, rows A-104 to A-106 with FA-03 | Round 1 at 5286b20 found B23 in A-106, and round 2 at f5061c7 found a rest of it. In review round 3. |
+| Stage 3, rows A-104 to A-106 with FA-03 | Reviewed and passed in round 3 at 0a1df38. Every row of the stage 3 design has passed. |
 
 The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. N243 and N248 to N251 are the exception: they come from the last reviews, block nothing, and name the answer that the reviewer or this track gives. The step builds that answer, and its own review checks it. All other items of this section wait for the step in their last column.
 
