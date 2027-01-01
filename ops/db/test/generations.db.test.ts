@@ -2,10 +2,10 @@
 // TA RET-08 and POL-03). The first projection is the event index of GET /series: one row per verified event.
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { insert, type Row, Rows, statement } from "./rows.ts";
 import { type Actor, grantHealth } from "./seed.ts";
-import { asPrincipal, errorOf, grantClient, useDatabase } from "./suite.ts";
+import { asPrincipal, callApi, errorOf, grantClient, useDatabase } from "./suite.ts";
 
 const db = useDatabase("generations");
 const who = (id: string) => db.seed.actors[id] as Actor;
@@ -75,6 +75,17 @@ beforeAll(async () => {
   known.health = await event(["available"], { domain: "health", health_subject_id: person("S-A3") });
   known.refused = await event(["available"], { domain: "health", health_subject_id: person("S-A4") });
   await event(["available"], { rows: theirs });
+});
+
+// These tests build more often than a day allows, so the daily run comes before each of them.
+beforeEach(async () => {
+  await callApi(
+    db.app,
+    ["job_service", db.seed.jobService, "service:expire"],
+    "api.expire_rows",
+    {},
+    { mode: "write" },
+  );
 });
 
 describe("what is in a generation", () => {

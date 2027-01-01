@@ -98,6 +98,10 @@ export async function seedTenants(admin: pg.ClientBase): Promise<Seed> {
     });
   }
 
+  // Each workspace came with a job that builds its projections. The tests of that job make it themselves, and every other
+  // test claims exactly the jobs that it knows.
+  await admin.query("delete from ops.job where kind = 'rebuild'");
+
   const exportVerifier = verifierOf(randomBytes(32));
   const jobService = verifierOf(randomBytes(32));
   await admin.query(

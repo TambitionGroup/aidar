@@ -12,9 +12,10 @@ Thread A: DD-01, DD-02, PA-04, PA-02, PA-01, DD-03, DD-04. Baseline: PR 2 at d78
 | XO-01 (thread B) | 0034 | Joined at 0497a1e. Notes: Sources-Notes.md |
 | F-05 and XO-01 together at 0497a1e | 0033, 0034 | Full GitHub run passed. Neon passed on 1 January 2027 at 03:54 UTC: upgrade from 2fddc7d and fresh install, 26 conformance tests each |
 | DD-02 | 0035 | Done. Review passed in round 2 of 3, full GitHub run passed, joined at 747ec67. Neon passed on 1 January 2027 at 04:44 UTC: upgrade from 0497a1e and fresh install, 26 conformance tests each |
-| KD-03 and KD-04 (thread B) | 0036 | Reserved. PR 16, in review |
-| DD-03 | 0037 | Built. Review round 1 of 3 found one blocker, B1, which is corrected. Round 2 follows. See the section DD-03 |
-| DD-04 | from 0038 | Next. The Owner approved stage 2 on 1 January 2027 |
+| DD-03 | 0037 | Done. Review passed in round 2 of 3, full GitHub run passed, joined at d93466c. Neon passed on 1 January 2027 at 05:07 UTC: upgrade from 747ec67 and fresh install, 26 conformance tests each |
+| KD-03 and KD-04 (thread B) | 0038 | Joined at 4ce0e65. Neon passed on 1 January 2027 at 05:37 UTC: upgrade from d93466c and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
+| KD-02 (thread B) | 0039 | Joined at f9bbe61 after review round 1 of 3 and a full GitHub run, both passed. Neon run asked for. Notes: Sources-Notes.md |
+| DD-04 | 0040 to 0044, and the change set 0002_DD-04_eraser.sql of the project default owner | Built. Review round 1 of 3 follows. See the section DD-04 |
 
 ## DD-01
 
@@ -32,7 +33,7 @@ Review round 1 of 3 passed at 3a7fb5b without a blocker. The full GitHub run at 
 | Deployment check: grow-only tables, and the health marker as a restricting column | none | Built |
 | Restore drill: a rule for every restricting column | none | Built |
 
-The next free number is 0038. Another thread asks for a number when its branch joins.
+The next free number is 0045. A number below the highest one that was applied is refused. Another thread asks for a number when its branch joins.
 
 ### Defect of api.close_run, corrected in 0022
 
@@ -144,7 +145,7 @@ Review round 1 of DD-02 (at 23f4ebc) found one blocker, B1: a version of a deadl
 | Full GitHub run at 23f4ebc | PASSED |
 | Independent review | PASSED in round 2 at 747ec67 |
 | Full GitHub run at 747ec67 | PASSED |
-| Neon test project | NOT_RUN |
+| Neon test project | PASSED at 747ec67, run 53089903647 |
 
 ## DD-03
 
@@ -160,7 +161,7 @@ Built from PR 2 at 95040d4: Data Design 05 (class P), 14 (treatment rebuilt) and
 | ops.hold_clock: a write of the workspace waits for a rebuild, so it is never half in a generation | Two at the same time |
 | After an isolated restore the index is built twice with the same content, and no business row changes (AT-48, the part of the series) | restore.db.test.ts |
 
-Nothing calls report.rebuild yet. DD-04 brings the job, UX-02 and PA-05 bring GET /series. Home stays a reading that is not stored (Slice note 7).
+The job of DD-04 calls report.rebuild. UX-02 and PA-05 bring GET /series. Home stays a reading that is not stored (Slice note 7).
 
 | No. | Decision or difference of DD-03 | Reason |
 | --- | --- | --- |
@@ -177,7 +178,7 @@ Nothing calls report.rebuild yet. DD-04 brings the job, UX-02 and PA-05 bring GE
 
 | No. | Logged, not built | Needed by |
 | --- | --- | --- |
-| DD03-1 | Generations that are no longer shown stay in the database: about 6 MB for each rebuild of 20,000 events. Settled by row A-92 of the design (PR 2 at ea673b0, review passed) | DD-04 |
+| DD03-1 | Generations that are no longer shown stay in the database: about 6 MB for each rebuild of 20,000 events. Settled with DD-04: the daily run removes them | DD-04 |
 | DD03-2 | A rebuild of 20,000 events takes 1.9 seconds here, and it holds writes of the workspace back for that time. To be measured on Neon before live data | MG-02 |
 | DD03-3 (review L1) | The rows of report.event_index and its history ask for report.read only, so a client without life.read could read IDs, kinds, dates and counts from the table, but not from the view. No route reads the table | The first route that reads the table |
 | DD03-4 (review L2) | A sweep writes no audit row, so behind stays false after it and ops.hold_clock does not hold it back. A file that is found again is missing in the index until the next rebuild, and the page does not say so | UX-02 |
@@ -192,8 +193,60 @@ Nothing calls report.rebuild yet. DD-04 brings the job, UX-02 and PA-05 bring GE
 | Upgrade of a database with rows, from 0035 to 0037 | PASSED, 367 rows in 35 tables. The only difference is the two new lines of the register of tables |
 | Type check, lint, scan, contracts, fixtures, build | PASSED |
 | Review round 1 and GitHub full run at addcd53 | Tests PASSED, 2,083 of 2,083 with L4. Review NOT PASSED on B1, corrected with a test that failed before |
-| Review round 2, GitHub full run of the correction, Neon | NOT_RUN at the time of this commit |
+| Review round 2 and GitHub full run of the correction | PASSED at d93466c |
+| Neon test project | PASSED at d93466c, run 53092191924 |
+
+## DD-04
+
+Built from PR 2 at 6c7f97d: Data Design 04 (aidar_eraser), 06 (What a closure does), 07 (What the daily run removes, Generations of a projection), 13 rule 10 and 14, API contract 05D, Technical Architecture JOB-01 and JOB-02, index rows A-30, A-88 and A-92, log N233 to N235, N253 and N255.
+
+| Part | Migration | Tests |
+| --- | --- | --- |
+| Role aidar_eraser. It owns access.erase_workspace and ops.expire_rows and nothing else, and reads keys and references only | 0002 of the project default owner, and the bootstrap | bootstrap.db.test.ts |
+| The register says for each table whether its rows go with a closure, or why they stay. access.erase_workspace deletes at most 1,000 rows in a call, in the order that the foreign keys give | 0040 | erase.db.test.ts |
+| The request of a closure, its cancellation for 14 days, the right of the job from the request alone, the first part that ends every credential and hands over the family spaces | 0041 | closure.db.test.ts, closure.handler.test.ts |
+| A job that fails: five tries in a row, then once a day when it recurs, or over when it runs once. A person gets one line, which closes by itself when the job ran | 0042 | queue.db.test.ts |
+| What the daily run removes, from one list. The policies of aidar_eraser are made from the same list | 0043 | daily-run.db.test.ts |
+| The job that builds the projections of a workspace again, with its limits | 0044 | rebuild-job.db.test.ts |
+| One run of the schedule: the daily run in the first hour, projections, closures, and then the folders with what is left of 40 requests | none | run.unit.test.ts, run.handler.test.ts |
+| The release check names a closure that has waited for more than two days. It is a notice and stops no release | 0043 | daily-run.db.test.ts |
+| After a restore a closure that had begun is done again, and any other open request waits its 14 days again | none | closure-restore.db.test.ts |
+
+Upgrade: the project default owner runs `add-eraser` of ops/db/src/cli.ts before the first migration of DD-04. A new database needs only `bootstrap`, `migrate` and `check` as before. A later table calls ops.register_table, which gives the eraser its rights. A table that the daily run has to empty adds a line to ops.expiry_rules and to ops/db/src/expiry.ts.
+
+| No. | Decision or difference of DD-04 | Reason |
+| --- | --- | --- |
+| 1 | The job of a closure holds the ID of its request in object_id, not in its scope | The column exists, and the queue compares it without reading the scope |
+| 2 | The waiting time after a failure has no random part, which JOB-02 mentions | At most nine jobs run in an hour, one after the other |
+| 3 | aidar_ctx can add a line of the kind job_failed to ops.exception and the rebuild job of a workspace to ops.job. Data Design 04 does not name these two rights. Each has a policy that admits only this kind | No handler is there any more when a lease was lost. A workspace is made before anybody has a context in it |
+| 4 | The rebuild job has the rights that its owner has when it runs, in place of a stored list | A list would be out of date after the next grant |
+| 5 | A change of the grant epoch makes the rebuild due, because the job keeps the epoch of its last claim | A trigger on the change would wait for the lock that a rebuild holds |
+| 6 | A claim gives out at most two rebuild jobs. While a folder waits, closures and projections together have at most 12 requests of a run | Folders of the sources must not stand still behind them |
+| 7 | One run of the daily removal takes at most 1,000 rows of a table and 50,000 rows of a projection | The limit of a statement is 8 seconds. 50,000 rows took 0.5 to 0.8 seconds here |
+| 8 | A line of the kind job_failed is in Activity, and no bucket of Home counts it | Data Design 12 names the buckets, and this kind is in none |
+| 9 | When an identity signs in again after the closure it gets a new account and an empty workspace | Data Design 06. The identities are deleted with the first part |
+| 10 | Receipts and audit rows are never removed by the daily run | The Owner has not set a period (DD-O2) |
+| 11 | The daily run ends an upload whose time is over and empties its address through source.expire_uploads of aidar_ctx. Its row leaves 30 days after its end | aidar_ctx has this right since KD-02, so the eraser needs no right to write |
+
+| No. | Logged, not built | Needed by |
+| --- | --- | --- |
+| DD04-1 | While closures or projections run beside folders, a sweep has fewer requests. A folder with a very long way up can then be marked as not listed until the next hour | If it is seen in use |
+| DD04-2 | The tombstone of access.identity keeps issuer and subject after a closure, because they are its key. The page of the closure should say that an identifier stays | Before public registration opens |
+| DD04-3 | Memberships and grants that a closed account had in other workspaces stay as rows. They give nothing, because the account is closed | DD-06 |
+| DD04-4 | A function that lets somebody join a family space must refuse a space whose ended_with is set | OP-07 |
+| DD04-5 | ops.outbox has one consumer, the rebuild job. A row about a person whom the owner may not write stays pending | PA-05 |
+| DD04-6 | The notice of a closure on every page, and the page that asks for it | DD-05, thread C |
+| DD04-7 | The restore drill does the closures. The cross-check with the journal and the kit itself are not built | DD-06 |
+
+| Check of DD-04 | Result |
+| --- | --- |
+| Projects L1, L2 and L3, full local run | PASSED, 2,168 tests, after the join with KD-02 |
+| Project L4, interface | PASSED, 199 tests, before the last merge. Nothing in apps/web changed after it |
+| Mutation checks: 100 changes of 0040 to 0044, the schedule and the restore, one at a time | 99 found, 17 of them after tests were added. One changes nothing: erasing_tenant asks for a job, and a person gets no route of a job in the first place |
+| Upgrade of a database with rows, from 0039 to 0044 | PASSED, 370 rows in 35 tables. The differences are the new column of the register of tables and one rebuild job for each workspace |
+| Type check, lint, scan, contracts, fixtures, build | PASSED |
+| Review, full GitHub run, Neon | NOT_RUN at the time of this commit |
 
 ## Next action
 
-Review of DD-03, then the common branch as migration 0037 after 0036 of KD-03. Then DD-04.
+Review of DD-04, then the common branch and the Neon run. Then the end of stage 2: stop and report. Stage 3 starts only after the Owner has approved it.

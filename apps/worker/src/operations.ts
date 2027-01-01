@@ -53,6 +53,20 @@ export type Recorded =
   | { outcome: "later"; registered: number }
   | { outcome: "stale_cursor" | "out_of_scope" | "not_active" };
 
+/** closures: how many should have ended two days ago. more: a limit was reached, and the next run goes on. */
+export type Expired = {
+  removed: Record<string, number>;
+  more: boolean;
+  closures: number;
+  answers: number;
+  uploads: number;
+};
+export type Closed = { state: "running" | "done"; removed: number; left: boolean };
+export type Rebuilt =
+  | { outcome: "done"; built: string[] }
+  /** limit: five generations wait for the daily run. refused: the new one does not hold, and the old one stays. */
+  | { outcome: "limit" | "refused"; kind: string };
+
 export const JOB_OPERATIONS = {
   claimJobs: principalOperation<{ limit: number; lease_seconds: number }, { jobs: Lease[] }>(
     "api.claim_jobs",
@@ -61,6 +75,10 @@ export const JOB_OPERATIONS = {
       takesList: true,
     },
   ),
+  expireRows: principalOperation<object, Expired>("api.expire_rows", "write"),
+  runClosure: principalOperation<object, Closed>("api.run_closure", "write"),
+  rebuild: principalOperation<{ last: boolean }, Rebuilt>("api.rebuild", "write"),
+  releaseJob: principalOperation<{ error: string | null }, unknown>("api.release_job", "write"),
   beginSweep: principalOperation<object, Sweep>("api.begin_sweep", "write"),
   recordPage: principalOperation<PageArgs, Recorded>("api.record_page", "write"),
   recordAnswers: principalOperation<{ answers: Answer[] }, Recorded>("api.record_answers", "write"),

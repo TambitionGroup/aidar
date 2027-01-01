@@ -2,6 +2,7 @@
 // from it. Each development thread adds its shapes in its own folder.
 import * as z from "zod";
 import {
+  accepted,
   Count,
   Coverage,
   CoverageGap,
@@ -17,6 +18,7 @@ import {
 } from "./base.ts";
 import {
   type Clients,
+  type ClosureReceipt,
   type ConnectionDecision,
   type ConnectionOffer,
   coreSchemas,
@@ -61,11 +63,14 @@ const schemaMap = {
 export type SchemaName = keyof typeof schemaMap;
 export const schemas: Record<SchemaName, z.ZodType> = schemaMap;
 
+const Place = object({ href: z.string().startsWith("/api/v1/") });
+
 /** The full body of a read: the envelope around one named shape. */
 export const readBody = (name: SchemaName) => envelope(schemas[name]);
 /** The full body of a write over REST: the receipt and where to read it back. */
-export const writeBody = (name: SchemaName) =>
-  written(schemas[name], object({ href: z.string().startsWith("/api/v1/") }));
+export const writeBody = (name: SchemaName) => written(schemas[name], Place);
+/** The full body of a request whose work goes on later: the receipt and where its state is. */
+export const acceptedBody = (name: SchemaName) => accepted(schemas[name], Place);
 /** What a tool returns in structuredContent: the outcome, or an error with the same code as REST. */
 export const toolOutput = (name: SchemaName, write: boolean) =>
   z.union([
@@ -78,6 +83,7 @@ export const toolOutput = (name: SchemaName, write: boolean) =>
     ErrorResult,
   ]);
 
+export type ClosureReceiptData = z.infer<typeof ClosureReceipt>;
 export type SessionData = z.infer<typeof Session>;
 export type ClientsData = z.infer<typeof Clients>;
 export type IdentifiedBy = (typeof IDENTIFIED_BY)[number];

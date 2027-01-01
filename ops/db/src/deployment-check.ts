@@ -2,9 +2,38 @@
 // It runs at the end of the bootstrap, inside the transaction of every migration, and at every release.
 // Every query returns the violations it finds as (object, detail). An empty result is a pass.
 import type { ClientBase } from "pg";
+import { EXPIRY_POLICIES, EXPIRY_READS } from "./expiry.ts";
 
 /** The two functions that only count. aidar_census owns nothing else (Data Design 04 and 05). UX-05 creates the second. */
 export const CENSUS_FUNCTIONS = ["ops.export_census", "api.widget_counts"];
+
+/** The two functions of aidar_eraser, which owns nothing else (Data Design 04). */
+export const ERASER_FUNCTIONS = ["access.erase_workspace", "ops.expire_rows"];
+
+/** The only tables with a workspace whose rows a closure leaves: states and times, and no content. */
+export const KEPT_BY_A_CLOSURE = ["access.tenant", "access.closure_request", "ops.revocation_journal"];
+
+/** What the eraser may do beside deleting: a closure is done. */
+const ERASER_UPDATES = ["access.closure_request state"];
+
+/** What it reads beside the keys and the columns that name another row: table and column. */
+const ERASER_READS = [
+  ...["table_name", "key_columns", "erase"].map((column) => `ops.export_object ${column}`),
+  ...["tenant_id", "request_id", "state", "closed_at"].map((column) => `access.closure_request ${column}`),
+];
+
+/** Its policies beside the two that every table of the register has: table, name, command and rule. */
+const ERASER_POLICIES = [
+  [
+    ...["access.closure_request", "erase_read", "r"],
+    "(tenant_id = ( SELECT access.erasing_tenant() AS erasing_tenant))",
+  ],
+  [
+    ...["access.closure_request", "erase_end", "w"],
+    "((tenant_id = ( SELECT access.erasing_tenant() AS erasing_tenant)) AND (state = 'running'::text)) check " +
+      "((tenant_id = ( SELECT access.erasing_tenant() AS erasing_tenant)) AND (state = 'done'::text))",
+  ],
+];
 
 /** Registries of the schema itself. They hold no tenant data, so they carry no row security. */
 export const REGISTRIES = ["ops.export_object", "ops.schema_migration"];
@@ -94,27 +123,31 @@ export const CONTROL_POLICIES = new Set([
   ]),
   "source.connection ctx_read aidar_ctx r",
   "source.coverage ctx_read aidar_ctx r",
+  // The closure of a workspace: its request, and what ends with it. Each is bound to the job of this closure.
+  ...["ctx_read aidar_ctx r", "ctx_request aidar_ctx a", "ctx_cancel aidar_ctx w", "ctx_begin aidar_ctx w"].map(
+    (policy) => `access.closure_request ${policy}`,
+  ),
+  "ops.job ctx_closure aidar_ctx a",
+  "ops.job ctx_rebuild aidar_ctx a",
+  "ops.exception ctx_failed aidar_ctx a",
+  "access.account ctx_close aidar_ctx w",
+  "access.connector ctx_closing aidar_ctx r",
+  "access.connector ctx_close aidar_ctx w",
+  ...["identity", "session", "widget_grant", "client_token"].map((t) => `access.${t} ctx_close aidar_ctx d`),
   "ops.tombstone ctx_insert aidar_ctx a",
   "ops.revocation_journal ctx_insert aidar_ctx a",
 ]);
 
-const DESIGN_ROLES = [
-  "aidar_ddl",
-  "aidar_ctx",
-  "aidar_census",
-  "aidar_migrator",
-  "aidar_app",
-  "aidar_export",
-  "aidar_loader",
-  "aidar_restore",
-];
+/** The roles without login that own what the migrations make. aidar_migrator may act as each of them, and nobody else. */
+const OWNER_ROLES = ["aidar_ddl", "aidar_ctx", "aidar_census", "aidar_eraser"];
 const LOGIN_ROLES = ["aidar_migrator", "aidar_app", "aidar_export"];
+const DESIGN_ROLES = [...OWNER_ROLES, ...LOGIN_ROLES, "aidar_loader", "aidar_restore"];
 const NAMESPACES = `select oid, nspname from pg_namespace
   where nspname in ('access','source','life','health','family','knowledge','report','ops','api','mig','rst')`;
 
 export type Stage = "bootstrap" | "migration" | "release";
 export type Violation = { check: string; object: string; detail: string };
-type Check = { id: string; stages: Stage[]; sql: string; values?: () => unknown[] };
+type Check = { id: string; stages: Stage[]; sql: string; values?: (daily: boolean) => unknown[]; needsErase?: boolean };
 
 const EVERY: Stage[] = ["bootstrap", "migration", "release"];
 const AFTER_BOOTSTRAP: Stage[] = ["migration", "release"];
@@ -139,9 +172,10 @@ const CHECKS: Check[] = [
         select n.nspname || '.' || t.typname, 'type', t.typowner from pg_type t join ns n on n.oid = t.typnamespace)
       select object, kind || ' owned by ' || pg_get_userbyid(owner) as detail from objects
       where case when kind = 'function' and object = any ($1) then pg_get_userbyid(owner) <> 'aidar_census'
+                 when kind = 'function' and object = any ($2) then pg_get_userbyid(owner) <> 'aidar_eraser'
                  when kind = 'function' then pg_get_userbyid(owner) not in ('aidar_ddl', 'aidar_ctx')
                  else pg_get_userbyid(owner) <> 'aidar_ddl' end`,
-    values: () => [CENSUS_FUNCTIONS],
+    values: () => [CENSUS_FUNCTIONS, ERASER_FUNCTIONS],
   },
   {
     id: "role-attributes",
@@ -151,7 +185,7 @@ const CHECKS: Check[] = [
       union all
       select required, 'does not exist' from unnest($2::text[]) required
       where not exists (select 1 from pg_roles where rolname = required)`,
-    values: () => [DESIGN_ROLES, DESIGN_ROLES.slice(0, 6)],
+    values: () => [DESIGN_ROLES, [...OWNER_ROLES, ...LOGIN_ROLES]],
   },
   {
     id: "role-membership",
@@ -161,13 +195,13 @@ const CHECKS: Check[] = [
         union
         select up.member, m.roleid from pg_auth_members m join up on m.member = up.roleid)
       select pg_get_userbyid(member) as object, 'member of ' || pg_get_userbyid(roleid) as detail from up
-      where not (pg_get_userbyid(member) = 'aidar_migrator' and pg_get_userbyid(roleid) in ('aidar_ddl', 'aidar_ctx', 'aidar_census'))
+      where not (pg_get_userbyid(member) = 'aidar_migrator' and pg_get_userbyid(roleid) = any ($2))
       union all
       select pg_get_userbyid(m.member), 'may act as ' || pg_get_userbyid(m.roleid) from pg_auth_members m
       where pg_get_userbyid(m.roleid) = any ($1) and (m.set_option or m.inherit_option)
         and not (pg_get_userbyid(m.member) = 'aidar_migrator' and not m.inherit_option
-                 and pg_get_userbyid(m.roleid) in ('aidar_ddl', 'aidar_ctx', 'aidar_census'))`,
-    values: () => [DESIGN_ROLES],
+                 and pg_get_userbyid(m.roleid) = any ($2))`,
+    values: () => [DESIGN_ROLES, OWNER_ROLES],
   },
   {
     id: "loader-and-restore-closed",
@@ -198,7 +232,7 @@ const CHECKS: Check[] = [
       union all
       select r, 'may create schemas' from unnest($1::text[]) r where has_database_privilege(r, current_database(), 'CREATE')
       union all
-      select r, 'may create objects in schema ' || n.nspname from unnest($1::text[] || array['aidar_ctx','aidar_census']) r,
+      select r, 'may create objects in schema ' || n.nspname from unnest($1::text[] || array['aidar_ctx', 'aidar_census', 'aidar_eraser']) r,
         pg_namespace n where n.nspname !~ '^pg_(temp|toast)' and has_schema_privilege(r, n.oid, 'CREATE')
       union all
       select 'PUBLIC', 'may create objects in schema ' || n.nspname from pg_namespace n, aclexplode(n.nspacl) a
@@ -223,7 +257,7 @@ const CHECKS: Check[] = [
     stages: EVERY,
     sql: `select p.oid::regprocedure::text as object, 'definer function owned by ' || pg_get_userbyid(p.proowner) as detail
       from pg_proc p join (${NAMESPACES}) n on n.oid = p.pronamespace
-      where p.prosecdef and pg_get_userbyid(p.proowner) not in ('aidar_ctx', 'aidar_census')`,
+      where p.prosecdef and pg_get_userbyid(p.proowner) not in ('aidar_ctx', 'aidar_census', 'aidar_eraser')`,
   },
   {
     id: "public-execute",
@@ -305,7 +339,7 @@ const CHECKS: Check[] = [
     sql: `select p.polrelid::regclass::text as object, p.polname || ' ' || coalesce(nullif(pg_get_userbyid(r), 'unknown (OID=0)'), 'PUBLIC')
           || ' ' || p.polcmd::text as detail
       from pg_policy p, unnest(p.polroles) r
-      where pg_get_userbyid(r) <> 'aidar_app'
+      where pg_get_userbyid(r) not in ('aidar_app', 'aidar_eraser')
         and not (p.polname = 'export_read' and p.polcmd = 'r' and pg_get_userbyid(r) = 'aidar_export'
                  and pg_get_expr(p.polqual, p.polrelid) = $1)
         and not (p.polname = 'census_read' and p.polcmd = 'r' and pg_get_userbyid(r) = 'aidar_census'
@@ -314,6 +348,70 @@ const CHECKS: Check[] = [
       "(( SELECT access.ctx_kind() AS ctx_kind) = 'export'::text)",
       "((( SELECT access.ctx_kind() AS ctx_kind) = 'export'::text) OR (SESSION_USER = 'aidar_migrator'::name))",
     ],
+  },
+  {
+    id: "erase-register",
+    stages: AFTER_BOOTSTRAP,
+    needsErase: true,
+    sql: `with o as (select table_name, erase = 'closure' as goes, exists (select 1 from pg_attribute a where a.attrelid = table_name
+          and a.attname in ('tenant_id', 'space_id') and not a.attisdropped) as owned from ops.export_object)
+      select table_name::text as object, 'its rows would stay after a closure' as detail from o
+        where owned and not goes and table_name::text <> all ($1)
+      union all
+      select c.conrelid::regclass::text, 'a row that stays refers to ' || c.confrelid::regclass || ', whose rows go' from pg_constraint c
+        join o a on a.table_name = c.conrelid and not a.goes join o b on b.table_name = c.confrelid and b.goes where c.contype = 'f'
+      union all
+      select table_name::text, 'the foreign keys give it no place in the order of deletion' from ops.erase_order() where place is null`,
+    values: () => [KEPT_BY_A_CLOSURE],
+  },
+  {
+    id: "eraser-policies",
+    stages: AFTER_BOOTSTRAP,
+    needsErase: true,
+    // Names are compared as text, because aidar_migrator holds no USAGE on the data schemas.
+    sql: `with expected as (
+        select o.table_name::text as table_name, n.name, n.cmd, case
+            when o.table_name::text = 'family.shared_space' then '(ended_with = ( SELECT access.erasing_request() AS erasing_request))'
+            when exists (select 1 from pg_attribute a where a.attrelid = o.table_name and a.attname = 'tenant_id')
+              then '(tenant_id = ( SELECT access.erasing_tenant() AS erasing_tenant))'
+            else '(space_id IN ( SELECT access.erasing_spaces() AS erasing_spaces))' end as rule
+          from ops.export_object o, (values ('erase_read', 'r'), ('erase_delete', 'd')) n (name, cmd) where o.erase = 'closure'
+        union all
+        select x.t, x.name, x.cmd, x.rule from unnest($1::text[], $2::text[], $3::text[], $4::text[]) x (t, name, cmd, rule)),
+      present as (select p.polrelid::regclass::text as table_name, p.polname::text as name, p.polcmd::text as cmd,
+          regexp_replace(pg_get_expr(p.polqual, p.polrelid), '\\s+', ' ', 'g') || coalesce(' check ' || pg_get_expr(p.polwithcheck, p.polrelid), '') as rule
+        from pg_policy p where exists (select 1 from unnest(p.polroles) r where pg_get_userbyid(r) = 'aidar_eraser'))
+      select table_name as object, 'a policy of aidar_eraser that no rule names: ' || name || ' ' || cmd || ' ' || rule as detail
+        from (table present except table expected) x
+      union all
+      select table_name, 'aidar_eraser has no policy ' || name || ' ' || cmd || ' ' || rule from (table expected except table present) x`,
+    values: (daily) => {
+      const policies = [...ERASER_POLICIES, ...(daily ? EXPIRY_POLICIES : [])];
+      return [0, 1, 2, 3].map((i) => policies.map((policy) => policy[i]));
+    },
+  },
+  {
+    id: "eraser-rights",
+    stages: AFTER_BOOTSTRAP,
+    needsErase: true,
+    sql: `with t as materialized (select c.oid::regclass as name, coalesce(o.erase = 'closure', false) as goes
+          from pg_class c join (${NAMESPACES}) n on n.oid = c.relnamespace left join ops.export_object o on o.table_name = c.oid
+          where c.relkind in ('r', 'p')),
+      w as materialized (select t.name, case when t.goes then ops.erase_columns(t.name) else '{}' end
+          || array(select split_part(x, ' ', 2) from unnest($1::text[]) x where split_part(x, ' ', 1) = t.name::text) as columns from t)
+      select w.name::text as object, 'aidar_eraser ' || case when a.attname = any (w.columns) then 'cannot' else 'may' end || ' read ' || a.attname as detail
+        from w join pg_attribute a on a.attrelid = w.name and a.attnum > 0 and not a.attisdropped
+        where has_column_privilege('aidar_eraser', w.name, a.attnum, 'SELECT') <> (a.attname = any (w.columns))
+      union all
+      select t.name::text, 'aidar_eraser ' || case when t.goes then 'cannot' else 'may' end || ' delete' from t
+        where has_table_privilege('aidar_eraser', t.name, 'DELETE') <> t.goes
+      union all
+      select t.name::text, 'aidar_eraser may ' || p from t, unnest(array['INSERT', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p
+        where has_table_privilege('aidar_eraser', t.name, p)
+      union all
+      select t.name::text, 'aidar_eraser may change ' || a.attname from t join pg_attribute a on a.attrelid = t.name and a.attnum > 0 and not a.attisdropped
+        where has_column_privilege('aidar_eraser', t.name, a.attnum, 'UPDATE') and t.name || ' ' || a.attname <> all ($2)`,
+    values: (daily) => [[...ERASER_READS, ...(daily ? EXPIRY_READS : [])], ERASER_UPDATES],
   },
   {
     id: "credential-columns",
@@ -407,9 +505,16 @@ const CHECKS: Check[] = [
 
 export async function findViolations(client: ClientBase, stage: Stage): Promise<Violation[]> {
   const violations: Violation[] = [];
+  // The migrations before 0040 run without the column erase. A release always has it, or fails.
+  const { rowCount: erase } = await client.query(
+    "select 1 from pg_attribute where attrelid = to_regclass('ops.export_object') and attname = 'erase'",
+  );
+  // So do those before 0043 without the daily run.
+  const { rows: run } = await client.query("select to_regprocedure('ops.expiry_rules()') is not null as daily");
+  const daily = stage !== "migration" || run[0].daily;
   for (const check of CHECKS) {
-    if (!check.stages.includes(stage)) continue;
-    const { rows } = await client.query(check.sql, check.values?.() ?? []);
+    if (!check.stages.includes(stage) || (check.needsErase && stage === "migration" && !erase)) continue;
+    const { rows } = await client.query(check.sql, check.values?.(daily) ?? []);
     for (const row of rows) violations.push({ check: check.id, object: row.object, detail: row.detail });
   }
   return violations.filter((v) => !(v.check === "control-policies" && CONTROL_POLICIES.has(`${v.object} ${v.detail}`)));
@@ -421,5 +526,22 @@ export async function assertDeployment(client: ClientBase, stage: Stage): Promis
     throw new Error(
       `deployment check failed:\n${violations.map((v) => `  ${v.check}: ${v.object}: ${v.detail}`).join("\n")}`,
     );
+  }
+}
+
+/**
+ * Each closure that has been due or running for more than two days, for the operator of the deployment (Data Design 06).
+ * It is a notice and no violation, because the release can be what lets the closure go on. It names no workspace.
+ */
+export async function waitingClosures(client: ClientBase): Promise<string[]> {
+  await client.query("begin read only");
+  try {
+    await client.query("set local role aidar_census");
+    const { rows } = await client.query(
+      "select request_id, state, days from ops.waiting_closures() order by days desc, request_id",
+    );
+    return rows.map((row) => `the closure ${row.request_id} is ${row.state} since ${row.days} days`);
+  } finally {
+    await client.query("rollback");
   }
 }

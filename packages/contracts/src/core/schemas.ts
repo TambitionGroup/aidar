@@ -36,6 +36,14 @@ const Person = object({
     "Two separate rights. Neither includes the other.",
   ),
 });
+/** A requested closure of the workspace, as its owner sees it (section 05D) */
+const Closure = object({
+  state: z.enum(["requested", "running"]),
+  requested_at: Instant,
+  cancel_until: Instant,
+  last_day: LocalDate.describe("In the zone of the account"),
+  may_cancel: z.boolean(),
+});
 export const Session = object({
   account_id: Id,
   display_name: Label.nullable(),
@@ -45,7 +53,20 @@ export const Session = object({
   locale: Locale,
   zone: Zone,
   capabilities: z.record(z.string().regex(/^[a-z_.]{1,64}$/), z.enum(["available", "paused", "blocked"])),
+  closure: Closure.nullable()
+    .optional()
+    .describe(
+      "Only for the owner of the workspace. Null when no closure is open. An answer that is missing is not null",
+    ),
 }).describe("Carries no mail address");
+export const CloseAccountInput = object({
+  word: z.enum(["CLOSE", "关闭"]).describe("The word that the page shows, typed by the person"),
+});
+export const ClosureReceipt = object({
+  receipt_id: Id,
+  closure: Closure.nullable().describe("Null after a cancellation"),
+  committed_at: Instant,
+});
 
 // External AI clients: who asks, how that was checked, and what a person has allowed (section 06)
 export const IDENTIFIED_BY = ["registered", "metadata_document", "self_registered"] as const;
@@ -517,4 +538,6 @@ export const coreSchemas = {
   SubmitEventInput,
   ToolResult,
   WriterReceipt,
+  CloseAccountInput,
+  ClosureReceipt,
 };

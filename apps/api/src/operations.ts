@@ -1,6 +1,7 @@
 // Every database function that this Worker calls. A test compares the list with the migrated database.
 import type {
   ClientsData,
+  ClosureReceiptData,
   ConnectionOfferData,
   IdentifiedBy,
   SessionData,
@@ -25,6 +26,8 @@ export type NotFound = { outcome: "not_found" };
 export type StaleCursor = { outcome: "stale_cursor" };
 /** A stored result, new or repeated. The data are the receipt of the contract. */
 export type Stored<Data> = { outcome: "committed" | "replay" | "held"; data: Data };
+/** A receipt of work that goes on later. */
+export type Accepted = { outcome: "accepted" | "replay"; data: ClosureReceiptData };
 export type Refused = { outcome: "not_found" | "conflict_key" | "denied" } | { outcome: "invalid"; issues: Issues };
 /** The repetition key of a write, and the SHA-256 of what was asked, in hexadecimal. */
 export type Repeatable = { request_key: string; fingerprint: string };
@@ -104,7 +107,7 @@ export const OPERATIONS = {
     { takesList: true },
   ),
   revokeToken: anonymousOperation<Record<"token" | "client_ref", string>, unknown>("access.revoke_token", "write"),
-  getSession: principalOperation<object, Read<SessionData>>("api.get_session", "read"),
+  getSession: principalOperation<object, Read<SessionData> & { valid_until: string | null }>("api.get_session", "read"),
   signOut: principalOperation<Repeatable, { receipt_id: string; revoked_at: string }>("api.sign_out", "write"),
   listClients: principalOperation<object, Read<{ clients: StoredClient[]; writers: ClientsData["writers"] }>>(
     "api.list_clients",
@@ -166,6 +169,8 @@ export const OPERATIONS = {
     Repeatable & WeighedSource & { expected_version: number; digest: string; confirmed: string[] },
     Stored<object> | Look | Refused | { outcome: "stale_version"; current: Current; preview: SourcePreviewData }
   >("api.change_source", "write"),
+  requestClosure: principalOperation<Repeatable, Accepted | Refused>("api.request_closure", "write"),
+  cancelClosure: principalOperation<Repeatable, Accepted | Refused>("api.cancel_closure", "write"),
   openUpload: principalOperation<
     Repeatable & { input: object },
     | (LookAtInbox & { receipt: "committed" | "replay"; data: UploadData })

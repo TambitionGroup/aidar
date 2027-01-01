@@ -458,6 +458,7 @@
                 "gap.not_permitted",
                 "gap.paused",
                 "issue.bad_format",
+                "issue.cancel_ended",
                 "issue.document_linked",
                 "issue.folder_not_ready",
                 "issue.folder_refused",
@@ -550,6 +551,7 @@
                     "type": "string",
                     "enum": [
                       "issue.bad_format",
+                      "issue.cancel_ended",
                       "issue.document_linked",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
@@ -4149,6 +4151,50 @@
               "blocked"
             ]
           }
+        },
+        "closure": {
+          "description": "Only for the owner of the workspace. Null when no closure is open. An answer that is missing is not null",
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "requested",
+                    "running"
+                  ]
+                },
+                "requested_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "cancel_until": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "last_day": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "In the zone of the account"
+                },
+                "may_cancel": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "state",
+                "requested_at",
+                "cancel_until",
+                "last_day",
+                "may_cancel"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "required": [
@@ -4480,6 +4526,87 @@
         "function",
         "client",
         "version",
+        "committed_at"
+      ],
+      "additionalProperties": false
+    },
+    "CloseAccountInput": {
+      "type": "object",
+      "properties": {
+        "word": {
+          "type": "string",
+          "enum": [
+            "CLOSE",
+            "关闭"
+          ],
+          "description": "The word that the page shows, typed by the person"
+        }
+      },
+      "required": [
+        "word"
+      ],
+      "additionalProperties": false
+    },
+    "ClosureReceipt": {
+      "type": "object",
+      "properties": {
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "closure": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "requested",
+                    "running"
+                  ]
+                },
+                "requested_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "cancel_until": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "last_day": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "In the zone of the account"
+                },
+                "may_cancel": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "state",
+                "requested_at",
+                "cancel_until",
+                "last_day",
+                "may_cancel"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null after a cancellation"
+        },
+        "committed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "receipt_id",
+        "closure",
         "committed_at"
       ],
       "additionalProperties": false

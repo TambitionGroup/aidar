@@ -8,7 +8,18 @@ import { corePending } from "../src/core/pending.ts";
 import { coreSchemas } from "../src/core/schemas.ts";
 import { examples } from "../src/examples.ts";
 import { generate } from "../src/generate.ts";
-import { type Code, isErrorCode, MESSAGES, messageKeys, OUTCOMES, REST, schemas, TOOLS } from "../src/index.ts";
+import {
+  acceptedBody,
+  CONTRACT,
+  type Code,
+  isErrorCode,
+  MESSAGES,
+  messageKeys,
+  OUTCOMES,
+  REST,
+  schemas,
+  TOOLS,
+} from "../src/index.ts";
 import { knowledgeEn } from "../src/knowledge/messages.ts";
 import { knowledgePending } from "../src/knowledge/pending.ts";
 import { knowledgeSchemas } from "../src/knowledge/schemas.ts";
@@ -381,6 +392,31 @@ test("no route and no tool acts in a financial system or on a provider", () => {
   expect(names).not.toMatch(/pay|transfer|invoice|tax|ledger|balnexa|posting|filing|send|draft/i);
 });
 
+test("work that goes on later answers ACCEPTED, and a repeated press REPLAY", () => {
+  const { paths } = read("openapi.json");
+  const closure = paths["/api/v1/account/closure"];
+  for (const method of ["post", "delete"]) {
+    expect(Object.keys(closure[method].responses)).toEqual(expect.arrayContaining(["200", "202", "403", "409", "422"]));
+    expect(closure[method].responses["201"]).toBeUndefined();
+    expect(closure[method].responses["202"].content["application/json"].schema.$ref).toMatch(/ClosureReceiptAccepted$/);
+  }
+  const open = {
+    ...{ state: "requested", requested_at: "2027-03-01T10:00:00-05:00", cancel_until: "2027-03-15T10:00:00-04:00" },
+    ...{ last_day: "2027-03-15", may_cancel: true },
+  };
+  const body = (code: string, closure: object | null) => ({
+    ...{ contract: CONTRACT, code, readback: { href: "/api/v1/session" } },
+    data: { receipt_id: "r-1", committed_at: "2027-03-01T10:00:00-05:00", closure },
+  });
+  const accepted = acceptedBody("ClosureReceipt");
+  expect(accepted.safeParse(body("ACCEPTED", open)).error).toBeUndefined();
+  expect(accepted.safeParse(body("REPLAY", null)).error).toBeUndefined();
+  expect(accepted.safeParse(body("COMMITTED", open)).success).toBe(false);
+  for (const word of ["CLOSE", "关闭"]) expect(schemas.CloseAccountInput.safeParse({ word }).success).toBe(true);
+  for (const word of ["close", "", "yes", null])
+    expect(schemas.CloseAccountInput.safeParse({ word }).success).toBe(false);
+});
+
 test("what waits for a review or a later step is listed and has no schema", () => {
   const waiting = read("pending.json");
   expect(waiting.tools.map((t: { name: string }) => t.name)).toContain("submit_findings");
@@ -391,7 +427,7 @@ test("what waits for a review or a later step is listed and has no schema", () =
   expect(waiting.routes.map((r: { name: string }) => r.name)).toEqual(
     expect.arrayContaining([
       ...["get /api/v1/proposals", "post /api/v1/proposals/{id}/decisions", "post /api/v1/records"],
-      ...["post /api/v1/account/closure", "post /api/v1/rules/{id}/versions", "get /api/v1/monitors/{id}"],
+      ...["post /api/v1/account/export", "post /api/v1/rules/{id}/versions", "get /api/v1/monitors/{id}"],
     ]),
   );
   expect(TOOLS.length + waiting.tools.length).toBe(23);

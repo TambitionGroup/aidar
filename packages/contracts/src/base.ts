@@ -153,6 +153,8 @@ export const Readback = z.union([
 ]);
 export const written = <Data extends z.ZodType, R extends z.ZodType>(data: Data, readback: R) =>
   object({ contract, code: z.enum(["COMMITTED", "REPLAY", "HELD"]), data, readback });
+export const accepted = <Data extends z.ZodType, R extends z.ZodType>(data: Data, readback: R) =>
+  object({ contract, code: z.enum(["ACCEPTED", "REPLAY"]), data, readback });
 
 // Where a statement comes from
 export const Support = z.union([

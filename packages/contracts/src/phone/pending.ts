@@ -7,8 +7,6 @@ export const phonePending = {
     "post /api/v1/account/export",
     "get /api/v1/account/export/{id}",
     "get /api/v1/account/export/{id}/pages",
-    "post /api/v1/account/closure",
-    "delete /api/v1/account/closure",
     "post /api/v1/settings/retention/preview",
     "get /api/v1/health/{subject}/reviews",
     "get /api/v1/reviews/{id}",

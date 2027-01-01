@@ -8,8 +8,8 @@ import {
 } from "@aidar/data-access";
 import { openDrive } from "./drive.ts";
 import { JOB_OPERATIONS, type Lease } from "./operations.ts";
-import { isActive, readSettings, type SweepEnv, type SweepSettings } from "./settings.ts";
-import { type SweepCalls, sweep } from "./sweep.ts";
+import { type RunCalls, runOnce } from "./run.ts";
+import { isActive, isFirstHour, readSettings, type SweepEnv, type SweepSettings } from "./settings.ts";
 
 export { DriveError, type DriveReader, openDrive, openUploadDrive, type PlacedFile } from "./drive.ts";
 export { JOB_OPERATIONS } from "./operations.ts";
@@ -18,22 +18,31 @@ export { isSimulator, type SweepEnv } from "./settings.ts";
 const LEASE_SECONDS = 300;
 const digest = async (bytes: BufferSource) => new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
 
-function callsOf(data: DataAccess, { credential, drive }: SweepSettings): SweepCalls {
+function callsOf(data: DataAccess, { credential, drive }: SweepSettings): RunCalls {
   const asJob = async <Args, Result>(
     job: Lease,
     operation: Operation<Args, Result, "principal">,
     args: Args,
   ): Promise<Result> => {
     const secret = Uint8Array.from(job.lease_secret.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
-    const principal: Principal = { kind: "job", verifier: await digest(secret), route: "job:drive_sweep" };
+    const principal: Principal = { kind: "job", verifier: await digest(secret), route: `job:${job.kind}` };
     return (await data.call(principal, operation, args)).result;
   };
+  const asService = async <Args, Result>(
+    route: string,
+    operation: Operation<Args, Result, "principal">,
+    args: Args,
+  ): Promise<Result> => {
+    const verifier = await digest(new TextEncoder().encode(credential));
+    return (await data.call({ kind: "job_service", verifier, route }, operation, args)).result;
+  };
   return {
-    claim: async (limit) => {
-      const verifier = await digest(new TextEncoder().encode(credential));
-      const service: Principal = { kind: "job_service", verifier, route: "service:claim_jobs" };
-      return (await data.call(service, JOB_OPERATIONS.claimJobs, { limit, lease_seconds: LEASE_SECONDS })).result.jobs;
-    },
+    expire: () => asService("service:expire", JOB_OPERATIONS.expireRows, {}),
+    claim: async (limit) =>
+      (await asService("service:claim_jobs", JOB_OPERATIONS.claimJobs, { limit, lease_seconds: LEASE_SECONDS })).jobs,
+    close: (job) => asJob(job, JOB_OPERATIONS.runClosure, {}),
+    rebuild: (job, last) => asJob(job, JOB_OPERATIONS.rebuild, { last }),
+    release: async (job, error) => void (await asJob(job, JOB_OPERATIONS.releaseJob, { error })),
     begin: (job) => asJob(job, JOB_OPERATIONS.beginSweep, {}),
     open: (scan) => openDrive(drive, scan),
     record: (job, page) => asJob(job, JOB_OPERATIONS.recordPage, page),
@@ -48,14 +57,17 @@ function callsOf(data: DataAccess, { credential, drive }: SweepSettings): SweepC
 export async function scheduled(event: { scheduledTime: number }, env: SweepEnv): Promise<void> {
   try {
     const settings = readSettings(env);
-    if (!settings || !isActive(new Date(event.scheduledTime), settings.zones)) return;
+    const at = new Date(event.scheduledTime);
+    if (!settings || !isActive(at, settings.zones)) return;
     const { digests: allowed } = await readAccessList(env.ALLOWED_USERS);
-    const report = await sweep(callsOf(createNeonDataAccess(settings.database, { allowed }), settings));
-    if (report.failed || report.stopped) console.warn(JSON.stringify({ sweep: report }));
+    const calls = callsOf(createNeonDataAccess(settings.database, { allowed }), settings);
+    const report = await runOnce(calls, isFirstHour(at, settings.zones));
+    const { failed, waiting, sweep } = report;
+    if (failed || waiting || sweep.failed || sweep.stopped) console.warn(JSON.stringify({ run: report }));
   } catch (error) {
     const { kind, message } = error as Error & { kind?: string };
     console.error(
-      JSON.stringify({ failure: "sweep", reason: kind ?? (/^AIDAR_[A-Z_]+$/.test(message) ? message : null) }),
+      JSON.stringify({ failure: "run", reason: kind ?? (/^AIDAR_[A-Z_]+$/.test(message) ? message : null) }),
     );
   }
 }

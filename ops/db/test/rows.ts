@@ -9,6 +9,10 @@ type Shape = { required: Column[]; links: Link[] };
 
 /** Rows that need more than their required columns, because a rule joins several of them. */
 const MORE: Record<string, () => Row> = {
+  "access.client_grant": () => ({
+    ...{ identified_by: "self_registered", scopes: ["aidar.brief.write"] },
+    ...{ health_read_subject_ids: [], health_write_subject_ids: [] },
+  }),
   "source.evidence": () => ({ kind: "operator_readback" }),
   "source.meeting_binding": () => ({ folder_ref: "sample-folder" }),
   "life.proposal": () => ({ kind: "appointment", changes_provider: false }),

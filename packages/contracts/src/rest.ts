@@ -24,8 +24,11 @@ export type Operation = {
   versioned?: true;
   params?: Param[];
   body?: SchemaName;
-  /** redirect: a 302. read: the envelope around the shape. write: a receipt. bare: exactly the shape. */
-  answer: { kind: "redirect" } | { kind: "read" | "write" | "bare"; schema: SchemaName };
+  /**
+   * redirect: a 302. read: the envelope around the shape. write: a receipt. accepted: a receipt for work that goes on
+   * later. bare: exactly the shape.
+   */
+  answer: { kind: "redirect" } | { kind: "read" | "write" | "accepted" | "bare"; schema: SchemaName };
   errors: Exclude<Code, "OK" | "COMMITTED" | "REPLAY" | "HELD" | "ACCEPTED">[];
   /** With these statuses the body can also be this shape, which says more than the general one. */
   refusal?: { status: number[]; schema: SchemaName };

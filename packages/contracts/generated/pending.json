@@ -159,14 +159,6 @@
       "reason": "Added by the step that builds it, with the other routes of its section"
     },
     {
-      "name": "post /api/v1/account/closure",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "delete /api/v1/account/closure",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
       "name": "post /api/v1/settings/retention/preview",
       "reason": "Added by the step that builds it, with the other routes of its section"
     },

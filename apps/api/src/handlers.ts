@@ -13,7 +13,15 @@ import { identityOf } from "./client-identity.ts";
 import type { App } from "./config.ts";
 import { sha256, toHex } from "./credential.ts";
 import { errorBody, invalid, json, Refusal, readVersion, redirect, versioned } from "./http.ts";
-import { type Frame, OPERATIONS, type Read, type Refused, type Repeatable, type Stored } from "./operations.ts";
+import {
+  type Accepted,
+  type Frame,
+  OPERATIONS,
+  type Read,
+  type Refused,
+  type Repeatable,
+  type Stored,
+} from "./operations.ts";
 import { originalAddress } from "./original.ts";
 import { forgetSession } from "./sign-in.ts";
 import { signInNotice } from "./sign-in-notice.ts";
@@ -66,6 +74,13 @@ function written<Data>(result: Stored<Data> | Refused | RefusedOutcome, readback
   return json(body, OUTCOMES[code].http);
 }
 
+/** The receipt of work that goes on later, and where its state is. */
+function accepted(result: Accepted | Refused, href: string): Response {
+  if (!("data" in result)) throw refused(result);
+  const code = result.outcome === "replay" ? "REPLAY" : "ACCEPTED";
+  return json({ contract: CONTRACT, code, data: result.data, readback: { href } }, OUTCOMES[code].http);
+}
+
 /** The operations of the contract that exist so far. Every other one answers CAPABILITY_BLOCKED. */
 export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
   async getSession({ app, person }) {
@@ -75,6 +90,13 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     const response = json((await app.data.call(person, OPERATIONS.signOut, repeatable)).result);
     forgetSession(response);
     return response;
+  },
+  async requestClosure({ app, person, repeatable }) {
+    // The word was checked against the contract. The key covers it, and the database needs no more than the key.
+    return accepted((await app.data.call(person, OPERATIONS.requestClosure, repeatable)).result, "/api/v1/session");
+  },
+  async cancelClosure({ app, person, repeatable }) {
+    return accepted((await app.data.call(person, OPERATIONS.cancelClosure, repeatable)).result, "/api/v1/session");
   },
   async listClients({ app, person }) {
     const { result } = await app.data.call(person, OPERATIONS.listClients, {});

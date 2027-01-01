@@ -27,6 +27,9 @@ export const isActive = (at: Date, zones: string[]) =>
     return hour >= OPENS && hour < CLOSES;
   });
 
+/** The run that also does what is done once a day: the first one of the day in the first zone. */
+export const isFirstHour = (at: Date, [zone]: string[]) => !!zone && localHour(at, zone) === OPENS;
+
 const isZone = (zone: string) => {
   try {
     return localHour(new Date(0), zone) >= 0;

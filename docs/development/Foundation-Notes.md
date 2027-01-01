@@ -10,7 +10,7 @@ What a developer or a reviewer needs beyond the design files: how to run the che
 | Static checks | `npm run lint`, `npm run typecheck`, `npm run scan`, `npm run contracts:check`, `npm run fixtures:check` |
 | All tests, or one layer (on a fresh clone first `npm run fixtures:fetch`) | `npx vitest run`, with `--project L1`, `L2` (database) or `L3` (the built Worker bundle in workerd) |
 | Generate the published contract files | `npm run contracts:generate` |
-| Prepare a database that is not the local one | `AIDAR_DB_URL=… node ops/db/src/cli.ts bootstrap` as the administrator, then `migrate` and `check` as `aidar_migrator` |
+| Prepare a database that is not the local one | `AIDAR_DB_URL=… node ops/db/src/cli.ts bootstrap` as the administrator, then `migrate` and `check` as `aidar_migrator`. A database whose last migration is before 0040 needs `add-eraser` as the administrator first. `check` prints a line NOTICE for a closure that waits; it stops nothing |
 | Conformance on a Neon test branch (step CP-02) | `AIDAR_NEON_TEST_APP_URL` and `AIDAR_NEON_TEST_MIGRATOR_URL` set, then `npx vitest run --project PROVIDER` |
 
 On Neon, wait until one password reset has finished before the next one starts. Otherwise the platform answers HTTP 423.

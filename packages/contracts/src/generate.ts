@@ -10,6 +10,7 @@ import { type Code, isErrorCode, OUTCOMES } from "./outcomes.ts";
 import { PENDING } from "./pending.ts";
 import { type Operation, type Param, REST } from "./rest.ts";
 import {
+  acceptedBody,
   CONTRACT,
   Id,
   ListBucket,
@@ -81,16 +82,13 @@ function describeOperation(o: Operation, bodies: Record<string, z.ZodType>) {
     };
   } else {
     const { kind, schema } = o.answer;
-    const body = kind === "bare" ? schema : kind === "read" ? `${schema}Read` : `${schema}Write`;
+    const body = { bare: schema, read: `${schema}Read`, write: `${schema}Write`, accepted: `${schema}Accepted` }[kind];
     if (kind === "read") bodies[body] = readBody(schema);
     if (kind === "write") bodies[body] = writeBody(schema);
-    const statuses: [number, string][] = o.write
-      ? [
-          [201, "COMMITTED"],
-          [200, "REPLAY"],
-          [202, "HELD"],
-        ]
-      : [[200, "OK"]];
+    if (kind === "accepted") bodies[body] = acceptedBody(schema);
+    const codes: Code[] =
+      kind === "accepted" ? ["ACCEPTED", "REPLAY"] : o.write ? ["COMMITTED", "REPLAY", "HELD"] : ["OK"];
+    const statuses = codes.map((code) => [OUTCOMES[code].http, code] as const);
     for (const [status, description] of statuses) {
       if (kind === "bare" && status !== 200 && o.id !== "submitHealthBatch") continue;
       responses[status] = { description, content: jsonBody(body) };

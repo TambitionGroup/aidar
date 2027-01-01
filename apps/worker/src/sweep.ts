@@ -114,9 +114,9 @@ async function wayHome(ref: string, parent: string | null, scan: Scan, read: Rea
 const isRefused = (error: unknown) =>
   error instanceof DriveError && ["unavailable", "not_readable"].includes(error.reason);
 
-export async function sweep(calls: SweepCalls): Promise<SweepReport> {
+export async function sweep(calls: SweepCalls, requests = LIMITS.requests): Promise<SweepReport> {
   const report: SweepReport = { jobs: 0, complete: 0, paused: 0, resumed: 0, stopped: 0, failed: 0, registered: 0 };
-  let left = LIMITS.requests - 1;
+  let left = requests - 1;
   const jobs = await calls.claim(LIMITS.jobs);
   report.jobs = jobs.length;
   const known = new Map<string, DriveFolder>(); // what the provider said in this run about the place of a folder

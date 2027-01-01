@@ -64,6 +64,9 @@ export const digests = (copy: Copy): Record<string, string> =>
     }),
   );
 
+/** A lease is in no copy, so a job that had one when the copy was taken waits for its next run. */
+const unleased = (row: Row): Row => (row.state === "leased" ? { ...row, state: "queued" } : row);
+
 /** A database as the migrations leave it, with the rows of the copy. No trigger runs, so no row changes on its way. */
 export async function restore(copy: Copy, label: string): Promise<string> {
   const database = await cloneDatabase(label);
@@ -82,7 +85,7 @@ export async function restore(copy: Copy, label: string): Promise<string> {
         `insert into ${name} (${list([...columns, ...filled, "row_xid"])}) overriding system value
          select ${[list(columns), ...filled.map(() => "ext.gen_random_bytes(32)"), "pg_current_xact_id()"].join(", ")}
          from jsonb_populate_recordset(null::${name}, $1::jsonb)`,
-        [JSON.stringify(copy.get(name) ?? [])],
+        [JSON.stringify((copy.get(name) ?? []).map(name === "ops.job" ? unleased : (row) => row))],
       );
     }
     // Because no trigger ran, no reference was checked either.
@@ -206,6 +209,49 @@ export async function revokeCredentials(database: string, now: string): Promise<
     for (const table of ["access.client_grant", "access.widget_grant", "access.device_binding"])
       await client.query(`update ${table} set revoked_at = coalesce(revoked_at, $1)`, [now]);
     await client.query("update access.tenant set grant_epoch = grant_epoch + 1");
+    await client.query("commit");
+  });
+}
+
+/**
+ * The closures, before anything opens (Data Design 06, What a closure does, points 2 and 7). A workspace whose closure had
+ * begun in the capture gets that request again. It is due at once, so its job erases the workspace by the same order. Any
+ * other open request waits its whole time again, because a cancellation after the copy is not known in every case.
+ */
+export async function resumeClosures(database: string, capture: Copy, now: string): Promise<void> {
+  const requests = capture.get("access.closure_request") ?? [];
+  const begun = requests.filter((row) => row.state === "running" || row.state === "done");
+  const ids = begun.map((row) => row.request_id);
+  await withClient(connection("postgres", database), async (client) => {
+    await client.query("begin");
+    for (const { tenant_id, request_id } of begun) {
+      const other = "tenant_id = $1 and state in ('requested', 'queued')";
+      await client.query(`update ops.job set state = 'done' where ${other} and kind = 'closure' and object_id <> $2`, [
+        ...[tenant_id, request_id],
+      ]);
+      await client.query(`update access.closure_request set state = 'cancelled' where ${other} and request_id <> $2`, [
+        ...[tenant_id, request_id],
+      ]);
+    }
+    await client.query(
+      `insert into access.closure_request (tenant_id, request_id, requested_by, requested_at, cancel_until)
+       select r.tenant_id, r.request_id, r.requested_by, r.requested_at, r.cancel_until
+       from jsonb_populate_recordset(null::access.closure_request, $1::jsonb) r join access.tenant t using (tenant_id)
+       on conflict do nothing`,
+      [JSON.stringify(begun)],
+    );
+    await client.query(
+      `update access.closure_request set cancel_until = $1::timestamptz + access.closure_wait()
+       where state = 'requested' and request_id <> all ($2)`,
+      [now, ids],
+    );
+    await client.query(
+      `insert into ops.job (tenant_id, kind, object_id, account_id, scope, due_at, grant_epoch)
+       select r.tenant_id, 'closure', r.request_id, r.requested_by, '{}', r.cancel_until, t.grant_epoch
+       from access.closure_request r join access.tenant t using (tenant_id)
+       where r.state in ('requested', 'running') and not exists (select 1 from ops.job j
+         where j.tenant_id = r.tenant_id and j.kind = 'closure' and j.object_id = r.request_id and j.state = 'queued')`,
+    );
     await client.query("commit");
   });
 }
