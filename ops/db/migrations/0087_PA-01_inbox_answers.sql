@@ -192,6 +192,8 @@ declare
   c_open  constant boolean := p ->> 'group' = 'open';
   v_rows  jsonb;
   v_count jsonb;
+  v_next  text;
+  v_known boolean;
 begin
   perform access.require_route('rest:getInbox');
   with entry as materialized (                         -- the newest entry of each file, and only what the caller may see
@@ -206,8 +208,13 @@ begin
     join source.drive_item d on d.drive_item_id = e.drive_item_id join source.connection c on c.connection_id = d.connection_id
     left join source.evidence v on v.item_revision_id = i.item_revision_id and v.availability = 'available'
     where c.state <> 'removed' and (v.evidence_id is not null or c.state <> 'active')
+  ), after as (                                        -- the cursor names the last file, also when somebody answered it in between
+    select s.intake_id, s.recorded_at, s.closed_at from seen s where 'i1.' || s.intake_id = p ->> 'cursor' and (c_open or s.closed_at is not null)
   ), page as (
-    select * from seen s where case when c_open then s.state <> 'complete' else s.state = 'complete' and s.closed_at >= c_from end
+    select s.*, count(*) over () as total from seen s left join after a on true
+    where case when c_open then s.state <> 'complete' else s.state = 'complete' and s.closed_at >= c_from end
+      and (a.intake_id is null or case when c_open then (s.recorded_at, s.intake_id) > (a.recorded_at, a.intake_id)
+        else s.closed_at < a.closed_at or s.closed_at = a.closed_at and s.intake_id > a.intake_id end)
     order by case when c_open then s.recorded_at end, s.closed_at desc, s.intake_id limit c_size
   )
   select (select coalesce(jsonb_agg(jsonb_build_object('intake_id', s.intake_id, 'row_version', s.row_version, 'name', s.name_label,
@@ -229,9 +236,12 @@ begin
       order by case when c_open then s.recorded_at end, s.closed_at desc, s.intake_id), '[]')
     from page s left join source.folder_binding f on f.folder_binding_id = s.folder_binding_id),
     (select jsonb_build_object('from', c_today - 6, 'to', c_today, 'counts', jsonb_object_agg(k, (select count(*) from seen s where s.state = k and s.recorded_at >= c_from)))
-      from unnest('{received, processing, needs_answer, partly_read, failed, complete}'::text[]) k)
-  into v_rows, v_count;
-  return ops.frame(c_now, jsonb_build_object('group', p ->> 'group', 'items', v_rows, 'period_counts', v_count, 'bindings', source.inbox_folders(c_now)));
+      from unnest('{received, processing, needs_answer, partly_read, failed, complete}'::text[]) k),
+    (select 'i1.' || (array_agg(s.intake_id order by case when c_open then s.recorded_at end desc, s.closed_at, s.intake_id desc))[1] from page s having max(s.total) > c_size),
+    p ->> 'cursor' is null or exists (select 1 from after)
+  into v_rows, v_count, v_next, v_known;
+  if not v_known then return '{"outcome": "stale_cursor"}'; end if;
+  return ops.frame(c_now, jsonb_build_object('group', p ->> 'group', 'items', v_rows, 'period_counts', v_count, 'bindings', source.inbox_folders(c_now))) || jsonb_build_object('next_cursor', v_next);
 end $$;
 
 revoke all on function source.entry_state(text, text, timestamptz, timestamptz), source.filed_as(uuid), source.inbox_folders(timestamptz), api.decide_intake(jsonb), api.get_inbox(jsonb) from public;

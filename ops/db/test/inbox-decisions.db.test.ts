@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { CHILD, HEALTH, hex, INBOX, inbox, minutes, RECEIPTS, type Who } from "./inbox-run.ts";
 import { useDatabase } from "./suite.ts";
+import { file } from "./sweeper.ts";
 
 const db = useDatabase("inbox_decisions");
 let box: Awaited<ReturnType<typeof inbox>>;
@@ -224,6 +225,27 @@ describe("the list", () => {
     expect(names).toHaveLength(1);
     expect(await item("unwanted")).toBeUndefined();
     expect(await item("unwanted", undefined, "recent")).toMatchObject({ state: "complete", next_step: "none" });
+  });
+
+  it("comes in pages, and a file that was answered meanwhile moves no other one", async () => {
+    const two = [...Array(60).keys()].map((n) => `many-${n}`);
+    for (const ref of two)
+      box.drive.set(ref, { binding: INBOX, file: file(ref, "r1", "2027-02-27T10:00:00-05:00", `${ref}.pdf`) });
+    await box.sweep(INBOX, minutes(40));
+    const first = await box.list(box.user, "open", minutes(41));
+    expect([first.data.items.length, first.next_cursor]).toEqual([50, `i1.${first.data.items[49].intake_id}`]);
+    const last = first.data.items[49];
+    await box.decide(
+      last.intake_id,
+      { answer: "not_to_read", expected_version: last.row_version },
+      { now: minutes(42) },
+    );
+    const next = await box.list(box.user, "open", minutes(43), first.next_cursor);
+    expect(next.next_cursor).toBeNull();
+    const all = [...first.data.items, ...next.data.items].map((x: { name: string }) => x.name);
+    expect(new Set(all).size).toBe(all.length);
+    expect(two.filter((ref) => !all.includes(`${ref}.pdf`))).toEqual([]);
+    expect(await box.list(box.user, "open", minutes(43), "i1.unknown")).toEqual({ outcome: "stale_cursor" });
   });
 
   it("no longer shows a file that was deleted", async () => {

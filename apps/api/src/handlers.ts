@@ -13,6 +13,7 @@ import { identityOf } from "./client-identity.ts";
 import type { App } from "./config.ts";
 import { sha256, toHex } from "./credential.ts";
 import { errorBody, invalid, json, Refusal, readVersion, redirect, versioned } from "./http.ts";
+import { checkInbox } from "./inbox.ts";
 import { pressMailButton, setMailReader } from "./mail-reads.ts";
 import {
   type Accepted,
@@ -283,6 +284,27 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     if (result.outcome === "stale_version")
       return json({ ...errorBody(refused(result)), preview: result.preview }, OUTCOMES.STALE_VERSION.http);
     return written(result, () => "/api/v1/sources");
+  },
+  async getInbox({ app, person, query }) {
+    const { group = "open", cursor = null } = query;
+    const { result } = await app.data.call(person, OPERATIONS.getInbox, { group, cursor });
+    if (result.outcome) throw refused(result);
+    if (app.drive !== null) return answer(result);
+    // Until the browser path is proven at the real provider no folder takes a file from it (TA 09).
+    const bindings = result.data.bindings.map((one) =>
+      one.upload === "available" ? { ...one, upload: "not_proven" } : one,
+    );
+    return answer({ ...result, data: { ...result.data, bindings } });
+  },
+  async checkInbox(call) {
+    const work = checkInbox(call);
+    // A phone that leaves the page must not leave the folder leased to nobody.
+    call.keep(work.catch(() => {}));
+    return written(await work, () => "/api/v1/inbox");
+  },
+  async decideIntake({ app, person, params, body, repeatable }) {
+    const input = { ...repeatable, id: params.id as string, input: body as object };
+    return written((await app.data.call(person, OPERATIONS.decideIntake, input)).result, () => "/api/v1/inbox");
   },
   async openUpload(call) {
     return written(await openUpload(call), () => "/api/v1/sources");

@@ -218,6 +218,7 @@ describe("what aidar_ctx keeps", () => {
       "access.job_listed": ["source.connection", "source.drive_binding"],
       "access.run_gaps": ["source.connection", "source.coverage"],
       "ops.claim_jobs": ["source.folder_binding"],
+      "ops.lease_sweep": ["source.connection", "source.drive_binding"],
       "ops.follow_job": ["ops.exception"],
       "source.answer_entry": ["source.filing", "source.folder_binding", "source.intake", "source.item_revision"],
       "source.classes_of": ["source.folder_binding"],

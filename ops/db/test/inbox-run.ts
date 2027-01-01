@@ -146,8 +146,8 @@ export async function inbox(db: Suite) {
     );
   const decide = (intake_id: string, input: object, { now = START, key = hex(), who = user }: Options = {}) =>
     call(who, "rest:decideIntake", "decide_intake", { ...keyed(input, key), id: intake_id }, now);
-  const list = (who: Who = user, group = "open", now = START): Promise<Any> =>
-    callApi<Any>(db.app, [...who, "rest:getInbox"], "api.get_inbox", { group }, { now });
+  const list = (who: Who = user, group = "open", now = START, cursor: string | null = null): Promise<Any> =>
+    callApi<Any>(db.app, [...who, "rest:getInbox"], "api.get_inbox", { group, cursor }, { now });
   return {
     a,
     b,

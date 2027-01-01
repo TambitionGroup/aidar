@@ -9,8 +9,8 @@ import type {
   SourcePreviewData,
 } from "@aidar/contracts";
 import { anonymousOperation, principalOperation } from "@aidar/data-access";
-import type { PlacedFile } from "@aidar/worker";
-import type { Current, Issues } from "./http.ts";
+import type { DriveItem, Lease, PlacedFile } from "@aidar/worker";
+import type { AboutFile, Current, Issues } from "./http.ts";
 import type { KeptTask, StartResult } from "./task-start.ts";
 
 /** A read answers with its data and the clock values that belong to them. */
@@ -55,6 +55,20 @@ export type KeptAddress = { address: string; key_no: number; expires_at: string 
 export type UploadData = { upload_id: string; receipt_id: string; committed_at: string };
 /** What the provider says about the file of an upload, or null when there is none that may be read. */
 export type FoundUpload = { file: PlacedFile | null; chain: string[]; failure: string | null };
+
+/** A file that Aidar does not know yet, as the provider shows it, with the folders above it up to the root of its drive. */
+export type FoundFile = { connection_id: string; drive_ref: string; chain: string[]; file: DriveItem };
+type Claimed = { receipt_id: string };
+/** Accounts in which the Worker looks for a file that a client named. */
+export type LookForFile = { outcome: "look"; connections: { connection_id: string; provider: string }[] };
+export type ClaimAnswer =
+  | Stored<Claimed>
+  | Frame<object>
+  | LookForFile
+  | { outcome: "not_found"; incomplete: boolean }
+  | { outcome: "denied" | "conflict_key" }
+  | ({ outcome: "invalid"; issues: Issues } & Pick<AboutFile, "candidates">);
+export type InboxFrame = Frame<{ bindings: { upload: string }[] }>;
 
 /** One reading of mail on request, as the person sees it. */
 export type MailRead = { request_id: string; state: string };
@@ -267,6 +281,27 @@ export const OPERATIONS = {
     Repeatable & { input: object },
     Stored<{ receipt_id: string }> | Frame<object> | Refused
   >("api.claim_mail_read", "write"),
+  getInbox: principalOperation<{ group: string; cursor: string | null }, InboxFrame | StaleCursor>("api.get_inbox", "read"),
+  decideIntake: principalOperation<Repeatable & { id: string; input: object }, Stored<object> | Refused | Stale>(
+    "api.decide_intake",
+    "write",
+  ),
+  startCheck: principalOperation<
+    Repeatable & { id: string },
+    { outcome: "lease"; job: Lease; since: string } | Stored<object> | Refused
+  >("api.start_check", "write"),
+  finishCheck: principalOperation<Repeatable & { id: string; since: string }, Stored<object> | Refused>(
+    "api.finish_check",
+    "write",
+  ),
+  claimIntake: principalOperation<Repeatable & { input: object; found?: FoundFile | null }, ClaimAnswer>(
+    "api.claim_intake",
+    "write",
+  ),
+  submitFindings: principalOperation<Repeatable & { input: object; health_words: number[] }, Stored<Claimed> | Refused>(
+    "api.submit_findings",
+    "write",
+  ),
   closeRun: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>("api.close_run", "write"),
   recordDenial: principalOperation<{ action: string }, unknown>("api.record_denial", "write"),
   checkCredential: principalOperation<object, unknown>("api.check_credential", "read"),
