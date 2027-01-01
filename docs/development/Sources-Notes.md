@@ -10,7 +10,7 @@ The Owner approved stage 3 on 1 January 2027. This thread has the side of the ex
 | --- | --- |
 | XO-08 Mail reading on request | Done, with the final migration 0050. Review passed in round 1 of 3 at 741a3ff (L220 to L224 logged), full GitHub run passed at 741a3ff. Neon test project: PASSED, run 53166511154 |
 | XO-04 Brief author and Watch, PA-03 Morning Brief | Done, one delivery, with the final migrations 0051 to 0053. Review passed in round 3 of 3 at e400208 (L225 to L231 logged). On GitHub the full run passed at e400208 and the page tests at 4b841e7, after a correction of their helper. Neon test project: NOT_RUN |
-| XO-02 Mail operators | Built, provisional migrations 0074 and 0075. Independent review: NOT_RUN. Neon test project: NOT_RUN |
+| XO-02 Mail operators | Built, provisional migrations 0074 and 0075 (pull request 26). Independent review: round 1 at 3a70e58 found one blocker (B22), fixed, round 2 open. Neon test project: NOT_RUN |
 | XO-03, XO-05 | Not begun |
 
 ### XO-08 Mail reading on request
@@ -163,10 +163,16 @@ Logged for the next version, none blocking as far as this thread can judge:
 2. The stored receipt does not say that fields were masked.
 3. Mail that is moved between two runs is found at the next whole reading, not at once.
 4. A muted mark without an event stands on no page except Activity (N298).
-5. `marked_by` of a file is typed by the operator. Long digits in an address are masked before the key of the sender is made, so two such addresses can share a key.
+5. `marked_by` of a file is typed by the operator. It is a typed field, so long digits in it are not masked, and the name is stored as it was sent (L238).
 6. `folder_subject_id` comes with the step that builds `submit_findings`.
 7. A mark that is held has no row in `source_event`; its line stands for it.
 8. Home gives the notices as soon as part D of PA-02 brings their page.
+9. L233: the key `mail_mark` has no kind, so two marks of different kinds in one item give CONFLICT_KEY, and the second is not stored.
+10. L234: the pack R3 compares the brief word for word and does not know `masked`, so a brief with a long number is never marked as verified.
+11. L235 and L236: masking takes more than meant in a few spellings ("SIN 2027", a date with spaces) and misses some unusual ones (digits beside a currency sign, a line break, `/`, `_`).
+12. L237: a reading with more left that starts at the stored position closes the lines of notifications one range early.
+
+Review round 1 (3a70e58), fixed: B22, the pack R10 let a message that is only read again set the end of a range, so unread mail before it was never read. The end is now the newest message that was read as new mail. The simulator did this already, and a test now holds both to it. L232, the same pass: the pack R1 takes the end of a range before it reads.
 
 For other threads:
 

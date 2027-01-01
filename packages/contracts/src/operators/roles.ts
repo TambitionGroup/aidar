@@ -66,6 +66,7 @@ export const ROLES: readonly Role[] = [
     ],
     steps: [
       "Work only with the boundaries of get_context whose open_messages is not null.",
+      END_FIRST,
       "First read the messages of open_messages again, at most ten in a run, those first whose last attempt is the longest ago. Report each under its next_attempt, which is also the revision of its event. A message that the provider no longer has is reported as failed, and a person closes its line.",
       "While open_triggers is above 0 and position is not null, read the one range from position on and report it in mode range. It closes the notifications whose message is not known. It is no sweep of the mailbox. Without a position leave them to a person.",
       "Then resolve the range of the notification. One notification can cover several changes, so never assume one message.",
@@ -343,7 +344,7 @@ export const ROLES: readonly Role[] = [
       MASKED,
       END_FIRST,
       "Report each folder class in mode range, with the read request as event_ref of the trigger. Give the position at which you started, or null when you read by time, and the new position, or null when the provider gave none. A message that could not be read makes its folder partial.",
-      "When more is left in a folder, its range ends at the time of the newest message that you read in any folder, never a later one, with more_left and without an end position.",
+      "When more is left in a folder, its range ends at the time of the newest message that you read as new mail in any folder, never a later one, with more_left and without an end position. One that you only read again does not count, because it can be newer than mail that nobody has read.",
       "A message that you have read again on its own is not read a second time for the range, and is not in its numbers.",
       "Send, delete, move and mark nothing.",
       "Close the run with kind mail_request, the local date in the zone of get_context and no local time.",
