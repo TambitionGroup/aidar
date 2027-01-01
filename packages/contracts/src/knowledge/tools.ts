@@ -61,4 +61,24 @@ export const knowledgeTools: readonly Tool[] = [
     input: "ReportTasksInput",
     output: "TasksReceipt",
   },
+  {
+    name: "list_pending_actions",
+    title: "List pending actions",
+    kind: "read",
+    scopes: ["aidar.effects"],
+    description:
+      "The approved changes of calendars and task lists that wait to be written, each with the calendar or list, the values to write and the values that stood there before, and the checks that read only. Ask again with the effect_id directly before each write. Write only when that change comes back, within two minutes.",
+    input: "ListPendingActionsInput",
+    output: "PendingActions",
+  },
+  {
+    name: "report_effect",
+    title: "Report effect",
+    kind: "write",
+    scopes: ["aidar.effects"],
+    description:
+      "What became of one approved change: whether you wrote it, what stood there before, and what you read there after it, with the time of that reading. Without a reading the change stays unconfirmed. With mode check the answer to a check.",
+    input: "ReportEffectInput",
+    output: "EffectReceipt",
+  },
 ];

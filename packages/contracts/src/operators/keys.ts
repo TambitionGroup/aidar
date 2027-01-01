@@ -51,9 +51,9 @@ const KEY = {
     example: { role: "R3", scope: "personal", date: "2027-03-13", edition: "original" },
   },
   effect: {
-    pattern: "{role}/effect/{effect}/{attempt}",
-    use: "report_effect.",
-    example: { role: "R4", effect: "e-5", attempt: 1 },
+    pattern: "{role}/effect/{effect}/{attempt}/{check}/{read}",
+    use: "report_effect. check is the number of the check, - for a write. read is the time of the reading after it in UTC, - without one.",
+    example: { role: "R4", effect: "e-5", attempt: 1, check: "-", read: "20270313T130500Z" },
   },
   intake_findings: {
     pattern: "{role}/findings/{intake}/{revision}/{lease}",

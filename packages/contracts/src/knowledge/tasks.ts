@@ -20,7 +20,7 @@ import {
 export const TASK_PART = 100;
 export const TASK_CHECK = 50;
 
-const Task = object({
+export const Task = object({
   task_ref: Reference.describe("The reference of the task at the provider. A task that repeats keeps it"),
   title: freeText(300).nullable().describe("As it stands. Null when the task has none"),
   due: object({

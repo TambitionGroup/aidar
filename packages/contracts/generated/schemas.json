@@ -32287,6 +32287,2718 @@
       ],
       "additionalProperties": false
     },
+    "EffectReceipt": {
+      "type": "object",
+      "properties": {
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "committed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "effect_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "prepared",
+            "verified",
+            "uncertain",
+            "hold",
+            "failed"
+          ],
+          "description": "Where the attempt stands now. It is verified only by a reading that shows the intended state"
+        },
+        "error_class": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "provider_refused",
+                "no_permission",
+                "not_connected",
+                "not_supported",
+                "target_changed",
+                "no_answer",
+                "not_confirmed"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ended": {
+          "type": "boolean",
+          "description": "A person ended this change meanwhile. Write nothing more for it and undo nothing"
+        }
+      },
+      "required": [
+        "receipt_id",
+        "committed_at",
+        "effect_id",
+        "state",
+        "error_class",
+        "ended"
+      ],
+      "additionalProperties": false
+    },
+    "ListPendingActionsInput": {
+      "type": "object",
+      "properties": {
+        "effect_id": {
+          "description": "Directly before a write: the change that you are about to write. It comes back only when it may be written now",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "PendingActions": {
+      "type": "object",
+      "properties": {
+        "changes_from": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Another client carried out the changes until now. Until this time there are checks only. Ask again after it"
+        },
+        "actions": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "effect_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              "attempt": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "intended_version": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The version of the record in Aidar that the provider shall show"
+              },
+              "target": {
+                "type": "object",
+                "properties": {
+                  "binding": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "The source in get_context"
+                  },
+                  "provider": {
+                    "type": "string",
+                    "pattern": "^[a-z_]{1,64}$"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "calendar",
+                      "tasks"
+                    ]
+                  },
+                  "list_ref": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                    "description": "Write only in this calendar or list. The report names it again"
+                  },
+                  "list_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "binding",
+                  "provider",
+                  "kind",
+                  "list_ref",
+                  "list_name"
+                ],
+                "additionalProperties": false
+              },
+              "entry": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "object_ref": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                        "description": "A reference as the provider gives it"
+                      },
+                      "series_ref": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                            "description": "A reference as the provider gives it"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "entry_ref": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                        "description": "The reference of the entry or the occurrence itself"
+                      }
+                    },
+                    "required": [
+                      "object_ref",
+                      "series_ref",
+                      "entry_ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The entry or the task. Null for create. A create that has one exists already: read it and report it"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "create",
+                  "change",
+                  "complete",
+                  "cancel"
+                ]
+              },
+              "scope": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "one",
+                      "series"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "one: this occurrence only. Null without a series"
+              },
+              "occurrence": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "on": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Null for a task without a date"
+                      },
+                      "time": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "repeats": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "on",
+                      "time",
+                      "repeats"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "complete writes only while the open occurrence has this date and this time"
+              },
+              "set": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "place": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "start": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "end": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "zone": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                        "description": "IANA time zone"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "first": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The first of whole days"
+                  },
+                  "last": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The last day itself. Some providers want the day after it"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The due date of a task"
+                  },
+                  "time": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The time of day of a task"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "What to write, and nothing else. Empty for complete and cancel"
+              },
+              "expect": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "place": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "start": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "end": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "zone": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                        "description": "IANA time zone"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "first": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The first of whole days"
+                  },
+                  "last": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The last day itself. Some providers want the day after it"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The due date of a task"
+                  },
+                  "time": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The time of day of a task"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "What the provider had before the approval. When one of these differs now, write nothing. [removed] in a text stands for a number that Aidar does not keep"
+              },
+              "notice_to_others": {
+                "description": "Whether the provider tells other people. Null: nobody else is in it",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "approved_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "effect_id",
+              "attempt",
+              "revision",
+              "intended_version",
+              "target",
+              "entry",
+              "action",
+              "scope",
+              "occurrence",
+              "set",
+              "expect",
+              "notice_to_others",
+              "approved_at"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Approved changes, the earliest approval first"
+        },
+        "checks": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "effect_id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              "attempt": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "revision": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "intended_version": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The version of the record in Aidar that the provider shall show"
+              },
+              "target": {
+                "type": "object",
+                "properties": {
+                  "binding": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "The source in get_context"
+                  },
+                  "provider": {
+                    "type": "string",
+                    "pattern": "^[a-z_]{1,64}$"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "calendar",
+                      "tasks"
+                    ]
+                  },
+                  "list_ref": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                    "description": "Write only in this calendar or list. The report names it again"
+                  },
+                  "list_name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  }
+                },
+                "required": [
+                  "binding",
+                  "provider",
+                  "kind",
+                  "list_ref",
+                  "list_name"
+                ],
+                "additionalProperties": false
+              },
+              "entry": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "object_ref": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                        "description": "A reference as the provider gives it"
+                      },
+                      "series_ref": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                            "description": "A reference as the provider gives it"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "entry_ref": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                        "description": "The reference of the entry or the occurrence itself"
+                      }
+                    },
+                    "required": [
+                      "object_ref",
+                      "series_ref",
+                      "entry_ref"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The entry or the task. Null for create. A create that has one exists already: read it and report it"
+              },
+              "action": {
+                "type": "string",
+                "enum": [
+                  "create",
+                  "change",
+                  "complete",
+                  "cancel"
+                ]
+              },
+              "scope": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "one",
+                      "series"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "one: this occurrence only. Null without a series"
+              },
+              "occurrence": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "on": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Null for a task without a date"
+                      },
+                      "time": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "repeats": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "on",
+                      "time",
+                      "repeats"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "complete writes only while the open occurrence has this date and this time"
+              },
+              "set": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "place": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "start": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "end": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "zone": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                        "description": "IANA time zone"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "first": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The first of whole days"
+                  },
+                  "last": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The last day itself. Some providers want the day after it"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The due date of a task"
+                  },
+                  "time": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The time of day of a task"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "What to write, and nothing else. Empty for complete and cancel"
+              },
+              "expect": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 300
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "place": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "start": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "end": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "zone": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                        "description": "IANA time zone"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "first": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The first of whole days"
+                  },
+                  "last": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The last day itself. Some providers want the day after it"
+                  },
+                  "day": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The due date of a task"
+                  },
+                  "time": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The time of day of a task"
+                  }
+                },
+                "additionalProperties": false,
+                "description": "What the provider had before the approval. When one of these differs now, write nothing. [removed] in a text stands for a number that Aidar does not keep"
+              },
+              "notice_to_others": {
+                "description": "Whether the provider tells other people. Null: nobody else is in it",
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "check": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "asked_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            },
+            "required": [
+              "effect_id",
+              "attempt",
+              "revision",
+              "intended_version",
+              "target",
+              "entry",
+              "action",
+              "scope",
+              "occurrence",
+              "set",
+              "expect",
+              "notice_to_others",
+              "check",
+              "asked_at"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Read only. A person asked whether this change is there, or a change was withdrawn before its report. Write nothing"
+        },
+        "more": {
+          "type": "boolean",
+          "description": "More is waiting than stands here. Ask again after the reports"
+        }
+      },
+      "required": [
+        "changes_from",
+        "actions",
+        "checks",
+        "more"
+      ],
+      "additionalProperties": false
+    },
+    "ReportEffectInput": {
+      "type": "object",
+      "properties": {
+        "request_key": {
+          "type": "string",
+          "pattern": "^[\\x21-\\x7e]{1,200}$",
+          "description": "Idempotency key chosen by the caller"
+        },
+        "effect_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "list_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+          "description": "The reference of the calendar or the list in which the object lies"
+        },
+        "report": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "const": "attempt"
+                },
+                "did": {
+                  "type": "string",
+                  "enum": [
+                    "written",
+                    "already_there",
+                    "different",
+                    "refused",
+                    "no_answer",
+                    "not_possible"
+                  ],
+                  "description": "written: one write. already_there: the intended state stood there, and nothing was written. different: a value of expect differs, or another occurrence is open, and nothing was written. refused: the provider said no. no_answer: a write went out and its result is not known. not_possible: nothing was tried"
+                },
+                "why": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "provider_refused",
+                        "no_permission",
+                        "not_connected",
+                        "not_supported"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "For refused and not_possible, otherwise null"
+                },
+                "before": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "read_at": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When you read it, by your clock. Null when you do not know it"
+                        },
+                        "found": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "gone",
+                              "description": "Only when the provider says that it does not exist or is cancelled. For create: a complete search found none"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "entry_ref": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                  "description": "The reference that the provider gives this entry or this occurrence itself"
+                                },
+                                "series_ref": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                      "description": "A reference as the provider gives it"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The reference of the series. Null for an entry that does not repeat"
+                                },
+                                "original_start": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "at": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            },
+                                            "zone": {
+                                              "type": "string",
+                                              "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                              "description": "IANA time zone"
+                                            }
+                                          },
+                                          "required": [
+                                            "at",
+                                            "zone"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "day": {
+                                              "type": "string",
+                                              "format": "date"
+                                            }
+                                          },
+                                          "required": [
+                                            "day"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Where this occurrence stood in the pattern of its series, also after it was moved. Null without a series"
+                                },
+                                "time": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "start": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "end": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "zone": {
+                                          "type": "string",
+                                          "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                          "description": "IANA time zone"
+                                        }
+                                      },
+                                      "required": [
+                                        "start",
+                                        "end",
+                                        "zone"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "first_day": {
+                                          "type": "string",
+                                          "format": "date"
+                                        },
+                                        "last_day": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "description": "The last day itself. Some providers give the day after it"
+                                        }
+                                      },
+                                      "required": [
+                                        "first_day",
+                                        "last_day"
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "An entry of whole days"
+                                    }
+                                  ]
+                                },
+                                "title": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 300
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "As it stands. Null when the entry has none"
+                                },
+                                "place": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "confirmed",
+                                    "tentative",
+                                    "cancelled"
+                                  ]
+                                },
+                                "availability": {
+                                  "type": "string",
+                                  "enum": [
+                                    "busy",
+                                    "free"
+                                  ]
+                                },
+                                "response": {
+                                  "type": "string",
+                                  "enum": [
+                                    "accepted",
+                                    "declined",
+                                    "tentative",
+                                    "not_answered",
+                                    "own"
+                                  ]
+                                },
+                                "organized_by_other": {
+                                  "type": "boolean"
+                                },
+                                "other_people": {
+                                  "type": "boolean",
+                                  "description": "Whether anybody else is in it. No name and no address"
+                                },
+                                "about_health": {
+                                  "type": "string",
+                                  "enum": [
+                                    "yes",
+                                    "no",
+                                    "not_said"
+                                  ],
+                                  "description": "By the title and the place alone"
+                                },
+                                "link": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The address of the entry at the provider, when the provider gives one"
+                                }
+                              },
+                              "required": [
+                                "entry_ref",
+                                "series_ref",
+                                "original_start",
+                                "time",
+                                "title",
+                                "place",
+                                "status",
+                                "availability",
+                                "response",
+                                "organized_by_other",
+                                "other_people",
+                                "about_health",
+                                "link"
+                              ],
+                              "additionalProperties": false,
+                              "description": "No description, no guests and no dial-in data"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "task_ref": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                  "description": "The reference of the task at the provider. A task that repeats keeps it"
+                                },
+                                "title": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 300
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "As it stands. Null when the task has none"
+                                },
+                                "due": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "day": {
+                                          "type": "string",
+                                          "format": "date"
+                                        },
+                                        "time": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Null for a task without a time of day"
+                                        },
+                                        "zone": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                              "description": "IANA time zone"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Null without a time, and when the provider names none"
+                                        }
+                                      },
+                                      "required": [
+                                        "day",
+                                        "time",
+                                        "zone"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Null for a task without a due date"
+                                },
+                                "repeats": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "words": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 200
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The rule in the words of the provider"
+                                        }
+                                      },
+                                      "required": [
+                                        "words"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Null for a task that does not repeat"
+                                },
+                                "about_health": {
+                                  "type": "string",
+                                  "enum": [
+                                    "yes",
+                                    "no",
+                                    "not_said"
+                                  ],
+                                  "description": "By the title alone"
+                                },
+                                "link": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The address of the task at the provider, when the provider gives one"
+                                }
+                              },
+                              "required": [
+                                "task_ref",
+                                "title",
+                                "due",
+                                "repeats",
+                                "about_health",
+                                "link"
+                              ],
+                              "additionalProperties": false,
+                              "description": "One open task of this person. No description, no comment and no name of anybody"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "completed_at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "description": "The time that the provider gives for the completion of this one"
+                                },
+                                "now": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "task_ref": {
+                                          "type": "string",
+                                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                          "description": "The reference of the task at the provider. A task that repeats keeps it"
+                                        },
+                                        "title": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 300
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "As it stands. Null when the task has none"
+                                        },
+                                        "due": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "day": {
+                                                  "type": "string",
+                                                  "format": "date"
+                                                },
+                                                "time": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "Null for a task without a time of day"
+                                                },
+                                                "zone": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                                      "description": "IANA time zone"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "Null without a time, and when the provider names none"
+                                                }
+                                              },
+                                              "required": [
+                                                "day",
+                                                "time",
+                                                "zone"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Null for a task without a due date"
+                                        },
+                                        "repeats": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "words": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "minLength": 1,
+                                                      "maxLength": 200
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "The rule in the words of the provider"
+                                                }
+                                              },
+                                              "required": [
+                                                "words"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Null for a task that does not repeat"
+                                        },
+                                        "about_health": {
+                                          "type": "string",
+                                          "enum": [
+                                            "yes",
+                                            "no",
+                                            "not_said"
+                                          ],
+                                          "description": "By the title alone"
+                                        },
+                                        "link": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 2000
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The address of the task at the provider, when the provider gives one"
+                                        }
+                                      },
+                                      "required": [
+                                        "task_ref",
+                                        "title",
+                                        "due",
+                                        "repeats",
+                                        "about_health",
+                                        "link"
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "One open task of this person. No description, no comment and no name of anybody"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "A task that repeats, as it stands now. Null when nothing is left of it"
+                                }
+                              },
+                              "required": [
+                                "completed_at",
+                                "now"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "read_at",
+                        "found"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What stood there before the write. Null when nothing was read"
+                },
+                "readback": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "read_at": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When you read it, by your clock. Null when you do not know it"
+                        },
+                        "found": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "gone",
+                              "description": "Only when the provider says that it does not exist or is cancelled. For create: a complete search found none"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "entry_ref": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                  "description": "The reference that the provider gives this entry or this occurrence itself"
+                                },
+                                "series_ref": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                      "description": "A reference as the provider gives it"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The reference of the series. Null for an entry that does not repeat"
+                                },
+                                "original_start": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "at": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            },
+                                            "zone": {
+                                              "type": "string",
+                                              "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                              "description": "IANA time zone"
+                                            }
+                                          },
+                                          "required": [
+                                            "at",
+                                            "zone"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "day": {
+                                              "type": "string",
+                                              "format": "date"
+                                            }
+                                          },
+                                          "required": [
+                                            "day"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Where this occurrence stood in the pattern of its series, also after it was moved. Null without a series"
+                                },
+                                "time": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "start": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "end": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "zone": {
+                                          "type": "string",
+                                          "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                          "description": "IANA time zone"
+                                        }
+                                      },
+                                      "required": [
+                                        "start",
+                                        "end",
+                                        "zone"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "first_day": {
+                                          "type": "string",
+                                          "format": "date"
+                                        },
+                                        "last_day": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "description": "The last day itself. Some providers give the day after it"
+                                        }
+                                      },
+                                      "required": [
+                                        "first_day",
+                                        "last_day"
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "An entry of whole days"
+                                    }
+                                  ]
+                                },
+                                "title": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 300
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "As it stands. Null when the entry has none"
+                                },
+                                "place": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "confirmed",
+                                    "tentative",
+                                    "cancelled"
+                                  ]
+                                },
+                                "availability": {
+                                  "type": "string",
+                                  "enum": [
+                                    "busy",
+                                    "free"
+                                  ]
+                                },
+                                "response": {
+                                  "type": "string",
+                                  "enum": [
+                                    "accepted",
+                                    "declined",
+                                    "tentative",
+                                    "not_answered",
+                                    "own"
+                                  ]
+                                },
+                                "organized_by_other": {
+                                  "type": "boolean"
+                                },
+                                "other_people": {
+                                  "type": "boolean",
+                                  "description": "Whether anybody else is in it. No name and no address"
+                                },
+                                "about_health": {
+                                  "type": "string",
+                                  "enum": [
+                                    "yes",
+                                    "no",
+                                    "not_said"
+                                  ],
+                                  "description": "By the title and the place alone"
+                                },
+                                "link": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The address of the entry at the provider, when the provider gives one"
+                                }
+                              },
+                              "required": [
+                                "entry_ref",
+                                "series_ref",
+                                "original_start",
+                                "time",
+                                "title",
+                                "place",
+                                "status",
+                                "availability",
+                                "response",
+                                "organized_by_other",
+                                "other_people",
+                                "about_health",
+                                "link"
+                              ],
+                              "additionalProperties": false,
+                              "description": "No description, no guests and no dial-in data"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "task_ref": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                  "description": "The reference of the task at the provider. A task that repeats keeps it"
+                                },
+                                "title": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 300
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "As it stands. Null when the task has none"
+                                },
+                                "due": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "day": {
+                                          "type": "string",
+                                          "format": "date"
+                                        },
+                                        "time": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Null for a task without a time of day"
+                                        },
+                                        "zone": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                              "description": "IANA time zone"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Null without a time, and when the provider names none"
+                                        }
+                                      },
+                                      "required": [
+                                        "day",
+                                        "time",
+                                        "zone"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Null for a task without a due date"
+                                },
+                                "repeats": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "words": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 200
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The rule in the words of the provider"
+                                        }
+                                      },
+                                      "required": [
+                                        "words"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Null for a task that does not repeat"
+                                },
+                                "about_health": {
+                                  "type": "string",
+                                  "enum": [
+                                    "yes",
+                                    "no",
+                                    "not_said"
+                                  ],
+                                  "description": "By the title alone"
+                                },
+                                "link": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The address of the task at the provider, when the provider gives one"
+                                }
+                              },
+                              "required": [
+                                "task_ref",
+                                "title",
+                                "due",
+                                "repeats",
+                                "about_health",
+                                "link"
+                              ],
+                              "additionalProperties": false,
+                              "description": "One open task of this person. No description, no comment and no name of anybody"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "completed_at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "description": "The time that the provider gives for the completion of this one"
+                                },
+                                "now": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "task_ref": {
+                                          "type": "string",
+                                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                          "description": "The reference of the task at the provider. A task that repeats keeps it"
+                                        },
+                                        "title": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 300
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "As it stands. Null when the task has none"
+                                        },
+                                        "due": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "day": {
+                                                  "type": "string",
+                                                  "format": "date"
+                                                },
+                                                "time": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "Null for a task without a time of day"
+                                                },
+                                                "zone": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                                      "description": "IANA time zone"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "Null without a time, and when the provider names none"
+                                                }
+                                              },
+                                              "required": [
+                                                "day",
+                                                "time",
+                                                "zone"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Null for a task without a due date"
+                                        },
+                                        "repeats": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "words": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "minLength": 1,
+                                                      "maxLength": 200
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "The rule in the words of the provider"
+                                                }
+                                              },
+                                              "required": [
+                                                "words"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Null for a task that does not repeat"
+                                        },
+                                        "about_health": {
+                                          "type": "string",
+                                          "enum": [
+                                            "yes",
+                                            "no",
+                                            "not_said"
+                                          ],
+                                          "description": "By the title alone"
+                                        },
+                                        "link": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 2000
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The address of the task at the provider, when the provider gives one"
+                                        }
+                                      },
+                                      "required": [
+                                        "task_ref",
+                                        "title",
+                                        "due",
+                                        "repeats",
+                                        "about_health",
+                                        "link"
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "One open task of this person. No description, no comment and no name of anybody"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "A task that repeats, as it stands now. Null when nothing is left of it"
+                                }
+                              },
+                              "required": [
+                                "completed_at",
+                                "now"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "read_at",
+                        "found"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What stands there now. Null when it was not read after the write"
+                }
+              },
+              "required": [
+                "mode",
+                "did",
+                "why",
+                "before",
+                "readback"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "const": "check"
+                },
+                "check": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "outcome": {
+                  "type": "string",
+                  "enum": [
+                    "absent",
+                    "present",
+                    "different",
+                    "unavailable"
+                  ],
+                  "description": "absent: what was there before still stands, and for complete this occurrence is open. unavailable: not to be found out now"
+                },
+                "readback": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "read_at": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When you read it, by your clock. Null when you do not know it"
+                        },
+                        "found": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "const": "gone",
+                              "description": "Only when the provider says that it does not exist or is cancelled. For create: a complete search found none"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "entry_ref": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                  "description": "The reference that the provider gives this entry or this occurrence itself"
+                                },
+                                "series_ref": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                      "description": "A reference as the provider gives it"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The reference of the series. Null for an entry that does not repeat"
+                                },
+                                "original_start": {
+                                  "anyOf": [
+                                    {
+                                      "anyOf": [
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "at": {
+                                              "type": "string",
+                                              "format": "date-time"
+                                            },
+                                            "zone": {
+                                              "type": "string",
+                                              "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                              "description": "IANA time zone"
+                                            }
+                                          },
+                                          "required": [
+                                            "at",
+                                            "zone"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        {
+                                          "type": "object",
+                                          "properties": {
+                                            "day": {
+                                              "type": "string",
+                                              "format": "date"
+                                            }
+                                          },
+                                          "required": [
+                                            "day"
+                                          ],
+                                          "additionalProperties": false
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Where this occurrence stood in the pattern of its series, also after it was moved. Null without a series"
+                                },
+                                "time": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "start": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "end": {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        "zone": {
+                                          "type": "string",
+                                          "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                          "description": "IANA time zone"
+                                        }
+                                      },
+                                      "required": [
+                                        "start",
+                                        "end",
+                                        "zone"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "first_day": {
+                                          "type": "string",
+                                          "format": "date"
+                                        },
+                                        "last_day": {
+                                          "type": "string",
+                                          "format": "date",
+                                          "description": "The last day itself. Some providers give the day after it"
+                                        }
+                                      },
+                                      "required": [
+                                        "first_day",
+                                        "last_day"
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "An entry of whole days"
+                                    }
+                                  ]
+                                },
+                                "title": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 300
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "As it stands. Null when the entry has none"
+                                },
+                                "place": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 200
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "status": {
+                                  "type": "string",
+                                  "enum": [
+                                    "confirmed",
+                                    "tentative",
+                                    "cancelled"
+                                  ]
+                                },
+                                "availability": {
+                                  "type": "string",
+                                  "enum": [
+                                    "busy",
+                                    "free"
+                                  ]
+                                },
+                                "response": {
+                                  "type": "string",
+                                  "enum": [
+                                    "accepted",
+                                    "declined",
+                                    "tentative",
+                                    "not_answered",
+                                    "own"
+                                  ]
+                                },
+                                "organized_by_other": {
+                                  "type": "boolean"
+                                },
+                                "other_people": {
+                                  "type": "boolean",
+                                  "description": "Whether anybody else is in it. No name and no address"
+                                },
+                                "about_health": {
+                                  "type": "string",
+                                  "enum": [
+                                    "yes",
+                                    "no",
+                                    "not_said"
+                                  ],
+                                  "description": "By the title and the place alone"
+                                },
+                                "link": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The address of the entry at the provider, when the provider gives one"
+                                }
+                              },
+                              "required": [
+                                "entry_ref",
+                                "series_ref",
+                                "original_start",
+                                "time",
+                                "title",
+                                "place",
+                                "status",
+                                "availability",
+                                "response",
+                                "organized_by_other",
+                                "other_people",
+                                "about_health",
+                                "link"
+                              ],
+                              "additionalProperties": false,
+                              "description": "No description, no guests and no dial-in data"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "task_ref": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                  "description": "The reference of the task at the provider. A task that repeats keeps it"
+                                },
+                                "title": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 300
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "As it stands. Null when the task has none"
+                                },
+                                "due": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "day": {
+                                          "type": "string",
+                                          "format": "date"
+                                        },
+                                        "time": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Null for a task without a time of day"
+                                        },
+                                        "zone": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                              "description": "IANA time zone"
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Null without a time, and when the provider names none"
+                                        }
+                                      },
+                                      "required": [
+                                        "day",
+                                        "time",
+                                        "zone"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Null for a task without a due date"
+                                },
+                                "repeats": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "words": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 200
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The rule in the words of the provider"
+                                        }
+                                      },
+                                      "required": [
+                                        "words"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "Null for a task that does not repeat"
+                                },
+                                "about_health": {
+                                  "type": "string",
+                                  "enum": [
+                                    "yes",
+                                    "no",
+                                    "not_said"
+                                  ],
+                                  "description": "By the title alone"
+                                },
+                                "link": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 2000
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "The address of the task at the provider, when the provider gives one"
+                                }
+                              },
+                              "required": [
+                                "task_ref",
+                                "title",
+                                "due",
+                                "repeats",
+                                "about_health",
+                                "link"
+                              ],
+                              "additionalProperties": false,
+                              "description": "One open task of this person. No description, no comment and no name of anybody"
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "completed_at": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "description": "The time that the provider gives for the completion of this one"
+                                },
+                                "now": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "task_ref": {
+                                          "type": "string",
+                                          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                          "description": "The reference of the task at the provider. A task that repeats keeps it"
+                                        },
+                                        "title": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 300
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "As it stands. Null when the task has none"
+                                        },
+                                        "due": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "day": {
+                                                  "type": "string",
+                                                  "format": "date"
+                                                },
+                                                "time": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "Null for a task without a time of day"
+                                                },
+                                                "zone": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                                      "description": "IANA time zone"
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "Null without a time, and when the provider names none"
+                                                }
+                                              },
+                                              "required": [
+                                                "day",
+                                                "time",
+                                                "zone"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Null for a task without a due date"
+                                        },
+                                        "repeats": {
+                                          "anyOf": [
+                                            {
+                                              "type": "object",
+                                              "properties": {
+                                                "words": {
+                                                  "anyOf": [
+                                                    {
+                                                      "type": "string",
+                                                      "minLength": 1,
+                                                      "maxLength": 200
+                                                    },
+                                                    {
+                                                      "type": "null"
+                                                    }
+                                                  ],
+                                                  "description": "The rule in the words of the provider"
+                                                }
+                                              },
+                                              "required": [
+                                                "words"
+                                              ],
+                                              "additionalProperties": false
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "Null for a task that does not repeat"
+                                        },
+                                        "about_health": {
+                                          "type": "string",
+                                          "enum": [
+                                            "yes",
+                                            "no",
+                                            "not_said"
+                                          ],
+                                          "description": "By the title alone"
+                                        },
+                                        "link": {
+                                          "anyOf": [
+                                            {
+                                              "type": "string",
+                                              "minLength": 1,
+                                              "maxLength": 2000
+                                            },
+                                            {
+                                              "type": "null"
+                                            }
+                                          ],
+                                          "description": "The address of the task at the provider, when the provider gives one"
+                                        }
+                                      },
+                                      "required": [
+                                        "task_ref",
+                                        "title",
+                                        "due",
+                                        "repeats",
+                                        "about_health",
+                                        "link"
+                                      ],
+                                      "additionalProperties": false,
+                                      "description": "One open task of this person. No description, no comment and no name of anybody"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ],
+                                  "description": "A task that repeats, as it stands now. Null when nothing is left of it"
+                                }
+                              },
+                              "required": [
+                                "completed_at",
+                                "now"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "read_at",
+                        "found"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Null only for unavailable"
+                }
+              },
+              "required": [
+                "mode",
+                "check",
+                "outcome",
+                "readback"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "request_key",
+        "effect_id",
+        "list_ref",
+        "report"
+      ],
+      "additionalProperties": false
+    },
     "ClaimMailReadInput": {
       "type": "object",
       "properties": {

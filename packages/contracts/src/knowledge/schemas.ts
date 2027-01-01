@@ -21,6 +21,7 @@ import {
 } from "../base.ts";
 import { briefSchemas } from "./brief.ts";
 import { calendarSchemas } from "./calendar.ts";
+import { effectSchemas } from "./effects.ts";
 import { MailReader, mailSchemas } from "./mail.ts";
 import { ruleSchemas } from "./rules.ts";
 import { taskSchemas } from "./tasks.ts";
@@ -486,6 +487,7 @@ export const knowledgeSchemas = {
   ...briefSchemas,
   ...calendarSchemas,
   ...taskSchemas,
+  ...effectSchemas,
   ...mailSchemas,
   ...ruleSchemas,
   BriefRequest,

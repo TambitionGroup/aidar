@@ -9,14 +9,6 @@
       "reason": "Added by the step that builds it"
     },
     {
-      "name": "list_pending_actions",
-      "reason": "Added by the step that builds it"
-    },
-    {
-      "name": "report_effect",
-      "reason": "Added by the step that builds it"
-    },
-    {
       "name": "knowledge_search",
       "reason": "Added by the step that builds it"
     },

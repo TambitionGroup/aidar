@@ -194,11 +194,12 @@ declare
   v_word  text := 'same';
   t life.external_target;
 begin
+  -- The item is locked before its target, in the same order as by an approval.
+  select life.item_of(x.event_id) into v_item from life.external_target x where x.external_target_id = p_target;
+  select o.state into v_state from life.obligation o where o.obligation_id = v_item for update;
   select * into t from life.external_target x where x.external_target_id = p_target and x.state = 'active' for update;
   if not found or t.last_read_at > p_read_at then return 'same'; end if;
-  v_last := case when t.last_reading ? 'title' then t.last_reading end;
-  v_item := life.item_of(t.event_id);
-  select o.state into v_state from life.obligation o where o.obligation_id = v_item for update;
+  v_last := t.last_reading;
   if v_state = 'cancelled' and t.last_reading -> 'ended' = 'true' then
     if exists (select 1 from life.external_target x join life.obligation o on o.obligation_id = life.item_of(x.event_id) where x.target_ref = t.target_ref and x.purpose = 'task'
         and x.state = 'active' and x.provider_object_ref = t.provider_object_ref and x.external_target_id <> p_target and o.state in ('open', 'waiting', 'pending_approval')) then
@@ -209,15 +210,15 @@ begin
     end if;
   end if;
   update life.external_target x set last_reading = p_reading || case when x.last_reading -> 'joined' = 'true' then '{"joined": true}'::jsonb else '{}' end, last_read_at = p_read_at, gone_at = null,
-    row_version = x.row_version + 1 where x.external_target_id = p_target;
+    first_read_at = coalesce(x.first_read_at, p_read_at), row_version = x.row_version + 1 where x.external_target_id = p_target;
   select o.state, nullif(o.title, '(No title)'), coalesce(to_char(o.due_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"'), o.due_on::text) into v_state, v_title, v_due
     from life.obligation o where o.obligation_id = v_item;
   if v_state not in ('open', 'waiting') then return v_word; end if;
-  if v_title is distinct from p_reading ->> 'title' and (case when v_last is null then v_title is null else v_title is not distinct from v_last ->> 'title' end) then
+  if v_title is distinct from p_reading ->> 'title' and (case when v_last ? 'title' then v_title is not distinct from v_last ->> 'title' else v_title is null end) then
     v_new := jsonb_build_object('title', coalesce(p_reading ->> 'title', '(No title)'));
   end if;
   if v_due is distinct from coalesce(p_reading ->> 'due_at', p_reading ->> 'day')
-      and (case when v_last is null then v_due is null else v_due is not distinct from coalesce(v_last ->> 'due_at', v_last ->> 'day') end) then
+      and (case when v_last ? 'day' then v_due is not distinct from coalesce(v_last ->> 'due_at', v_last ->> 'day') else v_due is null end) then
     v_new := v_new || jsonb_build_object('due_at', p_reading -> 'due_at', 'due_on', case when p_reading ->> 'due_at' is null then p_reading -> 'day' end);
   end if;
   if v_new = '{}' then return v_word; end if;
@@ -297,6 +298,14 @@ begin
     update life.external_target x set last_reading = x.last_reading || jsonb_build_object('now', r, 'now_at', p_read_at) where x.external_target_id = t.external_target_id;
     return 'waits';
   end if;
+  v_target := access.coming_target(c.connection_id, r);
+  if v_target is not null then
+    -- An approved new task with exactly these values. A client that may not see it leaves it to the report of the change.
+    select * into t from life.external_target x where x.external_target_id = v_target;
+    if t.external_target_id is null or not (ops.marker_key(t.health_subject_id, t.health_also) <@ access.ctx_subjects('health.write')) then return 'waits'; end if;
+    update life.external_target x set provider_object_ref = p_ref, entry_ref = p_ref, row_version = x.row_version + 1 where x.external_target_id = v_target and x.provider_object_ref is null;
+    return life.move_task(v_target, r, p_read_at, p_receipt);
+  end if;
   v_marker := life.task_marker(c, null, p_ref, r);
   if v_marker is null then return 'held'; end if;
 
@@ -358,6 +367,7 @@ declare
   v_item uuid := life.item_of(t.event_id);
   v_ends boolean := exists (select 1 from life.obligation o where o.obligation_id = v_item and o.state in ('open', 'waiting')) and t.last_reading -> 'joined' is distinct from 'true' and life.list_only(t.event_id, v_item);
 begin
+  perform 1 from life.obligation o where o.obligation_id = v_item for update;
   perform life.task_left(t.external_target_id, t.gone_at, case when v_ends then '{"ended": true}'::jsonb else '{}' end);
   if v_ends then
     perform life.end_item(v_item, 'cancelled', null, null, life.calendar_evidence(t.target_ref::uuid, t.gone_at, t.health_subject_id, t.health_also), p_receipt, 'report_tasks', false);
@@ -599,7 +609,7 @@ begin
       -- An answer holds only for an occurrence that is still missing.
       select * into t from life.external_target o where o.target_ref = c.connection_id::text and o.purpose = 'task' and o.state = 'active' and o.provider_object_ref = x.item ->> 'task_ref'
         and life.task_place(o) = life.place_text((x.item ->> 'occurrence_on')::date, (x.item ->> 'occurrence_time')::time)
-        and o.last_read_at < v_read and o.gone_at is null and o.last_reading -> 'present' = 'true' order by o.external_target_id limit 1 for update;
+        and o.last_read_at < v_read and o.gone_at is null and o.last_reading -> 'present' = 'true' order by o.external_target_id limit 1;
       if found then v_word := life.answer_task(c, t, x.item, v_read, v.verified_through is null, v_receipt); end if;
     end if;
     if v_word = 'held' then v_held := v_held || jsonb_build_object('entry', x.at, 'reason', 'no_health_right');
@@ -688,14 +698,459 @@ begin
   end if;
 end $$;
 
+-- 3. The approved changes (Carrying out an approved change, rules 4, 6, 7 and 8; Operator Contracts R4).
+
+-- When the operator last asked for a change directly before its write, the time of the reading that decided, and whether anything
+-- was written at all. Nothing was when the intended state stood there already.
+alter table life.effect add column asked_at timestamptz, add column read_at timestamptz, add column wrote boolean;
+select ops.open_columns('life.effect', '{asked_at,read_at,wrote}');
+
+-- Who held a function before, and until when. A change that this client received may still be on its way.
+alter table access.writer_role add column held_by uuid, add column held_until timestamptz,
+  add constraint held_by_one check ((held_by is null) = (held_until is null));
+grant select (held_by, held_until) on access.writer_role to aidar_ctx, aidar_export;
+create function access.keep_former_writer() returns trigger
+language plpgsql set search_path = pg_catalog, access, pg_temp as $$
+begin
+  new.held_by := old.client_grant_id;
+  new.held_until := ops.clock_now();
+  return new;
+end $$;
+create trigger former before update on access.writer_role for each row
+  when (old.client_grant_id is not null and old.client_grant_id is distinct from new.client_grant_id) execute function access.keep_former_writer();
+
+/* Every wanted value stands in this reading. Instants are compared and not their texts, and a zone counts only when it is all
+   that was wanted. A day without a time is compared as a day. */
+create function life.values_stand(p_want jsonb, r jsonb) returns boolean
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select coalesce(bool_and(case
+    when w.key in ('start', 'end') then w.value::timestamptz is not distinct from (r ->> w.key)::timestamptz
+    when w.key in ('first', 'last') then w.value::date is not distinct from (r ->> w.key)::date
+    when w.key in ('day', 'time') and p_want ->> 'day' is not null and p_want ->> 'time' is not null and r ->> 'due_at' is not null then
+      ((p_want ->> 'day')::date + (p_want ->> 'time')::time) at time zone coalesce(p_want ->> 'zone', access.ctx_zone()) = (r ->> 'due_at')::timestamptz
+    when w.key = 'day' then w.value::date is not distinct from (r ->> 'day')::date
+    when w.key = 'time' then w.value::time is not distinct from (r ->> 'time')::time
+    when w.key = 'zone' then p_want - 'zone' <> '{}' or w.value is not distinct from r ->> 'zone'
+    when w.key = 'title' then life.clean_words(w.value, 300) is not distinct from r ->> 'title'
+    when w.key = 'place' then life.clean_words(w.value, 200) is not distinct from r ->> 'place'
+    else false end), true)
+  from jsonb_each_text(p_want) w
+$$;
+
+/* What a reading shows of a change. present: the intended state. absent: what stood there before. different: neither. */
+create function life.change_seen(a jsonb, r jsonb) returns text
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select case a ->> 'action'
+    when 'create' then case when not x.there then 'absent' when life.values_stand(a -> 'set', r) then 'present' else 'different' end
+    when 'change' then case when not x.there then 'different' when life.values_stand(a -> 'set', r) then 'present'
+      when life.values_stand(a -> 'expect', r) then 'absent' else 'different' end
+    -- The provider has its own record of a completion. A task that is only gone is none. One that stands at the same date again is none
+    -- of this date.
+    when 'complete' then case when r ? 'completed_at' then case when x.now is null or life.reading_place(x.now) <> x.place then 'present' else 'absent' end
+      when x.there and life.reading_place(r) = x.place and life.values_stand(a -> 'expect', r) then 'absent' else 'different' end
+    when 'cancel' then case when r ? 'completed_at' then 'different' when not x.there or r ->> 'state' = 'cancelled' then 'present'
+      when life.values_stand(a -> 'expect', r) then 'absent' else 'different' end end
+  from (select r -> 'present' = 'true' as there, nullif(r -> 'now', 'null') as now,
+    case when a ->> 'action' = 'complete' then case when jsonb_typeof(a -> 'occurrence') = 'object'
+      then life.place_text((a -> 'occurrence' ->> 'on')::date, (a -> 'occurrence' ->> 'time')::time) else life.reading_place(a -> 'expect') end end as place) x
+$$;
+
+/* One reading of a report in the shape of Aidar: an entry, a task, a completed task with what is left of it, or nothing there. */
+create function life.found_reading(f jsonb, p_provider text) returns jsonb
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select case
+    when f ? 'entry_ref' then life.calendar_reading(f, p_provider) || jsonb_build_object('about', f ->> 'about_health' = 'yes')
+    when f ? 'task_ref' then life.task_reading(f, p_provider) || jsonb_build_object('about', f ->> 'about_health' = 'yes')
+    when f ? 'completed_at' then jsonb_build_object('present', false, 'completed_at', f -> 'completed_at',
+      'now', case when jsonb_typeof(f -> 'now') = 'object' then life.task_reading(f -> 'now', p_provider) end)
+    else '{"present": false}' end
+$$;
+
+/* What is wrong with one reading of a report, as path and reason, or null. */
+create function life.found_issue(f jsonb, p_kind text, p_now timestamptz) returns jsonb
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select case
+    when jsonb_typeof(f) = 'string' then null
+    when (f ? 'entry_ref') <> (p_kind = 'calendar') then '[[], "issue.not_allowed"]'::jsonb
+    when f ? 'entry_ref' then life.entry_issue(f)
+    when f ? 'task_ref' then life.task_issue(f)
+    when (f ->> 'completed_at')::timestamptz > p_now + interval '5 minutes' then '[["completed_at"], "issue.out_of_range"]'
+    when jsonb_typeof(f -> 'now') = 'object' then jsonb_set(life.task_issue(f -> 'now'), '{0}', '["now"]'::jsonb || (life.task_issue(f -> 'now') -> 0)) end
+$$;
+
+/* Whether a reading is about the entry or the task of this change. An occurrence is known by its series and its date, because
+   its own reference can change. A new one has no reference yet. */
+create function life.found_here(t life.external_target, f jsonb, a jsonb) returns boolean
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select case
+    when jsonb_typeof(f) = 'string' or a ->> 'action' = 'create' or t.provider_object_ref is null then true
+    when f ? 'task_ref' then f ->> 'task_ref' = t.provider_object_ref
+    when f ? 'completed_at' then coalesce(f -> 'now' ->> 'task_ref' = t.provider_object_ref, true)
+    when t.series_ref is not null and f ->> 'series_ref' is not null then f ->> 'series_ref' = t.series_ref and (a ->> 'scope' = 'series' or life.occurrence_day(f) = t.occurrence_on)
+    else f ->> 'entry_ref' = coalesce(t.entry_ref, t.provider_object_ref) or a ->> 'scope' = 'series' and f ->> 'entry_ref' = t.series_ref end
+$$;
+
+/* A reading without words that say something new about somebody's health at a record without a marker. The next list marks the
+   record first and writes them then. */
+create function life.known_words(t life.external_target, r jsonb, a jsonb) returns jsonb
+language sql immutable set search_path = pg_catalog, life, pg_temp as $$
+  select case when t.health_subject_id is null and r -> 'about' = 'true' and not coalesce(
+      (r ->> 'title' is null or r ->> 'title' in (a -> 'set' ->> 'title', a -> 'expect' ->> 'title', t.last_reading ->> 'title'))
+      and (r ->> 'place' is null or r ->> 'place' in (a -> 'set' ->> 'place', a -> 'expect' ->> 'place', t.last_reading ->> 'place')), false)
+    then r - '{title,place,words,link}'::text[] else r end
+$$;
+
+-- The client that carries changes out holds no right to write a life record, and a report must not be lost because its client may
+-- not read the record. So these functions read and write for it, and only what belongs to the sources of its own account.
+do $$
+declare r record;
+begin
+  for r in select * from (values
+      ('life.effect', 'effect_id, external_target_id, proposal_id, revision_no, item_no, attempt_no, writeback_kind, before_state, attempted_action, provider_readback, state, error_class, ended_at, late_open, receipt_id, recorded_at, asked_at, read_at, wrote',
+        'before_state, provider_readback, state, error_class, receipt_id, late_open, asked_at, read_at, wrote'),
+      ('life.effect_check', 'effect_id, check_no, asked_at, checked_at, outcome', 'checked_at, outcome, readback, receipt_id')) t (name, reads, writes) loop
+    execute format('create policy ctx_named on %s for select to aidar_ctx using (tenant_id = (select access.ctx_tenant()))', r.name);
+    execute format('create policy ctx_report on %s for update to aidar_ctx using (tenant_id = (select access.ctx_tenant())) with check (tenant_id = (select access.ctx_tenant()))', r.name);
+    execute format('grant select (tenant_id, %s), update (%s) on %s to aidar_ctx', r.reads, r.writes, r.name);
+  end loop;
+end $$;
+create policy ctx_report on life.external_target for update to aidar_ctx using (tenant_id = (select access.ctx_tenant())) with check (tenant_id = (select access.ctx_tenant()));
+grant select on life.external_target to aidar_ctx;
+grant update (provider_object_ref, entry_ref, series_ref, occurrence_on, occurrence_time, first_read_at, last_reading, last_read_at, row_version) on life.external_target to aidar_ctx;
+grant select (proposal_id, health_subject_id, health_also, current_revision_no) on life.proposal to aidar_ctx;
+grant select (provider, health_also, list_ref, list_name, write_allowed) on source.connection to aidar_ctx;
+grant select on life.open_change to aidar_ctx;
+grant execute on function life.values_stand(jsonb, jsonb), life.change_seen(jsonb, jsonb), life.found_reading(jsonb, text), life.found_issue(jsonb, text, timestamptz),
+  life.found_here(life.external_target, jsonb, jsonb), life.known_words(life.external_target, jsonb, jsonb), life.clean_words(text, integer), life.entry_link(text, text), life.calendar_reading(jsonb, text), life.task_link(text, text), life.task_reading(jsonb, text),
+  life.entry_issue(jsonb), life.task_issue(jsonb), life.occurrence_day(jsonb), life.place_text(date, time), life.reading_place(jsonb), life.lock_reference(uuid, text), ops.is_zone(text) to aidar_ctx;
+grant execute on function life.values_stand(jsonb, jsonb) to aidar_app;
+grant create on schema access to aidar_ctx;
+set local role aidar_ctx;
+
+/* The changes that this client may carry out now, and the checks that it is asked for. A change about the health of somebody whom
+   the client may not read and write is not told at all. With an effect ID only this one, and only once in two minutes. */
+create function access.pending_changes(p_effect uuid) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, access, pg_temp as $$
+declare
+  c_page  constant integer := 50;
+  v_now   timestamptz := ops.clock_now();
+  v_from  timestamptz;
+  v_rights uuid[] := array(select unnest(access.ctx_subjects('health.read')) intersect select unnest(access.ctx_subjects('health.write')));
+  v_work  jsonb;
+  v_actions jsonb;
+  v_checks jsonb;
+begin
+  select w.held_until + interval '10 minutes' into v_from from access.writer_role w
+  where w.tenant_id = access.ctx_tenant() and w.account_id = access.ctx_actor() and w.function = 'effects' and w.held_by <> access.ctx_principal()
+    and w.held_until > v_now - interval '10 minutes';
+  with work as (
+    select o.effect_id, null::integer as check_no, o.recorded_at as at from life.open_change o
+    where o.tenant_id = access.ctx_tenant() and o.state = 'prepared' and v_from is null and (p_effect is null or o.effect_id = p_effect)
+    union all
+    select k.effect_id, k.check_no, k.asked_at from life.effect_check k
+    where k.tenant_id = access.ctx_tenant() and k.checked_at is null and k.asked_at > v_now - interval '30 days' and p_effect is null
+  ), known as (
+    select w.check_no, w.at, e.effect_id, row_number() over (partition by w.check_no is null order by w.at, e.effect_id) as n,
+      jsonb_build_object('effect_id', e.effect_id, 'attempt', e.attempt_no, 'revision', e.revision_no, 'intended_version', t.intended_version,
+        'target', jsonb_build_object('binding', c.connection_id, 'provider', c.provider, 'kind', c.kind, 'list_ref', c.list_ref, 'list_name', c.list_name),
+        'entry', case when t.provider_object_ref is not null then jsonb_build_object('object_ref', t.provider_object_ref, 'series_ref', t.series_ref,
+          'entry_ref', coalesce(t.entry_ref, t.provider_object_ref)) end,
+        'action', a.a -> 'action', 'scope', a.a -> 'scope', 'occurrence', a.a -> 'occurrence', 'set', a.a -> 'set', 'expect', a.a -> 'expect', 'notice_to_others', a.a -> 'notice_to_others')
+      || case when w.check_no is null then jsonb_build_object('approved_at', w.at) else jsonb_build_object('check', w.check_no, 'asked_at', w.at) end as line
+    from work w
+    join life.effect e on e.tenant_id = access.ctx_tenant() and e.effect_id = w.effect_id and e.writeback_kind is null and (w.check_no is null or e.state <> 'verified')
+    cross join lateral (select e.attempted_action as a) a
+    join life.external_target t on t.tenant_id = e.tenant_id and t.external_target_id = e.external_target_id and t.purpose in ('calendar', 'task') and t.state = 'active'
+    join life.proposal p on p.tenant_id = e.tenant_id and p.proposal_id = e.proposal_id
+    join source.connection c on c.tenant_id = e.tenant_id and c.connection_id::text = t.target_ref and c.owner_account_id = access.ctx_actor() and c.state = 'active'
+      and c.list_ref is not null and (c.write_allowed or w.check_no is not null)
+    where array_remove(array[t.health_subject_id, p.health_subject_id, c.health_subject_id] || t.health_also || p.health_also || c.health_also, null) <@ v_rights
+  )
+  select coalesce(jsonb_agg(k.line order by k.n) filter (where k.check_no is null and k.n <= c_page), '[]'),
+      coalesce(jsonb_agg(k.line order by k.n) filter (where k.check_no is not null and k.n <= c_page), '[]'),
+      jsonb_build_object('more', coalesce(max(k.n) > c_page, false)) into v_actions, v_checks, v_work from known k;
+  if p_effect is not null and v_actions <> '[]' then
+    -- Two runs of the same client do not write the same change at the same time.
+    update life.effect e set asked_at = v_now where e.tenant_id = access.ctx_tenant() and e.effect_id = p_effect and e.state = 'prepared' and e.ended_at is null
+      and coalesce(e.asked_at <= v_now - interval '2 minutes', true);
+    if not found then v_actions := '[]'; end if;
+  end if;
+  return jsonb_build_object('changes_from', v_from, 'actions', v_actions, 'checks', v_checks) || v_work;
+end $$;
+
+/* Stores what an operator found and did. What counts is the reading: verified needs one that shows the intended state, from after
+   the approval or the question. verified is final, and every other state gives way to a later reading. Each report stands in the
+   audit trail. The target takes only the values of this change from the reading. The next list takes the rest, so that the
+   event follows what somebody else changed. */
+create function access.take_effect_report(i jsonb, p_receipt uuid) returns jsonb
+language plpgsql security definer set search_path = pg_catalog, access, pg_temp as $$
+declare
+  c_operation constant text := 'report_effect';
+  c_time  constant text[] := '{start,end,zone,first,last,day,time,due_at}';
+  r       jsonb := i -> 'report';
+  v_now   timestamptz := ops.clock_now();
+  v_check integer := (r ->> 'check')::integer;
+  v_did   text := coalesce(r ->> 'did', r ->> 'outcome');
+  v_part  text;
+  v_issue jsonb;
+  v_floor timestamptz;
+  v_at    timestamptz;
+  v_found jsonb;                                                 -- the reading that decides, as it was sent
+  v_read  jsonb;                                                 -- and in the shape of Aidar
+  v_seen  text;
+  v_state text;
+  v_error text;
+  v_late  boolean;
+  v_set   jsonb;
+  v_known boolean;
+  v_takes boolean := false;
+  v_ref   text;
+  v_on    date;
+  v_time  time;
+  v_marker uuid[];
+  f record;
+  v_asked timestamptz;
+  v_answered boolean;
+  e record;
+  t life.external_target;
+begin
+  select x.external_target_id, c.connection_id, c.kind, c.provider, c.list_ref into f from life.effect x
+    join life.external_target o on o.tenant_id = x.tenant_id and o.external_target_id = x.external_target_id and o.purpose in ('calendar', 'task')
+    join source.connection c on c.tenant_id = x.tenant_id and c.connection_id::text = o.target_ref and c.owner_account_id = access.ctx_actor()
+  where x.tenant_id = access.ctx_tenant() and x.effect_id = (i ->> 'effect_id')::uuid and x.writeback_kind is null;
+  if not found then return '{"outcome": "not_found"}'; end if;
+  if f.list_ref is distinct from i ->> 'list_ref' then return ops.issue('["list_ref"]', 'issue.other_list'); end if;
+  if v_did in ('refused', 'not_possible') and r ->> 'why' is null then return ops.issue('["report", "why"]', 'issue.missing'); end if;
+  foreach v_part in array array['before', 'readback'] loop
+    continue when jsonb_typeof(r -> v_part) is distinct from 'object';
+    if (r -> v_part ->> 'read_at')::timestamptz > v_now + interval '5 minutes' then return ops.issue(jsonb_build_array('report', v_part, 'read_at'), 'issue.out_of_range'); end if;
+    v_issue := life.found_issue(r -> v_part -> 'found', f.kind, v_now);
+    if v_issue is not null then return ops.issue(jsonb_build_array('report', v_part, 'found') || (v_issue -> 0), v_issue ->> 1); end if;
+  end loop;
+
+  -- A list that is read at the same time waits, or this report does.
+  perform life.lock_reference(f.connection_id, x.ref) from (select '' as ref where f.kind = 'calendar'
+    union select r -> p -> 'found' ->> 'task_ref' from unnest('{before,readback}'::text[]) p where r -> p -> 'found' ->> 'task_ref' is not null
+    union select r -> p -> 'found' -> 'now' ->> 'task_ref' from unnest('{before,readback}'::text[]) p where r -> p -> 'found' -> 'now' ->> 'task_ref' is not null order by 1) x;
+  select * into strict t from life.external_target o where o.tenant_id = access.ctx_tenant() and o.external_target_id = f.external_target_id for update;
+  select x.effect_id, x.attempted_action as a, x.state, x.error_class, x.recorded_at, x.read_at, x.wrote, x.ended_at is not null as ended, x.late_open, x.before_state, x.provider_readback into strict e
+    from life.effect x where x.tenant_id = access.ctx_tenant() and x.effect_id = (i ->> 'effect_id')::uuid for update;
+  foreach v_part in array array['before', 'readback'] loop
+    if jsonb_typeof(r -> v_part) = 'object' and life.found_here(t, r -> v_part -> 'found', e.a) is not true then
+      return ops.issue(jsonb_build_array('report', v_part, 'found'), 'issue.not_allowed');
+    end if;
+  end loop;
+  if v_check is not null then
+    select x.asked_at, x.checked_at is not null into v_asked, v_answered from life.effect_check x where x.tenant_id = access.ctx_tenant() and x.effect_id = e.effect_id and x.check_no = v_check for update;
+    if not found then return ops.issue('["report", "check"]', 'issue.not_allowed'); end if;
+  end if;
+
+  -- The reading that decides. After a write only what was read after it, otherwise also what stood there before.
+  v_floor := case when v_check is null then e.recorded_at else v_asked end;
+  v_part := case when jsonb_typeof(r -> 'readback') = 'object' then 'readback' when v_did in ('already_there', 'different', 'refused', 'not_possible') and jsonb_typeof(r -> 'before') = 'object' then 'before' end;
+  v_at := (r -> v_part ->> 'read_at')::timestamptz;
+  if v_at >= v_floor - interval '2 minutes' then
+    v_at := least(greatest(v_at, v_floor), v_now);
+    v_found := r -> v_part -> 'found';
+    v_read := life.found_reading(v_found, f.provider);
+    v_seen := life.change_seen(e.a, v_read);
+  else
+    v_at := null;
+  end if;
+
+  v_set := e.a -> 'set';
+  v_read := life.known_words(t, v_read, e.a);
+  v_state := e.state;
+  v_error := e.error_class;
+  if v_check is null then
+    v_takes := e.state = 'prepared' or e.state <> 'verified' and (v_seen = 'present' or v_at is not null and coalesce(v_at > e.read_at, true));
+    if v_takes then
+      v_state := case when v_seen = 'present' then 'verified' when v_did in ('refused', 'different') then 'failed' when v_did = 'not_possible' then 'hold'
+        when v_did <> 'no_answer' and v_seen = 'different' then 'failed' else 'uncertain' end;
+      v_error := case when v_state = 'verified' then null when v_did in ('refused', 'not_possible') then r ->> 'why' when v_state = 'failed' then 'target_changed'
+        when v_did = 'no_answer' then 'no_answer' else 'not_confirmed' end;
+    end if;
+  else
+    v_did := coalesce(v_seen, 'unavailable');
+    v_takes := e.state <> 'verified' and (v_seen = 'present' or not v_answered and v_seen = 'different' and not (e.ended and e.state = 'prepared') and coalesce(v_at > e.read_at, true));
+    if v_takes then
+      v_state := case when v_seen = 'present' then 'verified' else 'failed' end;
+      v_error := case when v_seen <> 'present' then 'target_changed' end;
+    end if;
+    if not v_answered and not (v_did = 'unavailable' and e.ended and e.state = 'prepared') then
+      update life.effect_check x set checked_at = v_now, outcome = v_did, readback = v_read, receipt_id = p_receipt
+      where x.tenant_id = access.ctx_tenant() and x.effect_id = e.effect_id and x.check_no = v_check;
+    end if;
+  end if;
+  -- After its end a change stays open while the provider holds it or may hold it.
+  v_late := e.ended and case when v_takes then v_state in ('verified', 'uncertain') when v_check is not null and v_seen = 'absent' and not v_answered then false else e.late_open end;
+  if e.state <> 'verified' then
+    update life.effect x set state = v_state, error_class = v_error, late_open = v_late,
+      before_state = coalesce(x.before_state, case when jsonb_typeof(r -> 'before') = 'object' then life.known_words(t, life.found_reading(r -> 'before' -> 'found', f.provider), e.a) end),
+      provider_readback = case when v_takes then coalesce(v_read, x.provider_readback) else x.provider_readback end,
+      read_at = case when v_takes then coalesce(v_at, x.read_at) else x.read_at end, receipt_id = case when v_takes then p_receipt else x.receipt_id end,
+      wrote = case when v_check is null and v_did = 'written' then true when v_check is null and v_did = 'already_there' and x.state = 'prepared' then false else x.wrote end
+    where x.tenant_id = access.ctx_tenant() and x.effect_id = e.effect_id;
+  end if;
+
+  if t.state = 'active' and v_at is not null then
+    if v_read -> 'present' = 'true' then
+      v_ref := coalesce(v_found ->> 'entry_ref', v_found ->> 'task_ref');
+      v_on := case when f.kind = 'calendar' then life.occurrence_day(v_found) when v_read -> 'repeats' = 'true' then (v_read ->> 'day')::date end;
+      v_time := case when f.kind = 'tasks' and v_on is not null then (v_read ->> 'time')::time end;
+      v_known := true;
+      if e.a ->> 'action' = 'create' and t.provider_object_ref is null then
+        v_known := v_seen = 'present' or v_did = 'written';
+      elsif e.a ->> 'action' = 'create' then
+        v_known := t.entry_ref = v_ref;
+      elsif f.kind = 'calendar' then
+        v_known := v_ref is distinct from t.series_ref;          -- of a whole series only the occurrence has the times of this record
+        v_on := t.occurrence_on;
+      elsif t.occurrence_on is null or v_seen is distinct from 'present' then
+        v_on := t.occurrence_on;
+        v_time := t.occurrence_time;
+      end if;
+      if v_known then
+        begin
+          update life.external_target o set entry_ref = v_ref, series_ref = case when o.provider_object_ref is null then v_found ->> 'series_ref' else o.series_ref end,
+            provider_object_ref = case when o.provider_object_ref is null then coalesce(v_found ->> 'series_ref', v_ref) when o.series_ref is null then v_ref else o.provider_object_ref end,
+            occurrence_on = v_on, occurrence_time = v_time, first_read_at = coalesce(o.first_read_at, v_at), row_version = o.row_version + 1,
+            last_reading = case when coalesce(o.last_read_at < v_at, true) then coalesce(o.last_reading, '{}') || '{"present": true}' || coalesce((select jsonb_object_agg(x.key, x.value)
+              from jsonb_each(v_read) x where v_set ? x.key or x.key = any (c_time) and v_set ?| c_time), '{}') else o.last_reading end,
+            last_read_at = case when coalesce(o.last_read_at < v_at, true) then v_at else o.last_read_at end
+          where o.tenant_id = access.ctx_tenant() and o.external_target_id = t.external_target_id;
+        exception when unique_violation then
+          null;                                                  -- a list gave this entry to another event before. Nobody is joined here
+        end;
+      end if;
+    elsif e.a ->> 'action' in ('cancel', 'complete') and v_seen = 'present' and coalesce(t.last_read_at < v_at, true) then
+      update life.external_target o set last_reading = coalesce(o.last_reading, '{}') - '{now,now_at,unknown,ended}'::text[] || '{"present": false}'
+          || case when v_read ? 'completed_at' then jsonb_build_object('completed_at', v_read -> 'completed_at') else '{}' end,
+        last_read_at = v_at, first_read_at = coalesce(o.first_read_at, v_at), row_version = o.row_version + 1
+      where o.tenant_id = access.ctx_tenant() and o.external_target_id = t.external_target_id;
+    end if;
+  end if;
+
+  v_marker := ops.marker_key(t.health_subject_id, t.health_also);
+  insert into ops.audit_event (tenant_id, actor, principal_kind, action, object_kind, object_id, outcome, reason_code, health_subject_id, health_also)
+    values (access.ctx_tenant(), access.ctx_actor(), access.ctx_kind(), c_operation, 'effect', e.effect_id, 'committed', v_did, v_marker[1], nullif(v_marker[2:], '{}'));
+  return jsonb_build_object('outcome', 'committed', 'data', jsonb_build_object('effect_id', e.effect_id, 'state', v_state, 'error_class', v_error, 'ended', e.ended));
+end $$;
+
+/* The target of an approved new entry that was not reported yet, when this reading has exactly its values. So a list that comes
+   before the report makes no second event, also when the calendar got the neutral word. */
+create function access.coming_target(p_connection uuid, r jsonb) returns uuid
+language sql stable security definer set search_path = pg_catalog, access, pg_temp as $$
+  select t.external_target_id from life.external_target t join life.effect e on e.tenant_id = t.tenant_id and e.external_target_id = t.external_target_id
+  where t.tenant_id = access.ctx_tenant() and t.target_ref = p_connection::text and t.state = 'active' and t.provider_object_ref is null and t.purpose in ('calendar', 'task')
+    and e.state in ('prepared', 'uncertain') and e.ended_at is null and e.attempted_action ->> 'action' = 'create' and life.values_stand(e.attempted_action -> 'set', r)
+  order by e.recorded_at, t.external_target_id limit 1
+$$;
+
+/* Why the client of this account that carries out changes would not carry out one about these persons, or null. */
+create function access.effect_writer(p_persons uuid[]) returns text
+language sql stable security definer set search_path = pg_catalog, access, pg_temp as $$
+  select case
+    when w.client_grant_id is null then 'no_writer'
+    when g.revoked_at is not null or g.connected_at is null or 'aidar.effects' <> all (g.scopes) or not exists (select 1 from access.client_token k
+      where k.tenant_id = g.tenant_id and k.client_grant_id = g.client_grant_id and k.kind in ('access', 'refresh') and k.grant_epoch = g.epoch and k.revoked_at is null and k.used_at is null
+        and k.expires_at > ops.clock_now()) then 'client_paused'
+    when not (p_persons <@ g.health_read_subject_ids and p_persons <@ g.health_write_subject_ids and p_persons <@ access.ctx_subjects('health.read')
+      and p_persons <@ access.ctx_subjects('health.write')) then 'no_health_right' end
+  from (select 1) one
+  left join access.writer_role w on w.tenant_id = access.ctx_tenant() and w.account_id = access.ctx_actor() and w.function = 'effects'
+  left join access.client_grant g on g.tenant_id = w.tenant_id and g.client_grant_id = w.client_grant_id
+$$;
+grant execute on function access.pending_changes(uuid), access.take_effect_report(jsonb, uuid), access.coming_target(uuid, jsonb), access.effect_writer(uuid[]) to aidar_app;
+set local role aidar_ddl;
+revoke create on schema access from aidar_ctx;
+
+/* Whether an approved change would be carried out there, and the first reason why not (rule 4). The screen says it before the
+   approval. p_persons are those of the marker. */
+create function life.operator_available(p_connection uuid, p_persons uuid[]) returns jsonb
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select jsonb_build_object('available', x.reason is null, 'reason', x.reason)
+  from (select coalesce(access.effect_writer(coalesce(p_persons, '{}')), case when not source.write_target(p_connection) then 'target_not_allowed' end) as reason) x
+$$;
+
+/* Only the client that carries out changes gets them. */
+create function api.list_pending_actions(p jsonb) returns jsonb
+language plpgsql set search_path = pg_catalog, api, pg_temp as $$
+declare c_operation constant text := 'list_pending_actions';
+begin
+  perform access.require_route('mcp:list_pending_actions');
+  if 'effects' <> all (access.ctx_writer_roles()) or not access.hold_writer('effects') then
+    perform ops.audit(c_operation, 'request', null, 'denied', 'not_writer');
+    return '{"outcome": "denied"}';
+  end if;
+  return ops.frame(ops.clock_now(), access.pending_changes((p ->> 'effect_id')::uuid));
+end $$;
+
+/* Every client of the account may report, because a report writes nothing at a provider and the truth must not be lost. */
+create function api.report_effect(p jsonb) returns jsonb
+language plpgsql set search_path = pg_catalog, api, pg_temp as $$
+declare
+  c_operation constant text := 'report_effect';
+  v_receipt uuid := gen_random_uuid();
+  v_answer  jsonb;
+begin
+  perform access.require_route('mcp:report_effect');
+  v_answer := ops.earlier_receipt(c_operation, p);
+  if v_answer ? 'conflict' then
+    perform ops.refuse_write(c_operation, p, 'conflict_key', null);
+    return '{"outcome": "conflict_key"}';
+  end if;
+  if v_answer is not null then return v_answer; end if;
+  v_answer := access.take_effect_report(p -> 'input', v_receipt);
+  if v_answer ->> 'outcome' = 'not_found' then perform ops.audit(c_operation, 'effect', null, 'denied', 'not_found'); end if;
+  if v_answer ->> 'outcome' <> 'committed' then return v_answer; end if;
+  return ops.keep_receipt(c_operation, p, v_receipt, 'committed', v_answer -> 'data');
+end $$;
+
 do $$
 begin
+  -- A reading of a calendar locks the event before its target, in the same order as an approval. It compares each field with the
+  -- last reading of this field, because the report of a change brings only the fields of the change.
+  perform ops.swap_text('life.take_reading(uuid, jsonb, timestamptz, uuid)', $t$begin
+  select * into t from life.external_target x where$t$, $t$begin
+  perform 1 from life.event x where x.event_id = (select o.event_id from life.external_target o where o.external_target_id = p_target) for update;
+  select * into t from life.external_target x where$t$);
+  perform ops.swap_text('life.take_reading(uuid, jsonb, timestamptz, uuid)', $t$last_read_at = p_read_at, gone_at = null, row_version$t$,
+    $t$last_read_at = p_read_at, first_read_at = coalesce(x.first_read_at, p_read_at), gone_at = null, row_version$t$);
+  perform ops.swap_text('life.take_reading(uuid, jsonb, timestamptz, uuid)', $t$case when t.last_reading ? 'title' then t.last_reading end$t$, 't.last_reading');
+  perform ops.swap_text('life.take_reading(uuid, jsonb, timestamptz, uuid)', $t$case when v_last is not null then$t$, $t$case when v_last ?| v_keys then$t$);
+  perform ops.swap_text('life.join_target(uuid, uuid)', $t$  select * into strict t from life.external_target x where x.external_target_id = p_target and x.state = 'active' for update;
+  select * into strict e from life.event x where x.event_id = t.event_id for update;
+  perform 1 from life.event x where x.event_id = p_event for update;$t$, $t$  select x.* into strict e from life.event x join life.external_target o on o.event_id = x.event_id where o.external_target_id = p_target for update of x;
+  perform 1 from life.event x where x.event_id = p_event for update;
+  select * into strict t from life.external_target x where x.external_target_id = p_target and x.state = 'active' for update;$t$);
+  -- An entry that an approved change announces takes the target of that change, or waits for its report.
+  perform ops.swap_text('life.take_entry(source.connection, jsonb, timestamptz, uuid)', $t$  if t.external_target_id is null and access.entry_is_hidden($t$, $t$  if t.external_target_id is null then
+    v_id := access.coming_target(c.connection_id, r);
+    if v_id is not null then
+      select * into t from life.external_target o where o.external_target_id = v_id;
+      if t.external_target_id is null or not (ops.marker_key(t.health_subject_id, t.health_also) <@ access.ctx_subjects('health.write')) then return 'waits'; end if;
+      update life.external_target o set provider_object_ref = coalesce(v_series, v_ref), series_ref = v_series, occurrence_on = v_on, entry_ref = v_ref, row_version = o.row_version + 1
+      where o.external_target_id = v_id and o.provider_object_ref is null returning o.* into t;
+    end if;
+  end if;
+  if t.external_target_id is null and access.entry_is_hidden($t$);
+  perform ops.swap_text('api.report_calendar(jsonb)', $t$        v_word := life.take_entry(c, x.entry, v_read);$t$, $t$        v_word := life.take_entry(c, x.entry, v_read);
+        if v_word = 'waits' then
+          v_state := v_state || jsonb_build_object('left', (v_state ->> 'left')::integer + 1);
+          v_word := 'same';
+        end if;$t$);
+  -- The report of a change waits while this calendar is read, and the other way round.
+  perform ops.swap_text('api.report_calendar(jsonb)', $t$  update source.connection k set list_ref = i ->> 'list_ref'$t$, $t$  perform life.lock_reference(c.connection_id, '');
+  update source.connection k set list_ref = i ->> 'list_ref'$t$);
   perform ops.swap_text('life.entry_marker(source.connection, life.external_target, text, text, boolean)', $t$x.purpose = 'calendar' and x.series_ref = p_series and$t$,
     $t$(x.purpose = 'calendar' and x.series_ref = p_series or x.purpose = 'task' and x.provider_object_ref = p_series) and$t$);
   perform ops.swap_text('access.marking_routes()', $t$'mcp:report_calendar'$t$, $t$'mcp:report_calendar', 'mcp:report_tasks'$t$);
   perform ops.swap_text('life.mark_target(life.external_target, uuid[], uuid)', $t$'mcp:report_calendar'$t$, $t$'mcp:report_calendar', 'mcp:report_tasks'$t$);
   perform ops.swap_text('access.tools()', $t$('report_calendar', 'aidar.events.write', true, true)$t$,
     $t$('report_calendar', 'aidar.events.write', true, true), ('report_tasks', 'aidar.events.write', true, true)$t$);
+  perform ops.swap_text('access.tools()', $t$('list_pending_actions', 'aidar.effects', false, false)$t$, $t$('list_pending_actions', 'aidar.effects', false, true)$t$);
+  perform ops.swap_text('access.tools()', $t$('report_effect', 'aidar.effects', true, false)$t$, $t$('report_effect', 'aidar.effects', true, true)$t$);
   perform ops.swap_text('api.get_context(jsonb)', $t$'position', case when c.kind <> 'calendar'$t$, $t$'position', case when c.kind = 'mail'$t$);
   perform ops.swap_text('api.get_context(jsonb)', $t$v.verified_through is null and c.kind <> 'calendar'$t$, $t$v.verified_through is null and c.kind = 'mail'$t$);
   perform ops.swap_text('api.get_context(jsonb)', $t$c.kind in ('mail', 'calendar')$t$, $t$c.kind in ('mail', 'calendar', 'tasks')$t$);
@@ -729,4 +1184,4 @@ grant execute on function source.write_target(uuid), api.set_write_target(jsonb)
   life.place_task(source.connection, text, jsonb, timestamptz, boolean, uuid, uuid), life.same_task(text, date, timestamptz, jsonb), life.task_left(uuid, timestamptz, jsonb),
   life.end_gone_task(life.external_target, uuid), life.missing_tasks(source.coverage), life.missing_tasks_json(source.coverage, boolean),
   life.settle_gone_tasks(source.coverage, boolean, uuid), life.answer_task(source.connection, life.external_target, jsonb, timestamptz, boolean, uuid), life.task_issue(jsonb),
-  api.report_tasks(jsonb) to aidar_app;
+  api.report_tasks(jsonb), life.operator_available(uuid, uuid[]), api.list_pending_actions(jsonb), api.report_effect(jsonb) to aidar_app;

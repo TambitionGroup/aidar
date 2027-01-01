@@ -17,3 +17,9 @@ begin
   return v_no;
 end $$;
 grant execute on function life.keep_marked(regclass, uuid, uuid, text) to aidar_app;
+create view life.open_change with (security_invoker = true, security_barrier = true) as
+  select e.tenant_id, e.proposal_id, e.revision_no, e.item_no, e.effect_id, e.external_target_id, e.attempt_no, e.writeback_kind, e.state, e.attempted_action, e.recorded_at
+  from life.effect e join life.proposal p on p.tenant_id = e.tenant_id and p.proposal_id = e.proposal_id and p.state = 'approved'
+  where e.ended_at is null and e.state <> 'verified' and not exists (select 1 from life.effect n where n.tenant_id = e.tenant_id and n.proposal_id = e.proposal_id
+    and n.revision_no = e.revision_no and n.item_no = e.item_no and n.attempt_no > e.attempt_no);
+grant select on life.open_change to aidar_app;
