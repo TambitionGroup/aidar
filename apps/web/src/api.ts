@@ -42,7 +42,7 @@ async function send(path: string, init: RequestInit): Promise<Answer | null> {
 /** Reads. The answer is null when the caller already holds this version. */
 export const read = (path: string, etag?: string | null): Promise<Answer | null> =>
   send(path, etag ? { headers: { "if-none-match": etag } } : {});
-export type Method = "POST" | "PUT" | "DELETE";
+export type Method = "POST" | "PUT" | "PATCH" | "DELETE";
 const post = (path: string, body: object | undefined, headers: Record<string, string>, method: Method = "POST") =>
   send(path, {
     ...{

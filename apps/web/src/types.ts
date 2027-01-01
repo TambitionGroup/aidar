@@ -4,7 +4,8 @@ import type * as contract from "@aidar/contracts";
 type Name =
   | ("Coverage" | "Session" | "Home" | "Attention" | "EventDetail")
   | ("MeetingBrief" | "Claims" | "ClaimReceipt" | "WikiPage" | "HistoryAnswer")
-  | ("Sources" | "Clients" | "ConnectionOffer" | "ConnectionAnswer");
+  | ("Sources" | "Clients" | "ConnectionOffer" | "ConnectionAnswer")
+  | "DailyLog";
 type Of<Key extends Name> = (typeof contract)[Key]["_zod"]["output"];
 export type Envelope<Data> = {
   as_of: string;
@@ -18,6 +19,10 @@ export type Session = Of<"Session">;
 export type Home = Envelope<Of<"Home">>;
 /** What the first account of the access list learns about the client secret of Microsoft (A-80, A-84). In no count. */
 export type SignInNotice = NonNullable<Home["data"]["sign_in_notice"]>;
+export type Changes = NonNullable<Home["data"]["changes"]>;
+export type LogSummary = NonNullable<Home["data"]["log_summary"]>;
+export type DailyLog = Envelope<Of<"DailyLog">>;
+export type LogEntry = DailyLog["data"]["entries"][number];
 export type MailButtons = NonNullable<Home["data"]["mail_buttons"]>;
 export type MailProvider = keyof MailButtons;
 export type MailButton = NonNullable<MailButtons[MailProvider]>;

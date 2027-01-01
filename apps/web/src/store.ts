@@ -1,7 +1,7 @@
 // Everything that the interface holds about the person. It lives in the memory of the open page only and is never
 // stored on the device (PUB-03). The end of the session clears it at once.
 import { ask, Failure, type FailureCode, type Issue, type Method, read, write } from "./api.ts";
-import { sameContent } from "./counts.ts";
+import { sameContent, throughVisit, type Visit } from "./counts.ts";
 import { nextCheck } from "./refresh.ts";
 import type { Bucket } from "./route.ts";
 import type { Attention, Home, Item, MailProvider, Session } from "./types.ts";
@@ -46,6 +46,14 @@ const ACCOUNT = "aidar.account"; // an opaque reference in the storage of this t
 const ANOTHER = "aidar.another";
 const codeOf = (error: unknown): FailureCode => (error instanceof Failure ? error.code : "UNAVAILABLE");
 
+/** So long away from Aidar, and the next look at it is a new visit. */
+const AWAY = 30 * 60_000;
+/** The last visit is kept for each class of device. */
+const deviceClass = () => {
+  if (!matchMedia("(pointer: coarse)").matches) return "desktop";
+  return Math.min(screen.width, screen.height) < 600 ? "phone" : "tablet";
+};
+
 /** The request may have arrived, or a copy may still be right. */
 export const isUnsure = (code: FailureCode): boolean => code === "OFFLINE" || code === "UNAVAILABLE";
 
@@ -53,6 +61,10 @@ export function createStore(onOtherPerson: () => void) {
   let state = EMPTY;
   let person = 0; // rises when the memory is cleared, so that a late answer for the earlier person is dropped
   let checkedAt = 0;
+  let visit: Visit | null = null;
+  let told = false; // the service has been told of this visit, or is being told
+  let hiddenAt: number | null = null;
+  let anew = false; // a new visit has begun, and no copy of it is there yet
   let interactedAt = Date.now();
   const unsure = new Map<string, string>(); // the keys of the changes whose outcome is not known
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -67,6 +79,8 @@ export function createStore(onOtherPerson: () => void) {
   const clear = (ended: boolean) => {
     person += 1;
     unsure.clear();
+    visit = null;
+    told = false;
     set({ ...EMPTY, phase: "out", ended });
   };
   /** Runs a read for the present person. Null when that person is gone in the meantime. */
@@ -112,15 +126,18 @@ export function createStore(onOtherPerson: () => void) {
     set({ checking: true });
     try {
       const held = state.newer ?? state.copy;
-      const answer = await forPerson(() => read(HOME, held?.etag));
+      // The list of the last visit is not the one of the new visit, also when nothing else has changed.
+      const answer = await forPerson(() => read(HOME, anew ? null : held?.etag));
       if (!answer) return;
       checkedAt = Date.now();
+      const begins = anew;
+      if (begins) [visit, told, anew] = [null, false, false];
       const copy = answer.value
-        ? { home: answer.value.body as Home, etag: answer.value.etag, receivedAt: checkedAt }
+        ? { home: throughVisit(answer.value.body as Home, visit), etag: answer.value.etag, receivedAt: checkedAt }
         : held;
       set({ failure: null });
       if (!copy) return;
-      if (now || !state.copy || expired(state.copy)) show(copy);
+      if (now || begins || !state.copy || expired(state.copy)) show(copy);
       else if (copy !== state.copy) sameContent(copy.home, state.copy.home) ? show(copy) : set({ newer: copy });
     } catch (error) {
       checkedAt = Date.now();
@@ -245,6 +262,22 @@ export function createStore(onOtherPerson: () => void) {
     return "failure" in answer ? answer : { value: answer.value.data };
   }
 
+  /** Today is on the screen: the service keeps it as the last visit, once for each visit. */
+  async function see(): Promise<void> {
+    const { copy } = state;
+    const { changes } = copy?.home.data ?? {};
+    if (told || anew || !changes || !copy?.home.snapshot || !state.online) return;
+    if (document.visibilityState !== "visible") return;
+    const own: Visit = { at: null, changes };
+    [visit, told] = [own, true];
+    const body = { device_class: deviceClass(), last_seen: copy.home.snapshot };
+    const sent = await change<{ data: { last_visit_at: string } }>("/api/v1/settings", body, "PATCH", true);
+    if (visit !== own) return;
+    // Without an answer it may still have arrived: the list stays held, and the next copy of Today tells it again.
+    if (sent && "value" in sent) visit = { ...own, at: sent.value.data.last_visit_at };
+    else told = false;
+  }
+
   /** The present moment in the clock of the service, as the last copy told it. */
   const serviceTime = () => {
     const { copy } = state;
@@ -287,7 +320,12 @@ export function createStore(onOtherPerson: () => void) {
   });
   const resume = () => {
     interactedAt = Date.now();
-    if (document.visibilityState !== "visible") return schedule();
+    if (document.visibilityState !== "visible") {
+      hiddenAt ??= Date.now();
+      return schedule();
+    }
+    anew ||= hiddenAt !== null && Date.now() - hiddenAt > AWAY;
+    hiddenAt = null;
     if (state.phase === "in") check(true);
   };
   document.addEventListener("visibilitychange", resume);
@@ -307,7 +345,7 @@ export function createStore(onOtherPerson: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    ...{ start, openList, open, change, send, readMail, signOut, askForAnother },
+    ...{ start, openList, open, change, send, readMail, see, signOut, askForAnother },
     wantsAnother: () => sessionStorage.getItem(ANOTHER) !== null,
     refresh: () => check(true),
     showNewer: () => state.newer && show(state.newer),

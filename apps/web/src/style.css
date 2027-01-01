@@ -915,9 +915,24 @@ li.row + li.row {
   text-align: right;
   font-variant-numeric: tabular-nums lining-nums;
 }
+.table .right small {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.choice + .table {
+  margin-top: 8px;
+}
 .table .more {
+  position: relative; /* above the lines around it: they begin inside its target */
+  z-index: 1;
   justify-content: flex-start;
-  margin: -12px 0;
+  text-align: left;
+  min-height: 0;
+  padding: 13px 0; /* also where the words take two lines */
+  margin: -13px 0;
+}
+.table tr:has(.more) > * {
+  height: 46px; /* two targets below each other do not share a point */
 }
 .table s {
   color: var(--ink2);
@@ -1002,6 +1017,39 @@ li.row + li.row {
 }
 .swatch.hatched {
   background: repeating-linear-gradient(45deg, var(--series) 0 2px, var(--panel) 2px 6px);
+}
+/* Parts of one whole. The gap keeps two parts of one colour apart, and every part stands below in words. */
+.stack {
+  display: flex;
+  gap: 2px;
+  height: calc(16 * var(--u));
+  margin-top: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.stack > span {
+  flex: 1 0 4px;
+}
+.stack > span,
+.stack-swatch {
+  background: currentcolor;
+}
+.stack > .tone-pending,
+.stack-swatch.tone-pending {
+  background: repeating-linear-gradient(45deg, currentcolor 0 2px, var(--panel) 2px 5px);
+}
+.stack > .tone-plain,
+.stack-swatch.tone-plain {
+  background: var(--brand);
+}
+.days {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+.days > .later {
+  margin-left: auto;
 }
 .strip {
   margin: 0 calc(16 * var(--u));
@@ -1559,6 +1607,9 @@ fieldset.choice {
     display: block;
     padding: 0;
     border: 0;
+  }
+  .table tr:has(.more) > * {
+    height: auto;
   }
   .table .right {
     text-align: left;

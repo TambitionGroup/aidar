@@ -13,6 +13,7 @@ import { Connect, NotTrusted } from "./screens/connect.tsx";
 import { HistoryScreen } from "./screens/history.tsx";
 import { ItemScreen } from "./screens/item.tsx";
 import { List } from "./screens/list.tsx";
+import { LogScreen } from "./screens/log.tsx";
 import { MailRead, MailSetup } from "./screens/mail.tsx";
 import { HubPage, LaterPage, Menu, ServicePage } from "./screens/menu.tsx";
 import { NotListed } from "./screens/not-listed.tsx";
@@ -81,6 +82,8 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
       return <Settings copy={copy} />;
     case "signInEnds":
       return <SignInEnds copy={copy} />;
+    case "log":
+      return <LogScreen key={route.date} date={route.date} kind={route.kind} />;
     case "mailRead":
       return <MailRead copy={copy} />;
     case "mailSetup":
@@ -104,6 +107,7 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
 const screenOf = (route: Route) => {
   const { screen, ...which } = route;
   if ("id" in which) return `${screen} ${which.id}`;
+  if (route.screen === "log") return `log ${route.date}`;
   return screen === "attention" || screen === "original" ? screen : `${screen} ${Object.values(which).join()}`;
 };
 

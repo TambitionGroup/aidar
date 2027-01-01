@@ -14,6 +14,9 @@ export const BUCKETS = [
   "open_undated",
 ] as const;
 export type Bucket = (typeof BUCKETS)[number];
+/** The kinds of an entry of the Daily Log (LOG-02). */
+export const LOG_KINDS = ["event", "decision", "review", "case", "experience"] as const;
+export type LogKind = (typeof LOG_KINDS)[number];
 export type Hub = "knowledge" | "health";
 const ALONE = ["inbox", "search"] as const; // on no list: a tab and a field
 export type Later = SurfaceName | (typeof ALONE)[number];
@@ -23,6 +26,7 @@ export type Route =
   | { screen: "today" | "sources" | "menu" | "settings" | "signInEnds" | "notFound" }
   | { screen: "mailRead" | "mailSetup" }
   | { screen: "attention"; bucket: Bucket }
+  | { screen: "log"; date: string | null; kind: LogKind | null }
   | { screen: "item"; id: string; evidence: boolean }
   | { screen: "brief" | "wiki"; id: string }
   | { screen: "claims"; by: "event" | "claim"; id: string }
@@ -89,6 +93,10 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
       const bucket = BUCKETS.find((known) => known === (searchParams.get("bucket") ?? "needs_attention"));
       return bucket ? { screen: "attention", bucket } : { screen: "notFound" };
     }
+    case "log": {
+      const kind = LOG_KINDS.find((known) => known === searchParams.get("kind")) ?? null;
+      return { screen: "log", date: dayIn(searchParams.get("date")), kind };
+    }
     case "original": {
       const reason = searchParams.get("reason") ?? "";
       return { screen: "original", reason: REASONS.includes(reason) ? reason : "unavailable" };
@@ -102,6 +110,10 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
 export function attentionPath(bucket: Bucket): string {
   if (bucket === "needs_attention") return "/attention";
   return bucket === "agenda_today" ? "/agenda" : `/attention?bucket=${bucket}`;
+}
+export function logPath(date: string | null = null, kind: LogKind | null = null): string {
+  const words = new URLSearchParams({ ...(date && { date }), ...(kind && { kind }) }).toString();
+  return `/log${words && `?${words}`}`;
 }
 export const servicePath = (number: number): string => `/service/${number}`;
 export const itemPath = (id: string, evidence = false): string => `/item/${id}${evidence ? "/evidence" : ""}`;
