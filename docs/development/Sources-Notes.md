@@ -237,6 +237,7 @@ Choices in the code, approved changes:
 15. Every client of the account may report, because a report writes nothing at a provider. Only the writer of the function `effects` gets changes.
 16. New words about health in a reading are not stored at a record without a marker. The next list marks the record first and writes them then.
 17. An ID that is no ID of a change gets no change, and its report answers NOT_FOUND.
+18. The question about many entries or tasks that would end gets a new version when it is about more, fewer or other ones (`would_end` and `which`, the digest of their IDs). An answer to the earlier question is then stale and ends nothing. The development track of the phone found this fault for the calendar. It was proven here for task lists: an old answer ended another task. The calendar writes `which` with the migration of that track.
 
 Logged for the next version, none blocking as far as this thread can judge:
 

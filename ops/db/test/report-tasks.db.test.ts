@@ -364,6 +364,42 @@ describe("a task that is missing", () => {
     expect((await answer("removed_there")).outcome).toBe("committed");
     expect((await held()).map((x) => x.state)).toEqual(Array(6).fill("cancelled"));
   });
+  it("is another question when other tasks would end, and an answer to the earlier one ends nothing", async () => {
+    const many = Array.from({ length: 24 }, (_, k) => task(`m-${k}`, WED));
+    const answer = (line: Any) =>
+      callApi<Any>(
+        db.app,
+        ["user", a.session, "rest:closeException"],
+        "api.close_exception",
+        {
+          ...{ id: line.exception_id, expected_version: line.row_version, reason: "removed_there" },
+          request_key: randomUUID(),
+          fingerprint: "0".repeat(64),
+        },
+        { now: at(WED, "12"), mode: "write" },
+      );
+    await list(MON, many);
+    await gone(await list(MON, many.slice(12), evening), "22");
+    const [first] = await lines();
+    expect(first.detail.would_end).toBe(12);
+    // The same twelve once more: the same question.
+    await list(TUE, many.slice(12));
+    expect(await lines()).toMatchObject([{ exception_id: first.exception_id, row_version: first.row_version }]);
+    // As many as before: one came back, and another one is gone.
+    await gone(await list(TUE, [many[0] as Task, ...many.slice(13)], evening), "22", TUE);
+    const [second] = await lines();
+    expect(second).toMatchObject({ exception_id: first.exception_id, detail: { would_end: 12 } });
+    expect((await answer(first)).outcome).toBe("stale_version");
+    expect(await open()).toHaveLength(24);
+    // More than before.
+    await gone(await list(WED, []), "08", WED);
+    const [third] = await lines();
+    expect(third.detail.would_end).toBe(24);
+    expect((await answer(second)).outcome).toBe("stale_version");
+    expect(await open()).toHaveLength(24);
+    expect((await answer(third)).outcome).toBe("committed");
+    expect(await open()).toEqual([]);
+  });
   it("is answered by the next complete list within the limits", async () => {
     const many = Array.from({ length: 6 }, (_, k) => task(`m-${k}`, WED));
     await list(MON, many);

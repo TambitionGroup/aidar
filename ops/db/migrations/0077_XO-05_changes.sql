@@ -401,6 +401,7 @@ declare
   v_all  integer := (v.listing ->> 'held_base')::integer;
   v_left integer;
   v_gone integer;
+  v_detail jsonb;
   t life.external_target;
   c source.connection;
 begin
@@ -409,13 +410,14 @@ begin
   v_gone := v_left + coalesce((v.listing ->> 'applied')::integer, 0);
   if not p_force and (v_gone > 10 or v_all >= 4 and v_gone * 2 > v_all) then
     select * into strict c from source.connection x where x.connection_id = v.connection_id;
-    update ops.exception x set last_seen = v_now, detail = d.detail
-      from (select jsonb_build_object('held', v_all, 'listed', v.listing -> 'listed', 'read_at', v.listing -> 'read_at', 'would_end', v_left) as detail) d
+    select jsonb_build_object('held', v_all, 'listed', v.listing -> 'listed', 'read_at', v.listing -> 'read_at', 'would_end', v_left,
+        'which', md5(string_agg(x.external_target_id::text, ',' order by x.external_target_id))) into v_detail
+      from life.external_target x where x.target_ref = v.connection_id::text and x.purpose = 'task' and x.state = 'active' and x.gone_at is not null;
+    update ops.exception x set last_seen = v_now, detail = v_detail
       where x.state = 'open' and x.kind = 'calendar_emptied' and x.connection_id = v.connection_id;
     if not found then
       insert into ops.exception (tenant_id, kind, object_kind, object_id, connection_id, owner_account_id, next_action, health_subject_id, detail)
-        values (c.tenant_id, 'calendar_emptied', 'tasks', c.connection_id, c.connection_id, c.owner_account_id, 'say_if_removed', c.health_subject_id,
-          jsonb_build_object('held', v_all, 'listed', v.listing -> 'listed', 'read_at', v.listing -> 'read_at', 'would_end', v_left));
+        values (c.tenant_id, 'calendar_emptied', 'tasks', c.connection_id, c.connection_id, c.owner_account_id, 'say_if_removed', c.health_subject_id, v_detail);
     end if;
     return true;
   end if;
@@ -1110,6 +1112,14 @@ end $$;
 
 do $$
 begin
+  -- A question about entries or tasks that would end is a new version of its line as soon as it is about more, fewer or other ones.
+  -- So an answer to the earlier question is stale and ends nothing.
+  perform ops.swap_text('ops.guard_exception()', $t$(old.state, old.closed_reason, old.closed_note) then
+    return new;$t$, $t$(old.state, old.closed_reason, old.closed_note) then
+    if old.detail ? 'would_end' and (new.detail -> 'would_end', new.detail -> 'which') is distinct from (old.detail -> 'would_end', old.detail -> 'which') then
+      new.row_version := old.row_version + 1;
+    end if;
+    return new;$t$);
   -- A reading of a calendar locks the event before its target, in the same order as an approval. It compares each field with the
   -- last reading of this field, because the report of a change brings only the fields of the change.
   perform ops.swap_text('life.take_reading(uuid, jsonb, timestamptz, uuid)', $t$begin
