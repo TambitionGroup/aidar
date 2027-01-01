@@ -401,7 +401,7 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | A-104 | N42, N61, N140, N144, N180, BRD ACT-04, CARE-06 | Which calendar may be written, what must have been read, and what a marked change needs were open | Before XO-05 | write_allowed per connection, one calendar. The list that is read is bound. Values that must be there. Two occurrences on one date. Both health rights and no second payload. A text from before a marking cannot be approved. | Data Design 08, 09 Carrying out an approved change, 17. API 03, 05C, 07. Operator Contracts R4 |
 | A-105 | N66, N109, N110, N111, N166 | Lost, late and crossing reports, and which function a call belongs to | Before XO-05, CP-05 | verified is final, any client with the scope may report, two minutes of margin, ten minutes after a move, one check of a withdrawn change. Which function a source has. | Data Design 06, 09, 17. API 07. Operator Contracts R4 |
 | A-106 | N262, BRD ACT-03, ACT-05 | A task list was not read | Before XO-05 | Reading a task list twice a day with the tool report_tasks. Completed at the provider is done in Aidar. | Data Design 08, 17. API 07. Operator Contracts R2 |
-| FA-03 | Round 1 of A-104 to A-106, B23, with N284 and N287 | A repeating task that was moved got a new item and its earlier item moved to the same date | Blocking, two open items for one task or a refused write | No item for the new date before the look-up of the earlier one has answered. On moved the item and its target take the new date, also after an approved change. Beside it: retry compares the marker as approve does, and a task without a due date is not joined by its title. | Data Design 08, 09, 17. API 07. Operator Contracts R2 |
+| FA-03 | Rounds 1 and 2 of A-104 to A-106, B23, with N284 and N287 to N289 | A repeating task that was moved got a new item and its earlier item moved to the same date | Blocking, two open items for one task or a refused write | No item for the new date or the new time before the look-up of the earlier one has answered. On moved the item and its target take the new date and time, also after an approved change, and the item keeps its reminder (round 2). Beside it: retry compares the marker as approve does, and a task without a due date is not joined by its title. | Data Design 08, 09, 17. API 07. Operator Contracts R2 |
 
 ## 09 / Logged for the next version
 
@@ -694,6 +694,9 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N285 | Review of A-105. report_effect has no field for the calendar or list and no answer for another one, and list_pending_actions says that an ended change is never in the answer, which the check of rule 8 is. | Two contracts that do not say the same | Settled in the contract of the tool when XO-05 is built |
 | N286 | Review of A-106. A task that was moved to another list is found by every look-up and stays not seen. | A note that never ends | Say that it no longer belongs to this list, next version |
 | N287 | Review of A-106. Without a due date a task was joined by its title alone. | A completion could close another thing | Settled with row FA-03 |
+| N288 | Review of FA-03. An earlier item that ends after a cannot_read took its reminder, priority, waiting state and case with it. | A reminder that the person set is gone | Settled with row FA-03, round 2 |
+| N289 | Review of FA-03. It was not said that a waiting item is an open one here, and that the date shown until the answer is not written. | Two readings of one rule | Settled with row FA-03, round 2 |
+| N290 | Review of N284. retry after an uncertain attempt can answer text_needed, where correct is not accepted. | The person has no next step on that page | The screen offers close and a new proposal, XO-05 and the UX commit |
 
 ### Where this track stopped
 
@@ -715,7 +718,7 @@ The pause of 30 December 2026 ended on 31 December 2026 with a new way of workin
 | Stage 3, row A-100 with FA-01 | Reviewed and passed in round 2 at ba45ca3. |
 | Stage 3, row A-103 | Reviewed and passed in round 1 at 7f313fe. |
 | Stage 3, row A-102 with FA-02 | Reviewed and passed in round 2 at b44929a. |
-| Stage 3, rows A-104 to A-106 with FA-03 | Round 1 at 5286b20 found B23 in A-106. In review round 2. |
+| Stage 3, rows A-104 to A-106 with FA-03 | Round 1 at 5286b20 found B23 in A-106, and round 2 at f5061c7 found a rest of it. In review round 3. |
 
 The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. N243 and N248 to N251 are the exception: they come from the last reviews, block nothing, and name the answer that the reviewer or this track gives. The step builds that answer, and its own review checks it. All other items of this section wait for the step in their last column.
 
