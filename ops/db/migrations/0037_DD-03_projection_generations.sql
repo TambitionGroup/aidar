@@ -232,14 +232,18 @@ language sql stable set search_path = pg_catalog, report, pg_temp as $$
   where g.kind = 'event_index' and g.generation = p_generation
 $$;
 
--- What a page reads. An event that was withdrawn or got another marker since leaves at once.
+-- What a page reads. An event that was withdrawn, got another marker or lost its last source since leaves at once. A sweep
+-- that finds a folder gone changes neither the grant epoch nor the change number, so the sources are looked at here.
 create view report.event_index_live with (security_invoker = true) as
   select i.* from report.event_index i
   join report.generation g on g.tenant_id = i.tenant_id and g.kind = 'event_index' and g.state = 'live' and g.generation = i.generation
     and ops.marker_key(g.health_subject_id, g.health_also) = ops.marker_key(i.health_subject_id, i.health_also)
   join life.event e on e.tenant_id = i.tenant_id and e.event_id = i.event_id and e.health_subject_id is not distinct from i.health_subject_id
     and e.state <> 'withdrawn'
-  where g.grant_epoch = (select access.ctx_epoch()) and (select report.may_read('event_index'));
+  where g.grant_epoch = (select access.ctx_epoch()) and (select report.may_read('event_index'))
+    and exists (select 1 from life.event_evidence x
+      join source.evidence a on a.tenant_id = x.tenant_id and a.evidence_id = x.evidence_id and a.availability = 'available'
+      where x.tenant_id = e.tenant_id and x.event_id = e.event_id);
 grant select on report.event_index_live to aidar_app;
 
 grant execute on function report.projection_kind(text), report.may_read(text), report.open_generation(text), report.fill_generation(text, bigint),

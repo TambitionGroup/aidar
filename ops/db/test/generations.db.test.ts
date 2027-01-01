@@ -205,6 +205,27 @@ describe("who sees a generation", () => {
     expect((await look()).events).not.toContain(id);
   });
 
+  // A sweep that finds a folder gone ends the availability of its files and raises neither the grant epoch nor the change
+  // number, so only the reading itself can know it (Data Design 08, rule 16).
+  it("no longer shows an event while none of its sources is available, before any rebuild", async () => {
+    const [once, twice] = [await event(["available"]), await event(["available", "available"])];
+    const turn = (id: string, from: string, to: string, most = 9) =>
+      db.admin.query(
+        `update source.evidence set availability = $3 where evidence_id in (select x.evidence_id from life.event_evidence x
+           join source.evidence a using (tenant_id, evidence_id) where x.event_id = $1 and a.availability = $2 limit $4)`,
+        [id, from, to, most],
+      );
+    await rebuild();
+    await turn(once, "available", "revoked");
+    await turn(twice, "available", "revoked", 1);
+    const held = (await look()).events;
+    expect([held.includes(once), held.includes(twice)]).toEqual([false, true]);
+    await turn(twice, "available", "revoked");
+    expect((await look()).events).not.toContain(twice);
+    await turn(once, "revoked", "available");
+    expect((await look()).events).toContain(once);
+  });
+
   it("no longer shows an event whose marker changed, before any rebuild", async () => {
     const id = await event(["available"]);
     await rebuild();

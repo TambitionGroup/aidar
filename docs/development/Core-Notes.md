@@ -11,9 +11,9 @@ Thread A: DD-01, DD-02, PA-04, PA-02, PA-01, DD-03, DD-04. Baseline: PR 2 at d78
 | F-05 | 0033 | Done, with the pages of thread C. Both reviews passed in round 1 of 3. Notes: Access-Notes.md |
 | XO-01 (thread B) | 0034 | Joined at 0497a1e. Notes: Sources-Notes.md |
 | F-05 and XO-01 together at 0497a1e | 0033, 0034 | Full GitHub run passed. Neon passed on 1 January 2027 at 03:54 UTC: upgrade from 2fddc7d and fresh install, 26 conformance tests each |
-| DD-02 | 0035 | Done. Review passed in round 2 of 3, full GitHub run passed, joined at 747ec67. Neon run asked for |
+| DD-02 | 0035 | Done. Review passed in round 2 of 3, full GitHub run passed, joined at 747ec67. Neon passed on 1 January 2027 at 04:44 UTC: upgrade from 0497a1e and fresh install, 26 conformance tests each |
 | KD-03 and KD-04 (thread B) | 0036 | Reserved. PR 16, in review |
-| DD-03 | 0037 | Built, waits for its review. See the section DD-03 |
+| DD-03 | 0037 | Built. Review round 1 of 3 found one blocker, B1, which is corrected. Round 2 follows. See the section DD-03 |
 | DD-04 | from 0038 | Next. The Owner approved stage 2 on 1 January 2027 |
 
 ## DD-01
@@ -172,13 +172,18 @@ Nothing calls report.rebuild yet. DD-04 brings the job, UX-02 and PA-05 bring GE
 | 6 | Verified means: not withdrawn, and with one source that is available at least. A source that is revoked or not verified does not count | API contract: built from verified events only. Data Design 08, folder rule 16 |
 | 7 | The day is the one in the zone of the event, or the day it is due. Without either it is empty. A zone that cannot be read falls back to that of the workspace | A guessed day is a wrong result. One unreadable zone must not stop every rebuild |
 | 8 | A gap in the sources does not stop the switch. It is kept as coverage_complete in the history | The page shows the gap. Without a switch it would show older numbers as well |
-| 9 | The view leaves out an event that was withdrawn or whose marker changed since | This must not wait for a rebuild |
+| 9 | The view leaves out an event that was withdrawn, whose marker changed, or that has no available source any more (review B1) | This must not wait for a rebuild. A sweep that finds a folder gone changes neither the grant epoch nor the change number |
 | 10 | A tripwire test fails when life.event gets health_also | PA-02 brings that column. The index must then take both (L124) |
 
 | No. | Logged, not built | Needed by |
 | --- | --- | --- |
-| DD03-1 | Generations that are no longer shown stay in the database: about 6 MB for each rebuild of 20,000 events. Data Design 07 has no line that removes them. Proposed to the architecture thread | DD-04 |
+| DD03-1 | Generations that are no longer shown stay in the database: about 6 MB for each rebuild of 20,000 events. Settled by row A-92 of the design (PR 2 at ea673b0, review passed) | DD-04 |
 | DD03-2 | A rebuild of 20,000 events takes 1.9 seconds here, and it holds writes of the workspace back for that time. To be measured on Neon before live data | MG-02 |
+| DD03-3 (review L1) | The rows of report.event_index and its history ask for report.read only, so a client without life.read could read IDs, kinds, dates and counts from the table, but not from the view. No route reads the table | The first route that reads the table |
+| DD03-4 (review L2) | A sweep writes no audit row, so behind stays false after it and ops.hold_clock does not hold it back. A file that is found again is missing in the index until the next rebuild, and the page does not say so | UX-02 |
+| DD03-5 (review L3) | The three steps called one by one by principals with different rights switch only the parts of the last one. report.rebuild does not have this | Before a caller uses the steps one by one |
+| DD03-6 (review L4) | The number of sources is stored, so it still counts a source that was revoked later | UX-02 |
+| DD03-7 (review L5) | An event that rests only on a statement of a person counts as verified here. A view of verified events only has to name such a row stated_only, for which it needs the kind of the source | PA-05 |
 
 | Check of DD-03 | Result |
 | --- | --- |
@@ -186,7 +191,8 @@ Nothing calls report.rebuild yet. DD-04 brings the job, UX-02 and PA-05 bring GE
 | Projects L1, L2 and L3, full local run | All 1,884 tests passed. The run also reported one error outside a test: a connection that slice.handler.test.ts ends on purpose was still at work. The simulator of the database service now handles that event, and the file passed three times after it |
 | Upgrade of a database with rows, from 0035 to 0037 | PASSED, 367 rows in 35 tables. The only difference is the two new lines of the register of tables |
 | Type check, lint, scan, contracts, fixtures, build | PASSED |
-| Project L4, independent review, GitHub full run, Neon | NOT_RUN at the time of this commit |
+| Review round 1 and GitHub full run at addcd53 | Tests PASSED, 2,083 of 2,083 with L4. Review NOT PASSED on B1, corrected with a test that failed before |
+| Review round 2, GitHub full run of the correction, Neon | NOT_RUN at the time of this commit |
 
 ## Next action
 
