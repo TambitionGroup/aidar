@@ -141,6 +141,10 @@ export const OPERATIONS = {
     "api.daily_log",
     "read",
   ),
+  getActivity: principalOperation<
+    { group: string; until: string | null; cursor: string | null },
+    Frame<object> | StaleCursor
+  >("api.activity", "read"),
   listAttention: principalOperation<
     { snapshot: string; bucket: string; cursor: string | null },
     Frame<object> | StaleCursor
