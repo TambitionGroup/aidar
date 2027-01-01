@@ -362,9 +362,16 @@ describe("the mark that moved older mail may be missing", () => {
     await from(null, "p-1");
     expect(await marked()).toBe(true);
   });
-  it("does not come with a source that never had a position", async () => {
+  it("does not come with the first position of a source, and comes when the first range leaves none", async () => {
     await from(null, "p-1");
     expect(await marked()).toBe(false);
+    await set("range_marker = null");
+    await from(null, null);
+    expect(await marked()).toBe(true);
+    // The next range can begin at no stored position either, so the mark stays until one does.
+    await set("slot_outcome = null");
+    await from(null, "p-1");
+    expect(await marked()).toBe(true);
   });
 });
 

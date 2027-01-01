@@ -41,6 +41,10 @@ const END_FIRST =
   "Before you read the first message of a folder, take the position, or the time, that the provider has then. Report exactly that one as the end of the range, and as read_started_at the time at which you took it. A message that comes in while you read belongs to the next range.";
 const MASKED =
   "Write no full account, card, policy, member or government number into a text. Leave it out or write its last three characters. When an answer names masked fields, Aidar has masked such a number. That is no failed readback, and nothing is sent again for it.";
+const MARKED = [
+  "When the mail itself marks a result as critical or an instruction as urgent, or names a safety recall of a vehicle, submit that mark with submit_event, by itself and with event null. Copy its words and its place, and give the address of the sender in marked_by as the provider shows it. Never derive a mark from a value, a range or your own reading.",
+  "A mail that states a fact and carries a mark needs two submissions with two keys: first the mark, then the fact. When one of them stands in an attachment, name the attachment in source.attachment_ref. The message is completed only when each submission has an answer that is no error. HELD is such an answer.",
+];
 const URGENT =
   "When the source itself marks a result as critical or an instruction as urgent, copy that mark with its words and its place. Never derive a mark from a value, a range or your own reading.";
 
@@ -54,7 +58,7 @@ export const ROLES: readonly Role[] = [
     trigger: "An event of the provider, at any hour. Never a timer and never a sweep of the mailbox.",
     tools: MAIL_TOOLS,
     scopes: MAIL_SCOPES,
-    keys: ["mail_event", "event_coverage", "event_range", "closing"],
+    keys: ["mail_event", "mail_mark", "event_coverage", "event_range", "closing"],
     first: null,
     stop: [
       "The notification does not name one account and one message. Report it with outcome held and trigger_ref, the identity of the notification, and close the run. Look for its message nowhere else.",
@@ -66,6 +70,7 @@ export const ROLES: readonly Role[] = [
       "While open_triggers is above 0 and position is not null, read the one range from position on and report it in mode range. It closes the notifications whose message is not known. It is no sweep of the mailbox. Without a position leave them to a person.",
       "Then resolve the range of the notification. One notification can cover several changes, so never assume one message.",
       READ,
+      ...MARKED,
       REFERENCE,
       RECEIVED,
       HELD,
@@ -92,7 +97,7 @@ export const ROLES: readonly Role[] = [
     trigger: "One task every hour. The slots are the hours 08 to 22 in the zone of the person.",
     tools: MAIL_TOOLS,
     scopes: MAIL_SCOPES,
-    keys: ["mail_event", "slot_coverage", "closing"],
+    keys: ["mail_event", "mail_mark", "slot_coverage", "closing"],
     first:
       "Look at the local hour. Before 08 or after 22 end at once, without a read at the provider and without a call to Aidar.",
     stop: [
@@ -105,6 +110,7 @@ export const ROLES: readonly Role[] = [
       "Each folder has a position of its own. Read the changes since position. When position is null, or the provider no longer accepts it, read by time from verified_through on, and from start_from on while verified_through is null. A range by time includes the instant at which it starts.",
       "A calendar that was verified before cannot be continued by time. When its stored position is missing or no longer accepted, report it as partial.",
       READ,
+      ...MARKED,
       REFERENCE,
       RECEIVED,
       HELD,
@@ -317,7 +323,7 @@ export const ROLES: readonly Role[] = [
       "get_event",
     ],
     scopes: MAIL_SCOPES,
-    keys: ["mail_event", "event_coverage", "reading_coverage", "closing"],
+    keys: ["mail_event", "mail_mark", "event_coverage", "reading_coverage", "closing"],
     first: null,
     stop: [
       "claim_mail_read returns no request. End without reading anything.",
@@ -330,6 +336,7 @@ export const ROLES: readonly Role[] = [
       "First read the messages of open_messages again, at most ten in a run, those first whose last attempt is the longest ago. Report each in mode message under its next_attempt, which is also the revision of its event.",
       "Then take the new mail of all named folders together, the oldest first, at most 50 messages in a run with those that you read again.",
       READ,
+      ...MARKED,
       REFERENCE,
       RECEIVED,
       HELD,

@@ -37,16 +37,18 @@ Further reasons to stop:
 3. While open_triggers is above 0 and position is not null, read the one range from position on and report it in mode range. It closes the notifications whose message is not known. It is no sweep of the mailbox. Without a position leave them to a person.
 4. Then resolve the range of the notification. One notification can cover several changes, so never assume one message.
 5. Read each message. When it states a business fact that submit_event has a kind for, submit one event for it. Most messages need none.
-6. A reference holds only letters, digits and _ . : ~ -. Write ~ for = in the reference of a message, and = again when you look for the message.
-7. Send source.received_at with every event: the time at which the provider received the message, as the provider states it.
-8. When an answer is HELD with resend with_received_at, read that time at the provider and send the same event once more with it, under the next revision. After any other HELD do nothing more.
-9. Write no full account, card, policy, member or government number into a text. Leave it out or write its last three characters. When an answer names masked fields, Aidar has masked such a number. That is no failed readback, and nothing is sent again for it.
-10. Report each message in mode message, also when reading it failed. Report mode range only when the provider gave a range of changes that starts at the stored position.
-11. When Aidar answers a report with INVALID, it has stored nothing and keeps no line for that message. Correct the field that it names and send the report again. Do not close the run before the report of every message is stored.
-12. Sent and junk mail is read only when the person asks, in the accounts, folders and dates that the person names.
-13. Close the run with kind mail_event, the local date in the zone of get_context and no local time. The messages of one day are one run, and every closing judges the day again.
-14. Silence proves nothing. Never say that the whole mailbox was read.
-15. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
+6. When the mail itself marks a result as critical or an instruction as urgent, or names a safety recall of a vehicle, submit that mark with submit_event, by itself and with event null. Copy its words and its place, and give the address of the sender in marked_by as the provider shows it. Never derive a mark from a value, a range or your own reading.
+7. A mail that states a fact and carries a mark needs two submissions with two keys: first the mark, then the fact. When one of them stands in an attachment, name the attachment in source.attachment_ref. The message is completed only when each submission has an answer that is no error. HELD is such an answer.
+8. A reference holds only letters, digits and _ . : ~ -. Write ~ for = in the reference of a message, and = again when you look for the message.
+9. Send source.received_at with every event: the time at which the provider received the message, as the provider states it.
+10. When an answer is HELD with resend with_received_at, read that time at the provider and send the same event once more with it, under the next revision. After any other HELD do nothing more.
+11. Write no full account, card, policy, member or government number into a text. Leave it out or write its last three characters. When an answer names masked fields, Aidar has masked such a number. That is no failed readback, and nothing is sent again for it.
+12. Report each message in mode message, also when reading it failed. Report mode range only when the provider gave a range of changes that starts at the stored position.
+13. When Aidar answers a report with INVALID, it has stored nothing and keeps no line for that message. Correct the field that it names and send the report again. Do not close the run before the report of every message is stored.
+14. Sent and junk mail is read only when the person asks, in the accounts, folders and dates that the person names.
+15. Close the run with kind mail_event, the local date in the zone of get_context and no local time. The messages of one day are one run, and every closing judges the day again.
+16. Silence proves nothing. Never say that the whole mailbox was read.
+17. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
 
 ## Request keys
 
@@ -55,8 +57,9 @@ Build each request_key from the parts below and in this order. The same thing al
 | Pattern | For | Synthetic example |
 | --- | --- | --- |
 | `{role}/event/{binding}/{reference}/{attachment}/{revision}` | submit_event. attachment is - for the mail itself. revision is 1, and rises when the same message is read again under a new attempt. | `R1/event/b-7/m-20/-/1` |
+| `{role}/mark/{binding}/{reference}/{attachment}/{revision}` | submit_event with an urgent mark, which is always sent apart from a fact of the same mail. The parts are those of the key of an event. | `R1/mark/b-7/m-20/-/1` |
 | `{role}/coverage/{binding}/{folder_class}/{reference}/{attempt}` | report_coverage of one message. attempt is 1, or next_attempt of get_context. For a notification that names no message its own reference stands here, with attempt 1. | `R1/coverage/b-7/inbox/m-20/1` |
-| `{role}/range/{binding}/{folder_class}/{reference}` | report_coverage of the range that closes notifications without a message. reference is the notification of this run. | `R1/range/b-7/inbox/n-41` |
+| `{role}/range/{binding}/{folder_class}/{reference}/{attempt}` | report_coverage of the range that closes notifications without a message. reference is the notification or message that started this run. attempt is 1. Before a later one ask get_receipt: a completed range is not read again, and after any other outcome the number rises by one. | `R1/range/b-7/inbox/n-41/1` |
 | `{role}/close/{kind}/{date}/{event_ref}` | close_run. event_ref is the slot hour for a slot, the reference of the notification for an event, the edition for a brief, and the read request for a reading on request. | `R1/close/mail_event/2027-03-13/n-8` |
 
 binding is the value of get_context, never the name of the account. Of a longer part take only its end: of a reference the last 120 characters, of an attachment the last 20, of policy_digest and any other digest the last 16.

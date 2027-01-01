@@ -250,6 +250,12 @@ const UnfiledUrgent = z
   .min(1)
   .optional()
   .describe("Shown before every other row, for the owner of the source only. Left out when there is none.");
+/** Everybody can send a mail that calls itself urgent, so Home shows three lines of a mailbox and a number. */
+const UnfiledUrgentMore = z
+  .array(object({ source_id: Id, source_alias: Label, count: z.int().min(1) }))
+  .min(1)
+  .optional()
+  .describe("Lines of mails beyond the three oldest of each connection. GET /attention lists all of them");
 export const SignInNotice = object({
   provider: z.literal("microsoft"),
   days_left: z.int().nullable().describe("0 on the last day. Null when the date is not known"),
@@ -259,6 +265,7 @@ export const Home = object({
   header: object({ scope_key: z.string().regex(/^[a-z_.]{1,100}$/), local_date: LocalDate, zone: Zone }),
   ...HomeCountsShape,
   unfiled_urgent: UnfiledUrgent,
+  unfiled_urgent_more: UnfiledUrgentMore,
   next_items: z.array(Item).max(PAGE_SIZE),
   next_appointment: Appointment.nullable().describe("Null without a later confirmed appointment today"),
   changes: Changes.optional(),
@@ -280,6 +287,12 @@ export const CloseExceptionInput = object({
   expected_version: Version,
   reason: z.enum(["handled_elsewhere", "not_urgent", "filed_by_hand", "not_needed", "no_mark_in_source", "not_health"]),
   note: Text.optional(),
+  sender_counts: z
+    .boolean()
+    .optional()
+    .describe(
+      "false: later urgent marks of this sender do not count. Only with not_urgent or no_mark_in_source, for the line of a mail",
+    ),
 });
 export const ExceptionReceipt = object({
   receipt_id: Id,
@@ -297,6 +310,21 @@ const PolicyRenewal = object({
   state: EventState,
   quote: Money.optional().describe("A quote is not a payment"),
 });
+const Locator = object({
+  page: z.int().min(1).optional(),
+  position: Label.optional(),
+  label: Label.optional(),
+}).describe("Where it stands in the source. At least one of the three");
+/** A mark that the source itself carries. It is copied and never derived. */
+export const UrgentMark = object({
+  kind: z.enum(["critical_result", "urgent_instruction", "vehicle_safety"]),
+  source_words: Text.describe("The marked words only. Addresses in them are taken out"),
+  marked_by: typedText(320)
+    .optional()
+    .describe("For a mail the address of the sender, its domain in letters, digits, dots and hyphens. Needed there"),
+  issued_at: Instant.optional().describe("When the source gives one"),
+  locator: Locator,
+});
 export const SubmitEventInput = object({
   schema: z.literal("aidar.event.v1"),
   request_key: RequestKey,
@@ -308,10 +336,16 @@ export const SubmitEventInput = object({
       "When the provider received this message, as the provider states it. For mail only: Aidar knows the time of a file. " +
         "Without it another amount is held, because the later one is not known.",
     ),
+    attachment_ref: Id.optional().describe(
+      "For mail only: the reference of the attachment in which the fact or the mark stands",
+    ),
   }),
-  event: z.discriminatedUnion("kind", [PolicyRenewal]),
+  event: z.discriminatedUnion("kind", [PolicyRenewal]).nullable().optional(),
+  urgent_mark: UrgentMark.nullable()
+    .optional()
+    .describe("A submission carries either event or urgent_mark. Both of one message are sent apart, the mark first"),
   read_request_id: ReadRequestId,
-}).describe("Typed fields only. Mail text, document text and attachments are refused.");
+}).describe("Typed fields only. Mail text, document text and the content of attachments are refused.");
 export const HELD_REASONS = [
   "several_matches",
   "decided",
@@ -326,7 +360,10 @@ export const EventReceipt = object({
   receipt_id: Id,
   event_id: Id.nullable(),
   row_version: Version.nullable(),
-  disposition: z.enum(["created", "revised", "unchanged", "held"]),
+  disposition: z
+    .enum(["created", "revised", "unchanged", "noted", "held"])
+    .describe("noted: an urgent mark was taken. It makes no event"),
+  notice_id: Id.optional().describe("The urgent notice that stands for this mark. Left out when none was raised"),
   reason: z.enum(HELD_REASONS).optional().describe("Why the submission is held. Only with the disposition held"),
   resend: z
     .literal("with_received_at")
@@ -424,6 +461,16 @@ export const EventDetail = object({
       name: Label.nullable(),
       source_alias: Label,
       revision: Version.nullable(),
+      document_date: LocalDate.nullable()
+        .optional()
+        .describe("For everything but a mail. Null: the document names none"),
+      received_at: Instant.nullable()
+        .optional()
+        .describe("For a mail only: when the provider received it. Null: not known"),
+      sender_calls_urgent: z
+        .literal(true)
+        .optional()
+        .describe("The sender of this mail calls it urgent, and the marks of this sender do not count"),
       available: z.boolean(),
     }),
   ),

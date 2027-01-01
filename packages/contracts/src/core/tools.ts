@@ -34,7 +34,8 @@ export const coreTools: readonly Tool[] = [
     title: "Submit event",
     kind: "write",
     scopes: ["aidar.events.write"],
-    description: "Submit one typed business event. No message text and no attachment.",
+    description:
+      "Submit one typed business event, or one urgent mark of a source. No message text and no content of an attachment.",
     input: "SubmitEventInput",
     output: "EventReceipt",
   },

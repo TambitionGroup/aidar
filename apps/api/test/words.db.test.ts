@@ -68,6 +68,9 @@ const KNOWN: Record<string, readonly string[]> = {
   "p_kind || '_reused'": ["code_reused", "refresh_reused"],
   "api.close_run: v_kind": CloseRunInput.shape.run.shape.kind.options,
   "life.ask_person: v_kind": ["event", "message"],
+  "life.record_mark: v_reason": ["owner_needed", "no_health_right"],
+  "'review.' || v_reason": ["review.owner_needed", "review.no_health_right"],
+  "coalesce(v_reason, 'urgent_mark')": ["muted_sender", "urgent_mark"],
 };
 /** The texts that an expression can give: a plain one, those of a case, or those that are known. Null for a parameter. */
 function valuesOf(expression: string, name: string): readonly string[] | null {

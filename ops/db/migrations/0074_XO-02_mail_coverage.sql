@@ -58,8 +58,9 @@ select ops.swap_text('api.report_coverage(jsonb)', $was$  if v.mode = 'event' an
 select ops.swap_text('api.report_coverage(jsonb)', $was$range_marker = i -> 'report' ->> 'end_position'
     where$was$, $now$range_marker = i -> 'report' ->> 'end_position',
       unbroken_since = case when v_from is null then coalesce(v_started, v_read) else x.unbroken_since end,
-      -- A position is lost when the range did not begin at it, or left none behind.
-      moved_mail_unknown = x.folder_class <> 'calendar' and case when x.range_marker is not null and num_nulls(v_from, i -> 'report' ->> 'end_position') > 0 then true
+      -- A position is lost when the range did not begin at the stored one, or left none behind.
+      moved_mail_unknown = x.folder_class <> 'calendar' and case
+        when i -> 'report' ->> 'end_position' is null or x.range_marker is not null and v_from is null then true
         when v_from is not null then false else x.moved_mail_unknown end
     where$now$);
 select ops.swap_text('api.report_coverage(jsonb)', $was$    v_moved := found;

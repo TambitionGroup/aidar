@@ -8,9 +8,10 @@ The Owner approved stage 3 on 1 January 2027. This thread has the side of the ex
 
 | Step | State |
 | --- | --- |
-| XO-08 Mail reading on request | Done, with the final migration 0050. Review passed in round 1 of 3 at 741a3ff (L220 to L224 logged), full GitHub run passed at 741a3ff. Neon test project: NOT_RUN |
-| XO-04 Brief author and Watch, PA-03 Morning Brief | Built, one delivery, provisional migrations 0071 to 0073. Independent review: NOT_RUN. Neon test project: NOT_RUN |
-| XO-02, XO-03, XO-05 | Not begun |
+| XO-08 Mail reading on request | Done, with the final migration 0050. Review passed in round 1 of 3 at 741a3ff (L220 to L224 logged), full GitHub run passed at 741a3ff. Neon test project: PASSED, run 53166511154 |
+| XO-04 Brief author and Watch, PA-03 Morning Brief | Built, one delivery, provisional migrations 0071 to 0073. Review passed in round 3 of 3 at e400208 (L225 to L231 logged). Neon test project: NOT_RUN |
+| XO-02 Mail operators | Built, provisional migrations 0074 and 0075. Independent review: NOT_RUN. Neon test project: NOT_RUN |
+| XO-03, XO-05 | Not begun |
 
 ### XO-08 Mail reading on request
 
@@ -26,7 +27,7 @@ Built from pull request 2 at b44929a (rows A-82 and A-94, Operator Contracts R10
 | A request in each state, for other suites | `ops/db/test/mail-read.ts` (`seedMailRead`) |
 | Tests | `ops/db/test/mail-reading.db.test.ts`, `apps/api/test/mail-reading.handler.test.ts`, `mail-run.handler.test.ts`, `task-start.unit.test.ts`, `packages/contracts/test/mail-reading.unit.test.ts` |
 
-Evidence is simulation only. NOT_RUN: a real task at the vendor and its daily limit (CP-14, N219), a real mailbox, a run that nobody watches, a physical phone. The overlap with the slots and the notifications is tested with the simulated operator of R1 and R2. It has to be repeated when XO-02 and XO-03 bring the real steps of the mail and calendar operators.
+Evidence is simulation only. NOT_RUN: a real task at the vendor and its daily limit (CP-14, N219), a real mailbox, a run that nobody watches, a physical phone. The overlap with the slots and the notifications is tested with the simulated operator of R1 and R2. It was repeated with the urgent marks of XO-02. It has to be repeated once more when XO-03 brings the real steps of the calendar.
 
 Official pages, read on 1 January 2027:
 
@@ -124,6 +125,53 @@ Logged by the review for the next version, none blocking:
 5. L229: a `close_run` sent before `publish_brief` leaves the Watch at `closed_with_gaps` for the day.
 6. L231: an open item shows its words again only when a person wrote a version of its event. A correction of the item alone does not count yet. It shows less and never more.
 7. L230: `report.record_state` reads `health_subject_id` only. Part A of PA-02 adds `health_also` to tables that it reads, so this is settled when both are joined.
+
+### XO-02 Mail operators
+
+Built from pull request 2 at 9e58603 (row A-101, log N263, N298 and N299; Data Design 08, rule 4, and 09, Urgent notices; API 05, 05B, 05C; Operator Contracts R1, R2 and R10). N298 and N299 had no design review of their own, so the code review judges them too. The parts that show a mark in the Inbox wait for PA-01, and the routes of the urgent notices for part D of PA-02.
+
+| Part | Where |
+| --- | --- |
+| Long numbers are masked in the Worker, before the digest of a request and before the first call of the database | `apps/api/src`, the fields that a schema marks as free |
+| The end of a range, `moved_mail_unknown`, notifications without a message, `processing_failures` | Migration 0074 |
+| Urgent marks, muted senders, `sender_counts`, their lines on Home and in Activity | Migration 0075 |
+| The contract of the marks, the keys `mail_mark` and `event_range`, the packs R1, R2 and R10 | `packages/contracts/src/core`, `knowledge` and `operators`, written to `integrations/operators` |
+| The simulated operator with marks, failed ranges and repeated notifications | `packages/simulators/src/operator.ts` |
+| Tests | `ops/db/test/urgent-marks.db.test.ts`, `run-protocol.db.test.ts`, `apps/api/test/urgent-marks.handler.test.ts`, `run-protocol.handler.test.ts`, `mail-run.handler.test.ts` |
+
+Evidence is simulation only. NOT_RUN: a real mailbox at either provider, a real notification, a run that nobody watches, a physical phone.
+
+Choices in the code:
+
+1. A mark is a submission of its own with `event: null` and the key `mail_mark`. A fact and a mark in one submission are INVALID with `mark_apart`. The operator sends the mark first, and completes an item only when each submission has an answer that is no error. HELD counts as an answer.
+2. Only a mail class that is bound to one person's health says whose mark it is. Any other mark that needs a person becomes a line that the owner places, with the reason `owner_needed`. Where the client has no right to write health, the reason is `no_health_right`.
+3. There is one line or one notice for each item, and an attachment is an item of its own.
+4. The words of a mark are shown as plain text: web addresses, control characters, direction marks and invisible tags are taken out. They are words of the sender, and the text says so.
+5. A muted sender still has evidence, a receipt and a row in Activity with the reason `muted_sender`. Nothing is raised. The sender is stored as a key, and only the domain can be read.
+6. `sender_counts` goes only with `not_urgent` and `no_mark_in_source`. When it is not possible the answer is INVALID with `out_of_range`, and nothing is closed.
+7. At most 200 senders are muted for one source.
+8. Home shows at most three lines for a connection and the number of the rest. A notice always stands by itself, and `processing_failures` counts every line.
+9. The key of a failed range carries the number of the attempt, so the same range can fail, be read and fail again.
+10. A replay names the masked fields again. `get_receipt` does not.
+11. A mark never changes an appointment, a deadline or a fact, and no operator acts on it.
+
+L220 (the mark of a moved message) and L221 (step 11 of pack R10) are settled here.
+
+Logged for the next version, none blocking as far as this thread can judge:
+
+1. File names of an upload and `instance_ref` are not masked.
+2. The stored receipt does not say that fields were masked.
+3. Mail that is moved between two runs is found at the next whole reading, not at once.
+4. A muted mark without an event stands on no page except Activity (N298).
+5. `marked_by` of a file is typed by the operator. Long digits in an address are masked before the key of the sender is made, so two such addresses can share a key.
+6. `folder_subject_id` comes with the step that builds `submit_findings`.
+7. A mark that is held has no row in `source_event`; its line stands for it.
+8. Home gives the notices as soon as part D of PA-02 brings their page.
+
+For other threads:
+
+1. Thread A, PA-02 part D: `source.mute_sender` and `sender_counts` are what the resolution of an urgent notice calls. It answers false at the limit.
+2. Thread C: Home has `unfiled_urgent_more` and `moved_mail_unknown`, a source has `muted_senders`, `unmuteSender` is a route, `closeException` takes `sender_counts`, and a row of evidence has `received_at`, `document_date` and `sender_calls_urgent`. No page is built for them.
 
 ## Stage 2
 

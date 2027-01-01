@@ -347,6 +347,28 @@ describe("the same mail", () => {
     expect(await reading(home)).toMatchObject({ state: "closed" });
     expect((await stored(home)).evidence).toEqual(evidence);
   });
+  it("that both read with an urgent mark is one line, and the mark is counted once beside the fact", async () => {
+    const home = await household();
+    const urgent_mark = {
+      ...{ kind: "urgent_instruction", source_words: "URGENT", marked_by: "offers@news.example" },
+      locator: { position: "subject" },
+    };
+    inbox(home).deliver({ ref: "first", at: at("08:20:00"), event: renewal("policy-1"), mark: { urgent_mark } });
+    await press(home);
+    let slotted = false;
+    const tools: Tools = async (name, args) => {
+      if (name === "report_coverage" && !slotted) {
+        slotted = true;
+        await slot(home);
+      }
+      return home.asked(name, args);
+    };
+    expect(await reading(home, tools)).toMatchObject({ state: "closed", problems: [] });
+    expect((await button(home)).last.result).toMatchObject({ entries: 1, held: 1 });
+    const { events, evidence, lines } = await stored(home);
+    expect([events.length, evidence.length]).toEqual([1, 1]);
+    expect(lines).toEqual([{ kind: "marked_urgent_unplaced", source_ref: "first", state: "open" }]);
+  });
   it("that was announced and could not be read is read again, and its line is closed", async () => {
     const home = await household();
     const gmail = inbox(home, GMAIL);
