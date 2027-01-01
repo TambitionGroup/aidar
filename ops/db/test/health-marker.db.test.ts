@@ -10,7 +10,7 @@ import { callApi, keepSessions, useDatabase } from "./suite.ts";
 const db = useDatabase("health_marker");
 const who = (id: string) => db.seed.actors[id] as Actor;
 const person = (id: string) => db.seed.subjects[id] as string;
-const { make, itemOf, versions, logged } = itemCalls(db);
+const { make, said, itemOf, versions, logged } = itemCalls(db);
 let rows: Rows;
 beforeAll(async () => {
   await keepSessions(db.admin);
@@ -130,6 +130,22 @@ describe("a marker that a person sets and takes away", () => {
       ...{ actor: who("U-A1").account, health_subject_id: person("S-A3") },
     };
     expect(await audits(id)).toEqual([audit, audit, audit]);
+  });
+
+  it("goes from a stated fact to the dates that it made, and with it from them", async () => {
+    const { contact_id } = await rows.make("life.contact", { name: "Sample Friend" });
+    const of = { made_from_id: contact_id, made_from_kind: "contact" };
+    const yearly = { repeat_every: 1, repeat_unit: "year", repeat_from: "due", repeat_evidence_id: await said() };
+    const birthday = await make({ title: "Sample Friend", kind: "birthday", due_on: "2027-04-02", ...yearly, ...of });
+    await set("contact", contact_id as string);
+    expect((await itemOf(birthday)).persons).toEqual([person("S-A3")]);
+    // One that is made from now on takes it when it is made.
+    const next = await make({ title: "Sample Friend", kind: "contact", due_on: "2027-04-02", ...of });
+    expect((await itemOf(next)).persons).toEqual([person("S-A3")]);
+    const { left } = (await clear("contact", contact_id as string)).data;
+    expect(left?.rows.map((row) => row.id).sort()).toEqual([birthday, next].sort());
+    for (const id of [birthday, next]) await clear("deadline", id);
+    expect((await itemOf(birthday)).persons).toEqual([]);
   });
 
   it("writes the version with the same words, and no line in the log of the day", async () => {

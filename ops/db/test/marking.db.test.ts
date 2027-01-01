@@ -86,6 +86,7 @@ describe("every way in that the register names", () => {
         repeat_from: "due",
         repeat_anchor: "2027-03-01",
       },
+      "life.obligation.made_from_id": { made_from_kind: "contact" },
       "life.urgent_notice.record_id": { kind: "critical_result", health_subject_id: who("U-A1").self },
       "life.urgent_notice.evidence_id": { kind: "critical_result", health_subject_id: who("U-A1").self },
       "life.urgent_notice_event.evidence_id": { notice_id: notice },
