@@ -208,3 +208,4 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L25 | Review of delivery 4: L28 (an entry on a case with a health mark still says that every member can see it; the detail of a case carries no mark) and L29 (an entered event, decision, review, experience or case has no page that corrects or withdraws it, and no page sets a health mark after saving). | L28 before the first health pages; L29 next version |
 | D-L26 | Review of delivery 4: L30 (urgent notices must not leave the list after "Show more") and L33 (a day of repair after the day of confirmation). | Settle with part D |
 | D-L27 | Review of delivery 4: L31, L32 and L34 (words of a correction sheet and of a failed lookup). | Next version |
+| D-L28 | Review of delivery 4, round 2, L35: after an outcome that is not known, the question on leaving still says that the entry was not saved. | Next version |
