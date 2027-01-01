@@ -401,6 +401,7 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | A-104 | N42, N61, N140, N144, N180, BRD ACT-04, CARE-06 | Which calendar may be written, what must have been read, and what a marked change needs were open | Before XO-05 | write_allowed per connection, one calendar. The list that is read is bound. Values that must be there. Two occurrences on one date. Both health rights and no second payload. A text from before a marking cannot be approved. | Data Design 08, 09 Carrying out an approved change, 17. API 03, 05C, 07. Operator Contracts R4 |
 | A-105 | N66, N109, N110, N111, N166 | Lost, late and crossing reports, and which function a call belongs to | Before XO-05, CP-05 | verified is final, any client with the scope may report, two minutes of margin, ten minutes after a move, one check of a withdrawn change. Which function a source has. | Data Design 06, 09, 17. API 07. Operator Contracts R4 |
 | A-106 | N262, BRD ACT-03, ACT-05 | A task list was not read | Before XO-05 | Reading a task list twice a day with the tool report_tasks. Completed at the provider is done in Aidar. | Data Design 08, 17. API 07. Operator Contracts R2 |
+| FA-03 | Round 1 of A-104 to A-106, B23, with N284 and N287 | A repeating task that was moved got a new item and its earlier item moved to the same date | Blocking, two open items for one task or a refused write | No item for the new date before the look-up of the earlier one has answered. On moved the item and its target take the new date, also after an approved change. Beside it: retry compares the marker as approve does, and a task without a due date is not joined by its title. | Data Design 08, 09, 17. API 07. Operator Contracts R2 |
 
 ## 09 / Logged for the next version
 
@@ -668,7 +669,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N260 | A-102. An entry that is moved from one calendar of the person to another ends in the first and is new in the second. What a person had attached to it stays with the first. | The person sees an open difference and joins the two by hand | Next version |
 | N261 | A-102. An entry that the provider marks as private is visible to every member with the life purpose, like every other one. | None while a workspace has one person. The page that connects a calendar says it. | Before a second member with a calendar: entries for their owner only |
 | N262 | A-102. A task list has no folder class and no reading of its own. Aidar sees a task only when a change of it is approved, checked or reported. | A task that is completed or moved at the provider alone is not seen | Settled with row A-106 |
-| N263 | FA-01, review of A-101. A range by time closed the line of a notification without having read its message. | A moved older message counted as read | Settled with row FA-01 |
+| N263 | FA-01, review of A-101. A range by time closed the line of a notification without having read its message. | A moved older message counted as read | Settled with row FA-01 in part. The next range from the new position still closes the line. Close it only when no position was lost since the notification, XO-02 |
 | N264 | Review of A-97. The title of a case could stand in the search document of an item with another marker. | A health word in a row without a marker | Settled with row FA-01 |
 | N265 | Review of A-98. Rule 5 took rights from aidar_ctx that other functions use, and rule 2 named too few columns. | Disconnecting a source would have failed, or an upload address would have stayed | Settled with row FA-01 |
 | N266 | Review of A-100. The condition of the owner stands for source.intake alone, and the name is in other tables too. | Another member could read a file name | Settled with row FA-01, the test of PA-01 tries every reader |
@@ -681,6 +682,18 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N273 | Review of A-102. Two events with different markers could be joined by hand. | A health entry under another marker | Settled with row FA-02 |
 | N274 | Review of A-102. The line of an emptied calendar could be seen by another member. A list of the wrong calendar can still end up to three events. | A number about entries that somebody may not see | Settled with row FA-02, the wrong calendar with row A-104 (list_ref) |
 | N275 | Review of A-102. It was not said that a complete list is the completed report of a slot. | A run with a calendar would never close | Settled with row FA-02 |
+| N276 | Review of FA-01. ops.follow_job of migration 0042 also changes a line of ops.exception, and the table of rights named only INSERT and SELECT. | A failed job could not close its line | Settled, the UPDATE is in the table. Built and tested with the first migration of PA-02 |
+| N277 | Review of A-100. The answer possibly_same did not say that the marker must be the same. | The ID of an item with another marker | Settled, the sentence is in API 07 |
+| N278 | Review of FA-01. An issuer without a readable instance gives two lines each period. | The person ends one each time | The screen says which one holds the repetition and which one the amount (UX, PA-01) |
+| N279 | Review of FA-02. series_ref and occurrence_on are compared also where the target has none yet. | An answer counts as cannot_read without need | The code of XO-03 compares them only where the target has them |
+| N280 | Review of FA-02. The order of the matches is not said. | Two matches for one entry | The code of XO-03 takes entry_ref first, then series and date |
+| N281 | Review of FA-02. The joining at the last part never comes when the last part never comes. In its second case the old target must take the new reference. | A second event until the next list | The code of XO-03 tries the cases again with the next complete list |
+| N282 | Review of FA-02. The agenda leaves out the event of a whole series also when no occurrence of it was listed. | An entry that is not seen until the next list | The agenda shows the event of the series as long as no occurrence was listed, XO-03 |
+| N283 | Review of A-105. Two runs of one writer can both ask, both find nothing at the provider and both create. | The same entry twice in the calendar | A second question with the same effect ID within two minutes gets an empty answer, XO-05 |
+| N284 | Review of A-104. retry did not compare made_under. | Words from before a marking could be sent | Settled with row FA-03 |
+| N285 | Review of A-105. report_effect has no field for the calendar or list and no answer for another one, and list_pending_actions says that an ended change is never in the answer, which the check of rule 8 is. | Two contracts that do not say the same | Settled in the contract of the tool when XO-05 is built |
+| N286 | Review of A-106. A task that was moved to another list is found by every look-up and stays not seen. | A note that never ends | Say that it no longer belongs to this list, next version |
+| N287 | Review of A-106. Without a due date a task was joined by its title alone. | A completion could close another thing | Settled with row FA-03 |
 
 ### Where this track stopped
 
@@ -699,10 +712,10 @@ The pause of 30 December 2026 ended on 31 December 2026 with a new way of workin
 | Stage 2, row A-92 | Reviewed and passed in round 1 at ea673b0. |
 | Stage 2, row A-93 | Follows the code of DD-04, which is in its code review (pull request 19). |
 | Stage 3, rows A-94 to A-99 and A-101 | Reviewed and passed in round 1 at 1729bde. |
-| Stage 3, row A-100 with FA-01 | Round 1 at 1729bde found B21. In review round 2. |
+| Stage 3, row A-100 with FA-01 | Reviewed and passed in round 2 at ba45ca3. |
 | Stage 3, row A-103 | Reviewed and passed in round 1 at 7f313fe. |
-| Stage 3, row A-102 with FA-02 | Round 1 at 7f313fe found B22. In review round 2. |
-| Stage 3, rows A-104 to A-106 | Written on 1 January 2027. In review round 1. |
+| Stage 3, row A-102 with FA-02 | Reviewed and passed in round 2 at b44929a. |
+| Stage 3, rows A-104 to A-106 with FA-03 | Round 1 at 5286b20 found B23 in A-106. In review round 2. |
 
 The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. N243 and N248 to N251 are the exception: they come from the last reviews, block nothing, and name the answer that the reviewer or this track gives. The step builds that answer, and its own review checks it. All other items of this section wait for the step in their last column.
 
