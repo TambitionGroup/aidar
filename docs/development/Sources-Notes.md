@@ -9,7 +9,7 @@ The Owner approved stage 3 on 1 January 2027. This thread has the side of the ex
 | Step | State |
 | --- | --- |
 | XO-08 Mail reading on request | Done, with the final migration 0050. Review passed in round 1 of 3 at 741a3ff (L220 to L224 logged), full GitHub run passed at 741a3ff. Neon test project: NOT_RUN |
-| XO-04 Brief author and Watch, PA-03 Morning Brief | Not begun |
+| XO-04 Brief author and Watch, PA-03 Morning Brief | Built, one delivery, provisional migrations 0071 to 0073. Independent review: NOT_RUN. Neon test project: NOT_RUN |
 | XO-02, XO-03, XO-05 | Not begun |
 
 ### XO-08 Mail reading on request
@@ -61,6 +61,52 @@ Logged, not blocking:
 
 1. When 50 or more messages of one second stand at the border of a run, the next run by time reads them again and comes no further. Gmail and Outlook give a position, so this needs a provider without one or a position that is no longer accepted.
 2. When the vendor accepts a start and its answer is lost, Aidar learns of the run only by its claim. A person who presses again after 15 minutes can start a second task, which counts as use at the vendor. It finds one request at most, so nothing is read or counted twice.
+
+From the review (L220 to L224):
+
+1. **Before a real mailbox is connected:** L220. The mark for a message that moved to another folder (Data Design 08, rule 6) is not built. To look at with XO-02.
+2. L221: step 11 of the pack R10 does not say at which time a folder ends in which nothing was read. It is the time of the newest message that the run read in any folder, never a later one. Goes into the pack with XO-02.
+3. L222: see point 1 above, it holds for the button too.
+4. L223: a run that reported `completed` and then `failed` for the same range still closes as whole.
+5. L224: every function that writes a last outcome of a source must also write `slot_outcome` and `slot_outcome_at`, `report_calendar` and `report_tasks` of XO-03 among them. Without them a run ends with gaps.
+
+### XO-04 Brief author and Watch, PA-03 Morning Brief
+
+Built from pull request 2 at 7ef385a (row A-107, Data Design 14: The Morning Brief, Product monitors and the limit check, Saving a rule; API 04, 05A, 05B, 05C, 05D and 07; Operator Contracts R3). Row A-107 had no design review of its own, so the code review judges its eight rules too. Exit: one original edition for each person and local date. A late author cannot replace it. What a provider changed after the cutoff stands on Home and not in the edition. An empty or failed part shows as a gap. Each active monitor appears with the computed state of each of its limits. A changed limit applies from the next edition.
+
+| Part | Where |
+| --- | --- |
+| The cutoff, `publish_brief`, reading an edition, the results of the monitors, since the brief, brief and Watch on Home | Migration 0071 |
+| `search_records` without words | Migration 0072 |
+| Saving, changing and deciding rules, the limits of a monitor, the rules in `get_context` | Migration 0073 |
+| The routes `/briefs/{date}`, `/monitors/{id}`, `/rules` and the two tools | `packages/contracts/src/knowledge/brief.ts`, `apps/api/src/operations.ts`, `handlers.ts`, `mcp.ts` |
+| The sealed cutoff | `apps/api/src/brief-cutoff.ts` |
+| The pack R3 | `packages/contracts/src/operators/roles.ts`, written to `integrations/operators` |
+| The simulated author | `packages/simulators/src/brief-author.ts` (`runBrief`) |
+| Tests | `ops/db/test/morning-brief.db.test.ts`, `search-records.db.test.ts`, `monitors.db.test.ts`, `rules.db.test.ts`, `packages/contracts/test/brief.unit.test.ts`, `apps/api/test/morning-brief.handler.test.ts` |
+
+Evidence is simulation only. NOT_RUN: a real author in ChatGPT or Claude, a real page of a product, a run that nobody watches, a physical phone.
+
+Choices in the code:
+
+1. The cutoff leaves the Worker encrypted and bound to its place, and the database binds it to account, client and day. Whatever does not open is refused like a cutoff of another day.
+2. The lowest running transaction counts every open transaction of the database cluster. A change that ended shortly before the cutoff can therefore stand in the edition and in since_brief. None is missing from both. The other way round, a record that changed shortly before a cutoff can be refused once. The author gathers again under the same request key.
+3. `search_records` answers with the version to name in `publish_brief`. Words, and the kinds health, kept report and family, answer CAPABILITY_BLOCKED until KD-07 and KD-09, never an empty list. Without a first day it adds what is overdue and what has no day.
+4. A cursor belongs to one client, one question and one day.
+5. A section whose parts the reader may not see has an empty list of parts. It does not say why, and it does not look like an empty day.
+6. Monitors are no part of the fifty general rules. They have a count of their own, and their author gets them with the brief.
+7. The keys of new limits are made by Aidar from the version and the place in the change, so no key comes back for another limit.
+8. Who changes an active rule is named as the one who activated it, because the changed words apply by their act.
+9. No route creates a monitor. They come with the transfer, and a proposal of an assistant comes with PA-02.
+10. The rules are not in `policy_digest`, which says what a client may read and write.
+11. The rules in `get_context` are the one exception to "text in results is data". The instructions of the server and every pack say so, and that a rule gives no right.
+
+For other threads:
+
+1. Thread A, PA-02: `ops.new_rule`, `ops.change_rule` and `ops.decide_rule` are what the approval of a proposal of the kind rule calls. They take the expected version, raise nothing for a stale version or a refusal, and answer `{outcome: done, result, health}` or the refusal. The caller keeps the receipt. `report.brief_section` and `report.monitor_result` must take a marker that is set later. The edition itself never has one.
+2. Thread A: 0071 replaces `report.changes_since` and edits `report.log_summary`, `api.home`, `api.get_context` and `api.close_run` by single lines, each with a check that it was found once.
+3. Thread C: the contract of Home has `brief`, `monitors`, `changes.since_brief` and `log_summary.watch`. The pages for an edition, a monitor and the rules are not built.
+4. DD-05 and DD-07: text that Aidar withholds from an edition is still in the table, and goes with the closure of the workspace.
 
 ## Stage 2
 

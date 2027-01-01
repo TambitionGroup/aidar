@@ -269,7 +269,7 @@ describe("a refusal", () => {
 
   it("says CAPABILITY_BLOCKED for a tool that a later step builds", async () => {
     const one = new AiClient(stack.worker);
-    const call = { name: "search_records", arguments: {} };
+    const call = { name: "knowledge_search", arguments: {} };
     const response = await one.rpc(tokens.operator, { jsonrpc: "2.0", id: 7, method: "tools/call", params: call });
     const { result } = (await response.json()) as Any;
     expect(result).toMatchObject({ isError: true, structuredContent: { code: "CAPABILITY_BLOCKED" } });
