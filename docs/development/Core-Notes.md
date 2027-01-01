@@ -449,7 +449,8 @@ The contract of all parts comes first, in commits of its own, because the phone 
 | Project L4, interface | PASSED, 311 tests, 20:57 UTC |
 | Type check, lint, scan, contracts, fixtures, build | PASSED |
 | Time on the local database with 300 open items, half of them without a source | 50 rows of GET /tasks in 120 to 180 ms, GET /home in 375 ms, GET /daily-log in 365 to 440 ms |
-| Full GitHub run | PASSED at ba89bdd, 21:07 UTC on 1 January 2027. The run of the corrected head stands in pull request 23 |
+| Full GitHub run | PASSED at ba89bdd, 21:07 UTC on 1 January 2027. At the corrected head 7ab4663 the first try FAILED with 1 of 3,311 tests, 21:33 UTC, and the second try of the same commit PASSED with 3,311 of 3,311, 21:46 UTC |
+| The test that failed by chance | It looked for three digits of a withheld amount in the whole answer, and a random ID held them. The product was right. It and one more test now look at the answer without its IDs, 16 of 16 PASSED |
 | Independent review, round 1 by ChatGPT, 21:18 UTC | NOT PASSED, one blocker. The record names GPT-6.1 Sol, as shown by its environment. The reasoning effort was not visible to it. It ran none of the projects L1 to L4 and names the files that it did not read in full |
 | The blocker, confirmed by a test that failed first | The release before let an open item name the event of a case. The upgrade left the first one there and put a later one beside the event, so neither named its case, and a date could not be corrected. Now every item of a case names the case after the upgrade. Without the row of its case it stands beside the event. No function of the release before wrote such a row, so only a row made another way could be affected |
 | Independent review, round 2 by Sonnet | In pull request 23 |
