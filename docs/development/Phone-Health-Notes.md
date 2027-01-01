@@ -4,21 +4,52 @@ Choices and differences of this track that a reviewer or a later step must know.
 
 Evidence class of everything below: **simulation** (container PostgreSQL, built Worker in miniflare, Chromium with the measures of the phone). A physical iPhone, a real provider and an unattended run are NOT_RUN.
 
-## Where this track stands: end of stage 1, 2026-12-31
+## Where this track stands: stage 2, begun 2027-01-01
 
-The Owner lifted the pause of 2026-12-30 and set a gate at the end of each stage. Stage 1 of this track is UX-01 and SCR-ALLOW with the two lists in SCR-SOURCES. Nothing is merged or deployed, and nothing of the next stage is begun.
+The Owner approved stage 2 on 2027-01-01. The part of this track is the pages of step F-05. Stage 1 (UX-01, SCR-ALLOW) passed its reviews and joined the common branch at 75d9dc7 (pull request 9). Nothing is deployed, and `main` is unchanged.
 
 | Part | State |
 | --- | --- |
-| UX-01, f1af792 with the repair cfa8108 | Built. Review PASSED in round 2 of 3, 2027-01-01 00:00 UTC. |
-| SCR-ALLOW, 75e77aa and a740c30 | Built. Review PASSED in round 1 of 3, 2027-01-01 00:05 UTC, with R1 as a condition for later. |
-| Clients and daily work in SCR-SOURCES, a740c30 | Built. Part of the same review. |
-| DD-05, OP-02, OP-01, OP-06, OP-03, DD-06, UX-02, routes of the settings | Later stages. They wait for DD-01, DD-02 or DD-03 and for the Owner's gate. |
-| Buttons for mail on Today | Not begun. Their design comes first. |
+| UX-01, SCR-ALLOW with the two lists in SCR-SOURCES | Stage 1. Reviews PASSED, joined. |
+| F-05: page of an account that is not on the list, text of the sign-in page, choice of another account (R6) | Built at 3ac6680. Review PASSED in round 1 of 3, 2027-01-01 03:38 UTC. |
+| F-05: line and page on the end of Microsoft sign-in | Built at 3ac6680 against the contract rows A-80 and A-84. Part of the same review. |
+| F-05: the same with the real answers of the service (`9828c48` of the core thread) | Joined and tested: from the press on the sign-in page over the simulated provider to the page, and the notice by date for the first and the second account of the list |
+| DD-05, mail buttons, OP-02, OP-01, OP-06, OP-03, DD-06, UX-02 | Later stages |
 
-The results of the tests stand in pull request 9, each with its commit and time.
+The results of the tests stand in the pull request, each with its commit and time.
 
 What B1 taught: the faces of a device decide whether a word has room. Every narrow or enlarged screen is therefore drawn with the wide face `DejaVu Sans` on every machine. A test that means Chinese must choose it, because the language of the account goes before that of the phone.
+
+## F-05: the pages
+
+Built from UX 21.3 and 21.10 at `0cf1e37` and the contract rows A-80, A-81 and A-84 at `3018ba3`. The answers of the UX thread of 2027-01-01 03:15 UTC go before the drawing where they differ (F3 to F6).
+
+| No. | Choice or difference | Reason, and what follows |
+| --- | --- | --- |
+| F1 | The service sends the browser to `/?sign_in=not_listed&provider=P#ENTRY.TEXT` and sets the cookie `__Host-aidar_refused=TEXT`. `refusal.ts` shows the number only when both texts are equal, exactly one such cookie exists, and the number has the grammar of this provider. | N216: a prepared link could otherwise show the number of a stranger, and the owner would let the stranger in. |
+| F2 | The number is read once, before anything else reads the address. The cookie is deleted and the part behind the # leaves the address bar and the entry of this tab (Back and reload show no number). Aidar stores the number nowhere. The list of visited pages that the browser keeps by itself still holds the address (F05-2). A reload shows the page without a number. | It names an account. |
+| F3 | Without a number the page has another title and text and one button to the sign-in page. It names no provider and says nothing about an account or a try. | Nobody has confirmed anything then. |
+| F4 | "Nothing was saved about this try." in place of "Nothing." | L57 |
+| F5 | The sign-in page has no link "Privacy". | There is no text behind it (L59, before public registration opens). |
+| F6 | A copy that the browser refuses says "Not copied. Select the number and copy it by hand." One tap selects the whole number. | The design had no words for it. |
+| F7 | A genuine refusal stands above everything, also when somebody else is still signed in on this phone. The page without a number appears only when nobody is signed in. | A prepared link must not take the screen from a signed-in person. |
+| F8 | "Use another account" and "Change account" set a mark in this tab (`aidar.another`). Until the next sign-in both buttons then ask with `choose=account`, for which the service asks the provider for its account chooser. An ordinary sign-out does not set it. | R6. Without it the provider may send the same account back without a question. |
+| F9 | The service worker leaves `/auth/` to the network, like `/api/`. | The callback of the providers is there now. |
+| F10 | The line on the end of Microsoft sign-in is drawn from `sign_in_notice` of GET /home on all pages, also on the lists. | GET /attention carries the same value for the same snapshot (A-84). One source cannot disagree with itself, and the line stays when the phone is offline. |
+| F11 | Words that the design does not have, confirmed by the UX thread on 2027-01-01 03:26 UTC: 1 day, the last day ("ends today"), and the page after the end and without a date. After the end the page speaks of "the date entered in Aidar", because Aidar does not know whether the secret was renewed. Dates have the short month, as everywhere in Aidar. The table "When the line stands on Today" is a reference of the design and not on the page. | The design draws the page for 24 days only. |
+| F12 | The address of the page is `/sign-in-ends`. For an account that gets no notice it is "not found". | Only the first account of the list may learn of it. |
+
+Limits: a request of an AI client that was waiting behind the sign-in is lost after a refusal, and the client has to ask again. When a copy of Today is some days old, the days left are those of the copy, as every figure on it, and the line above it says so.
+
+### Logged by the review of F-05
+
+Nothing here is repaired. The full text stands in the review in pull request 12.
+
+| No. | Point | Due |
+| --- | --- | --- |
+| F05-1 | After a real refusal on a phone where somebody else is still signed in, "Use another account" opens Today of that person, without the sign-in page and the chooser. No access is gained. The button should end that session first, as "Change account" does. | **Before live use with a second listed person** |
+| F05-2 | The browser's own list of visited pages keeps the address with the number (seen in Chromium; Safari NOT_RUN). The number is no password. Either accept it, or let the service pass the number another way (A-84). The comment in `refusal.ts` still says "history": correct it with the next change of code. | Decision **before live use**, architecture |
+| F05-3 | After the end date the column "Now" says as a fact that Microsoft sign-in stops. It holds only if the secret was not renewed. | Next version |
 
 ## SCR-ALLOW and the lists in SCR-SOURCES
 
@@ -50,7 +81,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | R3 | The sentence on daily work that nobody does needs "unless you left it open". | Next version |
 | R4 | "Asked for" also shows kept rights that the client did not ask for this time. | Next version |
 | R5 | A host with a character such as `_` is accepted by the service, and the pages say "Not checked" or "It gives none". | Next version |
-| R6 | "Change account" does not ask the provider for its account chooser. | Before a real provider is connected |
+| R6 | "Change account" does not ask the provider for its account chooser. | Done in F-05 (F8) |
 | R7 | The health cell is empty, not "Not included", when the account may no longer read the person. | Next version |
 | U1, U2 | Offline: no line and no time of the copy on All of Aidar and Settings. Refresh and Sign out stay enabled. | Next version |
 | U3 | The Health tab is offered to every signed-in person. Rules S7 and S8 of the specification and N4 disagree. | **Before the first health screen**, UX track |

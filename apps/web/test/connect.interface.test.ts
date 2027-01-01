@@ -298,6 +298,11 @@ describe("a person who is not signed in", () => {
     await page.getByRole("button", { name: /Change account$/ }).tap();
     await page.getByText("An AI client asks for access to your Aidar.").waitFor();
     expect(page.url().endsWith(path)).toBe(true);
+    // Otherwise the provider may send the same account back without a question (R6).
+    for (const provider of ["Google", "Microsoft"]) {
+      const start = await page.getByRole("link", { name: `Continue with ${provider}` }).getAttribute("href");
+      expect(new URL(start ?? "", page.url()).searchParams.get("choose")).toBe("account");
+    }
   });
 });
 

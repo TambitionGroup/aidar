@@ -3,6 +3,7 @@ import { formatDay, formatTime } from "./format.ts";
 import { Icon } from "./icons.tsx";
 import { Link, useApp } from "./parts.tsx";
 import { UnfiledLines } from "./row.tsx";
+import { SignInLine } from "./sign-in-notice.tsx";
 import type { Copy } from "./store.ts";
 
 export const NO_SOURCE = "-"; // the alias of a kind of source of which none is connected
@@ -50,6 +51,7 @@ export function Notices({ copy, unfiled = true }: { copy: Copy; unfiled?: boolea
           <Icon name="chevron" size={14} />
         </Link>
       )}
+      <SignInLine copy={copy} />
     </>
   );
 }

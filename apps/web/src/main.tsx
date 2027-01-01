@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { AidarApp } from "./app.tsx";
 import { applyLook, readLook } from "./appearance.ts";
+import { takeRefusal } from "./refusal.ts";
 import { forgetPositions, navigate } from "./router.ts";
 import { createStore } from "./store.ts";
 
@@ -10,12 +11,13 @@ const store = createStore(() => {
   forgetPositions();
   navigate("/", { replace: true });
 });
+const sent = takeRefusal(); // before anything else reads the address
 applyLook(readLook()); // before the first paint
 const root = document.getElementById("root");
 if (!root) throw new Error("the page has no root");
 createRoot(root).render(
   <StrictMode>
-    <AidarApp store={store} />
+    <AidarApp store={store} sent={sent} />
   </StrictMode>,
 );
 store.start();

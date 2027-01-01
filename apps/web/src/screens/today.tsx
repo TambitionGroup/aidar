@@ -6,6 +6,7 @@ import { Notices } from "../notices.tsx";
 import { Chip, Header, Link, Outside, Screen, type Tone, toneOf, useApp, useWide } from "../parts.tsx";
 import { attentionPath, type Bucket, briefPath, itemPath } from "../route.ts";
 import { ShortRow, targetOf } from "../row.tsx";
+import { SignInLine, signInNotice } from "../sign-in-notice.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
 import type { Home, Item } from "../types.ts";
@@ -218,9 +219,11 @@ export function Today({ copy }: { copy: Copy }) {
   const [lead, ...following] = data.next_items;
   const all = data.counts.needs_attention;
   // The union and the decision come first, also where the rest stands beside them.
-  const rest = (copy.home.data.next_appointment || following.length > 0) && (
+  const early = signInNotice(copy)?.level === "note";
+  const rest = (copy.home.data.next_appointment || following.length > 0 || early) && (
     <>
       <Appointment copy={copy} />
+      <SignInLine copy={copy} early />
       {following.length > 0 && (
         <section className="panel list" aria-label={t("next_actions")}>
           <ul>
