@@ -196,40 +196,47 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
 $$;
 
 /* The reminders that count back from the day of an event, and an open item that was due on it, move with it. A reminder that
-   was sent for the earlier day stays sent, and the later day gets one of its own unless its day is past. */
+   was sent for the earlier day stays sent, and the later day gets one of its own unless its day is past. An event can have a
+   date of its own beside its time, so a reminder that belongs to another date stays. The item of a repetition has the date of
+   the repetition, and one occurrence that moves does not change that. */
 create function life.follow_dates(p_event uuid, p_from date, p_to date, p_start timestamptz default null, p_new_start timestamptz default null) returns void
 language plpgsql set search_path = pg_catalog, life, pg_temp as $$
 declare
-  v_today date := (ops.clock_now() at time zone access.ctx_zone())::date;
-  v_items uuid[] := array(select o.obligation_id from life.obligation o where o.event_id = p_event and o.state in ('open', 'waiting')
-    and (o.due_on = p_from or o.due_at = p_start or p_start is null and (o.due_at at time zone access.ctx_zone())::date = p_from));
+  c_zone  constant text := access.ctx_zone();
+  v_today date := (ops.clock_now() at time zone c_zone)::date;
+  v_one   boolean := exists (select 1 from life.external_target t where t.event_id = p_event and t.purpose = 'calendar' and t.state = 'active' and t.series_ref is not null);
+  v_item  uuid;
   r life.reminder;
 begin
   if p_from <> p_to then
-    for r in select * from life.reminder x where (x.event_id = p_event or x.obligation_id = any (v_items)) and x.state <> 'cancelled'
-        and x.lead_days is not null and coalesce(x.remind_on, (x.remind_at at time zone access.ctx_zone())::date) = p_from - x.lead_days for update loop
+    for r in select * from life.reminder x where x.event_id = p_event and x.state <> 'cancelled' and x.lead_days is not null
+        and coalesce(x.for_date, life.local_day(x.remind_on, x.remind_at) + x.lead_days) = p_from order by x.state, x.reminder_id for update loop
       if r.state = 'active' then update life.reminder x set state = 'cancelled' where x.reminder_id = r.reminder_id; end if;
       continue when p_to - r.lead_days < v_today;
-      update life.reminder x set state = 'active' where (x.event_id, x.obligation_id) is not distinct from (r.event_id, r.obligation_id) and x.state = 'cancelled'
-        and x.lead_days = r.lead_days and x.reminder_id <> r.reminder_id and coalesce(x.remind_on, (x.remind_at at time zone access.ctx_zone())::date) = p_to - r.lead_days;
-      if not found and not exists (select 1 from life.reminder x where (x.event_id, x.obligation_id) is not distinct from (r.event_id, r.obligation_id)
-          and x.state in ('active', 'done') and x.lead_days = r.lead_days and coalesce(x.remind_on, (x.remind_at at time zone access.ctx_zone())::date) = p_to - r.lead_days) then
-        insert into life.reminder (tenant_id, event_id, obligation_id, remind_on, remind_at, lead_days)
-          values (access.ctx_tenant(), r.event_id, r.obligation_id, p_to - r.lead_days + (r.remind_on - r.remind_on), case when r.remind_on is null then
-            (p_to - r.lead_days + (r.remind_at at time zone access.ctx_zone())::time) at time zone access.ctx_zone() end, r.lead_days);
-      end if;
+      insert into life.reminder as x (tenant_id, event_id, for_date, lead_days, remind_on, remind_at)
+        values (access.ctx_tenant(), p_event, p_to, r.lead_days, case when r.remind_at is null then p_to - r.lead_days end,
+          (p_to - r.lead_days + (r.remind_at at time zone c_zone)::time) at time zone c_zone)
+        on conflict (tenant_id, coalesce(obligation_id, event_id), for_date, lead_days) where for_date is not null
+        do update set state = 'active' where x.state = 'cancelled';
     end loop;
   end if;
-  update life.obligation o set row_version = o.row_version + 1, due_on = case when o.due_on is not null then p_to end,
-    due_at = case when o.due_at is not null then coalesce(p_new_start, (p_to + (o.due_at at time zone access.ctx_zone())::time) at time zone access.ctx_zone()) end
-  where o.obligation_id = any (v_items);
+  for v_item in select o.obligation_id from life.obligation o where o.event_id = p_event and o.state in ('open', 'waiting') and not (v_one and o.repeat_every is not null)
+      and (o.due_on = p_from or o.due_at = p_start or p_start is null and life.local_day(null, o.due_at) = p_from) order by o.obligation_id for update loop
+    perform life.keep_first(v_item);
+    update life.obligation o set row_version = o.row_version + 1, due_on = case when o.due_on is not null then p_to end,
+      due_at = case when o.due_at is not null then coalesce(p_new_start, (p_to + (o.due_at at time zone c_zone)::time) at time zone c_zone) end,
+      repeat_anchor = case when o.repeat_every is not null then p_to end
+    where o.obligation_id = v_item;
+    if p_from <> p_to then perform life.move_reminders(v_item, null, p_to); end if;
+    perform life.keep_item(v_item, 'corrected', null, null, null);
+  end loop;
 end $$;
 
 /* One source row for a reading of an entry. */
-create function life.calendar_evidence(p_connection uuid, p_read_at timestamptz, p_marker uuid) returns uuid
+create function life.calendar_evidence(p_connection uuid, p_read_at timestamptz, p_marker uuid, p_also uuid[] default null) returns uuid
 language sql set search_path = pg_catalog, life, pg_temp as $$
-  insert into source.evidence (tenant_id, kind, connection_id, source_at, health_subject_id)
-    values (access.ctx_tenant(), 'operator_readback', p_connection, p_read_at, p_marker) returning evidence_id
+  insert into source.evidence (tenant_id, kind, connection_id, source_at, health_subject_id, health_also)
+    values (access.ctx_tenant(), 'operator_readback', p_connection, p_read_at, p_marker, p_also) returning evidence_id
 $$;
 
 /* The next version of an event from a reading, with the reading as its source. Fields that no calendar names stay. */
@@ -294,12 +301,12 @@ begin
     if e.state in ('cancelled', 'withdrawn', 'done') or not life.calendar_only(e.event_id) or exists (select 1 from life.external_target x
         where x.event_id = e.event_id and x.external_target_id <> p_target and x.state = 'active' and x.last_reading -> 'present' = 'true') then return 'kept'; end if;
     perform life.write_reading(e, v_is, 'cancelled', 'event.calendar_cancelled', p_read_at,
-      coalesce(p_evidence, life.calendar_evidence(t.target_ref::uuid, p_read_at, e.health_subject_id)), true);
+      coalesce(p_evidence, life.calendar_evidence(t.target_ref::uuid, p_read_at, e.health_subject_id, e.health_also)), true);
     update life.reminder x set state = 'cancelled' where x.event_id = e.event_id and x.state = 'active';
     return 'changed';
   elsif e.state = 'cancelled' and v.change_key = 'event.calendar_cancelled' then
     perform life.write_reading(e, p_reading, 'confirmed', 'event.calendar_confirmed', p_read_at,
-      coalesce(p_evidence, life.calendar_evidence(t.target_ref::uuid, p_read_at, e.health_subject_id)), true);
+      coalesce(p_evidence, life.calendar_evidence(t.target_ref::uuid, p_read_at, e.health_subject_id, e.health_also)), true);
     -- The reminders that ended with it count again, those of a day that is past only after a move.
     update life.reminder x set state = 'active' where x.event_id = e.event_id and x.state = 'cancelled' and x.lead_days is not null
       and coalesce(x.remind_on, (x.remind_at at time zone v_zone)::date) = life.reading_day(v_is, v_zone) - x.lead_days
@@ -327,7 +334,7 @@ begin
   if v_new = v_is then return case when v_last - 'link' = p_reading - 'link' then 'same' else 'kept' end; end if;
   v_key := case when v_moved then 'event.calendar_moved' else 'event.calendar_changed' end;
   perform life.write_reading(e, v_new, e.state, v_key, p_read_at,
-    coalesce(p_evidence, life.calendar_evidence(t.target_ref::uuid, p_read_at, e.health_subject_id)), v_noted);
+    coalesce(p_evidence, life.calendar_evidence(t.target_ref::uuid, p_read_at, e.health_subject_id, e.health_also)), v_noted);
   if v_moved then
     perform life.follow_dates(e.event_id, life.reading_day(v_is, v_zone), life.reading_day(v_new, v_zone), v.starts_at, (v_new ->> 'start')::timestamptz);
   end if;
@@ -412,7 +419,7 @@ begin
           where (x.starts_at = (t.last_reading ->> 'start')::timestamptz or x.starts_at is null and t.last_reading ->> 'start' is null)
             and x.title = t.last_reading ->> 'title' and x.event_id <> t.event_id offset 0) v
         join life.event e on e.event_id = v.event_id and e.row_version = v.version_no and e.state not in ('withdrawn', 'cancelled', 'done')
-        where ops.marker_key(e.health_subject_id, null) = ops.marker_key(t.health_subject_id, t.health_also)
+        where ops.marker_key(e.health_subject_id, e.health_also) = ops.marker_key(t.health_subject_id, t.health_also)
           and life.reading_part(life.version_reading(v::life.event_version), c_same) = life.reading_part(t.last_reading, c_same)
           and not exists (select 1 from life.external_target o where o.event_id = e.event_id and o.purpose = 'calendar' and o.state = 'active') limit 2);
     end if;
@@ -520,7 +527,7 @@ $$;
 create function life.entry_marker(c source.connection, t life.external_target, p_series text, p_title text, p_about boolean) returns uuid[]
 language sql stable set search_path = pg_catalog, life, pg_temp as $$
   select case
-    when c.health_subject_id is not null then array[c.health_subject_id]
+    when c.health_subject_id is not null then c.health_subject_id || coalesce(c.health_also, '{}')
     when t.health_subject_id is not null then t.health_subject_id || coalesce(t.health_also, '{}')
     when t.external_target_id is not null and t.last_reading ->> 'title' is not distinct from p_title and t.last_reading -> 'about' = 'true' then '{}'
     when s.known then case when s.subject is null then case when p_about and not s.about then array[access.own_person()] else '{}' end else s.subject || coalesce(s.also, '{}') end
@@ -602,8 +609,8 @@ begin
     return case life.take_reading(t.external_target_id, r, p_read_at) when 'changed' then 'changed' else 'same' end;
   end if;
   begin
-    insert into life.event (tenant_id, domain, kind, state, health_subject_id)
-      values (c.tenant_id, case when cardinality(v_marker) = 0 then 'personal' else 'health' end, 'calendar_entry', 'confirmed', v_marker[1]) returning * into x;
+    insert into life.event (tenant_id, domain, kind, state, health_subject_id, health_also)
+      values (c.tenant_id, case when cardinality(v_marker) = 0 then 'personal' else 'health' end, 'calendar_entry', 'confirmed', v_marker[1], nullif(v_marker[2:], '{}')) returning * into x;
     insert into life.external_target (tenant_id, event_id, purpose, provider, target_ref, provider_object_ref, occurrence_on, series_ref, entry_ref, last_reading, last_read_at,
                                       first_read_at, health_subject_id, health_also)
       values (c.tenant_id, x.event_id, 'calendar', c.provider, c.connection_id::text, coalesce(v_series, v_ref), v_on, v_series, v_ref, r, p_read_at, p_read_at,
@@ -612,7 +619,7 @@ begin
     return 'held';                                               -- an entry of a person whom this client may not read
   end;
   perform life.write_reading(x, r || jsonb_build_object('series_ref', e -> 'series_ref'), 'confirmed', 'event.created', p_read_at,
-    life.calendar_evidence(c.connection_id, p_read_at, v_marker[1]), false);
+    life.calendar_evidence(c.connection_id, p_read_at, v_marker[1], nullif(v_marker[2:], '{}')), false);
   return 'new';
 end $$;
 
@@ -927,7 +934,7 @@ drop function ops.swap_text(regprocedure, text, text);
 grant execute on function source.calendar_window(source.coverage, timestamptz, text), source.day_verified(source.coverage, date), ops.is_zone(text),
   life.clean_words(text, integer), life.entry_link(text, text), life.calendar_reading(jsonb, text), life.version_reading(life.event_version),
   life.reading_part(jsonb, text[]), life.reading_day(jsonb, text), life.in_days(jsonb, date, date, text), life.calendar_only(uuid),
-  life.follow_dates(uuid, date, date, timestamptz, timestamptz), life.calendar_evidence(uuid, timestamptz, uuid),
+  life.follow_dates(uuid, date, date, timestamptz, timestamptz), life.calendar_evidence(uuid, timestamptz, uuid, uuid[]),
   life.write_reading(life.event, jsonb, text, text, timestamptz, uuid, boolean, text), life.take_reading(uuid, jsonb, timestamptz, uuid),
   life.join_target(uuid, uuid), life.join_listed(uuid, timestamptz, timestamptz), life.held_entries(uuid, date, date, timestamptz),
   life.missing_entries(source.coverage), life.not_seen(uuid, timestamptz, date, text), life.calendar_of(uuid), life.settle_gone(source.coverage, boolean), life.answer_emptied(uuid, boolean), ops.health_words(text),

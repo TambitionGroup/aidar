@@ -122,7 +122,14 @@ export const held = async (admin: pg.Client): Promise<Any[]> =>
   ).rows;
 /** A calendar that was never read, and no entry of it. */
 export async function emptyCalendar(admin: pg.Client) {
-  for (const table of ["ops.exception", "life.external_target", "life.reminder", "life.obligation", "report.daily_log"])
+  for (const table of [
+    "ops.exception",
+    "life.external_target",
+    "life.reminder",
+    "life.record_version",
+    "life.obligation",
+    "report.daily_log",
+  ])
     await admin.query(`delete from ${table}`);
   await admin.query("delete from ops.run where origin = 'operator'");
   await admin.query("delete from life.event_evidence");
