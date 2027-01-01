@@ -725,6 +725,15 @@ describe("a task about health", () => {
       await sql("select last_reading ->> 'title' as title from life.external_target where health_subject_id is null"),
     ).toEqual([{ title: "Walk" }]);
   });
+  it("waits for the next list when too many others were marked in the same call", async () => {
+    const tasks = (title: string, about_health = "no") =>
+      Array.from({ length: 26 }, (_, k) => task(`t-${k}`, WED, null, { title: `${title} ${k}`, about_health }));
+    await list(MON, tasks("Call"));
+    const first = await list(MON, tasks("Clinic", "yes"), evening);
+    expect(first.data).toMatchObject({ changed: 25, held: [], verified_through: "2027-04-12T12:05:00+00:00" });
+    const second = await list(TUE, tasks("Clinic", "yes"));
+    expect(second.data).toMatchObject({ changed: 1, held: [], verified_through: "2027-04-13T12:05:00+00:00" });
+  });
   it("is marked also when the look-up of a missing occurrence brings the new words", async () => {
     await list(MON, [weekly("w", TUE, null, { title: "Walk" })]);
     const answer = await list(MON, [], evening);

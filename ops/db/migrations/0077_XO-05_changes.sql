@@ -280,6 +280,7 @@ declare
   v_target  uuid;
   t life.external_target;
 begin
+  if life.marked_enough() then return 'same'; end if;
   t := life.find_task(c.connection_id, p_ref, r);
   if t.external_target_id is not null then
     t := life.task_target(c, t, p_ref, r, p_receipt);
@@ -429,6 +430,7 @@ declare
   v_proof uuid;
   n life.external_target;
 begin
+  if life.marked_enough() then return 'same'; end if;
   if v_now ->> 'task_ref' = v_ref then
     v_now := life.task_reading(v_now, c.provider) || jsonb_build_object('about', v_now ->> 'about_health' = 'yes');
     n := life.find_task(c.connection_id, v_ref, v_now);
