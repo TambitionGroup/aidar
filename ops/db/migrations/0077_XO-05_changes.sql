@@ -233,9 +233,15 @@ begin
   if t.external_target_id is null and access.entry_is_hidden(c.connection_id, p_ref, null, r ->> 'title') then return null; end if;
   v := life.entry_marker(c, t, p_ref, r ->> 'title', (r ->> 'about')::boolean);
   if not (v <@ access.ctx_subjects('health.read') and v <@ access.ctx_subjects('health.write')) then return null; end if;
-  -- Only ops.mark_health marks a row that exists.
-  if t.external_target_id is not null and not v <@ ops.marker_key(t.health_subject_id, t.health_also) then return null; end if;
   return v;
+end $$;
+
+/* The target of a task that exists, marked first where its new words need it, or null when this client may not store them. */
+create function life.task_target(c source.connection, t life.external_target, p_ref text, r jsonb, p_receipt uuid) returns life.external_target
+language plpgsql set search_path = pg_catalog, life, pg_temp as $$
+declare v uuid[] := life.task_marker(c, t, p_ref, r);
+begin
+  return case when v is not null then life.mark_target(t, v, p_receipt) end;
 end $$;
 
 /* The target of this occurrence. A task that began or stopped to repeat at the same date and time is still the same one. */
@@ -276,7 +282,8 @@ declare
 begin
   t := life.find_task(c.connection_id, p_ref, r);
   if t.external_target_id is not null then
-    if life.task_marker(c, t, p_ref, r) is null then return 'held'; end if;
+    t := life.task_target(c, t, p_ref, r, p_receipt);
+    if t.external_target_id is null then return 'held'; end if;
     return life.move_task(t.external_target_id, r, p_read_at, p_receipt);
   end if;
   select x.* into t from life.external_target x join life.obligation o on o.obligation_id = life.item_of(x.event_id)
@@ -284,7 +291,8 @@ begin
     and o.state in ('open', 'waiting', 'pending_approval') and (p_after is null or x.external_target_id <> p_after and x.last_reading -> 'unknown' is distinct from 'true')
   order by x.first_read_at desc, x.external_target_id limit 1;
   if t.external_target_id is not null then
-    if life.task_marker(c, t, p_ref, r) is null then return 'held'; end if;
+    t := life.task_target(c, t, p_ref, r, p_receipt);
+    if t.external_target_id is null then return 'held'; end if;
     update life.external_target x set last_reading = x.last_reading || jsonb_build_object('now', r, 'now_at', p_read_at) where x.external_target_id = t.external_target_id;
     return 'waits';
   end if;
@@ -436,7 +444,8 @@ begin
     perform life.task_left(t.external_target_id, p_read_at, jsonb_build_object('completed_at', f -> 'completed_at'));
     v_present := coalesce(case when v_now ->> 'present' is not null then v_now end, v_present);
   elsif v_now is not null and (f ? 'not_completed' or n.external_target_id = t.external_target_id) then
-    if life.task_marker(c, t, v_ref, v_now) is null then return 'held'; end if;
+    t := life.task_target(c, t, v_ref, v_now, p_receipt);
+    if t.external_target_id is null then return 'held'; end if;
     if not v_open and n.external_target_id is distinct from t.external_target_id then
       perform life.task_left(t.external_target_id, p_read_at);   -- it was finished here, and the task is at another date now
       v_present := v_now;
@@ -444,6 +453,8 @@ begin
       return life.move_task(t.external_target_id, v_now, p_read_at, p_receipt);
     else
       -- After an earlier cannot_read both have an item. The task is one, so the earlier item gives way.
+      n := life.task_target(c, n, v_ref, v_now, p_receipt);
+      if n.external_target_id is null then return 'held'; end if;
       perform life.replace_item(v_item, life.item_of(n.event_id), life.calendar_evidence(c.connection_id, p_read_at, t.health_subject_id, t.health_also), p_receipt, 'report_tasks');
       perform life.task_left(t.external_target_id, p_read_at);
       update life.external_target o set state = 'ended' where o.external_target_id = t.external_target_id;
@@ -679,6 +690,8 @@ do $$
 begin
   perform ops.swap_text('life.entry_marker(source.connection, life.external_target, text, text, boolean)', $t$x.purpose = 'calendar' and x.series_ref = p_series and$t$,
     $t$(x.purpose = 'calendar' and x.series_ref = p_series or x.purpose = 'task' and x.provider_object_ref = p_series) and$t$);
+  perform ops.swap_text('access.marking_routes()', $t$'mcp:report_calendar'$t$, $t$'mcp:report_calendar', 'mcp:report_tasks'$t$);
+  perform ops.swap_text('life.mark_target(life.external_target, uuid[], uuid)', $t$'mcp:report_calendar'$t$, $t$'mcp:report_calendar', 'mcp:report_tasks'$t$);
   perform ops.swap_text('access.tools()', $t$('report_calendar', 'aidar.events.write', true, true)$t$,
     $t$('report_calendar', 'aidar.events.write', true, true), ('report_tasks', 'aidar.events.write', true, true)$t$);
   perform ops.swap_text('api.get_context(jsonb)', $t$'position', case when c.kind <> 'calendar'$t$, $t$'position', case when c.kind = 'mail'$t$);
@@ -710,7 +723,7 @@ revoke create on schema access from aidar_ctx;
 drop function ops.swap_text(regprocedure, text, text);
 grant execute on function source.write_target(uuid), api.set_write_target(jsonb), life.task_link(text, text), life.task_reading(jsonb, text), life.place_text(date, time), life.reading_place(jsonb),
   life.task_place(life.external_target), life.item_of(uuid), life.lock_reference(uuid, text), life.list_only(uuid, uuid), life.take_task(uuid, jsonb, timestamptz, uuid),
-  life.task_marker(source.connection, life.external_target, text, jsonb), life.find_task(uuid, text, jsonb), life.move_task(uuid, jsonb, timestamptz, uuid),
+  life.task_marker(source.connection, life.external_target, text, jsonb), life.task_target(source.connection, life.external_target, text, jsonb, uuid), life.find_task(uuid, text, jsonb), life.move_task(uuid, jsonb, timestamptz, uuid),
   life.place_task(source.connection, text, jsonb, timestamptz, boolean, uuid, uuid), life.same_task(text, date, timestamptz, jsonb), life.task_left(uuid, timestamptz, jsonb),
   life.end_gone_task(life.external_target, uuid), life.missing_tasks(source.coverage), life.missing_tasks_json(source.coverage, boolean),
   life.settle_gone_tasks(source.coverage, boolean, uuid), life.answer_task(source.connection, life.external_target, jsonb, timestamptz, boolean, uuid), life.task_issue(jsonb),

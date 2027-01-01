@@ -704,4 +704,33 @@ describe("a task about health", () => {
     expect(answer.data.held).toHaveLength(1);
     expect(await sql("select count(*)::integer as n from life.obligation")).toEqual([{ n: 1 }]);
   });
+  it("that had nothing to do with health before is marked with its item before its new words are written", async () => {
+    await list(MON, [task("a", WED, null, { title: "Call" }), weekly("w", TUE, null, { title: "Walk" })]);
+    const changed = task("a", WED, null, { title: "Call the clinic", about_health: "yes" });
+    const answer = await list(MON, [changed, weekly("w", TUE, null, { title: "Walk" })], evening);
+    expect(answer.data).toMatchObject({ changed: 1, held: [] });
+    const [call] = (await held()).filter((x) => x.ref === "a");
+    expect(call).toMatchObject({ health_subject_id: a.self, title: "Call the clinic" });
+    expect(
+      await sql(
+        "select fields ->> 'title' as title, action, health_subject_id from life.record_version where record_id = $1 order by version_no",
+        [call.obligation_id],
+      ),
+    ).toEqual([
+      { title: "Call", action: "recorded", health_subject_id: a.self },
+      { title: "Call", action: "classified", health_subject_id: a.self },
+      { title: "Call the clinic", action: "list_changed", health_subject_id: a.self },
+    ]);
+    expect(
+      await sql("select last_reading ->> 'title' as title from life.external_target where health_subject_id is null"),
+    ).toEqual([{ title: "Walk" }]);
+  });
+  it("is marked also when the look-up of a missing occurrence brings the new words", async () => {
+    await list(MON, [weekly("w", TUE, null, { title: "Walk" })]);
+    const answer = await list(MON, [], evening);
+    const now = weekly("w", TUE, null, { title: "Physio", about_health: "yes" });
+    await check(MON, "22", [[missing(answer)[0], now]]);
+    expect((await held())[0]).toMatchObject({ health_subject_id: a.self, title: "Physio" });
+    expect(await sql("select title from life.obligation where health_subject_id is null")).toEqual([]);
+  });
 });
