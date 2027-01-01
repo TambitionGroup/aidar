@@ -8,6 +8,8 @@ describe("a word of the health vocabulary", () => {
     ...["Blood test results", "MRI of the left knee", "Flu shot", "Dr. Maple, annual check-up", "DENTIST", "X-ray"],
     ...["Vaccination Record 2027.pdf", "lab_results_0313.pdf", "Physiotherapy", "Prescription refill", "Root canal"],
     ...["Analyse de sang", "Rendez-vous médical", "RENDEZ-VOUS MEDICAL", "Ordonnance", "Hôpital général", "Dentiste"],
+    ...["GP visit", "Dental hygienist", "Endodontist", "Counselling session", "IVF", "Docteur Martin", "Sage-femme"],
+    ...["抽血", "補牙", "就诊", "B超", "CT检查", "取藥", "孕"],
     ...["血液检查报告", "牙科复诊", "疫苗接种", "门诊预约", "核磁共振", "體檢報告", "處方"],
   ])("is in %s", (text) => expect(namesHealth(text)).toBe(true));
 
@@ -20,5 +22,10 @@ describe("a word of the health vocabulary", () => {
   test("is found when accents are typed as letters of their own, and in wide letters", () => {
     expect(namesHealth("me\u0301dical")).toBe(true);
     expect(namesHealth("ＭＲＩ")).toBe(true);
+  });
+
+  test("is found with characters inside it that nobody sees", () => {
+    expect(namesHealth("den\u200btist")).toBe(true);
+    expect(namesHealth("牙\u2060科")).toBe(true);
   });
 });

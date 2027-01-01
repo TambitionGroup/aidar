@@ -19,6 +19,8 @@ const WORDS = `
   echographie* enceinte grossesse* gynecolog* hopital hopitaux infirmi* maladie* medecin* medical medicale medicales medicaux
   medicament* ordonnance* patiente* pediatre* posologie prise-de-sang radiographie* reeducation sang sante traitement* urgences
   vaccination*
+  physician* gp hygienist* endodont* periodont* counselling counseling midwife midwives ivf osteopath* docteur* kinesith*
+  ophtalmolog* sage-femme
 `;
 const PHRASES = [
   ...[
@@ -53,7 +55,7 @@ const PHRASES = [
     "arret maladie",
   ],
 ];
-// Chinese has no spaces, so a part of the text is enough. One character alone stands in too many other words.
+// Chinese has no spaces, so a part of the text is enough. Few characters are enough alone.
 const CHINESE = [
   ...[
     "医院",
@@ -216,6 +218,8 @@ const CHINESE = [
     "中醫",
   ],
   ...["健康", "透析", "感染", "发烧", "發燒", "X光", "x光", "过敏源", "检验报告", "檢驗報告", "检查报告", "檢查報告"],
+  ...["抽血", "补牙", "補牙", "复查", "複查", "就诊", "就診", "B超", "CT检查", "CT檢查", "推拿", "打针", "打針"],
+  ...["取药", "取藥", "吃药", "吃藥", "孕"],
 ];
 
 const escaped = (text: string) => text.replace(/[-\\^$*+?.()|[\]{}]/g, "\\$&");
@@ -225,7 +229,11 @@ const HAN = new RegExp(CHINESE.map((text) => escaped(text.toLowerCase())).join("
 
 /** Whether a word of the fixed health vocabulary stands in this text. The text goes nowhere. */
 export function namesHealth(text: string): boolean {
-  const wide = text.normalize("NFKC").toLowerCase();
+  // Characters that nobody sees would hide a word.
+  const wide = text
+    .normalize("NFKC")
+    .replace(/\p{Cf}/gu, "")
+    .toLowerCase();
   const plain = wide.normalize("NFD").replace(/\p{M}/gu, "");
   return LATIN.test(plain.replace(/[_\s]+/g, " ")) || HAN.test(wide);
 }
