@@ -26,5 +26,8 @@ async function asOwner(client: ClientBase, file: string, check?: () => Promise<v
 export const bootstrap = (client: ClientBase): Promise<void> =>
   asOwner(client, "0001_F-03_bootstrap.sql", () => assertDeployment(client, "bootstrap"));
 
-/** The role that step DD-04 brings, for a database that an earlier version has set up. */
+/** The role that step DD-04 brings, for a database that an earlier version has set up. It makes the later ones as well. */
 export const addEraser = (client: ClientBase): Promise<void> => asOwner(client, "0002_DD-04_eraser.sql");
+
+/** The two roles that step PA-02 brings, for a database that has aidar_eraser. */
+export const addMarkerCloser = (client: ClientBase): Promise<void> => asOwner(client, "0003_PA-02_marker_closer.sql");
