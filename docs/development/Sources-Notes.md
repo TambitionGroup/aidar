@@ -16,7 +16,7 @@ The Owner continued the work on 31 December 2026 and set a gate at the end of ev
 | Shared drives and shortcuts refused by a reason of their own | `apps/worker/src/drive.ts` |
 | Inbox folders first when jobs are claimed (Data Design 08, rule 8) | Migration 0032 |
 
-Tests: `apps/api/test/sources.handler.test.ts` (the 20 that were written first, and 5 more), `ops/db/test/scope`, `sweep`, `source-choice` and `source-scale.db.test.ts`, `apps/worker/test/sweep.handler` and `drive.unit.test.ts`. The results on GitHub stand in the pull request. Real provider, unattended run, physical device and the Neon test project: NOT_RUN.
+Tests: `apps/api/test/sources.handler.test.ts` (the 20 that were written first, and 5 more), `ops/db/test/scope`, `sweep`, `source-choice` and `source-scale.db.test.ts`, `apps/worker/test/sweep.handler` and `drive.unit.test.ts`. The results on GitHub stand in the pull request. The Neon test project, a real database provider: PASSED at 3d3f8af, see below. A real drive, an unattended run and a physical device: NOT_RUN.
 
 ### Review
 
@@ -35,6 +35,13 @@ The migrations 0050, 0051 and 0052 of the reviewed commit are now 0030, 0031 and
 2. 0022 of DD-01 already had policies with the name `ctx_read` on `source.connection` and `source.coverage`, for one workspace. Policies add up, so with the wide ones of KD-01 `access.run_is_whole` would have counted sources that the same account has in another workspace, and a run that was read completely would have been recorded with gaps. 0031 replaces the two policies, leaves `aidar_ctx` only the columns of the two tables that its functions use, and lets `access.run_is_whole` name its own workspace. The test in `operator.db.test.ts`, "asks nothing about a source that the same account has in another workspace", failed before that.
 3. The restore drill has one rule for `ended_at`: an exclusion that the copy holds stays, a boundary ends with its folder, anything else ends at the earlier end.
 4. `source.scope_rule` and `source.folder_binding` stand in `SLICE_TABLES`, and the seed fills them.
+
+Round 3, the last one, covered only these changes and passed at 3d3f8af (issuecomment-8269855898). Nothing but these notes changed after it.
+
+| Check at 3d3f8af | Result |
+| --- | --- |
+| Full run on GitHub, 53067066066 | PASSED, 1,592 tests |
+| Neon test project, run 53067668757 of the test environment thread | PASSED: upgrade from 3a7fb5b with 234 rows in 49 tables unchanged, and fresh install, 25 conformance tests each. The source routes were not called there |
 
 Whole suite in the development container after the joining: 1,592 of 1,592 passed. An upgrade of a database with rows, from 0026 to 0032: 220 rows in 47 tables unchanged, release check passed.
 
@@ -66,7 +73,7 @@ For KD-03 the Owner decided on 30 December 2026 (pull request 2, row A-78, B14):
 8. A preview runs in a transaction that may write, because it applies the choice and takes it back. It leaves no row, no receipt and no job.
 9. A health folder that the caller may not write for stays as it is in an unchanged choice. It can not be changed or left out. A disconnect ends it like every other folder, and so does an exclusion above it when the caller has lost the right to read it too. With only the right to write lost, the exclusion is refused, see L169.
 10. What a hundred new rules withdraw is withdrawn once for all of them, and without the compiler of the planner. Before that, 100 exclusions on 20,000 items passed the limit of 8 seconds for a statement.
-11. `aidar_ctx` has more rights than the design gives it (section 04): it reads references and states, without markers, names or texts, in 15 tables of source, life, knowledge and ops, and its policies for a change allow only an end. The design names a role of its own, `aidar_marker`, for the health marker. Answer of the architecture thread (N224 in pull request 2): the three functions stay as they are and move to a new role, `aidar_closer`, with the first migration of PA-02, at the latest before live data. Until then no other function uses these rights.
+11. `aidar_ctx` has more rights than the design gives it (section 04): it reads references and states, without names or texts, and one marker, that of a connection, which `access.run_is_whole` needs, in 15 tables of source, life, knowledge and ops, and its policies for a change allow only an end. The design names a role of its own, `aidar_marker`, for the health marker. Answer of the architecture thread (N224 in pull request 2): the three functions stay as they are and move to a new role, `aidar_closer`, with the first migration of PA-02, at the latest before live data. Until then no other function uses these rights.
 12. The answer 404 of Google Drive counts as deleted. The provider gives the same answer when the account has lost the access to a folder. In both cases the files are out of reach, and they come back when a sweep sees them again.
 
 ## Logged, not blocking
@@ -93,3 +100,4 @@ For KD-03 the Owner decided on 30 December 2026 (pull request 2, row A-78, B14):
 20. **Before a real drive is connected:** L170. A folder that was deleted in the drive and restored there stays empty in Aidar until its settings are saved again, and nothing says why: only the state `unverified` shows. A proposal that was withdrawn with its evidence does not come back.
 21. L171: a health folder whose owner lost both rights is not swept, so a later deletion in the drive is not noticed there. Same kind as point 18.
 22. L172: `source.count_evidence` checks the workspace and not the owner of the source. The routes pass only sources of the caller. See addition 11.
+23. L173: when the three functions move to `aidar_closer`, the wide policies on `source.connection` and `source.coverage` become narrow again, for one workspace, as DD-01 had them.
