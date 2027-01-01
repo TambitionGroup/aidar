@@ -1,7 +1,8 @@
 // A local stand-in for two services that list files. Google Drive v3: files.get for one item and files.list for the
 // children of a folder, with the fields, the page token and the error form of the published discovery document (revision
 // 20261215). Microsoft Graph v1.0: driveItem and its children below /me/drive/items, as documented on 1 January 2027.
-// Both show the same files, each in its own way. It is not evidence about the real services.
+// Both show the same files, each in its own way. Google Drive also takes a new file in pieces, as its page about resumable
+// uploads says (read on 1 January 2027). It is not evidence about the real services.
 import { createHash, randomUUID } from "node:crypto";
 import type { SimulatedRequest, SimulatedResponse } from "./identity.ts";
 
@@ -9,6 +10,8 @@ const ORIGIN = "https://drive.aidar.test";
 const FOLDER = "application/vnd.google-apps.folder";
 const SHORTCUT = "application/vnd.google-apps.shortcut";
 const GRAPH = "/v1.0/me/drive/items/";
+const UPLOAD = "/upload/drive/v3/files";
+const PIECE = 256 * 1024; // every piece but the last is a multiple of it
 
 export type SimulatedFile = {
   id: string;
@@ -18,6 +21,8 @@ export type SimulatedFile = {
   modified: string;
   mimeType?: string;
   trashed?: boolean;
+  /** In bytes. */
+  size?: number;
   /** The shared drive in which the file resides. Such a file is found only by a caller that says it knows shared drives. */
   driveId?: string;
   /** The name of a special folder. Only Microsoft Graph has such a mark. */
@@ -45,6 +50,8 @@ export type SimulatedDrive = SimulatedAccount & {
   account(token: string): SimulatedAccount;
   /** One request, after so many that still succeed, is answered with this status instead. */
   fail(status: number, reason?: string, after?: number): void;
+  /** Addresses for an upload that were handed out stop working. */
+  expireUploads(): void;
   /** Page tokens that were handed out stop working. */
   expireTokens(): void;
   /** The service may return fewer files than were asked for. */
@@ -98,12 +105,14 @@ export function createSimulatedDrive(): SimulatedDrive {
   const inBin = (files: Files, file: SimulatedFile | undefined): boolean =>
     file !== undefined && (file.trashed === true || inBin(files, files.get(file.parent ?? "")));
   const tokens = new Map<string, { query: string; from: number }>();
+  type Upload = { files: Files; parent: string; name: string; mimeType: string; received: number; id: string | null };
+  const uploads = new Map<string, Upload>();
   let failure: { status: number; reason: string; after: number } | null = null;
   let limit = 1000;
   const trace: string[] = [];
 
   const googleFile = (files: Files, file: SimulatedFile) => {
-    const { id, parent, name, revision, modified, mimeType = "application/pdf", driveId } = file;
+    const { id, parent, name, revision, modified, mimeType = "application/pdf", driveId, size = 2048 } = file;
     return {
       ...{
         id,
@@ -115,7 +124,7 @@ export function createSimulatedDrive(): SimulatedDrive {
       },
       ...(driveId && { driveId }),
       ...(!mimeType.startsWith("application/vnd.google-apps.") && {
-        ...{ headRevisionId: revision, size: "2048" },
+        ...{ headRevisionId: revision, size: String(size) },
         md5Checksum: createHash("md5")
           .update(id + revision)
           .digest("hex"),
@@ -147,16 +156,55 @@ export function createSimulatedDrive(): SimulatedDrive {
     });
   }
 
+  /** Opens an address for one new file. The bytes come later, from whoever holds the address. */
+  function openUpload(files: Files, query: URLSearchParams, body: string): SimulatedResponse {
+    if (query.get("uploadType") !== "resumable") return googleProblem(400, "badRequest");
+    const { name, mimeType, parents = ["main"] } = JSON.parse(body) as Record<string, string> & { parents?: string[] };
+    const [parent = ""] = parents;
+    const folderThere = files.get(parent);
+    if (parents.length !== 1 || !name || !mimeType) return googleProblem(400, "invalid");
+    if (folderThere?.mimeType !== FOLDER || inBin(files, folderThere)) return googleProblem(404, "notFound");
+    if (refused.has(parent)) return googleProblem(refused.get(parent) as number, "insufficientFilePermissions");
+    const upload = randomUUID();
+    uploads.set(upload, { files, parent, name, mimeType, received: 0, id: null });
+    const location = `${ORIGIN}${UPLOAD}?uploadType=resumable&upload_id=${upload}`;
+    return { status: 200, headers: { location, "content-length": "0" }, body: "" };
+  }
+  /** A piece of a file, or the question how much has arrived. It asks for no sign-in. */
+  function takePiece(upload: Upload | undefined, range: string | null, body: string): SimulatedResponse {
+    if (!upload) return googleProblem(404, "notFound");
+    const done = () => json({ id: upload.id });
+    const { received } = upload;
+    const more = (): SimulatedResponse => ({
+      ...{ status: 308, body: "" },
+      headers: upload.received === 0 ? {} : { range: `bytes=0-${upload.received - 1}` },
+    });
+    if (upload.id !== null) return done();
+    const size = Buffer.byteLength(body);
+    const [, from = "0", to = String(size - 1), total = String(size)] =
+      /^bytes (?:(\d+)-(\d+)|\*)\/(\d+)$/.exec(range ?? "") ?? [];
+    if (range?.startsWith("bytes */") || Number(from) !== received) return more();
+    const isLast = Number(to) + 1 === Number(total);
+    if (Number(to) + 1 - received !== size || (!isLast && size % PIECE !== 0)) return googleProblem(400, "badRequest");
+    upload.received += size;
+    if (!isLast) return more();
+    upload.id = randomUUID();
+    const { files, parent, name, mimeType, id } = upload;
+    const modified = new Date().toISOString();
+    files.set(id, { id, parent, name, mimeType, modified, revision: randomUUID(), size: upload.received });
+    return done();
+  }
+
   /** What Graph says about an item. Nothing in the bin is found, so the reader never learns that it is there. */
   const graphItem = (files: Files, file: SimulatedFile, query: URLSearchParams) => {
-    const { id, parent, name, revision, modified, mimeType = "application/pdf", special } = file;
+    const { id, parent, name, revision, modified, mimeType = "application/pdf", special, size = 2048 } = file;
     const isNotebook = mimeType.startsWith("application/vnd.google-apps.") && ![FOLDER, SHORTCUT].includes(mimeType);
     const children = [...files.values()].filter((other) => other.parent === id && !inBin(files, other));
     const all: Record<string, unknown> = {
       ...{
         id,
         name,
-        size: 2048,
+        size,
         lastModifiedDateTime: new Date(modified).toISOString(),
         eTag: `"{${id}},${modified}"`,
       },
@@ -213,7 +261,7 @@ export function createSimulatedDrive(): SimulatedDrive {
   return {
     origin: ORIGIN,
     serves: (url) => new URL(url).origin === ORIGIN,
-    handle({ method, url, headers }) {
+    handle({ method, url, headers, body }) {
       trace.push(url);
       const { pathname, searchParams } = new URL(url);
       const problem = pathname.startsWith(GRAPH) ? graphProblem : googleProblem;
@@ -222,9 +270,12 @@ export function createSimulatedDrive(): SimulatedDrive {
         failure = null;
         return problem(status, reason);
       }
+      if (method === "PUT" && pathname === UPLOAD)
+        return takePiece(uploads.get(searchParams.get("upload_id") ?? ""), headers.get("content-range"), body);
       const token = /^Bearer (.+)$/.exec(headers.get("authorization") ?? "")?.[1];
       if (!token) return problem(401, "authError");
       const files = accounts.get(token) ?? first;
+      if (method === "POST" && pathname === UPLOAD) return openUpload(files, searchParams, body);
       if (method !== "GET") return problem(405, "methodNotAllowed");
       if (pathname.startsWith(GRAPH)) return graph(files, pathname.slice(GRAPH.length), searchParams);
       if (pathname === "/drive/v3/files") return googleList(files, searchParams);
@@ -243,6 +294,7 @@ export function createSimulatedDrive(): SimulatedDrive {
     fail: (status, reason = "backendError", after = 0) => {
       failure = { status, reason, after };
     },
+    expireUploads: () => uploads.clear(),
     expireTokens: () => tokens.clear(),
     limitPages: (size) => {
       limit = size;

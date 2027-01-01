@@ -414,11 +414,48 @@ export const StaleSource = object({
   preview: SourcePreview,
 });
 
+// A file from the browser (section 05C). It goes straight to the drive of the person, and Aidar gets no byte of it.
+export const UploadInput = object({
+  folder_binding_id: Id,
+  name: z
+    .string()
+    .regex(/^[^\p{Cc}/\\]{1,200}$/u)
+    .describe("With the ending of its type. No control characters and no slashes"),
+  mime_type: z.string().regex(/^[a-z]{1,20}\/[a-z0-9.+-]{1,100}$/),
+  size: z.int().min(1).describe("In bytes"),
+});
+export const UploadReceipt = object({
+  receipt_id: Id,
+  committed_at: Instant,
+  upload_id: Id,
+  upload_url: z
+    .url()
+    .max(2000)
+    .nullable()
+    .describe(
+      "A secret: whoever holds it can write the file. Keep it in memory only. Null when this upload has ended, and another one needs a new key",
+    ),
+  expires_at: Instant,
+  chunk_bytes: z.int().min(1).describe("Every piece but the last has this size"),
+});
+export const CompleteUploadInput = object({
+  provider_ref: ProviderRef.describe("The ID that the provider gave to the browser after the last byte"),
+});
+export const UploadedItem = object({
+  receipt_id: Id.describe("Of the revision. A sweep that found the file first has made the same one"),
+  committed_at: Instant,
+  item_id: Id,
+  item_revision_id: Id,
+  revision_no: Version,
+  intake_id: Id.nullable().describe("Null until the Inbox has items of its own"),
+});
+
 export const knowledgeSchemas = {
   BriefRequest,
   ChangeSourceInput,
   ClaimReceipt,
   Claims,
+  CompleteUploadInput,
   HistoryAnswer,
   HistoryRequest,
   MeetingBrief,
@@ -430,6 +467,9 @@ export const knowledgeSchemas = {
   SourceReceipt,
   Sources,
   StaleSource,
+  UploadedItem,
+  UploadInput,
+  UploadReceipt,
   WikiPage,
 };
 

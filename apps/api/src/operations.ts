@@ -8,6 +8,7 @@ import type {
   SourcePreviewData,
 } from "@aidar/contracts";
 import { anonymousOperation, principalOperation } from "@aidar/data-access";
+import type { PlacedFile } from "@aidar/worker";
 import type { Current, Issues } from "./http.ts";
 
 /** A read answers with its data and the clock values that belong to them. */
@@ -40,6 +41,13 @@ export type Look = {
 /** chain: the folders above, the nearest first. It ends before the root of the drive, or at a folder that is excluded. */
 export type Found = { root_ref: string; drive_ref: string; chain: string[]; failure: string | null };
 export type WeighedSource = { id: string; choice: SourceChoiceData; found?: Found[] | undefined };
+
+/** What has to be read at the provider for an upload: the Inbox folder itself and the folders above it. */
+export type LookAtInbox = Omit<Look, "folders"> & { root_ref: string; drive_ref: string };
+export type KeptAddress = { address: string; key_no: number; expires_at: string };
+export type UploadData = { upload_id: string; receipt_id: string; committed_at: string };
+/** What the provider says about the file of an upload, or null when there is none that may be read. */
+export type FoundUpload = { file: PlacedFile | null; chain: string[]; failure: string | null };
 
 export type SignIn = {
   issuer: string;
@@ -158,6 +166,21 @@ export const OPERATIONS = {
     Repeatable & WeighedSource & { expected_version: number; digest: string; confirmed: string[] },
     Stored<object> | Look | Refused | { outcome: "stale_version"; current: Current; preview: SourcePreviewData }
   >("api.change_source", "write"),
+  openUpload: principalOperation<
+    Repeatable & { input: object },
+    | (LookAtInbox & { receipt: "committed" | "replay"; data: UploadData })
+    | { outcome: "replay"; data: UploadData; address: string | null; key_no: number | null; expires_at: string }
+    | Refused
+    | { outcome: "blocked" }
+  >("api.open_upload", "write"),
+  keepUpload: principalOperation<
+    { upload_id: string; chain: string[]; address: string; key_no: number },
+    ({ outcome: "kept" } & KeptAddress) | { outcome: "invalid"; issues: Issues }
+  >("api.keep_upload", "write"),
+  completeUpload: principalOperation<
+    { id: string; provider_ref: string; found?: FoundUpload },
+    Stored<{ item_id: string }> | LookAtInbox | Refused
+  >("api.complete_upload", "write"),
   setWriter: principalOperation<
     Repeatable & { function: string; client: string | null; expected_version: number },
     Stored<object> | Refused | { outcome: "stale_version"; current: Current }

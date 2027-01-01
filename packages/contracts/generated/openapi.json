@@ -2619,6 +2619,296 @@
         }
       }
     },
+    "/api/v1/uploads": {
+      "post": {
+        "operationId": "openUpload",
+        "summary": "An address at the provider for one new file in a Google Drive Inbox folder of the caller.",
+        "security": [
+          {
+            "user": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,200}$",
+              "description": "Idempotency key chosen by the caller"
+            },
+            "description": "The request key of this write"
+          },
+          {
+            "name": "X-Aidar-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            },
+            "description": "Refuses a cross-site form"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "REPLAY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadReceiptWrite"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "COMMITTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadReceiptWrite"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "HELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadReceiptWrite"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "DENIED or CAPABILITY_BLOCKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_KEY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/uploads/{id}/complete": {
+      "post": {
+        "operationId": "completeUpload",
+        "summary": "The server reads the uploaded file at the provider before it stores the revision.",
+        "security": [
+          {
+            "user": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,200}$",
+              "description": "Idempotency key chosen by the caller"
+            },
+            "description": "The request key of this write"
+          },
+          {
+            "name": "X-Aidar-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            },
+            "description": "Refuses a cross-site form"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteUploadInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "REPLAY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedItemWrite"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "COMMITTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedItemWrite"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "HELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedItemWrite"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "DENIED or CAPABILITY_BLOCKED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health/{subject}/examinations/{id}": {
       "get": {
         "operationId": "getExamination",
@@ -3355,11 +3645,13 @@
                   "gap.paused",
                   "issue.bad_format",
                   "issue.document_linked",
+                  "issue.folder_not_ready",
                   "issue.folder_refused",
                   "issue.mandatory",
                   "issue.missing",
                   "issue.not_allowed",
                   "issue.not_confirmed",
+                  "issue.not_in_folder",
                   "issue.not_json",
                   "issue.other_way",
                   "issue.out_of_range",
@@ -3368,8 +3660,12 @@
                   "issue.request_ended",
                   "issue.request_not_trusted",
                   "issue.scope_missing",
+                  "issue.size_differs",
                   "issue.source_unavailable",
+                  "issue.too_many_open",
+                  "issue.type_not_allowed",
                   "issue.unknown_property",
+                  "issue.upload_ended",
                   "issue.withdrawn",
                   "issue.wrong_type",
                   "item.recorded",
@@ -3441,11 +3737,13 @@
                       "enum": [
                         "issue.bad_format",
                         "issue.document_linked",
+                        "issue.folder_not_ready",
                         "issue.folder_refused",
                         "issue.mandatory",
                         "issue.missing",
                         "issue.not_allowed",
                         "issue.not_confirmed",
+                        "issue.not_in_folder",
                         "issue.not_json",
                         "issue.other_way",
                         "issue.out_of_range",
@@ -3454,8 +3752,12 @@
                         "issue.request_ended",
                         "issue.request_not_trusted",
                         "issue.scope_missing",
+                        "issue.size_differs",
                         "issue.source_unavailable",
+                        "issue.too_many_open",
+                        "issue.type_not_allowed",
                         "issue.unknown_property",
+                        "issue.upload_ended",
                         "issue.withdrawn",
                         "issue.wrong_type"
                       ]
@@ -8249,6 +8551,20 @@
         ],
         "additionalProperties": false
       },
+      "CompleteUploadInput": {
+        "type": "object",
+        "properties": {
+          "provider_ref": {
+            "type": "string",
+            "pattern": "^[\\x21-\\x7e]{1,200}$",
+            "description": "The ID that the provider gave to the browser after the last byte"
+          }
+        },
+        "required": [
+          "provider_ref"
+        ],
+        "additionalProperties": false
+      },
       "HistoryAnswer": {
         "type": "object",
         "properties": {
@@ -10952,6 +11268,140 @@
         ],
         "additionalProperties": false
       },
+      "UploadedItem": {
+        "type": "object",
+        "properties": {
+          "receipt_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Of the revision. A sweep that found the file first has made the same one"
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "item_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Opaque reference"
+          },
+          "item_revision_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Opaque reference"
+          },
+          "revision_no": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "intake_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until the Inbox has items of its own"
+          }
+        },
+        "required": [
+          "receipt_id",
+          "committed_at",
+          "item_id",
+          "item_revision_id",
+          "revision_no",
+          "intake_id"
+        ],
+        "additionalProperties": false
+      },
+      "UploadInput": {
+        "type": "object",
+        "properties": {
+          "folder_binding_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Opaque reference"
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^[^\\p{Cc}/\\\\]{1,200}$",
+            "description": "With the ending of its type. No control characters and no slashes"
+          },
+          "mime_type": {
+            "type": "string",
+            "pattern": "^[a-z]{1,20}\\/[a-z0-9.+-]{1,100}$"
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "In bytes"
+          }
+        },
+        "required": [
+          "folder_binding_id",
+          "name",
+          "mime_type",
+          "size"
+        ],
+        "additionalProperties": false
+      },
+      "UploadReceipt": {
+        "type": "object",
+        "properties": {
+          "receipt_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Opaque reference"
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "upload_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Opaque reference"
+          },
+          "upload_url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "format": "uri"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A secret: whoever holds it can write the file. Keep it in memory only. Null when this upload has ended, and another one needs a new key"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "chunk_bytes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991,
+            "description": "Every piece but the last has this size"
+          }
+        },
+        "required": [
+          "receipt_id",
+          "committed_at",
+          "upload_id",
+          "upload_url",
+          "expires_at",
+          "chunk_bytes"
+        ],
+        "additionalProperties": false
+      },
       "WikiPage": {
         "type": "object",
         "properties": {
@@ -13568,6 +14018,88 @@
           },
           "data": {
             "$ref": "#/components/schemas/SourceReceipt"
+          },
+          "readback": {
+            "type": "object",
+            "properties": {
+              "href": {
+                "type": "string",
+                "format": "starts_with",
+                "pattern": "^\\/api\\/v1\\/.*"
+              }
+            },
+            "required": [
+              "href"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "contract",
+          "code",
+          "data",
+          "readback"
+        ],
+        "additionalProperties": false
+      },
+      "UploadReceiptWrite": {
+        "type": "object",
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "aidar.v1"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "COMMITTED",
+              "REPLAY",
+              "HELD"
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/UploadReceipt"
+          },
+          "readback": {
+            "type": "object",
+            "properties": {
+              "href": {
+                "type": "string",
+                "format": "starts_with",
+                "pattern": "^\\/api\\/v1\\/.*"
+              }
+            },
+            "required": [
+              "href"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "contract",
+          "code",
+          "data",
+          "readback"
+        ],
+        "additionalProperties": false
+      },
+      "UploadedItemWrite": {
+        "type": "object",
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "aidar.v1"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "COMMITTED",
+              "REPLAY",
+              "HELD"
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/UploadedItem"
           },
           "readback": {
             "type": "object",

@@ -80,6 +80,8 @@ const SPACE = [...FAMILY, "family.family_change_log", "family.shared_space", "fa
 const CLOSED = [
   ...["family.join_link", "access.export_request", "access.closure_request", "ops.usage_bucket", "ops.capability"],
 ];
+/** Tables whose rows belong to one account. Their denial test stands in upload. */
+const OWN = ["source.upload"];
 /** Tables of the first steps. Their denial tests stand in context, control and client-grant. */
 const FOUNDATION = [
   ...["account", "identity", "tenant", "membership", "subject", "grant", "connector", "session", "client_grant"],
@@ -160,12 +162,13 @@ describe("every table of the design", () => {
       ...HEALTH,
       ...SPACE,
       ...CLOSED,
+      ...OWN,
     ];
     expect(rows.map((row) => row.name).filter((name) => !named.includes(name))).toEqual([]);
   });
 
   it("has a register row, forced row security and an index for each foreign key", async () => {
-    const wanted = [...ROOTS, ...Object.keys(CHILDREN), ...HEALTH, ...SPACE, ...CLOSED].sort();
+    const wanted = [...ROOTS, ...Object.keys(CHILDREN), ...HEALTH, ...SPACE, ...CLOSED, ...OWN].sort();
     const { rows } = await db.admin.query(
       `select t as name, c.relforcerowsecurity as forced, exists (select 1 from ops.export_object o where o.table_name = c.oid) as registered
        from unnest($1::text[]) t left join pg_class c on c.oid = to_regclass(t) order by t collate "C"`,

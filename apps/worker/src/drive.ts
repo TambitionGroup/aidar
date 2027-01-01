@@ -1,5 +1,5 @@
 // Reads folders of Google Drive v3 and of OneDrive, one request for each call. Metadata only: no file content is
-// requested. Google Drive follows its published discovery document (revision 20261215), OneDrive the pages of Microsoft
+// requested, and what a browser uploads does not pass here. Google Drive follows its published discovery document (revision 20261215), OneDrive the pages of Microsoft
 // Graph v1.0 about driveItem, its children, paging and errors (read on 1 January 2027). Proven against a simulator, not
 // against the real services.
 
@@ -40,40 +40,70 @@ export type DriveReader = {
   /** A page of the direct children of a folder that was verified in this run. */
   readPage(folder: string, cursor: string | null): Promise<DrivePage>;
 };
-export type Send = (
-  url: string,
-  init: { headers: Record<string, string>; signal: AbortSignal; redirect: "manual" },
-) => Promise<Response>;
+export type NewFile = {
+  name: string;
+  mime_type: string;
+  size: number;
+  /** The address of the page that will send the bytes. */
+  origin: string;
+};
+/** One file as a listing gives it, with the folder that it lies in directly and its type at the provider. */
+export type PlacedFile = DriveItem & { parent: string | null; mime_type: string };
+/** A drive that also takes a file from a browser. */
+export type UploadDrive = DriveReader & {
+  /** An address for the bytes of one new file in this folder. Whoever holds it can write that file, so it is a secret. */
+  openUpload(folder: string, file: NewFile): Promise<string>;
+  /** One file of the account itself. One in the bin is missing, and so is a folder. */
+  readFile(ref: string): Promise<PlacedFile>;
+};
+type Init = {
+  headers: Record<string, string>;
+  signal: AbortSignal;
+  redirect: "manual";
+  method?: string;
+  body?: string;
+};
+export type Send = (url: string, init: Init) => Promise<Response>;
 
 const PAGE_SIZE = 100;
 const ANSWER_WITHIN_MS = 10_000;
 
+type FailureOf = (status: number, body: unknown) => DriveFailure;
+
 /** One request with the sign-in of the account. failureOf says what a refusal means, from its status and its body. */
-async function getJson<Answer>(
+async function ask<Answer>(
   send: Send,
   url: string,
   token: string,
-  failureOf: (status: number, body: unknown) => DriveFailure,
+  failureOf: FailureOf,
+  read: (response: Response) => Answer | Promise<Answer>,
+  { headers, ...rest }: Partial<Init> = {},
 ): Promise<Answer> {
   try {
     const response = await send(url, {
-      headers: { authorization: `Bearer ${token}` },
+      headers: { ...headers, authorization: `Bearer ${token}` },
       signal: AbortSignal.timeout(ANSWER_WITHIN_MS),
       redirect: "manual",
+      ...rest,
     });
-    if (response.ok) return (await response.json()) as Answer;
+    if (response.ok) return await read(response);
     throw new DriveError(failureOf(response.status, await response.json()));
   } catch (error) {
     if (error instanceof DriveError) throw error;
     throw new DriveError("unavailable");
   }
 }
+const getJson = <Answer>(send: Send, url: string, token: string, failureOf: FailureOf): Promise<Answer> =>
+  ask(send, url, token, failureOf, (response) => response.json() as Promise<Answer>);
 
 // Google Drive
 
 const NATIVE = "application/vnd.google-apps.";
 const SHORTCUT = `${NATIVE}shortcut`;
 const FIELDS = "id,name,mimeType,trashed,parents,headRevisionId,modifiedTime,size,md5Checksum";
+/** Where the service takes the bytes of a file. The page may connect to this path and to no other of the service. */
+const UPLOAD = "/upload/drive/v3/files";
+const LONGEST_ADDRESS = 2000;
 
 type File = {
   id: string;
@@ -92,31 +122,51 @@ type FileList = { files: File[]; nextPageToken?: string; incompleteSearch?: bool
 const isFolder = ({ mimeType }: File) => mimeType === `${NATIVE}folder`;
 /** A shortcut points somewhere else. It is never followed. */
 const isDocument = (file: File) => !isFolder(file) && file.mimeType !== SHORTCUT;
+const itemOf = (file: File): DriveItem => ({
+  ref: file.id,
+  // Documents of Google itself have no head revision, so the time of the change stands for it.
+  revision: file.headRevisionId ?? file.modifiedTime,
+  name: file.name,
+  modified_at: file.modifiedTime,
+  size: file.size === undefined ? null : Number(file.size),
+  digest: file.md5Checksum ?? null,
+});
+/** What a refusal of Google means. Too many requests and a full drive say nothing about the folder. */
+function googleFailure(status: number, body: unknown): DriveFailure {
+  if (status === 404) return "missing";
+  if (status === 401) return "not_permitted";
+  const reason = (body as { error?: { errors?: { reason?: string }[] } }).error?.errors?.[0]?.reason;
+  return status === 403 && !/ratelimit|quota/i.test(reason ?? "") ? "not_readable" : "unavailable";
+}
 
-export function googleDrive(send: Send, origin: string, token: string): DriveReader {
+export function googleDrive(send: Send, origin: string, token: string): UploadDrive {
   async function get<Answer>(path: string, query: Record<string, string>): Promise<Answer> {
     const url = new URL(`${origin}/drive/v3/files${path}`);
     for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
-    return getJson(send, url.href, token, (status, body) => {
-      if (status === 404) return "missing";
-      // A token that is refused for any reason is given up, and the listing starts again (discovery, nextPageToken).
-      if (status === 400 && query.pageToken) return "cursor_expired";
-      if (status === 401) return "not_permitted";
-      const reason = (body as { error?: { errors?: { reason?: string }[] } }).error?.errors?.[0]?.reason;
-      return status === 403 && !/ratelimit/i.test(reason ?? "") ? "not_readable" : "unavailable";
-    });
+    // A token that is refused for any reason is given up, and the listing starts again (discovery, nextPageToken).
+    return getJson(send, url.href, token, (status, body) =>
+      status === 400 && query.pageToken ? "cursor_expired" : googleFailure(status, body),
+    );
   }
 
-  async function placeOf(ref: string, folderOnly: boolean): Promise<DriveFolder> {
+  /** One file or folder of the account itself that is not in the bin. */
+  async function readOne(ref: string, fields: string): Promise<File> {
     const file = await get<File>(`/${encodeURIComponent(ref)}`, {
-      fields: "id,mimeType,trashed,parents,driveId",
+      fields,
       supportsAllDrives: "true", // otherwise a folder of a shared drive would look like one that is gone
     });
     if (file.driveId) throw new DriveError("shared_drive");
-    if (file.mimeType === SHORTCUT && !file.trashed) throw new DriveError("shortcut");
     // trashed is also true for whatever lies below a folder in the bin, although its parent stays the same.
-    if (file.trashed || (folderOnly && !isFolder(file))) throw new DriveError("missing");
-    return { parent: file.parents?.length === 1 ? (file.parents[0] as string) : null, special: null };
+    if (file.trashed) throw new DriveError("missing");
+    if (file.mimeType === SHORTCUT) throw new DriveError("shortcut");
+    return file;
+  }
+  const parentOf = ({ parents }: File) => (parents?.length === 1 ? (parents[0] as string) : null);
+
+  async function placeOf(ref: string, folderOnly: boolean): Promise<DriveFolder> {
+    const file = await readOne(ref, "id,mimeType,trashed,parents,driveId");
+    if (folderOnly && !isFolder(file)) throw new DriveError("missing");
+    return { parent: parentOf(file), special: null };
   }
 
   return {
@@ -134,17 +184,33 @@ export function googleDrive(send: Send, origin: string, token: string): DriveRea
       const children = page.files.filter((file) => !file.trashed && file.parents?.includes(folder));
       return {
         folders: children.filter(isFolder).map(({ id }) => ({ ref: id, special: null })),
-        items: children.filter(isDocument).map((file) => ({
-          ref: file.id,
-          // Documents of Google itself have no head revision, so the time of the change stands for it.
-          revision: file.headRevisionId ?? file.modifiedTime,
-          name: file.name,
-          modified_at: file.modifiedTime,
-          size: file.size === undefined ? null : Number(file.size),
-          digest: file.md5Checksum ?? null,
-        })),
+        items: children.filter(isDocument).map(itemOf),
         next: page.nextPageToken ?? null,
       };
+    },
+    async readFile(ref) {
+      const file = await readOne(ref, `${FIELDS},driveId`);
+      if (isFolder(file)) throw new DriveError("missing");
+      return { ...itemOf(file), parent: parentOf(file), mime_type: file.mimeType };
+    },
+    async openUpload(folder, { name, mime_type, size, origin: page }) {
+      // The published pages do not say what a browser on another address needs. The origin of the page goes along,
+      // because the service answers a browser for the origin that the session was asked for with (N240, CP-07).
+      const headers = {
+        ...{ "content-type": "application/json; charset=UTF-8", origin: page },
+        ...{ "x-upload-content-type": mime_type, "x-upload-content-length": String(size) },
+      };
+      const body = JSON.stringify({ name, mimeType: mime_type, parents: [folder] });
+      // Otherwise the administrator of a company could have every new file shown to all of it.
+      const query = "uploadType=resumable&ignoreDefaultVisibility=true&fields=id";
+      const address = await ask(
+        ...([send, `${origin}${UPLOAD}?${query}`, token, googleFailure] as const),
+        (response) => response.headers.get("location"),
+        { method: "POST", headers, body },
+      );
+      const isOurs = address?.startsWith(`${origin}${UPLOAD}?`) && address.length <= LONGEST_ADDRESS;
+      if (!address || !isOurs) throw new DriveError("unavailable");
+      return address;
     },
   };
 }
@@ -233,11 +299,23 @@ export function oneDrive(send: Send, origin: string, token: string): DriveReader
   };
 }
 
-const READERS: Record<string, typeof googleDrive> = { google_drive: googleDrive, onedrive: oneDrive };
+const READERS: Record<string, (send: Send, origin: string, token: string) => DriveReader> = {
+  google_drive: googleDrive,
+  onedrive: oneDrive,
+};
+
+type Account = { provider: string; connection_id: string };
+const overNetwork: Send = (url, init) => fetch(url, init);
+const simulatedToken = ({ connection_id }: Account) => `simulated.${connection_id}`;
 
 /** The reader of one account, only against a simulator. Any other drive stays visible as a gap. */
-export function openDrive(simulator: string | null, account: { provider: string; connection_id: string }): DriveReader {
+export function openDrive(simulator: string | null, account: Account): DriveReader {
   const reader = READERS[account.provider];
   if (simulator === null || !reader) throw new DriveError("not_connected");
-  return reader((url, init) => fetch(url, init), simulator, `simulated.${account.connection_id}`);
+  return reader(overNetwork, simulator, simulatedToken(account));
+}
+/** The same for a file from a browser, which only Google Drive takes in this version (INB-01). */
+export function openUploadDrive(simulator: string | null, account: Account): UploadDrive {
+  if (simulator === null || account.provider !== "google_drive") throw new DriveError("not_connected");
+  return googleDrive(overNetwork, simulator, simulatedToken(account));
 }

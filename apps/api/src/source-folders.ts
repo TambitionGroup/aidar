@@ -19,7 +19,7 @@ const REFUSED: Record<string, [own: string, above: string]> = {
 
 class NoReadLeft extends Error {}
 
-async function findFolders(app: App, { provider, connection_id, folders, denied }: Look): Promise<Found[]> {
+export async function findFolders(app: App, { provider, connection_id, folders, denied }: Look): Promise<Found[]> {
   const places = new Map<string, Promise<{ parent: string | null; special: string | null }>>();
   let left = LIMITS.reads;
   const read = (reader: DriveReader, ref: string) => {

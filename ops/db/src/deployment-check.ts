@@ -61,9 +61,16 @@ export const CONTROL_POLICIES = new Set([
   "ops.job ctx_read aidar_ctx r",
   "ops.job ctx_update aidar_ctx w",
   // What the owner of a source ends is ended for every row. The policies for a change allow nothing but an end.
-  ...["connection", "scope_rule", "drive_binding", "folder_binding", "evidence", "scan_checkpoint", "coverage"].flatMap(
-    (t) => [`source.${t} ctx_read aidar_ctx r`, `source.${t} ctx_end aidar_ctx w`],
-  ),
+  ...[
+    "connection",
+    "scope_rule",
+    "drive_binding",
+    "folder_binding",
+    "evidence",
+    "scan_checkpoint",
+    "coverage",
+    "upload",
+  ].flatMap((t) => [`source.${t} ctx_read aidar_ctx r`, `source.${t} ctx_end aidar_ctx w`]),
   ...["ops.run", "ops.exception", "source.drive_item"].flatMap((t) => [
     `${t} ctx_read aidar_ctx r`,
     `${t} ctx_end aidar_ctx w`,
@@ -314,7 +321,7 @@ const CHECKS: Check[] = [
     sql: `select a.attrelid::regclass::text as object, r || ' may read ' || a.attname as detail
       from pg_attribute a join pg_class c on c.oid = a.attrelid join (${NAMESPACES}) n on n.oid = c.relnamespace,
         unnest(array['aidar_app', 'aidar_export', 'aidar_census']) r
-      where a.attnum > 0 and not a.attisdropped and a.attname in ('verifier', 'secret', 'lease_verifier', 'encrypted_token_ref', 'code_challenge')
+      where a.attnum > 0 and not a.attisdropped and a.attname in ('verifier', 'secret', 'lease_verifier', 'encrypted_token_ref', 'encrypted_address', 'code_challenge')
         and has_column_privilege(r, a.attrelid, a.attnum, 'SELECT')`,
   },
   {

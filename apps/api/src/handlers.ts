@@ -18,6 +18,7 @@ import { originalAddress } from "./original.ts";
 import { forgetSession } from "./sign-in.ts";
 import { signInNotice } from "./sign-in-notice.ts";
 import { withPlaces } from "./source-folders.ts";
+import { completeUpload, openUpload } from "./uploads.ts";
 
 export type Call = {
   app: App;
@@ -210,6 +211,12 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     if (result.outcome === "stale_version")
       return json({ ...errorBody(refused(result)), preview: result.preview }, OUTCOMES.STALE_VERSION.http);
     return written(result, () => "/api/v1/sources");
+  },
+  async openUpload(call) {
+    return written(await openUpload(call), () => "/api/v1/sources");
+  },
+  async completeUpload(call) {
+    return written(await completeUpload(call), () => "/api/v1/sources");
   },
   async closeException({ app, person, params, body, repeatable }) {
     const input = body as { expected_version: number; reason: string; note?: string };

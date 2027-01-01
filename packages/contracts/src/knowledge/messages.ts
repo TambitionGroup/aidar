@@ -18,6 +18,13 @@ export const knowledgeEn = {
   "issue.folder_refused": "This folder cannot be read. The preview names the reason.",
   "issue.mandatory": "This exclusion cannot be ended.",
   "issue.reconnect_needed": "This source has to be connected at the provider again.",
+  "issue.folder_not_ready": "This folder takes no file at the moment. Look at its state among the sources.",
+  "issue.too_many_open": "Too many uploads are still open. Finish one or try again later.",
+  "issue.type_not_allowed": "Files of this type cannot be uploaded here.",
+  "issue.not_in_folder": "The file is not in the chosen folder.",
+  "issue.size_differs": "The file does not have the announced size.",
+  "issue.upload_ended":
+    "The time for this upload is over. A file that arrived is found by the next reading of the folder.",
 } as const;
 
 export const knowledgeZhCN: Record<keyof typeof knowledgeEn, string> = {
@@ -40,4 +47,10 @@ export const knowledgeZhCN: Record<keyof typeof knowledgeEn, string> = {
   "issue.folder_refused": "无法读取此文件夹，预览中有原因。",
   "issue.mandatory": "这条排除规则不能取消。",
   "issue.reconnect_needed": "需要在提供方处重新连接此来源。",
+  "issue.folder_not_ready": "此文件夹目前不能接收文件，请在来源中查看其状态。",
+  "issue.too_many_open": "未完成的上传过多。请先完成一个，或稍后再试。",
+  "issue.type_not_allowed": "此类型的文件不能在这里上传。",
+  "issue.not_in_folder": "文件不在所选的文件夹中。",
+  "issue.size_differs": "文件的大小与事先说明的不同。",
+  "issue.upload_ended": "这次上传的时间已过。已经送达的文件会在下次读取文件夹时找到。",
 };

@@ -11,7 +11,7 @@ import { JOB_OPERATIONS, type Lease } from "./operations.ts";
 import { isActive, readSettings, type SweepEnv, type SweepSettings } from "./settings.ts";
 import { type SweepCalls, sweep } from "./sweep.ts";
 
-export { DriveError, type DriveReader, openDrive } from "./drive.ts";
+export { DriveError, type DriveReader, openDrive, openUploadDrive, type PlacedFile } from "./drive.ts";
 export { JOB_OPERATIONS } from "./operations.ts";
 export { isSimulator, type SweepEnv } from "./settings.ts";
 

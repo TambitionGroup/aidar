@@ -9,8 +9,8 @@ The Owner approved stage 2 on 1 January 2027. The steps of this thread are XO-01
 | Step | State |
 | --- | --- |
 | XO-01 Run protocol and operator packs | Done. Independent review: PASSED in round 1 at 4522eb4. Joined as migration 0034. Neon test project: PASSED at 0497a1e together with F-05, run 53084578109 |
-| KD-03 Where a file lies, KD-04 OneDrive | Built, one delivery with one review. Independent review, GitHub run and Neon run: see the pull request |
-| KD-02 | Not started |
+| KD-03 Where a file lies, KD-04 OneDrive | Built, one delivery. Review passed in round 2, full GitHub run passed, joined at 4ce0e65 (pull request 16). Neon: see the test environment |
+| KD-02 A file from the browser | Built. Independent review, GitHub run and Neon run: see the pull request |
 
 ### XO-01 Run protocol and operator packs
 
@@ -81,8 +81,9 @@ Logged, not blocking:
 3. When a folder is stopped, the leases of the other folders of the same workspace end with it (the epoch of F-03). They are read in the next hour.
 4. A Worker that is ended by the limit of its computing time would meet the same job first again.
 5. From round 1 of the review (issuecomment-8273318208), for the next version: L206 a line of a failed read on hold is still shown by its ID, can be closed and counts in `open_failures`, for mail after a disconnect only. L207 `proposals_created` counts proposals on hold. L208 a folder that moved after it was listed in the same run is judged by its old place until the next sweep. L209 a folder that stopped before this migration has no `stopped_by`, so the daily check never takes it up; there is no live data yet. L210 `record_answers` does not move `turn_at`, so a folder with many questions keeps the first place.
-6. A selected folder lies in a folder that left a place which is not read any more, because it was excluded or taken out of the choice before a sweep noticed the move. Aidar then still knows the old place of the folder around it. An exclusion of that old place hides the files of the selected folder until its own next sweep, and again with each later change. Nothing is lost.
+6. L216, before the next version. A selected folder lies in a folder that left a place which is not read any more, because it was excluded or taken out of the choice before a sweep noticed the move. Aidar then still knows the old place of the folder around it. An exclusion of that old place hides the files of the selected folder until its own next sweep, and again with each later change. Nothing is lost.
 7. `source.on_hold` is not used by `life.refuse_change` of DD-02, which has the same test for records in its own words.
+8. L217. By the order of rule 8 one workspace whose folders have waited longest can take every place of one claim. The case of two handlers in `sweep.db.test.ts` covers the workspace that waited longest. Each page that is read moves its folder back, so no workspace waits for ever.
 
 Round 1, on d8ad73a, did not pass. Corrected:
 
@@ -90,6 +91,49 @@ Round 1, on d8ad73a, did not pass. Corrected:
 - Found while this was corrected, by a generated history: a sweep that broke off with open questions, which another sweep or the person then settled, failed in every later run, and its folder was never read again. The Worker now hands in that no question is left, and the database goes on.
 - The case that only Google Drive can have is registered for Google Drive only. The report counts a skipped case as not passed.
 - `apps/web/test/first-slice.interface.test.ts`, case 9, agreed with thread C: the row of the proposal keeps its state (folder rule 16). The two checks that no reading shows the note are as they were.
+
+Round 2, on d93c24e with the test of 4ce0e65, passed without a blocking finding (issuecomment-8273892656). A cure for L216: when the way up that was read names another parent than the stored one, store it.
+
+### KD-02 A file from the browser
+
+Built from pull request 2 at 71356af (row A-90, points N250 and N251, API contract 05C, An upload from the browser, and `source.upload` in Data Design 08). Exit: one receipt per revision. An interrupted upload goes on. Aidar stores no content of a file.
+
+| Part | Where |
+| --- | --- |
+| `source.upload`, its address, its end, `api.open_upload`, `api.keep_upload`, `api.complete_upload` | Migration 0039 |
+| One function that stores a file, for the sweep and for the upload: `source.register_item` | The same migration. It is cut out of `api.record_page` |
+| The two routes | `apps/api/src/uploads.ts` |
+| A secret of a provider, encrypted for the database (`Vault.encrypt`) | `apps/api/src/credential.ts` |
+| Opening an upload and reading one file at Google Drive | `apps/worker/src/drive.ts` |
+| Simulated uploads in pieces | `packages/simulators/src/drive.ts` |
+| Tests | `ops/db/test/upload.db.test.ts`, `apps/api/test/uploads.handler.test.ts`, `credential` and `drive.unit.test.ts` |
+
+Evidence is simulation only. A real Google Drive, a real browser and a real telephone: NOT_RUN. Without the simulated drive both routes answer CAPABILITY_BLOCKED, and so does every OneDrive folder.
+
+Choices in the code:
+
+1. The address is encrypted with AES-GCM. The key is made from the credential key of the Worker, and the text is bound to the deployment and to its own row, so a copied value opens nowhere else. `key_no` is 1. The runtime role cannot read the column. `source.upload_address` gives it only in a request of the person who opened the upload, while that is open. The release check refuses any other reader.
+2. A folder that ends, a source that is disconnected and a workspace that is no longer active empty the address by a trigger, whoever makes the change. A pause does not.
+3. An upload is a write in two steps. Its receipt is made in the first one, so a repeated key after an outage answers REPLAY with an address. When the upload has ended, the same key answers REPLAY with `upload_url` null, and the page takes a new key.
+4. The receipt of a completed upload is the one of the revision, also when a sweep wrote it first.
+5. An Inbox folder with the purpose for validated envelopes (`exchange_b`) is refused: nobody places a file there by hand (TA 09).
+6. The three limits can be made stricter for a workspace in `ops.config` (`upload.max_bytes`, `upload.max_open`, `upload.types`). They can not be made wider there.
+7. An upload that never got an address counts for the limit of 20 for ten minutes.
+8. Google is asked with `ignoreDefaultVisibility`, so that the default of a company never shows the new file to others.
+
+For other threads:
+
+1. Thread C: `connect-src` gets `https://www.googleapis.com/upload/drive/v3/files` with the page that uploads (N251). The browser sends the bytes to the address in `upload_url`, which always begins with this path, and to no other address. The Worker refuses an address of Google that does not.
+2. DD-04: the daily run sets uploads that are over to `expired`, with `ended_at` = `expires_at` (N250) and without address and `key_no`, and removes rows 30 days after `ended_at`. Until then an address that is over stays encrypted in its row until the same person opens the next upload. It is never given out.
+3. PA-01: no reading names `folder_binding_id` yet, which the browser has to send. The Inbox page needs it from the reading of the Inbox.
+
+Logged, not blocking:
+
+1. **CP-07:** N240. Whether a browser on another address may send to a session of Google, and whether an address can be ended before its week is over. Aidar forgets an address, but Google goes on taking it.
+2. For a health folder the person needs the right to read and the right to write. With the right to write alone the folder is not found, as for every other reading of the sources.
+3. When the file is changed at the provider between the reading of the Worker and a sweep in the same second, the older revision can be the current one until the next sweep.
+4. A picture with the type `image/heif` is refused. The list of the design names HEIC only.
+5. An upload that was refused at `complete` leaves its file in the drive. The sweep stores it by its own rules, also with a type that is not on the list. The contract says so (rule 8).
 
 ## Stage 1: KD-01 passed its independent review and is joined with DD-01
 
