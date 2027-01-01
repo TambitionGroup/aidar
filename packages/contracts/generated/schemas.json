@@ -404,6 +404,8 @@
                 "bucket.waiting_on_others",
                 "closing.filed_by_hand",
                 "closing.handled_elsewhere",
+                "closing.no_mark_in_source",
+                "closing.not_health",
                 "closing.not_needed",
                 "closing.not_urgent",
                 "code.ACCEPTED",
@@ -456,19 +458,23 @@
                 "gap.not_permitted",
                 "gap.paused",
                 "issue.bad_format",
+                "issue.document_linked",
                 "issue.folder_refused",
                 "issue.mandatory",
                 "issue.missing",
                 "issue.not_allowed",
                 "issue.not_confirmed",
                 "issue.not_json",
+                "issue.other_way",
                 "issue.out_of_range",
                 "issue.reconnect_needed",
                 "issue.request_answered",
                 "issue.request_ended",
                 "issue.request_not_trusted",
                 "issue.scope_missing",
+                "issue.source_unavailable",
                 "issue.unknown_property",
+                "issue.withdrawn",
                 "issue.wrong_type",
                 "item.recorded",
                 "original.disconnected",
@@ -538,19 +544,23 @@
                     "type": "string",
                     "enum": [
                       "issue.bad_format",
+                      "issue.document_linked",
                       "issue.folder_refused",
                       "issue.mandatory",
                       "issue.missing",
                       "issue.not_allowed",
                       "issue.not_confirmed",
                       "issue.not_json",
+                      "issue.other_way",
                       "issue.out_of_range",
                       "issue.reconnect_needed",
                       "issue.request_answered",
                       "issue.request_ended",
                       "issue.request_not_trusted",
                       "issue.scope_missing",
+                      "issue.source_unavailable",
                       "issue.unknown_property",
+                      "issue.withdrawn",
                       "issue.wrong_type"
                     ]
                   }
@@ -641,6 +651,66 @@
                             "declined",
                             "superseded"
                           ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "resolved"
+                          ]
+                        }
+                      ]
+                    },
+                    "reason": {
+                      "description": "Why a line of the exceptions was closed: a reason of closeException, or one of Aidar itself",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[a-z_]{1,64}$"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "note": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "disposition": {
+                      "description": "The last answer to a claim, and when it was given",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "enum": [
+                            "accept",
+                            "correct",
+                            "defer",
+                            "reject",
+                            "undo"
+                          ]
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "decided_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
                         }
                       ]
                     },
@@ -1282,7 +1352,9 @@
             "handled_elsewhere",
             "not_urgent",
             "filed_by_hand",
-            "not_needed"
+            "not_needed",
+            "no_mark_in_source",
+            "not_health"
           ]
         },
         "note": {

@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { MESSAGES, messageKeys, readBody, type SchemaName, schemas, writeBody } from "@aidar/contracts";
 import { idOf, put, seedExaminations, seedHome0412 } from "@aidar/db/testing";
 import { loadFixtures } from "@aidar/fixtures";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { reconnect } from "../../../ops/db/test/slice-seed.ts";
 import { Browser, pinClock, placeOf, useStack } from "./stack.ts";
 
@@ -94,6 +94,29 @@ describe("GET /home and /attention", () => {
     expect(again.headers.get("cache-control")).toBe("no-store");
     expect((await b.fetch("/api/v1/home", { headers: { "if-none-match": etag } })).status).toBe(200);
   });
+  it("answers in full when the day changes, although no record did", async () => {
+    const etag = (await a.fetch("/api/v1/home")).headers.get("etag") as string;
+    const again = () => a.fetch("/api/v1/home", { headers: { "if-none-match": etag } });
+    /** A connection keeps the clock that it started with, so the idle ones are ended. */
+    const move = async (at: string) => {
+      await pinClock(stack, at);
+      await stack.admin.query(
+        "select pg_terminate_backend(pid) from pg_stat_activity where usename = 'aidar_app' and datname = current_database()",
+      );
+    };
+    try {
+      await move("2027-04-13T08:30:00-04:00");
+      const body = await vi.waitFor(async () => {
+        const next = await again();
+        expect([next.status, next.headers.get("etag") === etag]).toEqual([200, false]);
+        return (await next.json()) as Body;
+      });
+      expect(body.data.counts.overdue.value).toBeGreaterThan(home.expected.counts.overdue as number);
+    } finally {
+      await move(home.clock.as_of);
+    }
+    await vi.waitFor(async () => expect((await again()).status).toBe(304));
+  });
   it("validates the query before the database", async () => {
     const requests = await stack.databaseRequests(async () => {
       for (const [query, issue] of [
@@ -121,6 +144,8 @@ describe("one record", () => {
     const body = await read("EventDetail", path);
     expect(body.data.comparison[0]).toMatchObject({ difference: { amount: "80.00", percent: "5.8" } });
     expect((await a.fetch(path)).headers.get("etag")).toBe('"5"');
+    // Its version says nothing about a deadline that passed or a source that was lost, so it is always read again.
+    expect((await a.fetch(path, { headers: { "if-none-match": '"5"' } })).status).toBe(200);
     for (const name of ["A", "B", "C", "E", "EV-2", "EV-3"]) await read("EventDetail", `/api/v1/events/${id(name)}`);
   });
   it("leads to the page of the provider and never shows the address in a body", async () => {
@@ -214,7 +239,7 @@ describe("POST /events", () => {
 });
 
 describe("POST /exceptions/{id}/closure", () => {
-  it("closes a line once and names the present version to a late caller", async () => {
+  it("closes a line, names what stands there to a late caller, and takes another reason from one who saw it", async () => {
     const exception = randomUUID();
     await put(stack.admin, "ops.exception", {
       ...{ tenant_id: tenant, exception_id: exception, kind: "failed_read", object_kind: "message" },
@@ -230,9 +255,21 @@ describe("POST /exceptions/{id}/closure", () => {
     expect(late).toMatchObject({
       status: 412,
       code: "STALE_VERSION",
-      body: { current: { row_version: 2, fields: {} } },
+      body: { current: { row_version: 2, fields: { state: "resolved", reason: "handled_elsewhere", note: null } } },
     });
+    const other = await a.post(path, { expected_version: 2, reason: "not_needed", note: "It was an advertisement" });
+    expect([other.status, ((await other.json()) as Body).data.row_version]).toEqual([201, 3]);
     expect(await refused(b, path, { method: "POST", body })).toMatchObject({ status: 404, code: "NOT_FOUND" });
+  });
+  it("refuses a line that has an answer of its own", async () => {
+    const exception = randomUUID();
+    await put(stack.admin, "ops.exception", {
+      ...{ tenant_id: tenant, exception_id: exception, kind: "unknown_location", object_kind: "connection" },
+    });
+    const body = { expected_version: 1, reason: "not_needed" };
+    expect(await refused(a, `/api/v1/exceptions/${exception}/closure`, { method: "POST", body })).toMatchObject({
+      ...{ status: 422, code: "INVALID", body: { issues: [{ path: ["id"], reason: "issue.other_way" }] } },
+    });
   });
 });
 

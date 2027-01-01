@@ -8,8 +8,11 @@ Thread A: DD-01, DD-02, PA-04, PA-02, PA-01, DD-03, DD-04. Baseline: PR 2 at d78
 | --- | --- | --- |
 | DD-01 | 0020 to 0026 | Done. Review passed in round 1 of 3, GitHub and Neon passed |
 | KD-01 (thread B), UX-01 and SCR-ALLOW (thread C) | 0030 to 0032 | Joined the common branch at 2fddc7d and 75d9dc7 |
-| F-05 | 0033 | Done, with the pages of thread C. Both reviews passed in round 1 of 3. Neon is next. Notes: Access-Notes.md |
-| DD-02, DD-03, DD-04 | from 0034 | Next, in this order. The Owner approved stage 2 on 1 January 2027 |
+| F-05 | 0033 | Done, with the pages of thread C. Both reviews passed in round 1 of 3. Notes: Access-Notes.md |
+| XO-01 (thread B) | 0034 | Joined at 0497a1e. Notes: Sources-Notes.md |
+| F-05 and XO-01 together at 0497a1e | 0033, 0034 | Full GitHub run passed. Neon passed on 1 January 2027 at 03:54 UTC: upgrade from 2fddc7d and fresh install, 26 conformance tests each |
+| DD-02 | 0035 | Built, waits for its review. See the section DD-02 |
+| DD-03, DD-04 | from 0036 | Next, in this order. The Owner approved stage 2 on 1 January 2027 |
 
 ## DD-01
 
@@ -27,7 +30,7 @@ Review round 1 of 3 passed at 3a7fb5b without a blocker. The full GitHub run at 
 | Deployment check: grow-only tables, and the health marker as a restricting column | none | Built |
 | Restore drill: a rule for every restricting column | none | Built |
 
-The next free number is 0034. Another thread asks for a number when its branch joins.
+The next free number is 0036. Another thread asks for a number when its branch joins.
 
 ### Defect of api.close_run, corrected in 0022
 
@@ -86,13 +89,49 @@ The test "an incremental census" in export.db.test.ts failed now and then on Git
 | No. | Point | Needed before |
 | --- | --- | --- |
 | L1 | Restore drill (drill.ts, restrict): a column whose restored and captured values are equal is skipped before its rule runs. With restored person X, captured person Y and health_also empty in both, X is lost from the marker. Skip health_also only when both marker columns are equal, and test it through restrict | DD-06 |
-| L2 | When verified_through is empty, a first completed range that starts after slots_from still moves it, so a run can be closed with earlier days unread (report_coverage, 0019) | XO-01, or a first real mailbox |
-| L3 | Only active sources count when a run is closed. An expired, paused or unverified source is ignored. The design must say which sources a run had to read | The first step that sets one of these states |
+| L2 | Settled by XO-01. When verified_through is empty, a first completed range that starts after slots_from still moves it, so a run can be closed with earlier days unread (report_coverage, 0019) | XO-01, or a first real mailbox |
+| L3 | Settled by XO-01. Only active sources count when a run is closed. An expired, paused or unverified source is ignored. The design must say which sources a run had to read | The first step that sets one of these states |
 | L4 | Event mode sees only failures that were reported. A notification that nobody reported does not stop closed | Design limit, noted |
 | L5 | Acts that only a person may do are not enforced by row policy: closing an urgent notice, turning a switch of ops.config on again, a decision on a proposal, rows of version and permission history. No route offers these writes to a client today | PA-02 and OP-02 |
 | L6 | An editor of a family space can name another workspace as contributor of a row. The write function must bind it to the writer | OP-07 |
-| L7 | Four rules are right but have no denial test: add_own_actor on ops.version_history, own_pin, the user-only condition on wiki_authored_section, and the owner_account_id filter in access.run_is_whole | The next step that changes one of them, DD-02 at the latest |
+| L7 | Settled: the last one by XO-01, the other three by DD-02 in tables.db.test.ts. Four rules are right but have no denial test: add_own_actor on ops.version_history, own_pin, the user-only condition on wiki_authored_section, and the owner_account_id filter in access.run_is_whole | The next step that changes one of them, DD-02 at the latest |
+
+## DD-02
+
+Built from PR 2 at 95040d4: Data Design 07 (Stale edit), 09 (Correcting and withdrawing) and 12 (Version chain and the current row), API contract 05, rows A-89 and N231.
+
+| Part, all in migration 0035 | Tests |
+| --- | --- |
+| A change of no row names its reason in api.close_exception, api.review_claim and source.weigh: NOT_FOUND, STALE_VERSION with the present values, INVALID with the reason, or DENIED. DENIED is a row that the caller may read and not change. It leaves an audit row without the object | stale-edit.db.test.ts, slice.handler.test.ts |
+| A person can give another reason for a line that a person closed. It stays closed since the first time and by the first person. A line that Aidar, the filing or a newer message closed keeps its reason | stale-edit.db.test.ts |
+| Column reason of ops.exception for a refused write. Earlier lines stay as they are, with the reason in next_action | stale-edit.db.test.ts |
+| A record is replaced in one direction only, in every table with superseded_by, merged_into or duplicate_of. A review, an edition of a report, a kept edition and a line of the daily log have one successor at most, and nothing follows itself | chains.db.test.ts |
+| health.refuse_version and health.append_version write the next version of a health record. life.refuse_change and life.write_version do the same for a record that a person entered, with life.record_version | record-versions.db.test.ts |
+| The three denial tests of L7, and every append-only table refuses a change | tables.db.test.ts |
+
+No route calls the version functions yet. They come with OP-01 (health) and PA-02 (life). A route asks the refuse function first, then stores the statement and the receipt, and then writes.
+
+| No. | Decision or difference of DD-02 | Reason |
+| --- | --- | --- |
+| 1 | A chain is locked with a transaction lock on its table and scope, not with FOR UPDATE | The runtime role has no right to update a health row, so it cannot lock one |
+| 2 | The guard runs after the statement and a loader can defer it to the end of its transaction | The migration loads rows in the order of the old workbooks. MG-02 puts a fork or a cycle that it finds there on a line with restricted access, and it needs to see all rows of the person |
+| 3 | A new row in a table without versions may follow a row that its writer cannot read. Everywhere else the record that is named must be readable | Nothing that stood before can name a new row, so there is no cycle. A caller without the right to read a health record cannot say what replaces it |
+| 4 | The first change of a record that has no version yet also writes the version before it, with the action found | Otherwise the earlier value would be lost. Such a row can only come from Aidar itself or from the slice |
+| 5 | A correction drops as_printed and assistant_fields of the fields that it changes, and the run of the version before | These say something about the old value |
+| 6 | A stale answer about a health record takes its values from the current row. When the latest version is wrong, replaced or without its source, it has the version alone | An earlier value must not come back in an answer |
+| 7 | At the right version a claim that is decided already answers INVALID on disposition and no longer STALE_VERSION | Row A-89. The app shows the reason |
+| 8 | Family rows have the guard and no function that writes a version | OP-07 brings the routes of the family space |
+| 9 | A source that is only revoked closes nothing here. A record of a person is not found while all its sources are revoked, and comes back with any of them | Data Design 08, folder rule 16 |
+
+| Check of DD-02 | Result |
+| --- | --- |
+| Projects L1, L2 and L3, full local run | 1,833 of 1,835 passed. Two new tests counted the locks of the whole server and so saw those of another test file. They now count their own database, and both files passed again |
+| Project L4, interface | PASSED, 199 tests |
+| Mutation checks: 64 changes of 0020, 0021 and 0035, one at a time | 55 were found at once. Nine tests were added or made stricter, and now all 64 are found |
+| Upgrade of a database with rows, from 0034 to 0035 | PASSED, 367 rows in 35 tables, no row changed |
+| Type check, lint, scan, contracts, fixtures, build | PASSED |
+| Neon test project | NOT_RUN |
 
 ## Next action
 
-Finish F-05: review, join, Neon run. Then DD-02. It starts with N177, N187, N188, row A-77 and the four tests of L7.
+Review of DD-02, then the common branch and the Neon run. Then DD-03.

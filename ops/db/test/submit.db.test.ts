@@ -434,12 +434,14 @@ describe("closing a line", () => {
       },
     });
   });
-  it("refuses an old version and a closed line, and hides the lines of others", async () => {
+  it("refuses an old version, also of a closed line, and hides the lines of others", async () => {
     const exception = await line();
-    const stale = (row_version: number) => ({ outcome: "stale_version", current: { row_version, fields: {} } });
-    expect(await close(exception, { expected_version: 7 })).toEqual(stale(1));
+    const stale = (row_version: number, state: string, reason: string | null) => ({
+      ...{ outcome: "stale_version", current: { row_version, fields: { state, reason, note: null } } },
+    });
+    expect(await close(exception, { expected_version: 7 })).toEqual(stale(1, "open", null));
     await close(exception);
-    expect(await close(exception)).toEqual(stale(2));
+    expect(await close(exception)).toEqual(stale(2, "resolved", "handled_elsewhere"));
     const other = (db.seed.actors["U-A2"] as Actor).account;
     for (const [target, who] of [
       [await line(other), a],

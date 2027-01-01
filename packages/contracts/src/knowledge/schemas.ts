@@ -4,6 +4,7 @@ import {
   ClaimState,
   Cursor,
   contract,
+  Disposition,
   FolderClass,
   Id,
   Instant,
@@ -192,7 +193,6 @@ export const WikiPage = object({
 });
 
 // Claims of a meeting note (sections 05B and 05C, Data Design 09)
-const Disposition = z.enum(["accept", "correct", "defer", "reject", "undo"]);
 const CorrectedClaim = object({
   value: Text.optional().describe("The value of a decision"),
   statement: Text.optional(),

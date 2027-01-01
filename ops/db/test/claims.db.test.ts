@@ -44,6 +44,8 @@ type Reviewed = {
   issues?: { path: string[]; reason: string }[];
   current?: { row_version: number; fields: Record<string, unknown> };
 };
+/** The right version in a state that does not take this answer (Data Design 07, Stale edit). */
+const FORBIDDEN = { outcome: "invalid", issues: [{ path: ["disposition"], reason: "issue.not_allowed" }] };
 const NOTHING: Effects = {
   decisions_recorded: 0,
   knowledge_versions: 0,
@@ -228,11 +230,14 @@ describe("the review after the meeting of 12 February", () => {
 
   it("an accepted claim cannot be answered again and has no undo", async () => {
     for (const disposition of ["accept", "reject", "defer", "undo"]) {
-      const answer = await w.review(w.monday({ disposition, expected_version: 2, expected_fact_version: null }));
-      expect(answer, disposition).toMatchObject({
+      const answer = (expected_version: number) =>
+        w.review(w.monday({ disposition, expected_version, expected_fact_version: null }));
+      expect(await answer(2), disposition).toEqual(FORBIDDEN);
+      expect(await answer(1), disposition).toMatchObject({
         outcome: "stale_version",
-        current: { row_version: 2, fields: { state: "confirmed" } },
+        current: { row_version: 2, fields: { state: "confirmed", disposition: "accept" } },
       });
+      expect((await answer(1)).current?.fields.decided_at).toBeTruthy();
     }
   });
 
@@ -247,7 +252,7 @@ describe("the review after the meeting of 12 February", () => {
     expect(back.data).toMatchObject({ state: "proposed", undo_available: false, effects: NOTHING });
     expect((await w.list()).filter((c) => c.claim_id === body.claim_id)).toHaveLength(1);
     expect(await w.count("knowledge.suppression", "lifted_at is null")).toBe(0);
-    expect((await w.review({ ...body, expected_version: 3, disposition: "undo" })).outcome).toBe("stale_version");
+    expect(await w.review({ ...body, expected_version: 3, disposition: "undo" })).toEqual(FORBIDDEN);
 
     await w.review({ ...body, expected_version: 3 });
     const all = await w.list({ note_revision_id: noteId(w.owner(), "NOTE-NW-0212", 2) });
@@ -486,7 +491,7 @@ describe("a note that was edited after the confirmation", () => {
       ["declined", false],
     ]);
     const undone = await w.review({ claim_id: w.claim("CLAIM-ACT-2", 1), expected_version: 2, disposition: "undo" });
-    expect(undone.outcome).toBe("stale_version");
+    expect(undone).toEqual(FORBIDDEN);
     const monday = await w.review(w.monday());
 
     await seedMeetings(w.db.admin, w.owner(), 3);
