@@ -76,6 +76,8 @@ const lostItems = (before, after) =>
 
 // The rows that a migration adds on purpose: 0044 gives each active workspace the job that builds its projections.
 const ADDED = { "ops.job": { kind: "rebuild", each: "access.tenant" } };
+// A route that a migration opens for writing: 0066 the one that takes a file out of the Inbox.
+const ROUTES = ["mcp:claim_intake"];
 
 /** The owner of the tables sees no row under forced row security, so it is lifted inside this transaction only. */
 async function lift(c) {
@@ -118,9 +120,12 @@ const textOf = (row, columns) => JSON.stringify(columns.map((name) => (name in r
 
 async function add(c, file) {
   const { seedTenants } = await load("ops/db/test/seed.ts");
-  const { seedHome0412, seedSlice } = await load("ops/db/test/slice-seed.ts");
-  // The previous version may be older than the seed of the briefs and rules, so that one comes from the new version.
-  const { seedKept } = await import(pathToFileURL(join(process.env.CURRENT_DIR, "ops/db/test/slice-seed.ts")).href);
+  const seeds = await load("ops/db/test/slice-seed.ts");
+  const { seedHome0412, seedSlice } = seeds;
+  // A version before PA-02 has no seed of the briefs and rules, so there it comes from the new version.
+  const { seedKept } = seeds.seedKept
+    ? seeds
+    : await import(pathToFileURL(join(process.env.CURRENT_DIR, "ops/db/test/slice-seed.ts")).href);
   const { seedAnswers, seedMeetings, seedReviewDay } = await load("ops/db/test/northwind-seed.ts");
   const { forced } = await lift(c);
   await mayWithdraw(c, true);
@@ -192,6 +197,12 @@ function expected(name, before, after, said) {
 
 /** The rows of a table without the intended new ones. They have to be one for each active row of the table that `each` names. */
 function without(name, before, after, said) {
+  if (name === "access.write_route") {
+    const has = (route) => before[name].some((row) => row.route === route);
+    const opened = after[name].map((row) => row.route).filter((route) => ROUTES.includes(route) && !has(route));
+    if (opened.length > 0) said.push(`new rows in ${name} as intended: ${opened.join(", ")}`);
+    return after[name].filter((row) => !opened.includes(row.route));
+  }
   const rule = ADDED[name];
   const is = (row) => row.kind === rule?.kind;
   if (!rule || before[name].some(is) || !after[name].some(is)) return after[name] ?? [];
