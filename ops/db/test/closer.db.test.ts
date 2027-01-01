@@ -190,9 +190,12 @@ describe("what aidar_ctx keeps", () => {
   it("is a right on each table that its functions name, and on no other", async () => {
     const { rows } = await db.admin.query(
       `${SOURCES}, t as (${TABLES}) select t.name, has_any_column_privilege('aidar_ctx', t.oid, 'SELECT, INSERT, UPDATE') as held,
-         exists (select 1 from f where f.prosrc ~ ('\\m' || replace(t.name, '.', '\\.') || '\\M(?!\\()')) as named from t`,
+         exists (select 1 from f where f.prosrc ~ ('\\m' || replace(t.name, '.', '\\.') || '\\M(?!\\()')) as named from t order by t.name`,
     );
-    expect(rows.filter(({ held, named }) => held !== named)).toEqual([]);
+    // A trigger of evidence reads whom its record concerns, as the role that writes the evidence. And the view of the open
+    // changes reads which revision was approved.
+    const unnamed = ["life.event", "life.proposal_decision"];
+    expect(rows.filter(({ held, named }) => held !== named).map(({ name }) => name)).toEqual(unnamed);
     expect(rows.filter(({ held }) => held).length).toBeGreaterThan(10);
   });
 
@@ -205,6 +208,7 @@ describe("what aidar_ctx keeps", () => {
     expect(
       Object.fromEntries(rows.filter((row) => row.tables).map((row) => [row.name.split("(")[0], row.tables])),
     ).toEqual({
+      "access.coming_target": ["life.effect", "life.external_target"],
       "access.entry_is_hidden": ["life.external_target"],
       "access.event_is_named": [
         "knowledge.case_link",
@@ -214,12 +218,69 @@ describe("what aidar_ctx keeps", () => {
         "source.source_event",
       ],
       "access.job_listed": ["source.connection", "source.drive_binding"],
+      "access.pending_changes": [
+        "life.effect",
+        "life.effect_check",
+        "life.external_target",
+        "life.open_change",
+        "life.proposal",
+        "source.connection",
+      ],
       "access.run_gaps": ["source.connection", "source.coverage"],
+      "access.take_effect_report": ["life.effect", "life.effect_check", "life.external_target", "source.connection"],
       "ops.claim_jobs": ["source.folder_binding"],
+      "ops.lease_sweep": ["source.connection", "source.drive_binding"],
       "ops.follow_job": ["ops.exception"],
+      "source.answer_entry": ["source.filing", "source.folder_binding", "source.intake", "source.item_revision"],
       "source.classes_of": ["source.folder_binding"],
+      "source.end_entries": ["source.intake", "source.item_revision"],
+      "source.end_reading": ["source.intake", "source.item_revision"],
       "source.end_uploads": ["source.upload"],
+      "source.enter_file": [
+        "life.event_evidence",
+        "source.connection",
+        "source.drive_item",
+        "source.evidence",
+        "source.filing",
+        "source.intake",
+        "source.item_revision",
+      ],
+      "source.event_from_file": ["source.evidence", "source.intake", "source.item_revision"],
       "source.expire_uploads": ["source.upload"],
+      "source.holds_lease": ["source.intake"],
+      "source.is_filed": ["life.event_evidence", "source.evidence", "source.filing", "source.item_revision"],
+      "source.knows_file": ["source.connection", "source.drive_item"],
+      "source.lease_intake": ["source.intake", "source.item_revision"],
+      "source.name_file": [
+        "life.event_evidence",
+        "source.connection",
+        "source.drive_item",
+        "source.evidence",
+        "source.filing",
+        "source.folder_binding",
+        "source.intake",
+        "source.item_revision",
+      ],
+      "source.named_question": ["source.connection", "source.drive_item", "source.intake", "source.item_revision"],
+      "source.own_file": ["source.drive_item", "source.evidence", "source.intake", "source.item_revision"],
+      "source.read_before": ["source.drive_item", "source.intake", "source.item_revision"],
+      "source.register_beside": [
+        "source.connection",
+        "source.drive_item",
+        "source.evidence",
+        "source.folder_binding",
+        "source.intake",
+        "source.item_revision",
+        "source.registered",
+      ],
+      "source.register_named": [
+        "source.connection",
+        "source.drive_item",
+        "source.evidence",
+        "source.intake",
+        "source.item_revision",
+      ],
+      "source.renew_lease": ["source.intake"],
       "source.upload_address": ["source.upload"],
       "source.waits_since": ["source.connection", "source.drive_binding", "source.scan_checkpoint"],
     });

@@ -6,7 +6,7 @@ import type { TextKey } from "./text.ts";
 import type { FieldValue, ProposedField as Given } from "./types.ts";
 
 export type Shape =
-  | ("text" | "day" | "moment" | "number" | "year" | "money" | "yes" | "person" | "service" | "record")
+  | ("text" | "long" | "day" | "moment" | "number" | "year" | "money" | "yes" | "person" | "service" | "record")
   | ("case_part" | "type" | "signed" | "class" | "repeats" | "birthday" | "triggers" | "expiries");
 export type Line = readonly [name: string, shape: Shape, needed?: "needed"];
 const LOG: readonly Line[] = [
@@ -31,12 +31,12 @@ export const FORMS = {
   case_experience: [
     ...([
       ["case", "record", "needed"],
-      ["procedure", "text"],
-      ["lead_times", "text"],
-      ["lessons", "text"],
+      ["procedure", "long"],
+      ["lead_times", "long"],
+      ["lessons", "long"],
     ] as const),
     ...([
-      ["warnings", "text"],
+      ["warnings", "long"],
       ["triggers", "triggers"],
       ["re_verify_on", "day"],
     ] as const),
@@ -210,6 +210,8 @@ function held(name: string, shape: Shape, value: FieldValue | null, zone: string
 }
 const UNSAID = (name: string): Values => ({ [more(name, "unit")]: "month", [more(name, "from")]: "due" });
 
+/** Of the number of an account, a card or a membership Aidar keeps no more characters than this (PUB-04). */
+const KEPT = 3;
 const NUMBER = /^-?\d{1,18}(\.\d{1,9})?$/;
 /** What keeps a field from being sent, as a key and the field that it names. */
 export type Problem = { key: TextKey; field: string };
@@ -218,6 +220,7 @@ function read(name: string, shape: Shape, form: Values, zone: string): Read {
   const get = (rest: string) => (form[more(name, rest)] ?? "").trim();
   const first = (form[name] ?? "").trim();
   if (!first) return { value: null };
+  if (name === "reference" && first.length > KEPT) return { problem: "add_three" };
   switch (shape) {
     case "moment":
       return { value: get("time") ? instantOf(first, get("time"), zone) : first };
@@ -258,6 +261,48 @@ function read(name: string, shape: Shape, form: Values, zone: string): Read {
   }
 }
 
+/** What was typed as a page shows it. `named` has the titles behind the identifiers of a person and of a record. */
+function seen(shape: Shape, value: unknown, named: (id: string) => string): FieldValue {
+  const text = `${value}`;
+  switch (shape) {
+    case "day":
+      return { on: text };
+    case "moment":
+      return text.length === 10 ? { on: text } : { at: text };
+    case "number":
+      return { number: text, unit: null };
+    case "money":
+      return value as { amount: string; currency: string };
+    case "yes":
+      return { yes: value === true };
+    case "person":
+    case "record":
+      return { record: { kind: shape, id: text, title: { text: named(text) } } };
+    case "service":
+      return { service: text } as FieldValue;
+    case "type":
+    case "signed":
+    case "class":
+    case "case_part":
+      return { word: text };
+    case "repeats":
+      return { repeats: value } as FieldValue;
+    case "birthday": {
+      const { month, day, year } = value as { month: number; day: number; year?: number };
+      return { birthday: { month, day, year: year ?? null } };
+    }
+    case "triggers":
+    case "expiries":
+      return {
+        rows: (value as { words?: string; amount?: string; on?: string }[]).map(({ words, amount, on }) => ({
+          ...{ text: words ?? null, amount: amount ?? null, on: on ?? null },
+        })),
+      };
+    default:
+      return { text };
+  }
+}
+
 /** The form of one kind: what it holds at first, which fields belong together, and what was typed as the contract has it. */
 export function recordForm(kind: FormKind, given: readonly Given[], zone: string, only = false) {
   const named = new Map(given.map(({ field, value }) => [field, value]));
@@ -267,10 +312,32 @@ export function recordForm(kind: FormKind, given: readonly Given[], zone: string
     ...next,
     ...Object.fromEntries(lists.map((name) => [name, mergeRows(form[name], known[name], newer[name])])),
   });
+  const now: Values = Object.assign(
+    {},
+    ...lines.map(([name, shape]) => held(name, shape, named.get(name) ?? null, zone)),
+  );
   return {
-    ...{ lines, settle },
+    ...{ lines, settle, now },
     parts: lines.map(partOf),
-    now: Object.assign({}, ...lines.map(([name, shape]) => held(name, shape, named.get(name) ?? null, zone))) as Values,
+    /** What a new record still lacks: a field that is needed, or the first one of a part whose others were filled. */
+    lacks({ form }: Draft): Problem | null {
+      const given = (name: string) => (form[name] ?? "").trim();
+      for (const line of lines) {
+        const [name, , needed] = line;
+        if (given(name)) continue;
+        if (needed) return { key: "pro_give", field: name };
+        if (partOf(line).some((part) => given(part) !== (now[part] ?? ""))) return { key: "add_alone", field: name };
+      }
+      return null;
+    },
+    /** The fields that were typed, each as it will stand. One that is not complete yet is left out. */
+    changes({ form, typed }: Draft, title: (id: string) => string): { field: string; value: FieldValue | null }[] {
+      return lines.flatMap(([name, shape]) => {
+        const found = typed(name) ? read(name, shape, form, zone) : null;
+        if (!found || "problem" in found) return [];
+        return [{ field: name, value: found.value === null ? null : seen(shape, found.value, title) }];
+      });
+    },
     typed({ form, typed }: Draft): { fields: Record<string, unknown> } | { problem: Problem } {
       const fields: Record<string, unknown> = {};
       for (const [name, shape, needed] of lines.filter(([name]) => typed(name))) {

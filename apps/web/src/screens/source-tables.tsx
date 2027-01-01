@@ -1,11 +1,13 @@
 // What Aidar reads (UX 21.2): each source, each class of its folders, the chosen folders, and what is never read.
 // "Verified" stands only where the service says until when. Everything else has a word of its own.
-import type { ReactNode } from "react";
-import { formatDay } from "../format.ts";
+import { type ReactNode, useState } from "react";
+import { formatDate, formatDay } from "../format.ts";
 import { Chip, Panel, Table, type Tone, useAnswer, useApp, Waiting } from "../parts.tsx";
+import { Refusal, Said } from "../sheet.tsx";
+import { useStep } from "../step.ts";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
-import type { Source, Sources } from "../types.ts";
+import type { Source, Sources, UnmuteReceipt } from "../types.ts";
 import { OlderCopy } from "./answered.tsx";
 import { MailBlock } from "./mail.tsx";
 
@@ -111,6 +113,21 @@ function ClassState({ source, one }: { source: Source; one: FolderClass }) {
   return <Until until={until} />;
 }
 
+/** Which days of a calendar the last lists held. An entry after them is not known to be missing. */
+function CalendarDays({ one: { near_until, full_until, full_verified_through } }: { one: FolderClass }) {
+  const { text, place } = useApp();
+  const { t } = text;
+  const day = (value: string) => formatDate(value, place.zone, place.locale, false);
+  return (
+    <>
+      {near_until && <small>{t("src_near_until", { day: day(near_until) })}</small>}{" "}
+      {full_until && full_verified_through && (
+        <small>{t("src_full_until", { day: day(full_until), when: formatDay(full_verified_through, place) })}</small>
+      )}
+    </>
+  );
+}
+
 function FolderState({ source, folder }: { source: Source; folder: Folder }) {
   const { t } = useApp().text;
   if (source.state !== "active") return <Cell tone="unavailable" word={t(`src_state_${source.state}`)} />;
@@ -191,7 +208,10 @@ export function SourceTables({ copy: { home } }: { copy: Copy }) {
             id: source.source_id,
             cells: [
               <>
-                {source.alias} <small>{t(`src_kind_${source.kind}`)}</small>
+                {source.alias}{" "}
+                <small>
+                  {[t(`src_kind_${source.kind}`), source.write_target?.list_name].filter(Boolean).join(", ")}
+                </small>
               </>,
               uses(source),
               <SourceState key="state" source={source} late={late.has(source.source_id)} />,
@@ -215,7 +235,10 @@ export function SourceTables({ copy: { home } }: { copy: Copy }) {
                   {t(`src_class_${one.folder_class}`)} <small>{source.alias}</small>
                 </>,
                 t(often(one, source.kind)),
-                <ClassState key="state" {...{ source, one }} />,
+                <>
+                  <ClassState {...{ source, one }} /> <CalendarDays one={one} />
+                  {one.moved_mail_unknown && <small>{t("src_moved_mail")}</small>}
+                </>,
               ],
             }))}
           />
@@ -266,7 +289,62 @@ export function SourceTables({ copy: { home } }: { copy: Copy }) {
           />
         </Panel>
       )}
+      <MutedSenders sources={sources} />
       {mail}
+    </>
+  );
+}
+
+/** The senders whose urgent marks raise nothing, because the person said so when a line was closed (UX 03.7). */
+function MutedSenders({ sources }: { sources: Source[] }) {
+  const { text, place } = useApp();
+  const { t } = text;
+  const { off, refused, act } = useStep<UnmuteReceipt>(QUESTION);
+  const [again, setAgain] = useState<string | null>(null);
+  const senders = sources.flatMap(({ source_id, alias, muted_senders = [] }) =>
+    muted_senders.map((sender) => ({ ...sender, source_id, alias })),
+  );
+  async function count(id: string, key: string, domain: string): Promise<void> {
+    setAgain(null);
+    const path = `/api/v1/sources/${encodeURIComponent(id)}/muted-senders/${encodeURIComponent(key)}`;
+    if (await act(path, undefined, "DELETE")) setAgain(domain);
+  }
+  return (
+    <>
+      {again && <Said>{t("src_counts_again", { domain: again })}</Said>}
+      {refused && <Refusal refused={refused} />}
+      {senders.length > 0 && (
+        <Panel title={t("src_muted")}>
+          <Table
+            label={t("src_muted")}
+            columns={[
+              { head: t("src_sender"), width: 40 },
+              { head: t("since"), width: 24 },
+              { head: t("act_step"), width: 36 },
+            ]}
+            rows={senders.map(({ source_id, alias, key, domain, since }) => ({
+              id: `${source_id} ${key}`,
+              cells: [
+                <>
+                  {domain} <small>{alias}</small>
+                </>,
+                formatDay(since, place),
+                <button
+                  key="again"
+                  type="button"
+                  className="more"
+                  aria-disabled={off || undefined}
+                  aria-label={`${t("src_count_again")}: ${domain}`}
+                  onClick={() => !off && count(source_id, key, domain)}
+                >
+                  {t("src_count_again")}
+                </button>,
+              ],
+            }))}
+          />
+          <p className="muted">{t("src_muted_note")}</p>
+        </Panel>
+      )}
     </>
   );
 }

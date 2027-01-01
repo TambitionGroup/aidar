@@ -279,7 +279,7 @@ describe("PA-02 approve what was said", () => {
     made.proposal({ kind: "entry", title: String(fields.what ?? "Sample"), content: { fields }, ...more });
 
   it("makes the record once, with the person as its witness", async () => {
-    const id = await said({ what: "Renew the parking permit", due: "2027-04-20", reminder: "2027-04-10" });
+    const id = await said({ what: "Renew the parking permit", due: "2027-04-20", remind_on: "2027-04-10" });
     const { data } = await decide(id, "approve");
     expect(data).toMatchObject({ stage: "recorded", became: { kind: "deadline", row_version: 1 }, event: null });
     expect(await itemOf(data.became.id)).toMatchObject({ title: "Renew the parking permit", due_on: "2027-04-20" });
@@ -476,9 +476,9 @@ describe("PA-02 approve a rule", () => {
     expect(answer.outcome).not.toBe("committed");
     expect((await decide(await change(gone, mine), "approve")).outcome).toBe(answer.outcome);
     // An item about both people may take the words about one of them.
-    const shared = await item("Ask about both sample letters", {}, [owner.self, id]);
+    const shared = await item("Collect the winter tyres", {}, [owner.self, id]);
     const record = { kind: "deadline", id: shared, version: (await itemOf(shared)).row_version };
-    const content = { record, action: "correct", fields: { what: "Ask about one sample letter" } };
+    const content = { record, action: "correct", fields: { what: "Collect four winter tyres" } };
     const words = await made.proposal({ kind: "entry", entry_type: "change", title: "Change", content, ...mine });
     expect(await decide(words, "approve")).toMatchObject({ outcome: "committed" });
   });

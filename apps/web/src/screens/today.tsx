@@ -8,7 +8,7 @@ import { Icon, type IconName, Mark } from "../icons.tsx";
 import { MailRow } from "../mail.tsx";
 import { Notices } from "../notices.tsx";
 import { Chip, Header, Link, Outside, Screen, type Tone, toneOf, useApp, useWide } from "../parts.tsx";
-import { attentionPath, type Bucket, briefPath, itemPath } from "../route.ts";
+import { agendaPath, attentionPath, type Bucket, briefPath, itemPath } from "../route.ts";
 import { hasPage, ShortRow, targetOf, useButton } from "../row.tsx";
 import { SignInLine, signInNotice } from "../sign-in-notice.tsx";
 import type { Copy } from "../store.ts";
@@ -81,7 +81,11 @@ function Counter({ bucket, icon, tone, first }: (typeof COUNTERS)[number] & { fi
   // Said after the figure and the label, so that the spoken name holds the words on the screen.
   const said = [known !== "verified" && t(known), stale && t("stale"), t("opens_list")].filter(Boolean);
   return (
-    <Link to={attentionPath(bucket)} className="counter" data-bucket={bucket}>
+    <Link
+      to={bucket === "agenda_today" ? agendaPath() : attentionPath(bucket)}
+      className="counter"
+      data-bucket={bucket}
+    >
       <span className={`figure ${quiet ? "quiet" : `tone-${tone}`}`}>
         {(count.value !== 0 || known !== "verified" || stale) && <Icon name={mark} size={14} />}
         <span data-figure>{figure}</span>

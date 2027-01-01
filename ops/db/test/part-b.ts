@@ -17,7 +17,7 @@ const STAND_INS: [signature: string, body: string][] = [
      declare v_id uuid := p_link;
      begin
        if v_id is null then
-         v_id := life.make_item(jsonb_build_object('title', p_fields -> 'what', 'due_on', p_fields -> 'due', 'remind_on', p_fields -> 'reminder'), p_persons, p_evidence, p_receipt);
+         v_id := life.make_item(jsonb_build_object('title', p_fields -> 'what', 'due_on', p_fields -> 'due', 'remind_on', p_fields -> 'remind_on'), p_persons, p_evidence, p_receipt);
        end if;
        if p_evidence is null then perform life.item_statement(v_id); end if;
        return (select jsonb_build_object('id', o.obligation_id, 'row_version', o.row_version, 'disposition', case when p_link is null then 'entered' else 'joined' end) from life.item o where o.obligation_id = v_id);

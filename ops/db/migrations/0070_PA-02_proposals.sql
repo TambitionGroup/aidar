@@ -53,11 +53,6 @@ end $$;
 grant execute on function life.keep_made_under() to aidar_app;
 create trigger made_under before insert on life.proposal_revision for each row execute function life.keep_made_under();
 
--- False: the operator found the intended state at the provider before it wrote anything.
-alter table life.effect add column wrote boolean;
-select ops.open_columns('life.effect', '{wrote}');
-grant update (wrote) on life.effect to aidar_app;
-
 ------------------------------------------------------------------------------------------------------------------------
 -- The changes of the approved revision
 ------------------------------------------------------------------------------------------------------------------------
@@ -72,12 +67,13 @@ $$;
 -- and what the change came to, tested from the top.
 create view life.approved_change with (security_invoker = true) as
 select c.tenant_id, c.proposal_id, c.revision_no, c.item_no, c.effect_id, c.external_target_id, c.attempt_no, c.writeback_kind, c.state, c.error_class, c.wrote, c.attempted_action,
-  c.provider_readback, c.recorded_at, c.since, c.ended_at, c.ended_as, c.ended_decision_no, c.late_open, k.check_no, k.asked_at, k.checked_at, k.outcome, k.readback as check_readback,
+  c.provider_readback, c.read_at, c.recorded_at, c.since, c.ended_at, c.ended_as, c.ended_decision_no, c.late_open, k.check_no, k.asked_at, k.checked_at, k.outcome, k.readback as check_readback,
   case when c.late_open then 'written_late' when c.ended_as = 'moved' then 'needs_approval' when c.ended_as is not null then c.ended_as
     when c.state = 'verified' then case when c.wrote is false then 'already_done' else 'written' end
     when c.state in ('hold', 'failed') then 'blocked' when c.state = 'uncertain' then 'outcome_unknown' else 'waiting' end as result
 from (
-  select f.*, row_number() over (partition by f.tenant_id, f.proposal_id, f.item_no order by f.attempt_no desc, f.effect_id) as newest,
+  select f.tenant_id, f.proposal_id, f.revision_no, f.item_no, f.effect_id, f.external_target_id, f.attempt_no, f.writeback_kind, f.state, f.error_class, f.wrote, f.attempted_action,
+    f.provider_readback, f.read_at, f.recorded_at, f.ended_at, f.ended_as, f.ended_decision_no, f.late_open, row_number() over (partition by f.tenant_id, f.proposal_id, f.item_no order by f.attempt_no desc, f.effect_id) as newest,
     min(f.recorded_at) over (partition by f.tenant_id, f.proposal_id, f.item_no) as since
   from life.effect f where f.proposal_id is not null and f.revision_no = (select d.revision_no from life.proposal_decision d
     where d.tenant_id = f.tenant_id and d.proposal_id = f.proposal_id and d.decision = 'approve' order by d.decision_no desc limit 1)) c
@@ -92,27 +88,12 @@ from life.approved_change c where c.ended_at is null and c.state <> 'verified'
 union all
 select f.tenant_id, f.proposal_id, f.revision_no, f.item_no, f.effect_id, f.external_target_id, f.attempt_no, f.writeback_kind, f.state, f.attempted_action, f.recorded_at, f.recorded_at
 from life.effect f where f.proposal_id is null and f.ended_at is null and f.state <> 'verified';
-grant select on life.approved_change to aidar_app;
-
-------------------------------------------------------------------------------------------------------------------------
--- Who would write it
-------------------------------------------------------------------------------------------------------------------------
-
--- Why no client of this account would get a change for these persons now, or null. XO-05 adds the calendar or the task list.
-grant create on schema access to aidar_ctx;
-set local role aidar_ctx;
-create function access.effect_writer_missing(p_persons uuid[]) returns text
-language sql stable security definer set search_path = pg_catalog, access, pg_temp as $$
-  select case when w.client_grant_id is null then 'no_writer' when g.client_grant_id is null or g.revoked_at is not null or not 'aidar.effects' = any (g.scopes) then 'client_paused'
-    when not (p_persons <@ coalesce(g.health_read_subject_ids, '{}') and p_persons <@ coalesce(g.health_write_subject_ids, '{}')) then 'no_health_right' end
-  from (select 1) one
-  left join access.writer_role w on w.tenant_id = access.ctx_tenant() and w.account_id = access.ctx_actor() and w.function = 'effects'
-  left join access.client_grant g on g.tenant_id = w.tenant_id and g.client_grant_id = w.client_grant_id
-$$;
-revoke execute on function access.effect_writer_missing(uuid[]) from public;
-grant execute on function access.effect_writer_missing(uuid[]) to aidar_app;
-set local role aidar_ddl;
-revoke create on schema access from aidar_ctx;
+grant select on life.approved_change to aidar_app, aidar_ctx;
+-- The list of an operator is made from the same changes (access.pending_changes).
+create policy ctx_named on life.proposal_decision for select to aidar_ctx using (tenant_id = (select access.ctx_tenant()));
+grant select (tenant_id, proposal_id, revision_no, decision, decision_no) on life.proposal_decision to aidar_ctx;
+grant select (ended_as, ended_decision_no) on life.effect to aidar_ctx;
+grant select (readback) on life.effect_check to aidar_ctx;
 
 ------------------------------------------------------------------------------------------------------------------------
 -- The stage of a proposal
@@ -136,7 +117,7 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
     select p.*, c.late, c.failed, c.unknown, c.held, c.prepared, c.last_at, c.proposal_id is not null as written, d.approved, d.by_client, d.last_decided,
       p.state = 'proposed' and p.expires_at <= p_at as expired,
       case when p.changes_provider and (p.state = 'proposed' or p.state = 'approved' and c.prepared) then coalesce(
-        case when r.made_under <> ops.marker_key(p.health_subject_id, p.health_also) then 'text_needed' end, access.effect_writer_missing(ops.marker_key(p.health_subject_id, p.health_also))) end as held_by,
+        case when r.made_under <> ops.marker_key(p.health_subject_id, p.health_also) then 'text_needed' end, access.effect_writer(ops.marker_key(p.health_subject_id, p.health_also))) end as held_by,
       exists (select 1 from life.proposal_revision v join source.evidence e on e.evidence_id = v.evidence_id
         where v.proposal_id = p.proposal_id and e.reported_through is not null and e.stated_by = access.ctx_actor()) as said
     from life.proposal p join life.proposal_revision r on r.proposal_id = p.proposal_id and r.revision_no = p.current_revision_no

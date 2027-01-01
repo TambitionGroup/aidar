@@ -25,6 +25,11 @@ const KEY = {
     use: "report_calendar. mode is list or check, part the number of the part from 1, also for the answers to missing entries.",
     example: { role: "R2", binding: "b-5", policy: DIGEST, date: "2027-03-13", hour: "09", mode: "list", part: 1 },
   },
+  tasks: {
+    pattern: "{role}/tasks/{binding}/{policy}/{date}/{hour}/{mode}/{part}",
+    use: "report_tasks. mode is list or check, part the number of the part from 1, also for the answers to missing tasks.",
+    example: { role: "R2", binding: "b-6", policy: DIGEST, date: "2027-03-13", hour: "08", mode: "list", part: 1 },
+  },
   event_coverage: {
     pattern: "{role}/coverage/{binding}/{folder_class}/{reference}/{attempt}",
     use: "report_coverage of one message. attempt is 1, or next_attempt of get_context. For a notification that names no message its own reference stands here, with attempt 1.",
@@ -46,9 +51,14 @@ const KEY = {
     example: { role: "R3", scope: "personal", date: "2027-03-13", edition: "original" },
   },
   effect: {
-    pattern: "{role}/effect/{effect}/{attempt}",
-    use: "report_effect.",
-    example: { role: "R4", effect: "e-5", attempt: 1 },
+    pattern: "{role}/effect/{effect}/{attempt}/{check}/{read}",
+    use: "report_effect. check is the number of the check, - for a write. read is the time of the reading after it in UTC, - without one.",
+    example: { role: "R4", effect: "e-5", attempt: 1, check: "-", read: "20270313T130500Z" },
+  },
+  intake_claim: {
+    pattern: "{role}/claim/{reference}/{date}/{number}",
+    use: "claim_intake. reference is what you name: the destination, the intake_id, the provider_ref or the name. number counts your claims of it on this day from 1. The same key again only renews the lease that it gave.",
+    example: { role: "R5", reference: "d-2", date: "2027-03-13", number: 1 },
   },
   intake_findings: {
     pattern: "{role}/findings/{intake}/{revision}/{lease}",

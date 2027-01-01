@@ -571,11 +571,45 @@ describe("too much that is gone", () => {
     await gone(await list(DAY, all.slice(11), near("10")), "10");
     const [line] = await openLines();
     const numbers = { first: DAY, last: "2027-04-20", held: 24, listed: 13, would_end: 11 };
-    expect(line.detail).toEqual({ ...numbers, read_at: expect.any(String) });
+    expect(line.detail).toEqual({ ...numbers, read_at: expect.any(String), which: expect.any(String) });
     expect(Date.parse(line.detail.read_at)).toBe(Date.parse(at(DAY, "10")));
     await gone(await list(DAY, [...all.slice(13), entry("new", DAY, "19:00")], near("11")), "11");
     const lines = await openLines();
     expect(lines).toMatchObject([{ exception_id: line.exception_id, detail: { held: 24, listed: 12, would_end: 13 } }]);
+  });
+  it("takes no answer about an older reading: what the person saw is what ends", async () => {
+    const all = many(24);
+    await list(DAY, all);
+    await gone(await list(DAY, all.slice(11), near("10")), "10");
+    const [read] = await openLines();
+    expect(read).toMatchObject({ row_version: 1, detail: { would_end: 11 } });
+    // The same entries are gone once more. That is no news.
+    await gone(await list(DAY, all.slice(11), near("11")), "11");
+    expect(await openLines()).toMatchObject([{ row_version: 1 }]);
+    // Now all of them are gone. An answer about eleven ends nothing.
+    await gone(await list(DAY, [], near("12")), "12");
+    const [now] = await openLines();
+    expect(now).toMatchObject({ row_version: 2, detail: { would_end: 24 } });
+    for (const reason of ["removed_there", "reading_wrong"])
+      expect(await close(reason, read)).toMatchObject({ outcome: "stale_version", current: { row_version: 2 } });
+    expect((await held(db.admin)).filter((x) => x.state === "cancelled")).toEqual([]);
+    expect((await close("removed_there", now)).outcome).toBe("committed");
+    expect((await held(db.admin)).filter((x) => x.state === "cancelled")).toHaveLength(24);
+  });
+  it("takes no answer either when as many other entries are gone", async () => {
+    // More than 50 are taken at once, so one list changes them all.
+    const two = (k: number) => String(k).padStart(2, "0");
+    const all = Array.from({ length: 104 }, (_, k) =>
+      entry(`m-${k}`, DAY, `${two(8 + Math.floor(k / 12))}:${two((k % 12) * 5)}`),
+    );
+    await list(DAY, all);
+    await list(DAY, all.slice(52), near("10"));
+    const [read] = await openLines();
+    await list(DAY, all.slice(0, 52), near("11"));
+    const [now] = await openLines();
+    expect([read.detail.would_end, now.detail.would_end]).toEqual([52, 52]);
+    expect(now).toMatchObject({ exception_id: read.exception_id, row_version: 2 });
+    expect((await close("removed_there", read)).outcome).toBe("stale_version");
   });
   it("is not settled by the list of the next day, which says nothing about the days before it", async () => {
     const later = Array.from({ length: 20 }, (_, k) =>

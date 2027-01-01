@@ -307,7 +307,7 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
     'approved', (select jsonb_build_object('at', d.decided_at, 'self', d.actor_kind = 'user' and d.actor = access.ctx_actor()) from life.proposal_decision d
       where d.proposal_id = p.proposal_id and d.decision = 'approve' order by d.decision_no desc limit 1),
     'sent', case when c.effect_id is not null then jsonb_build_object('at', c.recorded_at, 'attempt', c.attempt_no, 'state', c.state) end,
-    'read_back', case when c.state = 'verified' then jsonb_build_object('at', coalesce(c.checked_at, c.recorded_at)) end, 'error', c.error_class,
+    'read_back', case when c.state = 'verified' then jsonb_build_object('at', coalesce(c.read_at, c.checked_at, c.recorded_at)) end, 'error', c.error_class,
     'check', case when c.check_no is not null then jsonb_build_object('asked_at', c.asked_at, 'checked_at', c.checked_at, 'outcome', c.outcome,
       'found', case when c.outcome = 'different' and p.health_subject_id is null and c.check_readback is not null then jsonb_build_object('text', c.check_readback -> 'title', 'times', life.times_of(c.check_readback)) end) end,
     'ended', case when c.ended_at is not null then jsonb_build_object('at', c.ended_at, 'as', c.ended_as, 'self', life.decided_self(p.proposal_id, c.ended_decision_no)) end,

@@ -109,11 +109,10 @@ export function ServicePage({ number }: { number: number }) {
 
 const areaOf = (surface: Later): string => {
   for (const [hub, names] of Object.entries(HUBS)) if (names.some((name) => name === surface)) return `/${hub}`;
-  return surface === "inbox" ? "/inbox" : surface === "search" ? "/" : "/menu";
+  return surface === "search" ? "/" : "/menu";
 };
 export function LaterPage({ surface }: { surface: Later }) {
   const { t } = useApp().text;
   const tab = areaOf(surface);
-  const back = tab === "/inbox" ? "/" : tab;
-  return <NotBuilt title={t(`s_${surface}`)} about={t(`about_${surface}`)} {...{ tab, back }} />;
+  return <NotBuilt title={t(`s_${surface}`)} about={t(`about_${surface}`)} tab={tab} back={tab} />;
 }

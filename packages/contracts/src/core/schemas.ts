@@ -407,14 +407,14 @@ export const ExceptionReceipt = object({
 });
 
 // Events
-const PolicyRenewal = object({
+export const PolicyRenewal = object({
   kind: z.literal("policy_renewal"),
   instance_ref: Id.describe("The policy instance. Issuer, instance and term identify the event."),
   term_end: LocalDate,
   state: EventState,
   quote: Money.optional().describe("A quote is not a payment"),
 });
-const Locator = object({
+export const Locator = object({
   page: z.int().min(1).optional(),
   position: Label.optional(),
   label: Label.optional(),
@@ -614,7 +614,7 @@ export const Receipt = object({
       ]),
     )
     .describe(
-      "Identifiers, version and disposition, what a run has not read, the monitor states of a brief, and what a part of a calendar left out",
+      "Identifiers, version and disposition, what a run has not read, the monitor states of a brief, and what a part of a calendar or a task list left out",
     ),
 });
 
@@ -654,7 +654,9 @@ export const Context = object({
         calendar_window: CalendarWindow.nullable().describe(
           "The days to list with report_calendar. Null for no calendar",
         ),
-        list_ref: Reference.nullable().describe("The calendar that this source reads, once it was read"),
+        list_ref: Reference.nullable().describe(
+          "The calendar or the task list that this source reads, once it was read",
+        ),
       }),
     )
     .describe("Last verified boundary per source and folder class"),

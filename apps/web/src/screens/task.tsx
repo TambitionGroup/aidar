@@ -6,7 +6,6 @@ import { Icon } from "../icons.tsx";
 import { wayTo } from "../opens.ts";
 import { Chip, Choice, Link, Note, Panel, Table, useAnswer, useApp } from "../parts.tsx";
 import { itemPath, taskPath, tasksPath } from "../route.ts";
-import { navigate } from "../router.ts";
 import { Field, Pick as PickOne, Problem, Refusal, type Refused, Said, Sheet } from "../sheet.tsx";
 import type { ChangeItemInput, ItemReceipt, Task, TaskRow } from "../types.ts";
 import { Answered } from "./answered.tsx";
@@ -39,9 +38,8 @@ export function TaskScreen({ id }: { id: string }) {
     setBusy(false);
     if (!sent) return;
     if ("failure" in sent) return setResult({ refused: sent });
-    // A withdrawn item has no page any more.
-    if (sent.value.disposition === "withdrawn") return navigate(tasksPath(), { replace: true });
-    setOpen(null);
+    // Only the form that was sent is done. One that was opened meanwhile stays.
+    setOpen((now) => (now === open ? null : now));
     setResult({ receipt: sent.value });
   }
   return (
@@ -335,7 +333,11 @@ function InCase({ row, allowed, act, busy }: { row: TaskRow; allowed: boolean } 
   if (!row.case) return null;
   return (
     <Panel title={t("task_in_case")}>
-      <p>{text.title(row.case.title)}</p>
+      <p>
+        <Link className="more" to={itemPath(row.case.id)}>
+          {text.title(row.case.title)}
+        </Link>
+      </p>
       {allowed && (
         <div className="actions">
           <button

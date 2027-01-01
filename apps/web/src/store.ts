@@ -250,11 +250,22 @@ export function createStore(onOtherPerson: () => void) {
     }
   }
 
-  /** Sends one change and then reads again what the screen shows. */
+  /** Asks one question that no screen holds. */
+  async function look<Value>({ path, body = {} }: Question): Promise<Sent<Value> | null> {
+    try {
+      const answer = await forPerson(() => ask(path, body));
+      return answer?.value ? { value: (answer.value.body as { data: Value }).data } : null;
+    } catch (error) {
+      const { current, issues } = error instanceof Failure ? error : { current: {}, issues: [] };
+      return { failure: codeOf(error), current, issues };
+    }
+  }
+
+  /** Sends one change and then reads again what the screen shows. Null: the screen shows no answer of the service. */
   async function send<Value>(
     path: string,
     body: object | undefined,
-    shown: Question,
+    shown: Question | null,
     method?: Method,
     renew = false,
   ): Promise<Sent<Value> | null> {
@@ -262,14 +273,14 @@ export function createStore(onOtherPerson: () => void) {
     if (!answer) return null;
     if ("failure" in answer && isUnsure(answer.failure)) {
       // After a lost answer the service says itself whether the change arrived.
-      await open(shown);
+      if (shown) await open(shown);
       return answer;
     }
     // Every other answer may rest on what was just changed. A refusal says that the shown copy is no longer right.
-    const shownKey = keyOf(shown);
+    const shownKey = shown ? keyOf(shown) : "";
     const { [shownKey]: own } = state.answers;
     set({ answers: own ? { [shownKey]: own } : {} });
-    await open(shown);
+    if (shown) await open(shown);
     void running.then(() => check(true));
     return "failure" in answer ? answer : { value: answer.value.data };
   }
@@ -364,7 +375,7 @@ export function createStore(onOtherPerson: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    ...{ start, openList, open, change, send, readMail, see, signOut },
+    ...{ start, openList, open, look, change, send, readMail, see, signOut },
     wantsAnother: () => sessionStorage.getItem(ANOTHER) !== null,
     refresh: () => check(true),
     showNewer: () => state.newer && show(state.newer),

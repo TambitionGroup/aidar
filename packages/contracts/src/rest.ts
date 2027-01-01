@@ -22,6 +22,7 @@ export type Param = {
     | "ActivityGroup"
     | "DeviceClass"
     | "TaskGroup"
+    | "InboxGroup"
     | "ProposalGroup"
     | "RecordKind"
     | "MarkedKind";

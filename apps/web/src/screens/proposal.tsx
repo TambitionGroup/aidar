@@ -2,9 +2,10 @@
 // this revision (UX 16.2, 16.4, 16.5; ACT-04, ACT-06, ACT-09 to ACT-11).
 import { type ReactNode, useState } from "react";
 import { formatDate, formatNear } from "../format.ts";
+import { recordPath } from "../opens.ts";
 import { Choice, Link, Note, Panel, Switch, Table, useAnswer, useApp, Waiting } from "../parts.tsx";
 import { useProposalWords } from "../proposal-words.ts";
-import { itemPath, proposalsPath, taskPath } from "../route.ts";
+import { itemPath, proposalsPath } from "../route.ts";
 import { Field, Problem, Refusal, type Refused, Said } from "../sheet.tsx";
 import type { DecideProposalInput, DecisionReceipt, Detail, Proposal } from "../types.ts";
 import { useValues } from "../values.ts";
@@ -23,6 +24,7 @@ import {
   Stages,
 } from "./proposal-tables.tsx";
 import { Marks, Origin } from "./proposals.tsx";
+import { SimilarTable } from "./similar.tsx";
 
 type Data = Proposal["data"];
 type Open =
@@ -56,7 +58,8 @@ export function ProposalScreen({ id }: { id: string }) {
     setBusy(false);
     if (!sent) return;
     if ("failure" in sent) return setResult({ refused: sent });
-    setOpen(null);
+    // Only the form that was sent is done. One that was opened meanwhile stays.
+    setOpen((now) => (now === open ? null : now));
     setResult({ receipt: sent.value, before });
   }
   return (
@@ -95,12 +98,6 @@ export function ProposalScreen({ id }: { id: string }) {
       }}
     </Answered>
   );
-}
-
-/** The page of the record that an approval wrote or changes. Null for a kind whose page is not built yet. */
-function recordPath({ kind, id }: { kind: string; id: string }): string | null {
-  if (kind === "deadline") return taskPath(id);
-  return ["event", "decision", "review", "experience"].includes(kind) ? itemPath(id) : null;
 }
 
 function Done({ receipt, before }: { receipt: DecisionReceipt; before: Data }) {
@@ -153,11 +150,11 @@ function Refusing({ refused, data }: { refused: Refused; data: Data }) {
   const moved =
     refused.failure !== "STALE_VERSION"
       ? null
-      : because === "revision" && revision
+      : because === "newer_revision" && revision
         ? t("pro_no_revision", { revision })
-        : because === "items" && old.length > 0
+        : old.length > 0
           ? t("pro_no_items", { titles: old.join(", ") })
-          : because === "similar"
+          : because === "similar_exists"
             ? t("pro_no_similar")
             : because === "open_items"
               ? t("case_no_new")
@@ -245,7 +242,10 @@ function Body({ data, act, busy, show }: BodyProps) {
       {near.length > 0 && <PickFrom near={near} needed={row.missing.includes("record")} {...{ picked, setPicked }} />}
       {waits && change && <Sends change={change} />}
       {waits && similar.length > 0 && (
-        <SimilarRecords similar={similar} off={off || missing.length > 0} link={(link_to) => approve({ link_to })} />
+        <Panel title={t("pro_similar")}>
+          <SimilarTable similar={similar} off={off || missing.length > 0} link={(link_to) => approve({ link_to })} />
+          <Note>{t("pro_link_note")}</Note>
+        </Panel>
       )}
       {list && <Items list={list} steps={ask} />}
       {closes && (
@@ -299,49 +299,6 @@ function PickFrom({ near, needed, picked, setPicked }: PickProps) {
         }))}
       />
       <Note>{t(needed ? "pro_which_note" : "pro_which_else_note")}</Note>
-    </Panel>
-  );
-}
-
-type SimilarProps = { similar: Data["similar"]; off: boolean; link: (id: string) => Promise<void> };
-function SimilarRecords({ similar, off, link }: SimilarProps) {
-  const { text } = useApp();
-  const { t } = text;
-  const words = useProposalWords();
-  const { day, value } = useValues();
-  return (
-    <Panel title={t("pro_similar")}>
-      <Table
-        label={t("pro_similar")}
-        columns={[
-          { head: t("pro_record"), width: 42 },
-          { head: t("pro_date_amount"), width: 28 },
-          { head: t("pro_choose"), width: 30 },
-        ]}
-        rows={similar.map(({ id, kind, title, date, amount }) => ({
-          id,
-          cells: [
-            <>
-              {text.title(title)} <small className="block">{words.record(kind)}</small>
-            </>,
-            <>
-              {date ? day(date) : t("task_no_date")}{" "}
-              {amount && <small className="block">{value("amount", amount)}</small>}
-            </>,
-            <button
-              key="link"
-              type="button"
-              className="button small"
-              aria-label={`${t("pro_link")}: ${text.title(title)}`}
-              aria-disabled={off || undefined}
-              onClick={() => !off && link(id)}
-            >
-              {t("pro_link")}
-            </button>,
-          ],
-        }))}
-      />
-      <Note>{t("pro_link_note")}</Note>
     </Panel>
   );
 }

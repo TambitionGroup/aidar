@@ -18,6 +18,7 @@ import {
   type Tone,
   useAnswer,
   useApp,
+  useKept,
   Waiting,
 } from "../parts.tsx";
 import { MAIL_SETUP } from "../route.ts";
@@ -237,13 +238,6 @@ const START: Record<NonNullable<MailReader["last_start"]>["state"], TextKey> = {
   ...{ sent: "mail_started", refused: "mail_refused", limited: "mail_limited" },
   ...{ unavailable: "mail_unavailable", unknown: "mail_s_uncertain" },
 };
-
-/** What was last read stays while the page asks again after a change, so that nothing typed is lost. */
-function useKept<Value>({ value, failure }: { value?: Value | undefined; failure?: string | undefined }) {
-  const [kept, keep] = useState(value);
-  if (value !== undefined && value !== kept) keep(value);
-  return value ?? (failure ? undefined : kept);
-}
 
 type Doing = "nothing" | "replace" | "client" | "remove";
 export function MailSetup({ copy }: { copy: Copy }) {

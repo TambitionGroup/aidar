@@ -1,22 +1,6 @@
 {
   "tools": [
     {
-      "name": "claim_intake",
-      "reason": "Added by the step that builds it"
-    },
-    {
-      "name": "submit_findings",
-      "reason": "Added by the step that builds it"
-    },
-    {
-      "name": "list_pending_actions",
-      "reason": "Added by the step that builds it"
-    },
-    {
-      "name": "report_effect",
-      "reason": "Added by the step that builds it"
-    },
-    {
       "name": "knowledge_search",
       "reason": "Added by the step that builds it"
     },
@@ -45,10 +29,6 @@
       "reason": "Added by the step that builds it"
     },
     {
-      "name": "report_tasks",
-      "reason": "Added by the step that builds it"
-    },
-    {
       "name": "submit_health_revision",
       "reason": "Added by the step that builds it"
     },
@@ -64,10 +44,6 @@
   "routes": [
     {
       "name": "get /api/v1/services",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
-      "name": "get /api/v1/inbox",
       "reason": "Added by the step that builds it, with the other routes of its section"
     },
     {

@@ -13,9 +13,11 @@ import { identityOf } from "./client-identity.ts";
 import type { App } from "./config.ts";
 import { sha256, toHex } from "./credential.ts";
 import { errorBody, invalid, json, Refusal, readVersion, redirect, versioned } from "./http.ts";
+import { checkInbox } from "./inbox.ts";
 import { pressMailButton, setMailReader } from "./mail-reads.ts";
 import {
   type Accepted,
+  type AtProvider,
   type Frame,
   OPERATIONS,
   type Read,
@@ -87,6 +89,18 @@ function accepted(result: Accepted | Refused, href: string): Response {
 }
 
 /** The operations of the contract that exist so far. Every other one answers CAPABILITY_BLOCKED. */
+function atProvider(result: AtProvider): Response {
+  if (result.outcome === "not_found") throw refused(result);
+  if (result.outcome === "open") {
+    const address = originalAddress(result.provider, result.ref);
+    if (!address) throw new Refusal("UNAVAILABLE");
+    return redirect(address);
+  }
+  const code = result.outcome === "no_permission" ? "DENIED" : "UNAVAILABLE";
+  const message_key = `original.${result.outcome}`;
+  return json({ contract: CONTRACT, code, message_key, reason: result.outcome }, OUTCOMES[code].http);
+}
+
 export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
   async getSession({ app, person }) {
     return answer((await app.data.call(person, OPERATIONS.getSession, {})).result);
@@ -182,16 +196,7 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     return response;
   },
   async openOriginal({ app, person, params }) {
-    const { result } = await app.data.call(person, OPERATIONS.openOriginal, { id: params.id as string });
-    if (result.outcome === "not_found") throw refused(result);
-    if (result.outcome === "open") {
-      const address = originalAddress(result.provider, result.ref);
-      if (!address) throw new Refusal("UNAVAILABLE");
-      return redirect(address);
-    }
-    const code = result.outcome === "no_permission" ? "DENIED" : "UNAVAILABLE";
-    const message_key = `original.${result.outcome}`;
-    return json({ contract: CONTRACT, code, message_key, reason: result.outcome }, OUTCOMES[code].http);
+    return atProvider((await app.data.call(person, OPERATIONS.openOriginal, { id: params.id as string })).result);
   },
   async getExamination({ app, person, params, query }) {
     const { subject = "", id = "" } = params;
@@ -329,6 +334,30 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
       return json({ ...errorBody(refused(result)), preview: result.preview }, OUTCOMES.STALE_VERSION.http);
     return written(result, () => "/api/v1/sources");
   },
+  async getInbox({ app, person, query }) {
+    const { group = "open", cursor = null, intake_id = null } = query;
+    const { result } = await app.data.call(person, OPERATIONS.getInbox, { group, cursor, intake_id });
+    if (result.outcome) throw refused(result);
+    if (app.drive !== null) return answer(result);
+    // Until the browser path is proven at the real provider no folder takes a file from it (TA 09).
+    const bindings = result.data.bindings.map((one) =>
+      one.upload === "available" ? { ...one, upload: "not_proven" } : one,
+    );
+    return answer({ ...result, data: { ...result.data, bindings } });
+  },
+  async openInbox({ app, person, params }) {
+    return atProvider((await app.data.call(person, OPERATIONS.openInbox, { id: params.id as string })).result);
+  },
+  async checkInbox(call) {
+    const work = checkInbox(call);
+    // A phone that leaves the page must not leave the folder leased to nobody.
+    call.keep(work.catch(() => {}));
+    return written(await work, () => "/api/v1/inbox");
+  },
+  async decideIntake({ app, person, params, body, repeatable }) {
+    const input = { ...repeatable, id: params.id as string, input: body as object };
+    return written((await app.data.call(person, OPERATIONS.decideIntake, input)).result, () => "/api/v1/inbox");
+  },
   async openUpload(call) {
     return written(await openUpload(call), () => "/api/v1/sources");
   },
@@ -354,6 +383,13 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
       (await app.data.call(person, OPERATIONS.removeMailReader, repeatable)).result,
       () => "/api/v1/sources",
     );
+  },
+  async setWriteTarget({ app, person, params, body, repeatable }) {
+    const input = body as { on: boolean; expected_version: number };
+    const { result } = await app.data.call(person, OPERATIONS.setWriteTarget, {
+      ...{ ...repeatable, ...input, id: params.id as string },
+    });
+    return written(result, () => "/api/v1/sources");
   },
   async unmuteSender({ app, person, params, repeatable }) {
     const { result } = await app.data.call(person, OPERATIONS.unmuteSender, {

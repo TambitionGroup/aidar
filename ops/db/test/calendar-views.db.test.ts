@@ -202,7 +202,7 @@ describe("the sources", () => {
       "select source.describe_source(c, $2) as source from source.connection c where connection_id = $1",
       [run.binding(), at(DAY, "09", "20")],
     );
-    expect(x.source.list_name).toBe(LIST.list_name);
+    expect(x.source.write_target).toEqual({ list_name: LIST.list_name, write_allowed: false });
     expect(x.source.folder_classes).toMatchObject([
       { folder_class: "calendar", near_until: "2027-05-12", full_until: "2027-05-12" },
     ]);

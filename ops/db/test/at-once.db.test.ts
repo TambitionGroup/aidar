@@ -210,7 +210,7 @@ describe("the switches", () => {
 describe("what a person says in a client", () => {
   it("waits without a switch: a typed proposal, its evidence, and no record", async () => {
     const before = await items();
-    const said = await say({ what: "Renew the library card", due: "2027-06-30", reminder: null });
+    const said = await say({ what: "Renew the library card", due: "2027-06-30", remind_on: null });
     expect(said).toEqual({ outcome: "held", proposal: expect.any(String), revision: 1 });
     expect(await proposalOf(said.proposal)).toMatchObject({
       ...{

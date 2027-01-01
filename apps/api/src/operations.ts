@@ -9,8 +9,8 @@ import type {
   SourcePreviewData,
 } from "@aidar/contracts";
 import { anonymousOperation, principalOperation } from "@aidar/data-access";
-import type { PlacedFile } from "@aidar/worker";
-import type { Current, Issues } from "./http.ts";
+import type { DriveItem, Lease, PlacedFile } from "@aidar/worker";
+import type { AboutFile, Current, Issues } from "./http.ts";
 import type { KeptTask, StartResult } from "./task-start.ts";
 
 /** A read answers with its data and the clock values that belong to them. */
@@ -24,6 +24,11 @@ export type Frame<Data> = Read<Data> & {
   next_cursor: string | null;
 };
 export type NotFound = { outcome: "not_found" };
+/** What opens at its provider, or why it does not. */
+export type AtProvider =
+  | { outcome: "open"; provider: string; ref: string }
+  | NotFound
+  | { outcome: "disconnected" | "moved" | "no_permission" };
 export type StaleCursor = { outcome: "stale_cursor" };
 /** A stored result, new or repeated. The data are the receipt of the contract. */
 export type Stored<Data> = { outcome: "committed" | "replay" | "held"; data: Data };
@@ -55,6 +60,23 @@ export type KeptAddress = { address: string; key_no: number; expires_at: string 
 export type UploadData = { upload_id: string; receipt_id: string; committed_at: string };
 /** What the provider says about the file of an upload, or null when there is none that may be read. */
 export type FoundUpload = { file: PlacedFile | null; chain: string[]; failure: string | null };
+
+/** A file that Aidar does not know yet, as the provider shows it, with the folders above it up to the root of its drive. */
+export type FoundFile = { connection_id: string; drive_ref: string; chain: string[]; file: DriveItem };
+type Claimed = { receipt_id: string };
+/** Accounts in which the Worker looks for a file that a client named. */
+export type LookForFile = { outcome: "look"; connections: { connection_id: string; provider: string }[] };
+export type ClaimAnswer =
+  | Stored<Claimed>
+  | Frame<object>
+  | LookForFile
+  | { outcome: "not_found"; incomplete: boolean }
+  | { outcome: "denied" | "conflict_key" }
+  | ({ outcome: "invalid"; issues: Issues } & Pick<AboutFile, "candidates">);
+export type InboxFrame = Frame<{ bindings: { upload: string }[] }>;
+
+/** What the database knew when the reading of a folder began. It wants that back at the end. */
+type CheckBegun = { since: string; known: number };
 
 /** One reading of mail on request, as the person sees it. */
 export type MailRead = { request_id: string; state: string };
@@ -157,12 +179,7 @@ export const OPERATIONS = {
     Frame<object> | StaleCursor
   >("api.list_attention", "read"),
   getEvent: principalOperation<{ id: string }, Frame<{ row_version: number }> | NotFound>("api.get_event", "read"),
-  openOriginal: principalOperation<
-    { id: string },
-    | { outcome: "open"; provider: string; ref: string }
-    | NotFound
-    | { outcome: "disconnected" | "moved" | "no_permission" }
-  >("api.open_original", "write"),
+  openOriginal: principalOperation<{ id: string }, AtProvider>("api.open_original", "write"),
   getExamination: principalOperation<
     { subject: string; id: string; cursor: string | null },
     Frame<object> | NotFound | StaleCursor
@@ -246,6 +263,10 @@ export const OPERATIONS = {
     Repeatable & { client: string } & { [Part in keyof KeptTask]: KeptTask[Part] | null },
     Stored<object> | Refused
   >("api.set_mail_reader", "write"),
+  setWriteTarget: principalOperation<
+    Repeatable & { id: string; on: boolean; expected_version: number },
+    Stored<object> | Refused | Stale
+  >("api.set_write_target", "write"),
   unmuteSender: principalOperation<Repeatable & { id: string; key: string }, Stored<object> | Refused>(
     "api.unmute_sender",
     "write",
@@ -285,10 +306,48 @@ export const OPERATIONS = {
     "api.report_calendar",
     "write",
   ),
+  reportTasks: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>(
+    "api.report_tasks",
+    "write",
+  ),
+  // A read for the client. It notes when a change was asked for, so that two runs do not write the same one.
+  listPendingActions: principalOperation<{ effect_id?: string }, Frame<object> | Refused>(
+    "api.list_pending_actions",
+    "write",
+  ),
+  reportEffect: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>(
+    "api.report_effect",
+    "write",
+  ),
   claimMailRead: principalOperation<
     Repeatable & { input: object },
     Stored<{ receipt_id: string }> | Frame<object> | Refused
   >("api.claim_mail_read", "write"),
+  getInbox: principalOperation<
+    { group: string; cursor: string | null; intake_id: string | null },
+    InboxFrame | StaleCursor
+  >("api.get_inbox", "read"),
+  openInbox: principalOperation<{ id: string }, AtProvider>("api.open_inbox", "write"),
+  decideIntake: principalOperation<Repeatable & { id: string; input: object }, Stored<object> | Refused | Stale>(
+    "api.decide_intake",
+    "write",
+  ),
+  startCheck: principalOperation<
+    Repeatable & { id: string },
+    ({ outcome: "lease"; job: Lease } & CheckBegun) | Stored<object> | Refused
+  >("api.start_check", "write"),
+  finishCheck: principalOperation<Repeatable & { id: string; ended: string } & CheckBegun, Stored<object> | Refused>(
+    "api.finish_check",
+    "write",
+  ),
+  claimIntake: principalOperation<Repeatable & { input: object; found?: FoundFile | null }, ClaimAnswer>(
+    "api.claim_intake",
+    "write",
+  ),
+  submitFindings: principalOperation<Repeatable & { input: object; health_words: number[] }, Stored<Claimed> | Refused>(
+    "api.submit_findings",
+    "write",
+  ),
   closeRun: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>("api.close_run", "write"),
   recordDenial: principalOperation<{ action: string }, unknown>("api.record_denial", "write"),
   checkCredential: principalOperation<object, unknown>("api.check_credential", "read"),

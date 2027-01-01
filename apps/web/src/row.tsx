@@ -3,9 +3,9 @@ import { formatDay, formatTime } from "./format.ts";
 import { Icon } from "./icons.tsx";
 import { wayTo } from "./opens.ts";
 import { Chip, iconOf, Link, Outside, toneOf, useApp } from "./parts.tsx";
-import { activityPath, type Bucket, itemPath, originalAddress, reviewPath } from "./route.ts";
+import { activityPath, attentionPath, type Bucket, itemPath, originalAddress, reviewPath } from "./route.ts";
 import type { TextKey } from "./text.ts";
-import type { Item, Unfiled } from "./types.ts";
+import type { Item, OnToday, Unfiled, UnfiledMore } from "./types.ts";
 
 type Target = Pick<Item, "next_action" | "record_id" | "opens">;
 /** What these name is no record: a failure and a line of the exceptions. */
@@ -91,6 +91,20 @@ export function FullRow({ item, from }: { item: Item; from: Bucket }) {
   );
 }
 
+/** They stand before everything else. One about health says nothing of what it is about. */
+export function UrgentLines({ lines, from = null }: { lines: OnToday[] | undefined; from?: Bucket | null }) {
+  const { t } = useApp().text;
+  return lines?.map((line) => (
+    <Link key={line.id} className="line tone-overdue" to={itemPath(line.record_id)} from={from} data-urgent>
+      <Icon name="overdue" size={16} />
+      <span>
+        <b>{t(line.area === "vehicle" ? "urg_vehicle" : "urg_health")}</b>
+      </span>
+      <Icon name="chevron" size={14} />
+    </Link>
+  ));
+}
+
 /** An item that a source marked urgent and that could not be filed. It never says what the item is about. */
 export function UnfiledLines({ lines }: { lines: Unfiled[] | undefined }) {
   const { text } = useApp();
@@ -100,5 +114,16 @@ export function UnfiledLines({ lines }: { lines: Unfiled[] | undefined }) {
       <span>{text.word(line.text_key)}</span>
       <Icon name="external" size={14} />
     </Outside>
+  ));
+}
+/** Everybody can send a mail that calls itself urgent. So Today has three lines of a mailbox, and a number for the others. */
+export function UnfiledMoreLines({ lines }: { lines: UnfiledMore[] | undefined }) {
+  const { t } = useApp().text;
+  return lines?.map(({ source_id, source_alias: source, count }) => (
+    <Link key={source_id} className="line tone-overdue" to={attentionPath("needs_attention")}>
+      <Icon name="overdue" size={16} />
+      <span>{t(count === 1 ? "unfiled_one_more" : "unfiled_more", { count, source })}</span>
+      <Icon name="chevron" size={14} />
+    </Link>
   ));
 }

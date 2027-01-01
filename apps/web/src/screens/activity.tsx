@@ -10,6 +10,7 @@ import { ACTIVITY_GROUPS, type ActivityGroup, activityPath, itemPath, originalAd
 import { navigate } from "../router.ts";
 import { Field, Sheet } from "../sheet.tsx";
 import type { Question } from "../store.ts";
+import type { TextKey } from "../text.ts";
 import type { Activity, CloseExceptionInput, ExceptionReceipt } from "../types.ts";
 import { Answered } from "./answered.tsx";
 
@@ -261,7 +262,15 @@ function Exceptions({ data, rows, head, foot, shown }: ExceptionsProps) {
   const { t } = text;
   const named = useNamed();
   const [closing, setClosing] = useState<Line | null>(null);
-  const [done, setDone] = useState(false);
+  const [done, setDone] = useState<TextKey | null>(null);
+  const open = (line: Line) => {
+    setDone(null);
+    setClosing(line);
+  };
+  const end = (said: TextKey | null) => {
+    setClosing(null);
+    setDone(said);
+  };
   const step = (line: Line): ReactNode => {
     const { closed, next_action, answer, record_id } = line;
     if (closed)
@@ -289,17 +298,10 @@ function Exceptions({ data, rows, head, foot, shown }: ExceptionsProps) {
           {words || t("act_to_source")}
         </Link>
       );
-    if (answer === "close")
+    if (answer === "close" || answer === "emptied_calendar")
       return (
-        <button
-          type="button"
-          className="more"
-          onClick={() => {
-            setDone(false);
-            setClosing(line);
-          }}
-        >
-          {t("act_close")}
+        <button type="button" className="more" onClick={() => open(line)}>
+          {answer === "close" ? t("act_close") : words || t("emp_title")}
         </button>
       );
     return words || "–";
@@ -310,7 +312,7 @@ function Exceptions({ data, rows, head, foot, shown }: ExceptionsProps) {
       {done && (
         <p className="line tone-ok" role="status">
           <Icon name="check" size={16} />
-          <span>{t("act_line_closed")}</span>
+          <span>{t(done)}</span>
         </p>
       )}
       {data.open === 0 && <p>{t("act_no_exception")}</p>}
@@ -348,15 +350,20 @@ function Exceptions({ data, rows, head, foot, shown }: ExceptionsProps) {
         />
       )}
       {foot}
-      {closing && (
+      {closing?.answer === "close" && (
         <ClosingSheet
           line={rows.find(({ id }) => id === closing.id) ?? closing}
           name={named("exception", closing.kind)}
           shown={shown}
-          onEnd={(closed) => {
-            setClosing(null);
-            setDone(closed);
-          }}
+          onEnd={(closed) => end(closed ? "act_line_closed" : null)}
+        />
+      )}
+      {closing?.answer === "emptied_calendar" && (
+        <EmptiedSheet
+          line={closing}
+          changed={rows.some(({ id, row_version }) => id === closing.id && row_version !== closing.row_version)}
+          shown={shown}
+          onEnd={(answered) => end(answered ? "emp_done" : null)}
         />
       )}
     </Panel>
@@ -367,13 +374,18 @@ const REASONS = [
   ...(["handled_elsewhere", "filed_by_hand", "not_needed"] as const),
   ...(["not_urgent", "no_mark_in_source", "not_health"] as const),
 ] satisfies CloseExceptionInput["reason"][];
-type Problem = FailureCode | "choose";
+/** With these two the person says that the sender marked without need, so the sheet asks about the sender (UX 03.7). */
+const ABOUT_SENDER: CloseExceptionInput["reason"][] = ["not_urgent", "no_mark_in_source"];
+const hasSender = ({ kind, object_kind }: Line) => kind === "marked_urgent_unplaced" && object_kind === "message";
+type Problem = FailureCode | "choose" | "senders_full" | "sender_stays";
 type SheetProps = { line: Line; name: string; shown: Question; onEnd: (closed: boolean) => void };
 function ClosingSheet({ line, name, shown, onEnd }: SheetProps) {
   const { store, state, text } = useApp();
   const { t } = text;
   const [reason, setReason] = useState<CloseExceptionInput["reason"] | "">("");
   const [words, setWords] = useState("");
+  const [counts, setCounts] = useState<"yes" | "no">("yes");
+  const asks = reason !== "" && hasSender(line) && ABOUT_SENDER.includes(reason);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const blocked = busy || !state.online;
@@ -383,14 +395,27 @@ function ClosingSheet({ line, name, shown, onEnd }: SheetProps) {
     setBusy(true);
     setProblem(null);
     const said = words.trim();
-    const input: CloseExceptionInput = { expected_version: line.row_version, reason, ...(said && { note: said }) };
+    const input: CloseExceptionInput = {
+      ...{ expected_version: line.row_version, reason },
+      ...(said && { note: said }),
+      ...(asks && counts === "no" && { sender_counts: false }),
+    };
     const sent = await store.send<ExceptionReceipt>(`/api/v1/exceptions/${line.id}/closure`, input, shown);
     setBusy(false);
     if (!sent) return;
-    if ("failure" in sent) return setProblem(sent.failure);
+    if ("failure" in sent) {
+      const sender = sent.issues.find(({ path }) => path[0] === "sender_counts");
+      if (!sender) return setProblem(sent.failure);
+      return setProblem(sender.reason === "issue.out_of_range" ? "senders_full" : "sender_stays");
+    }
     onEnd(true);
   }
-  const uncertain = problem === "OFFLINE" || problem === "UNAVAILABLE";
+  const said = (): string => {
+    if (problem === "choose") return t("act_choose_reason");
+    if (problem === "senders_full") return `${t("act_senders_full")} ${t("act_sender_without")}`;
+    if (problem === "sender_stays") return `${t("act_sender_stays")} ${t("act_sender_without")}`;
+    return t(problem === "OFFLINE" || problem === "UNAVAILABLE" ? "outcome_unknown" : "not_recorded_answer");
+  };
   const moved = problem === "STALE_VERSION" || problem === "INVALID" || problem === "NOT_FOUND";
   return (
     <Sheet title={t("act_close_title")} onSubmit={save} onClose={() => onEnd(false)}>
@@ -404,16 +429,30 @@ function ClosingSheet({ line, name, shown, onEnd }: SheetProps) {
           setProblem(null);
         }}
       />
+      {asks && (
+        <div>
+          <p aria-hidden="true">{t("act_sender")}</p>
+          <Choice
+            label={t("act_sender")}
+            options={[
+              { value: "yes", name: t("yes") },
+              { value: "no", name: t("pro_no") },
+            ]}
+            value={counts}
+            choose={(chosen) => {
+              setCounts(chosen);
+              setProblem(null);
+            }}
+          />
+          {counts === "no" && <Note>{t("act_sender_no")}</Note>}
+        </div>
+      )}
       <Field label={t("act_close_note")} value={words} onChange={setWords} />
       {problem && (
         <p className="line tone-failed" role="alert">
           <Icon name="failed" size={16} />
           <span>
-            {problem === "choose"
-              ? t("act_choose_reason")
-              : uncertain
-                ? t("outcome_unknown")
-                : t("not_recorded_answer")}
+            {said()}
             {moved && ` ${t("amount_moved")}`}
           </span>
         </p>
@@ -424,6 +463,72 @@ function ClosingSheet({ line, name, shown, onEnd }: SheetProps) {
         </button>
       </div>
       <Note>{t("act_close_means")}</Note>
+    </Sheet>
+  );
+}
+
+const EMPTIED = ["removed_there", "reading_wrong"] as const;
+type EmptiedProps = { line: Line; changed: boolean; shown: Question; onEnd: (answered: boolean) => void };
+/** Many entries are gone from a calendar at once. The person says whether that is so (UX 16.1). The answer is about the
+ * number that stands here, so this sheet keeps the line that was opened and takes no answer once the line has changed. */
+function EmptiedSheet({ line, changed, shown, onEnd }: EmptiedProps) {
+  const { store, state, text } = useApp();
+  const { t } = text;
+  const [reason, setReason] = useState<(typeof EMPTIED)[number] | "">("");
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<FailureCode | "choose" | null>(null);
+  const refused = problem === "STALE_VERSION" || problem === "INVALID" || problem === "NOT_FOUND";
+  const moved = changed || refused;
+  const blocked = busy || moved || !state.online;
+  async function save() {
+    if (blocked) return;
+    if (!reason) return setProblem("choose");
+    setBusy(true);
+    setProblem(null);
+    const input: CloseExceptionInput = { expected_version: line.row_version, reason };
+    const sent = await store.send<ExceptionReceipt>(`/api/v1/exceptions/${line.id}/closure`, input, shown);
+    setBusy(false);
+    if (!sent) return;
+    if ("failure" in sent) return setProblem(sent.failure);
+    onEnd(true);
+  }
+  const said = (): string | null => {
+    // A line that changed after a lost reply can have changed by this very answer.
+    if (moved) return [refused && t("not_recorded_answer"), t("emp_moved")].filter(Boolean).join(" ");
+    if (problem === "choose") return t("emp_choose");
+    if (!problem) return null;
+    return t(problem === "OFFLINE" || problem === "UNAVAILABLE" ? "outcome_unknown" : "not_recorded_answer");
+  };
+  // While the answer is on its way, its own change of the line is no news.
+  const trouble = busy ? null : said();
+  const count = line.entries ?? 0;
+  return (
+    <Sheet title={t("emp_title")} onSubmit={save} onClose={() => onEnd(false)}>
+      <p>
+        {line.source_alias && <strong className="block">{line.source_alias}</strong>}
+        {t(count > 1 ? "emp_gone" : count === 1 ? "emp_gone_one" : "emp_gone_many", { count })}
+      </p>
+      <Choice
+        label={t("emp_title")}
+        options={EMPTIED.map((one) => ({ value: one, name: t(`emp_${one}`) }))}
+        value={reason as (typeof EMPTIED)[number]}
+        choose={(chosen) => {
+          setReason(chosen);
+          if (problem === "choose") setProblem(null);
+        }}
+      />
+      {reason && <Note>{t(`emp_${reason}_means`)}</Note>}
+      {trouble && (
+        <p className="line tone-failed" role="alert">
+          <Icon name="failed" size={16} />
+          <span>{trouble}</span>
+        </p>
+      )}
+      <div className="actions">
+        <button type="submit" className="button primary" aria-disabled={blocked || undefined}>
+          {t("save")}
+        </button>
+      </div>
     </Sheet>
   );
 }

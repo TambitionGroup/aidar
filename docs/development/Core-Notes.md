@@ -22,6 +22,8 @@ Thread A: DD-01, DD-02, DD-03, DD-04, PA-04, PA-02. Baseline: PR 2, at the commi
 | XO-02 (thread B) | 0054, 0055 | Joined after review round 2 of 3 and a full GitHub run, both passed at 47e0566. Neon passed at b39f285 on 1 January 2027 at 18:01 UTC, run 53176805587: upgrade from a12d2fc and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
 | PA-02 part A | 0056 to 0061, and the roles aidar_marker and aidar_closer of the project default owner | Joined at adf3b12 with the pages of tasks and dates (pull requests 23 and 24). Round 1 of 3 by ChatGPT found one blocker, round 2 by Sonnet passed, the full GitHub run passed at adf3b12, 22:10 UTC on 1 January 2027. Corrected with 0063 after it, joined at 7484d31 (pull request 32): full GitHub run passed at 22:27 UTC, round 3 of 3 by Sonnet passed. Neon passed at 7484d31, 22:25 UTC: upgrade from b39f285 with its rows kept, and fresh install, 26 conformance tests each. Read section PA-02 below |
 | XO-03 (thread B) | 0062 | Joined at ac359b4 after review round 3 of 3 (at d256c06) and a full GitHub run at ac359b4, 22:13 UTC on 1 January 2027. The commits after d256c06 are read in round 1 of XO-05. Neon passed with the row above. Notes: Sources-Notes.md |
+| PA-01 (thread C), with the pages of pull request 24 (proposals, what counts at once, cases, urgent notices, records, the emptied calendar) | 0064 to 0067, and 0068 for the emptied calendar | Joined from 4fcfce1 with new numbers only (they were 0086 to 0090). Round 1 of PA-01 by ChatGPT found one blocker, which is corrected. Round 2 by Sonnet passed for the service, the page and delivery 5. The full GitHub run passed at 4fcfce1, 22:43 UTC on 1 January 2027. Neon passed at 00a15f4 on 1 January 2027 at 23:01 UTC, run 53211911670. Notes: Phone-Health-Notes.md |
+| XO-05 (thread B) | 0069 | Joined at dc33c35 (pull request 31). Round 1 of 3 by ChatGPT found three blockers, which are corrected. Round 2 by Sonnet passed at 10941cf, and the full GitHub run passed at dc33c35, 23:31 UTC on 1 January 2027 (run 53214804764). Neon passed at dc33c35, 23:38 UTC, run 53216835606: upgrade from 00a15f4 and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
 
 ## DD-01
 
@@ -467,7 +469,7 @@ The contract of all parts comes first, in commits of its own, because the phone 
 
 ### PA-02 part C
 
-Migrations 0078 to 0082 until the part joins. Built from PR 2 at b43e0a1. It holds the pages of proposals of thread C (pull request 24 up to 5644208, passed in round 2 of 3).
+Migrations 0070 to 0074 (0078 to 0082 until XO-05 had joined; the request of round 1 names the older numbers). Built from PR 2 at b43e0a1. It holds the pages of proposals of thread C (pull request 24 up to 5644208, passed in round 2 of 3).
 
 | No. | Decision or difference of PA-02 part C: reading and deciding | Reason |
 | --- | --- | --- |
@@ -496,6 +498,9 @@ Migrations 0078 to 0082 until the part joins. Built from PR 2 at b43e0a1. It hol
 | 61 | What the person left out of an approved list, or of one that they rejected, is the next list at once, in the same transaction. What they did not want comes back only with another version of its record | Data Design 09, A list |
 | 62 | An appointment that nobody confirmed is shown as dropped from its last moment on. The end of the next run writes the drop down, with one line in the Daily Log | There is no job for it, and no reading depends on the writing |
 | 63 | Each opening of an original, and each refusal, writes one audit row with the ID and the reason. An address that names nothing keeps no ID | PA02-20, API 05, TA SAFE-02 |
+| 64 | The words of a proposal about somebody's health go into a rule or a record only when all people of the proposal stand there too. Otherwise the approval is INVALID with other_person. A rule has room for one person, so a rule about two people can be rejected only | Round 1: a rule kept the first person alone, and its words could be read with the right for that one |
+| 65 | said_through is left out, and not null, in the lists that had no such field: Home, the lists of Home, the changes, the outcomes of a day and search_records | Data Design 09, An entry that starts in an AI client, rule 12: every reader shows it. Round 1 found that only the page of the item and the log did |
+| 66 | XO-05 and part C had one word each for reason.no_permission. "No permission" stays, because it also fits an original that could not be opened | One key has one text |
 
 | No. | Logged, not built | Needed by |
 | --- | --- | --- |
@@ -518,8 +523,13 @@ Migrations 0078 to 0082 until the part joins. Built from PR 2 at b43e0a1. It hol
 | Upgrade of a database with rows, from 0063 to 0082 | PASSED, 375 rows in 35 tables. The only difference is a new empty column. A proposal of the release before knows for whom its words were written (upgrade.db.test.ts) |
 | Time on the local database with 205 open proposals, and 15 approved lists of 50 changes each | GET /proposals in 90 to 220 ms, one list in 32 to 39 ms, GET /home in 313 to 368 ms, GET /tasks in 10 to 15 ms |
 | Deliberate errors in the migrations of part C | 45 made one at a time. The related tests found 29. One more was found by the right test file, and new cases find 13 more. The last 2 change nothing that anybody could see: a person has no entry switch, and the role of a revoked client is already empty |
-| Full GitHub run | FAILED at 1a92a7b, 22:58 UTC on 1 January 2027: 1 of 3,812 tests, "switches every part or none" of generations.db.test.ts. The test, which is older than part C, read three rows of one generation in no fixed order. Its query has one now. The next full run is at the commit of this line |
-| Independent review | NOT_RUN |
+| Full GitHub run | FAILED at 1a92a7b, 22:58 UTC on 1 January 2027: 1 of 3,812 tests, "switches every part or none" of generations.db.test.ts. The test, which is older than part C, read three rows of one generation in no fixed order. Its query has one now. PASSED at 3afee92, 23:15 UTC (run 53213759523, all four projects) |
+| Independent review, round 1 by ChatGPT, 23:22 UTC, review 6586681228 of pull request 33 | NOT PASSED, two blockers, both confirmed and corrected (decisions 64 and 65). The record names GPT-6.1 Sol, as shown by its environment. The reasoning effort was not visible to it. It ran none of the projects L1 to L4 and names the files that it did not read in full |
+| A second request at the same commit, 23:25 UTC, review 6586711641 | A mistake of this thread: the record of the first answer was there and had been overlooked. The answer of 23:29 UTC names the same two blockers and no other. It belongs to round 1 |
+| After the merge with XO-05 and with the corrections, 23:34 to 23:43 UTC on 1 January 2027 | L1 PASSED, 855 of 855. L2: 2 of 2,369 FAILED, both in the tests: one list read in no fixed order, and one item whose words were like those of an older one in the same file. Both corrected, and both files PASSED, 47 of 47. Type check, lint, scan and contracts PASSED, and the migrations from an empty database |
+| The name of the client on the pages of Today, its lists, what changed and the log (said-through.interface.test.ts) | 6 of 9 FAILED before the lines were there, 9 of 9 PASSED with them, also with a wide face, large type and in Chinese. The five page files beside it PASSED, 135 of 135. No page shows the results of search_records yet |
+| Full GitHub run after the corrections | See pull request 33 |
+| Independent review, round 2 | NOT_RUN |
 | Neon test project | NOT_RUN |
 | Real providers, unattended runs, physical devices | NOT_RUN |
 
