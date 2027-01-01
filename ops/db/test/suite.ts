@@ -47,6 +47,15 @@ export function useDatabase(label: string): Suite {
   return suite;
 }
 
+/** How many sessions of this database wait for a chain that another one holds. Other files run on the same server. */
+export async function waitingForChain(client: pg.Client): Promise<number> {
+  const { rows } = await client.query(
+    `select count(*)::int as n from pg_locks where locktype = 'advisory' and not granted
+       and database = (select oid from pg_database where datname = current_database())`,
+  );
+  return rows[0].n;
+}
+
 const BEGIN = "select access.begin_request($1, $2, $3, $4) as context";
 /** Runs the work in one transaction that starts with begin_request, and rolls it back unless told to commit. */
 export async function asPrincipal<T>(

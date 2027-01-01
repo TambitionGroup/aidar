@@ -10,10 +10,12 @@ type Shape = { required: Column[]; links: Link[] };
 /** Rows that need more than their required columns, because a rule joins several of them. */
 const MORE: Record<string, () => Row> = {
   "source.evidence": () => ({ kind: "operator_readback" }),
+  "source.meeting_binding": () => ({ folder_ref: "sample-folder" }),
   "life.proposal": () => ({ kind: "appointment", changes_provider: false }),
   "life.proposal_item": () => ({ object_ref: "sample-1" }),
   "life.trip": () => ({ kind: "journey", booking_ref: randomUUID() }),
   "life.urgent_notice_event": () => ({ kind: "raised", to_state: "open" }),
+  "health.lab_results": () => ({ value_kind: "missing" }),
   "health.medication_use": () => ({ medicine: "Sample medicine" }),
   "health.question_sheet": () => ({ topic_ref: "sample/1" }),
   "health.health_period": () => ({ period_start: "2027-01-04T05:00:00Z", period_end: "2027-01-05T05:00:00Z" }),

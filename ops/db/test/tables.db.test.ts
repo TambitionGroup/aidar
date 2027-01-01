@@ -1,6 +1,7 @@
 // DD-01, Data Design 05, 09, 11 to 15: every table of the design with its class, its rows and what each class refuses.
 import type pg from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
+import { APPEND_ONLY } from "../src/deployment-check.ts";
 import { insert, type Row, Rows, statement } from "./rows.ts";
 import { type Actor, idOf } from "./seed.ts";
 import { SLICE_TABLES } from "./slice-seed.ts";
@@ -183,13 +184,73 @@ describe("every table of the design", () => {
   });
 
   it("lets the runtime role change nothing in a table that only grows", async () => {
-    for (const table of GROW_ONLY) {
+    for (const table of new Set([...GROW_ONLY, ...APPEND_ONLY])) {
       await asPrincipal(db.app, session("U-A1"), async () => {
         const [column] = await keyColumns(table);
         expect(`${table} ${await errorOf(db.app, `update ${table} set ${column} = ${column}`)}`).toBe(`${table} 42501`);
         expect(`${table} ${await errorOf(db.app, `delete from ${table}`)}`).toBe(`${table} 42501`);
       });
     }
+  });
+});
+
+describe("a row that names who made it", () => {
+  /** What the database answers to a row of each kind that the runtime role writes for this principal. */
+  const written = async (table: string, principal: [string, Buffer, string], wrong: Row) => {
+    const row = await mine.values(table);
+    return asPrincipal(db.app, principal, async () => {
+      const answer = async (more: Row) => {
+        const { text, values } = statement(table, { ...row, ...more });
+        return errorOf(db.app, text, values);
+      };
+      return [await answer({}), await answer(wrong)];
+    });
+  };
+  const client = async () => {
+    const scopes = ["aidar.context", "aidar.search", "aidar.events.write"];
+    const { verifier } = await grantClient(db.admin, who("U-A1"), scopes);
+    return ["client", verifier, "mcp:tool"] as [string, Buffer, string];
+  };
+
+  it.each(["ops.version_history", "ops.permission_history", "life.record_version"])(
+    "%s takes it for the caller alone, and with the kind of the caller",
+    async (table) => {
+      const refused = ["no error", "42501"];
+      expect(await written(table, session("U-A1"), { actor: who("U-A2").account })).toEqual(refused);
+      expect(await written(table, session("U-A1"), { actor_kind: "client" })).toEqual(refused);
+      // An AI client writes in its own name. It never looks like the person.
+      expect((await written(table, await client(), {}))[0]).toBe("42501");
+    },
+  );
+
+  it("lets only a person write a section of a Wiki page, and only as its author", async () => {
+    const table = "knowledge.wiki_authored_section";
+    expect(await written(table, session("U-A1"), { author_account_id: who("U-A2").account })).toEqual([
+      "no error",
+      "42501",
+    ]);
+    const assistant = await client();
+    expect((await written(table, assistant, {}))[0]).toBe("42501");
+    // The same client writes the page itself, so it is the author that the database asks for.
+    expect((await written("knowledge.wiki_subject", assistant, {}))[0]).toBe("no error");
+  });
+
+  it("keeps the pins of one person from every other member of the workspace", async () => {
+    const pin = await mine.make("knowledge.pin");
+    const theirs_too = await mine.make("knowledge.pin", { account_id: who("U-A2").account });
+    await asPrincipal(db.app, session("U-A1"), async () => {
+      const { rows } = await db.app.query("select pin_id from knowledge.pin where pin_id = any ($1)", [
+        [pin.pin_id, theirs_too.pin_id],
+      ]);
+      expect(rows).toEqual([{ pin_id: pin.pin_id }]);
+      const end = "update knowledge.pin set ended_at = now() where pin_id = $1";
+      expect((await db.app.query(end, [theirs_too.pin_id])).rowCount).toBe(0);
+      expect((await db.app.query(end, [pin.pin_id])).rowCount).toBe(1);
+    });
+    expect(await written("knowledge.pin", session("U-A1"), { account_id: who("U-A2").account })).toEqual([
+      "no error",
+      "42501",
+    ]);
   });
 });
 

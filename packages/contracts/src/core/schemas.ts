@@ -245,7 +245,7 @@ export const Attention = object({
 });
 export const CloseExceptionInput = object({
   expected_version: Version,
-  reason: z.enum(["handled_elsewhere", "not_urgent", "filed_by_hand", "not_needed"]),
+  reason: z.enum(["handled_elsewhere", "not_urgent", "filed_by_hand", "not_needed", "no_mark_in_source", "not_health"]),
   note: Text.optional(),
 });
 export const ExceptionReceipt = object({

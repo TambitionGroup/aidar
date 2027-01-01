@@ -258,9 +258,17 @@ describe("Home and Attention", () => {
     expect(validate("Home", { ...home, unfiled_urgent: [{ ...line, text_key: "Chest pain" }] })).toBe(false);
   });
 
-  test("closing it needs the version the person saw and one of the four published reasons", () => {
+  test("closing it needs the version the person saw and one of the six published reasons", () => {
     const closing = { expected_version: 1, reason: "handled_elsewhere" };
-    for (const reason of ["handled_elsewhere", "not_urgent", "filed_by_hand", "not_needed"]) {
+    const reasons = [
+      "handled_elsewhere",
+      "not_urgent",
+      "filed_by_hand",
+      "not_needed",
+      "no_mark_in_source",
+      "not_health",
+    ];
+    for (const reason of reasons) {
       expect(validate("CloseExceptionInput", { ...closing, reason })).toBe(true);
       for (const language of ["en", "zh-CN"] as const)
         expect(MESSAGES[language]).toHaveProperty([`closing.${reason}`], expect.any(String));

@@ -106,6 +106,8 @@ export const Issue = object({
 });
 export const ClaimState = z.enum(["proposed", "confirmed", "disputed", "declined", "superseded"]);
 export const EventState = z.enum(["proposed", "awaiting_decision"]);
+export const ExceptionState = z.enum(["open", "resolved"]);
+export const Disposition = z.enum(["accept", "correct", "defer", "reject", "undo"]);
 export const editable = {
   due: LocalDate.nullable().optional(),
   next_reminder: LocalDate.nullable().optional(),
@@ -127,7 +129,16 @@ export const ErrorResult = z.union([
       row_version: Version,
       fields: object({
         ...editable,
-        state: z.union([EventState, ClaimState]).optional(),
+        state: z.union([EventState, ClaimState, ExceptionState]).optional(),
+        reason: z
+          .string()
+          .regex(/^[a-z_]{1,64}$/)
+          .nullable()
+          .optional()
+          .describe("Why a line of the exceptions was closed: a reason of closeException, or one of Aidar itself"),
+        note: Text.nullable().optional(),
+        disposition: Disposition.nullable().optional().describe("The last answer to a claim, and when it was given"),
+        decided_at: Instant.nullable().optional(),
         fact_version: Id.nullable().optional(),
         fact_value: Text.nullable().optional(),
         client: Id.nullable().optional(),
