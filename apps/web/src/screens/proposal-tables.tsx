@@ -163,7 +163,13 @@ export function Change({ data, change }: { data: Data; change: ProposedChange })
     const rows: [string, ReactNode][] = [
       [
         t("pro_occurrence"),
-        occurrence ? t("pro_the_one_of", { day: dayAndTime(occurrence, dayOfTimes) }) : <Needed key="on" />,
+        occurrence ? (
+          t("pro_the_one_of", { day: dayAndTime(occurrence, dayOfTimes) })
+        ) : needed("occurrence") ? (
+          <Needed key="on" />
+        ) : (
+          t("task_no_date")
+        ),
       ],
       [t("pro_repeats"), occurrence && t(occurrence.repeats ? "pro_next_stays" : "pro_no_repeat")],
       [t("pro_task_list"), place],

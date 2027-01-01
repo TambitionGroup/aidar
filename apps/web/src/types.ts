@@ -4,7 +4,7 @@ import type * as contract from "@aidar/contracts";
 type Name =
   | ("Coverage" | "Session" | "Home" | "Attention" | "EventDetail")
   | ("MeetingBrief" | "Claims" | "ClaimReceipt" | "WikiPage" | "HistoryAnswer")
-  | ("Sources" | "UnmuteReceipt" | "Clients" | "ConnectionOffer" | "ConnectionAnswer")
+  | ("Sources" | "UnmuteReceipt" | "WriteTargetReceipt" | "Clients" | "ConnectionOffer" | "ConnectionAnswer")
   | (
       | "DailyLog"
       | "AmountReceipt"
@@ -61,6 +61,7 @@ export type MailButtons = NonNullable<Home["data"]["mail_buttons"]>;
 export type MailProvider = keyof MailButtons;
 export type MailButton = NonNullable<MailButtons[MailProvider]>;
 export type UnmuteReceipt = Of<"UnmuteReceipt">;
+export type WriteTargetReceipt = Of<"WriteTargetReceipt">;
 export type MailReader = NonNullable<Sources["data"]["mail_reader"]>;
 export type Attention = Envelope<Of<"Attention">>;
 export type Detail = Envelope<Of<"EventDetail">>;

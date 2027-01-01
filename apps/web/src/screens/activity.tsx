@@ -502,22 +502,23 @@ function EmptiedSheet({ line, changed, shown, onEnd }: EmptiedProps) {
   // While the answer is on its way, its own change of the line is no news.
   const trouble = busy ? null : said();
   const count = line.entries ?? 0;
+  const words = line.object_kind === "tasks" ? "empt" : "emp";
   return (
-    <Sheet title={t("emp_title")} onSubmit={save} onClose={() => onEnd(false)}>
+    <Sheet title={t(`${words}_title`)} onSubmit={save} onClose={() => onEnd(false)}>
       <p>
         {line.source_alias && <strong className="block">{line.source_alias}</strong>}
-        {t(count > 1 ? "emp_gone" : count === 1 ? "emp_gone_one" : "emp_gone_many", { count })}
+        {t(`${words}_${count > 1 ? "gone" : count === 1 ? "gone_one" : "gone_many"}`, { count })}
       </p>
       <Choice
-        label={t("emp_title")}
-        options={EMPTIED.map((one) => ({ value: one, name: t(`emp_${one}`) }))}
+        label={t(`${words}_title`)}
+        options={EMPTIED.map((one) => ({ value: one, name: t(`${words}_${one}`) }))}
         value={reason as (typeof EMPTIED)[number]}
         choose={(chosen) => {
           setReason(chosen);
           if (problem === "choose") setProblem(null);
         }}
       />
-      {reason && <Note>{t(`emp_${reason}_means`)}</Note>}
+      {reason && <Note>{t(`${words}_${reason}_means`)}</Note>}
       {trouble && (
         <p className="line tone-failed" role="alert">
           <Icon name="failed" size={16} />

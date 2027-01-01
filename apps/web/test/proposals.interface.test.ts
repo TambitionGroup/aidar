@@ -508,6 +508,29 @@ describe("a change of a calendar or a task list", () => {
     ]);
   });
 
+  it("completes a task without a date and asks for none, unless the service needs it", async () => {
+    const todo = { source: "s-t", alias: "Tasks A", provider: "todoist", list: "Home" } as const;
+    for (const [missing, said] of [
+      [[], "No date"],
+      [["occurrence"], "Needed"],
+    ] as const) {
+      const { page, open } = await opened({
+        one: () =>
+          proposal(row("Sort the photos", { kind: "task_change", missing: [...missing] }), {
+            change: change({
+              ...{ action: "complete", scope: null, target: todo, before: null, after: null, event: null },
+              ...{ occurrence: null, sends: null, notice_to_others: null },
+            }),
+          }),
+      });
+      await open("/proposals/p-1");
+      expect(await lines(page, "What will be done")).toEqual([
+        ["Occurrence", said],
+        ["Task list", "Tasks A, Home"],
+      ]);
+    }
+  });
+
   it("compares a correction with the approved revision, and can keep that one", async () => {
     const { page, open, decisions } = await opened({
       one: () =>

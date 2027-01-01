@@ -2364,6 +2364,23 @@ const en = {
   rec_log_gone: "Withdrawn. It stays in the Daily Log and counts nowhere else.",
   rec_log_withdraw_ask:
     "It leaves every count, every case and the search. Whoever may see the Daily Log can still read it there. This cannot be undone. You can enter it again.",
+  src_targets: "Calendars and task lists",
+  src_changes_here: "Changes go here",
+  src_changes_here_of: "Changes go here: {alias}",
+  src_target_on: "Changes that you approve go to “{name}” from now on.",
+  src_target_off: "No new change goes to “{name}”.",
+  src_one_calendar: "One calendar only",
+  src_after_first: "After the first complete reading",
+  src_targets_note:
+    "Every member who may see the area Life sees these entries. Connect the calendar of an employer only on purpose.",
+  empt_title: "Did you remove these tasks?",
+  empt_gone: "{count} tasks are gone from this task list. Aidar has cancelled nothing.",
+  empt_gone_one: "1 task is gone from this task list. Aidar has cancelled nothing.",
+  empt_gone_many: "Many tasks are gone from this task list. Aidar has cancelled nothing.",
+  empt_removed_there: "They were removed there",
+  empt_reading_wrong: "The reading is wrong",
+  empt_removed_there_means: "What only the task list knew is cancelled. What you corrected yourself stays open.",
+  empt_reading_wrong_means: "Nothing changes. The task list is not verified until the next complete reading.",
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -4684,6 +4701,22 @@ const zh: Record<TextKey, string> = {
   rec_log_gone: "已撤回。它仍留在每日日志中，但不再计入其他任何地方。",
   rec_log_withdraw_ask:
     "它将不再出现在任何计数、案例和搜索中。能看每日日志的人仍可在日志中读到它。此操作无法撤销，您可以重新录入。",
+  src_targets: "日历与待办清单",
+  src_changes_here: "更改写入此处",
+  src_changes_here_of: "更改写入此处：{alias}",
+  src_target_on: "从现在起，您批准的更改会写入“{name}”。",
+  src_target_off: "不再有新的更改写入“{name}”。",
+  src_one_calendar: "只能选一个日历",
+  src_after_first: "首次完整读取之后",
+  src_targets_note: "凡是可以查看“生活”范围的成员都能看到这些条目。请勿无意中连接雇主的日历。",
+  empt_title: "这些任务是您删除的吗？",
+  empt_gone: "此待办清单中有 {count} 项任务不见了。Aidar 没有取消任何事项。",
+  empt_gone_one: "此待办清单中有 1 项任务不见了。Aidar 没有取消任何事项。",
+  empt_gone_many: "此待办清单中有许多任务不见了。Aidar 没有取消任何事项。",
+  empt_removed_there: "是在待办清单中删除的",
+  empt_reading_wrong: "读取有误",
+  empt_removed_there_means: "只有待办清单中记载的事项会被取消。您自己更正过的事项会保持未完成。",
+  empt_reading_wrong_means: "不会有任何变化。在下一次完整读取之前，此待办清单不算已核实。",
 };
 export const UI: Record<Locale, Record<TextKey, string>> = { en, "zh-CN": zh };
 

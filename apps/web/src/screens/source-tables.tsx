@@ -2,12 +2,12 @@
 // "Verified" stands only where the service says until when. Everything else has a word of its own.
 import { type ReactNode, useState } from "react";
 import { formatDate, formatDay } from "../format.ts";
-import { Chip, Panel, Table, type Tone, useAnswer, useApp, Waiting } from "../parts.tsx";
+import { Chip, Note, Panel, Switch, Table, type Tone, useAnswer, useApp, Waiting } from "../parts.tsx";
 import { Refusal, Said } from "../sheet.tsx";
 import { useStep } from "../step.ts";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
-import type { Source, Sources, UnmuteReceipt } from "../types.ts";
+import type { Source, Sources, UnmuteReceipt, WriteTargetReceipt } from "../types.ts";
 import { OlderCopy } from "./answered.tsx";
 import { MailBlock } from "./mail.tsx";
 
@@ -289,9 +289,87 @@ export function SourceTables({ copy: { home } }: { copy: Copy }) {
           />
         </Panel>
       )}
+      <WriteTargets sources={sources} />
       <MutedSenders sources={sources} />
       {mail}
     </>
+  );
+}
+
+/** A complete list has named it. The service asks for the same before it takes the switch (Data Design, ACT-03). */
+const wasListed = ({ kind, write_target, folder_classes }: Source) =>
+  write_target?.list_name != null &&
+  folder_classes.some(
+    (one) => one.folder_class === kind && (kind === "calendar" ? one.near_until : one.verified_through) != null,
+  );
+/** Where approved changes go. Nothing is chosen at the start, and only the person who owns the source chooses. */
+function WriteTargets({ sources }: { sources: Source[] }) {
+  const { state, text } = useApp();
+  const { t } = text;
+  const { off, refused, receipt, act } = useStep<WriteTargetReceipt>(QUESTION);
+  const targets = sources.filter(({ write_target }) => write_target !== null);
+  if (targets.length === 0) return null;
+  const taken = targets.find(({ kind, write_target }) => kind === "calendar" && write_target?.write_allowed);
+  const nameOf = (source: Source) => source.write_target?.list_name ?? source.alias;
+  const changed = receipt && targets.find(({ source_id }) => source_id === receipt.source_id);
+  const choice = (source: Source): ReactNode => {
+    const on = source.write_target?.write_allowed === true;
+    // Switching off is always possible.
+    if (!on && source.state === "disconnected") return t("src_state_disconnected");
+    if (!on && !wasListed(source)) return t("src_after_first");
+    const other = !on && source.kind === "calendar" && taken !== undefined;
+    return (
+      <>
+        <Switch
+          label={t("src_changes_here_of", { alias: source.alias })}
+          on={on}
+          disabled={off || other}
+          toggle={() =>
+            act(
+              `/api/v1/sources/${encodeURIComponent(source.source_id)}/write-target`,
+              { on: !on, expected_version: source.row_version },
+              "PUT",
+            )
+          }
+        />
+        {other && <small className="block">{t("src_one_calendar")}</small>}
+      </>
+    );
+  };
+  return (
+    <Panel title={t("src_targets")}>
+      <Table
+        label={t("src_targets")}
+        columns={[
+          { head: t("allow_name"), width: 40 },
+          { head: t("src_often"), width: 28 },
+          { head: t("src_changes_here"), width: 32 },
+        ]}
+        rows={targets.map((source) => ({
+          id: source.source_id,
+          cells: [
+            source.write_target?.list_name ? (
+              <>
+                {source.write_target.list_name} <small>{source.alias}</small>
+              </>
+            ) : (
+              source.alias
+            ),
+            source.folder_classes
+              .filter(({ folder_class }) => folder_class === source.kind)
+              .map((one) => t(often(one, source.kind)))
+              .join(", ") || t("src_not_now"),
+            <div key="choice">{choice(source)}</div>,
+          ],
+        }))}
+      />
+      {changed && (
+        <Said>{t(receipt.write_allowed ? "src_target_on" : "src_target_off", { name: nameOf(changed) })}</Said>
+      )}
+      {refused && <Refusal refused={refused} />}
+      {!state.online && <Note icon="stale">{t("needs_connection")}</Note>}
+      <p className="muted">{t("src_targets_note")}</p>
+    </Panel>
   );
 }
 
