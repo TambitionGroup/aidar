@@ -90,6 +90,18 @@ describe("the counts on the screen", () => {
     expect(await rowsOf(page)).toEqual(list.data.rows.map((row: Body) => `/item/${row.record_id}`));
     expect(await page.locator(".filters a[aria-current=page] b").innerText()).toBe(figure);
   });
+  it("open a proposed change with the value before and the value after", async () => {
+    const { page, open } = await phone(a);
+    await open("/attention?bucket=approval_needed");
+    const { snapshot } = await json(a, "/api/v1/home");
+    const { data } = await json(a, `/api/v1/attention?snapshot=${snapshot}&bucket=approval_needed`);
+    const proposed = data.rows.find((row: Body) => row.next_action?.kind === "review_change");
+    await tap(page, `main a[href='/item/${proposed.record_id}']`);
+    await settled(page);
+    const words = await textOf(page);
+    expect(words).toContain("14:00");
+    expect(words).toContain("15:00");
+  });
   it("show a dash and never a zero for what no source has verified", async () => {
     const { browser, place } = await person();
     await seedHome0412(stack.admin, { "WS-A": place, "WS-B": (await person()).place });
@@ -105,7 +117,9 @@ describe("the counts on the screen", () => {
     expect(await textOf(page)).toMatch(/unknown since .*, not zero\./);
     await tap(page, "a.line[href='/sources']");
     const { coverage } = await json(browser, "/api/v1/home");
-    expect(await page.locator("main table tbody tr").count()).toBe(coverage.gaps.length + coverage.event_only.length);
+    const lines = (name: string) => page.getByRole("table", { name }).locator("tbody tr").count();
+    expect(await lines("Sources that are not verified")).toBe(coverage.gaps.length);
+    expect(await lines("Sources read by notification only")).toBe(coverage.event_only.length);
   });
   it("say that sources were verified only when every source was", async () => {
     const { browser, place } = await person();

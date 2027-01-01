@@ -397,6 +397,7 @@
                 "audit.access_denied",
                 "audit.change_source",
                 "audit.choose_amount",
+                "audit.claim_mail_read",
                 "audit.client_allowed",
                 "audit.client_connected",
                 "audit.client_refused",
@@ -406,6 +407,10 @@
                 "audit.closure_cancelled",
                 "audit.closure_requested",
                 "audit.complete_upload",
+                "audit.mail_read_requested",
+                "audit.mail_read_started",
+                "audit.mail_reader_removed",
+                "audit.mail_reader_set",
                 "audit.open_upload",
                 "audit.register_revisions",
                 "audit.report_coverage",
@@ -518,6 +523,8 @@
                 "issue.keep_only",
                 "issue.mandatory",
                 "issue.missing",
+                "issue.no_mail_connection",
+                "issue.no_reader",
                 "issue.not_allowed",
                 "issue.not_confirmed",
                 "issue.not_in_folder",
@@ -525,11 +532,13 @@
                 "issue.not_waiting",
                 "issue.other_way",
                 "issue.out_of_range",
+                "issue.read_request_ended",
                 "issue.reconnect_needed",
                 "issue.request_answered",
                 "issue.request_ended",
                 "issue.request_not_trusted",
                 "issue.scope_missing",
+                "issue.set_up_needed",
                 "issue.size_differs",
                 "issue.source_unavailable",
                 "issue.too_many_open",
@@ -563,6 +572,7 @@
                 "object.archive",
                 "object.calendar",
                 "object.claim",
+                "object.claim_mail_read",
                 "object.client_grant",
                 "object.client_request",
                 "object.close_run",
@@ -582,6 +592,7 @@
                 "object.message",
                 "object.other",
                 "object.proposal",
+                "object.read_request",
                 "object.report_coverage",
                 "object.request",
                 "object.run",
@@ -593,15 +604,19 @@
                 "operation.change_settings",
                 "operation.change_source",
                 "operation.choose_amount",
+                "operation.claim_mail_read",
                 "operation.close_exception",
                 "operation.close_run",
+                "operation.create_mail_read",
                 "operation.decide_connection",
                 "operation.logout",
                 "operation.open_upload",
+                "operation.remove_mail_reader",
                 "operation.report_coverage",
                 "operation.request_closure",
                 "operation.review_claim",
                 "operation.revoke_client",
+                "operation.set_mail_reader",
                 "operation.set_writer",
                 "operation.submit_event",
                 "original.disconnected",
@@ -660,6 +675,7 @@
                 "review.source_unavailable",
                 "run_kind.drive_sweep",
                 "run_kind.mail_event",
+                "run_kind.mail_request",
                 "run_kind.mail_slot",
                 "run_kind.morning_brief",
                 "scope.personal",
@@ -747,6 +763,8 @@
                       "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
+                      "issue.no_mail_connection",
+                      "issue.no_reader",
                       "issue.not_allowed",
                       "issue.not_confirmed",
                       "issue.not_in_folder",
@@ -754,11 +772,13 @@
                       "issue.not_waiting",
                       "issue.other_way",
                       "issue.out_of_range",
+                      "issue.read_request_ended",
                       "issue.reconnect_needed",
                       "issue.request_answered",
                       "issue.request_ended",
                       "issue.request_not_trusted",
                       "issue.scope_missing",
+                      "issue.set_up_needed",
                       "issue.size_differs",
                       "issue.source_unavailable",
                       "issue.too_many_open",
@@ -2347,8 +2367,8 @@
           }
         },
         "writers": {
-          "minItems": 4,
-          "maxItems": 4,
+          "minItems": 5,
+          "maxItems": 5,
           "type": "array",
           "items": {
             "type": "object",
@@ -2358,6 +2378,7 @@
                 "enum": [
                   "mail_event",
                   "mail_slot",
+                  "mail_request",
                   "morning_brief",
                   "effects"
                 ],
@@ -2472,6 +2493,7 @@
               "enum": [
                 "mail_slot",
                 "mail_event",
+                "mail_request",
                 "morning_brief"
               ]
             },
@@ -2566,6 +2588,11 @@
           ],
           "additionalProperties": false,
           "description": "Each delivery state is separate evidence. A state without evidence is null."
+        },
+        "read_request_id": {
+          "description": "In a reading on request: the request that this run has claimed. Left out in every other run",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$"
         }
       },
       "required": [
@@ -5520,6 +5547,72 @@
           ],
           "additionalProperties": false,
           "description": "The end of the client secret. For the first account of the access list only. No item and in no count"
+        },
+        "mail_buttons": {
+          "type": "object",
+          "properties": {
+            "google": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "ready",
+                    "busy",
+                    "set_up_needed"
+                  ],
+                  "description": "busy: a request is open. set_up_needed: the task is not entered, or its client is no longer connected"
+                },
+                "last": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/MailRead"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "state",
+                "last"
+              ],
+              "additionalProperties": false
+            },
+            "microsoft": {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "ready",
+                    "busy",
+                    "set_up_needed"
+                  ],
+                  "description": "busy: a request is open. set_up_needed: the task is not entered, or its client is no longer connected"
+                },
+                "last": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/MailRead"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "state",
+                "last"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1,
+          "description": "One for each provider at which the person has a mail connection. Left out without any"
         }
       },
       "required": [
@@ -6000,6 +6093,15 @@
             "held",
             "failed"
           ]
+        },
+        "read_request_id": {
+          "description": "In a reading on request: the request that this run has claimed. Left out in every other run",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$"
+        },
+        "more_left": {
+          "description": "Of a reading on request only: newer mail is left. The range then ends at the last message that was read",
+          "type": "boolean"
         }
       },
       "required": [
@@ -6482,6 +6584,11 @@
               "additionalProperties": false
             }
           ]
+        },
+        "read_request_id": {
+          "description": "In a reading on request: the request that this run has claimed. Left out in every other run",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$"
         }
       },
       "required": [
@@ -6640,6 +6747,7 @@
           "enum": [
             "mail_event",
             "mail_slot",
+            "mail_request",
             "morning_brief",
             "effects"
           ],
@@ -6756,6 +6864,753 @@
         "committed_at"
       ],
       "additionalProperties": false
+    },
+    "ClaimMailReadInput": {
+      "type": "object",
+      "properties": {
+        "request_key": {
+          "type": "string",
+          "pattern": "^[\\x21-\\x7e]{1,200}$",
+          "description": "Idempotency key chosen by the caller"
+        }
+      },
+      "required": [
+        "request_key"
+      ],
+      "additionalProperties": false
+    },
+    "MailPress": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            },
+            "provider": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ]
+            },
+            "asked_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "state": {
+              "type": "string",
+              "const": "not_started"
+            },
+            "reason": {
+              "type": "string",
+              "enum": [
+                "refused",
+                "limited",
+                "unavailable"
+              ]
+            },
+            "run_url": {
+              "type": "null"
+            },
+            "result": {
+              "type": "null"
+            },
+            "already_open": {
+              "type": "boolean",
+              "description": "An earlier request was still open, so nothing was started"
+            },
+            "receipt_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            },
+            "committed_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "request_id",
+            "provider",
+            "asked_at",
+            "state",
+            "reason",
+            "run_url",
+            "result",
+            "already_open",
+            "receipt_id",
+            "committed_at"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            },
+            "provider": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ]
+            },
+            "asked_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "asked",
+                "not_begun",
+                "reading",
+                "done",
+                "done_with_gaps",
+                "not_finished",
+                "uncertain"
+              ]
+            },
+            "reason": {
+              "type": "null"
+            },
+            "run_url": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^https:\\/\\/claude\\.ai\\/[\\x21-\\x7e]{1,500}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "read": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "Messages that the run has read, also those that Aidar knew already"
+                    },
+                    "entries": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "New or changed entries"
+                    },
+                    "held": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "Entries that are held and not in effect"
+                    },
+                    "more": {
+                      "type": "boolean",
+                      "description": "More new mail is left. Another press goes on from there"
+                    },
+                    "covered": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "connection_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                            "description": "Opaque reference"
+                          },
+                          "alias": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "through": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Its mail is covered up to this time. Null while nothing is covered"
+                          }
+                        },
+                        "required": [
+                          "connection_id",
+                          "alias",
+                          "through"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The accounts of this request"
+                    }
+                  },
+                  "required": [
+                    "read",
+                    "entries",
+                    "held",
+                    "more",
+                    "covered"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Null until the run has reported"
+            },
+            "already_open": {
+              "type": "boolean",
+              "description": "An earlier request was still open, so nothing was started"
+            },
+            "receipt_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            },
+            "committed_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "required": [
+            "request_id",
+            "provider",
+            "asked_at",
+            "state",
+            "reason",
+            "run_url",
+            "result",
+            "already_open",
+            "receipt_id",
+            "committed_at"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "description": "The state is computed when it is read. Aidar never starts again by itself"
+    },
+    "MailRead": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            },
+            "provider": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ]
+            },
+            "asked_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "state": {
+              "type": "string",
+              "const": "not_started"
+            },
+            "reason": {
+              "type": "string",
+              "enum": [
+                "refused",
+                "limited",
+                "unavailable"
+              ]
+            },
+            "run_url": {
+              "type": "null"
+            },
+            "result": {
+              "type": "null"
+            }
+          },
+          "required": [
+            "request_id",
+            "provider",
+            "asked_at",
+            "state",
+            "reason",
+            "run_url",
+            "result"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "request_id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            },
+            "provider": {
+              "type": "string",
+              "enum": [
+                "google",
+                "microsoft"
+              ]
+            },
+            "asked_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "asked",
+                "not_begun",
+                "reading",
+                "done",
+                "done_with_gaps",
+                "not_finished",
+                "uncertain"
+              ]
+            },
+            "reason": {
+              "type": "null"
+            },
+            "run_url": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^https:\\/\\/claude\\.ai\\/[\\x21-\\x7e]{1,500}$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "result": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "read": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "Messages that the run has read, also those that Aidar knew already"
+                    },
+                    "entries": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "New or changed entries"
+                    },
+                    "held": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991,
+                      "description": "Entries that are held and not in effect"
+                    },
+                    "more": {
+                      "type": "boolean",
+                      "description": "More new mail is left. Another press goes on from there"
+                    },
+                    "covered": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "connection_id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                            "description": "Opaque reference"
+                          },
+                          "alias": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          "through": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Its mail is covered up to this time. Null while nothing is covered"
+                          }
+                        },
+                        "required": [
+                          "connection_id",
+                          "alias",
+                          "through"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "The accounts of this request"
+                    }
+                  },
+                  "required": [
+                    "read",
+                    "entries",
+                    "held",
+                    "more",
+                    "covered"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Null until the run has reported"
+            }
+          },
+          "required": [
+            "request_id",
+            "provider",
+            "asked_at",
+            "state",
+            "reason",
+            "run_url",
+            "result"
+          ],
+          "additionalProperties": false
+        }
+      ],
+      "description": "The state is computed when it is read. Aidar never starts again by itself"
+    },
+    "MailReadClaim": {
+      "type": "object",
+      "properties": {
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "committed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "read_request_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Name it in submit_event, report_coverage and close_run"
+        },
+        "lease_until": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Nothing is accepted for this request after it"
+        },
+        "max_messages": {
+          "type": "number",
+          "const": 50,
+          "description": "In the whole run, the oldest first"
+        },
+        "folders": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "binding": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              "source_alias": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "folder_class": {
+                "type": "string",
+                "enum": [
+                  "inbox",
+                  "sent",
+                  "junk",
+                  "drafts",
+                  "archive",
+                  "other",
+                  "calendar",
+                  "drive_inbox",
+                  "drive_knowledge"
+                ]
+              },
+              "position": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "Opaque reference"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The range starts here when it is not null"
+              },
+              "start_from": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Without a position, or when the provider no longer accepts it, read from this time on"
+              },
+              "open_messages": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "total": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "messages": {
+                        "maxItems": 50,
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "message_ref": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            "first_seen": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "last_attempt_at": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "next_attempt": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 10000
+                            }
+                          },
+                          "required": [
+                            "message_ref",
+                            "first_seen",
+                            "last_attempt_at",
+                            "next_attempt"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "description": "The one that waited longest first"
+                      }
+                    },
+                    "required": [
+                      "total",
+                      "messages"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Messages to read again. Null for a source that is read in ranges"
+              }
+            },
+            "required": [
+              "binding",
+              "source_alias",
+              "folder_class",
+              "position",
+              "start_from",
+              "open_messages"
+            ],
+            "additionalProperties": false
+          },
+          "description": "Read these only"
+        },
+        "left_out": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Opaque reference"
+          },
+          "description": "Connections of the request that this client may not read. The run then ends with gaps"
+        }
+      },
+      "required": [
+        "receipt_id",
+        "committed_at",
+        "read_request_id",
+        "lease_until",
+        "max_messages",
+        "folders",
+        "left_out"
+      ],
+      "additionalProperties": false
+    },
+    "MailReader": {
+      "type": "object",
+      "properties": {
+        "set_up_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "client_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null when its access has ended"
+        },
+        "last_start": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "sent",
+                    "refused",
+                    "limited",
+                    "unavailable",
+                    "unknown"
+                  ]
+                },
+                "at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              },
+              "required": [
+                "state",
+                "at"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "set_up_at",
+        "client_id",
+        "last_start"
+      ],
+      "additionalProperties": false
+    },
+    "MailReaderInput": {
+      "type": "object",
+      "properties": {
+        "address": {
+          "type": "string",
+          "pattern": "^https:\\/\\/api\\.anthropic\\.com\\/v1\\/claude_code\\/routines\\/(trig_[A-Za-z0-9]{8,100})\\/fire$",
+          "description": "The address of the task, as the vendor shows it"
+        },
+        "token": {
+          "type": "string",
+          "pattern": "^[\\x21-\\x7e]{40,500}$",
+          "writeOnly": true,
+          "description": "It can start this one task. It is stored encrypted and never returned"
+        },
+        "client": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "The connected client that the task uses. It becomes the writer of mail_request"
+        }
+      },
+      "required": [
+        "client"
+      ],
+      "additionalProperties": false,
+      "dependentRequired": {
+        "address": [
+          "token"
+        ],
+        "token": [
+          "address"
+        ]
+      },
+      "description": "Without address and token only the client changes, and the task that is set up stays"
+    },
+    "MailReaderReceipt": {
+      "type": "object",
+      "properties": {
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "committed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "mail_reader": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MailReader"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null after it was removed. The token itself ends only at the vendor"
+        }
+      },
+      "required": [
+        "receipt_id",
+        "committed_at",
+        "mail_reader"
+      ],
+      "additionalProperties": false
+    },
+    "MailReadInput": {
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": [
+            "google",
+            "microsoft"
+          ]
+        }
+      },
+      "required": [
+        "provider"
+      ],
+      "additionalProperties": false
+    },
+    "NoMailRead": {
+      "type": "object",
+      "properties": {
+        "read_request_id": {
+          "type": "null"
+        }
+      },
+      "required": [
+        "read_request_id"
+      ],
+      "additionalProperties": false,
+      "description": "No request is open. End without reading"
     },
     "BriefRequest": {
       "type": "object",
@@ -10300,10 +11155,22 @@
             ],
             "additionalProperties": false
           }
+        },
+        "mail_reader": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MailReader"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The task that a mail button starts. Null while none is entered"
         }
       },
       "required": [
-        "sources"
+        "sources",
+        "mail_reader"
       ],
       "additionalProperties": false
     },

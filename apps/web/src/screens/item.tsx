@@ -23,6 +23,7 @@ import { targetOf } from "../row.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
 import type { Detail } from "../types.ts";
+import { WaitingAmounts } from "./amounts.tsx";
 import { isClosed, OlderCopy } from "./answered.tsx";
 import { NotFound } from "./plain.tsx";
 
@@ -467,7 +468,7 @@ function EvidenceSheet({ id, event, from }: { id: string; event: Event; from: Bu
 type Props = { copy: Copy; id: string; evidence: boolean; from: Bucket | null };
 export function ItemScreen({ id, evidence, from }: Props) {
   const { text } = useApp();
-  const { value, failure, again } = useAnswer<Detail>({ path: `/api/v1/events/${encodeURIComponent(id)}` });
+  const { value, failure, question, again } = useAnswer<Detail>({ path: `/api/v1/events/${encodeURIComponent(id)}` });
   if (isClosed(failure)) return <NotFound />;
   const event = value?.data;
   const tab = from === "agenda_today" ? "/agenda" : "/";
@@ -488,9 +489,8 @@ export function ItemScreen({ id, evidence, from }: Props) {
         <>
           <OlderCopy failure={failure} />
           <Summary detail={value} />
-          {event.comparison.map((set) => (
-            <Comparison key={set.currency} set={set} />
-          ))}
+          <WaitingAmounts id={id} event={event} shown={question} />
+          {event.comparison.map((set) => set.lines.length > 0 && <Comparison key={set.currency} set={set} />)}
           <Evidence id={id} event={event} from={from} />
           <History history={event.history} />
           {event.facts.length > 0 && <Facts facts={event.facts} />}

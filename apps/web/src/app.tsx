@@ -7,12 +7,15 @@ import { isRefusal, type Refused } from "./refusal.ts";
 import type { Bucket } from "./route.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { scrollOf, usePlace } from "./router.ts";
+import { ActivityScreen } from "./screens/activity.tsx";
 import { BriefScreen } from "./screens/brief.tsx";
 import { ClaimsScreen } from "./screens/claims.tsx";
 import { Connect, NotTrusted } from "./screens/connect.tsx";
 import { HistoryScreen } from "./screens/history.tsx";
 import { ItemScreen } from "./screens/item.tsx";
 import { List } from "./screens/list.tsx";
+import { LogScreen } from "./screens/log.tsx";
+import { MailRead, MailSetup } from "./screens/mail.tsx";
 import { HubPage, LaterPage, Menu, ServicePage } from "./screens/menu.tsx";
 import { NotListed } from "./screens/not-listed.tsx";
 import { NotFound, Original, Sources } from "./screens/plain.tsx";
@@ -80,6 +83,14 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
       return <Settings copy={copy} />;
     case "signInEnds":
       return <SignInEnds copy={copy} />;
+    case "activity":
+      return <ActivityScreen group={route.group} until={route.until} />;
+    case "log":
+      return <LogScreen key={route.date} date={route.date} kind={route.kind} />;
+    case "mailRead":
+      return <MailRead copy={copy} />;
+    case "mailSetup":
+      return <MailSetup copy={copy} />;
     case "connect":
       return route.request ? <Connect key={route.request} request={route.request} /> : <NotTrusted />;
     case "hub":
@@ -99,6 +110,7 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
 const screenOf = (route: Route) => {
   const { screen, ...which } = route;
   if ("id" in which) return `${screen} ${which.id}`;
+  if (route.screen === "log") return `log ${route.date}`;
   return screen === "attention" || screen === "original" ? screen : `${screen} ${Object.values(which).join()}`;
 };
 
@@ -157,6 +169,7 @@ export function AidarApp({ store, sent }: { store: Store; sent: Refused | null }
   }, [at.key]);
   useEffect(() => {
     if (route.screen !== "attention") store.forgetRecount();
+    if (route.screen !== "mailRead") store.forgetRefusal();
   }, [store, route.screen]);
   useEffect(() => {
     // A new screen is announced by its heading. A person who reads by touch sees no change.

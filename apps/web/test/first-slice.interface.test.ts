@@ -182,6 +182,10 @@ async function noHint(one: Side) {
   for (const [name, args] of calls())
     expect([name, unknown(await tool(one, name, args))]).toEqual([name, await tool(one, name, unknown(args))]);
   const { page, open } = await phone(one.browser, { worker: one.worker });
+  // Today names the last visit of this person from the second one on.
+  await open("/");
+  const visit = async () => (await read(one, "/api/v1/home?device_class=phone"))[1].data.changes?.last_visit_at;
+  await expect.poll(visit).toBeTruthy();
   for (const path of screens()) {
     await open(path);
     const said = await textOf(page);

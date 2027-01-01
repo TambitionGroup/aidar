@@ -419,8 +419,8 @@ describe("close_run", () => {
       await db.admin.query("delete from ops.run where slot_local_time = '08:00'");
       await db.admin.query(
         `update source.coverage set verified_through = '2027-02-11T22:00:00-05:00', range_marker = case folder_class when 'calendar' then 'c-0' end,
-           last_outcome = 'completed',
-           last_outcome_at = '2027-02-11T22:00:00-05:00' where connection_id = any ($1)`,
+           last_outcome = 'completed', last_outcome_at = '2027-02-11T22:00:00-05:00', slot_outcome = 'completed',
+           slot_outcome_at = '2027-02-11T22:00:00-05:00' where connection_id = any ($1)`,
         [[id("SRC-A-OUTLOOK"), id("SRC-A-CAL")]],
       );
     }
@@ -457,7 +457,7 @@ describe("close_run", () => {
       await mail(nurse);
       await calendar(nurse);
       await db.admin.query(
-        `update source.coverage set last_outcome = 'failed', last_outcome_at = last_outcome_at + interval '1 minute'
+        `update source.coverage set slot_outcome = 'failed', slot_outcome_at = slot_outcome_at + interval '1 minute'
          where connection_id = $1 and folder_class = 'calendar'`,
         [id("SRC-A-CAL")],
       );

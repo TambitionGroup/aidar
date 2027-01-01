@@ -2,6 +2,66 @@
 
 Notes of development thread B: how far the steps are, where the code adds to the design, and what is left. The design is pull request 2 (`docs/rc9`). Synthetic data and simulated providers only.
 
+## Stage 3
+
+The Owner approved stage 3 on 1 January 2027. This thread has the side of the external AI, in this order: XO-08, XO-04 with PA-03 as one delivery, XO-02, XO-03, XO-05. Simulators and the free test environment only, no real mailbox. At the end the thread stops at the Owner gate.
+
+| Step | State |
+| --- | --- |
+| XO-08 Mail reading on request | Built with the provisional migration 0070. Independent review, full GitHub run and Neon test project: NOT_RUN |
+| XO-04 Brief author and Watch, PA-03 Morning Brief | Not begun |
+| XO-02, XO-03, XO-05 | Not begun |
+
+### XO-08 Mail reading on request
+
+Built from pull request 2 at b44929a (rows A-82 and A-94, Operator Contracts R10, API contract 05C and 07, Data Design 08). Exit: one press gives one request and at most one start. A start that fails or gets no answer is shown and never repeated. A run without a request reads nothing. No message is counted twice, and no gap is hidden. The token never leaves the Worker.
+
+| Part | Where |
+| --- | --- |
+| `access.operator_task`, `source.read_request`, the press, the state of a request, the claim, the writes of its run, its end | Migration 0070 |
+| The five routes and the tool `claim_mail_read` | `packages/contracts/src/knowledge/mail.ts`, `apps/api/src/mail-reads.ts` |
+| Everything that depends on the vendor | `apps/api/src/task-start.ts` |
+| The pack R10 | `packages/contracts/src/operators/roles.ts`, written to `integrations/operators` |
+| The simulated vendor and the simulated run | `packages/simulators/src/routine.ts` and `operator.ts` (`runReading`) |
+| A request in each state, for other suites | `ops/db/test/mail-read.ts` (`seedMailRead`) |
+| Tests | `ops/db/test/mail-reading.db.test.ts`, `apps/api/test/mail-reading.handler.test.ts`, `mail-run.handler.test.ts`, `task-start.unit.test.ts`, `packages/contracts/test/mail-reading.unit.test.ts` |
+
+Evidence is simulation only. NOT_RUN: a real task at the vendor and its daily limit (CP-14, N219), a real mailbox, a run that nobody watches, a physical phone. The overlap with the slots and the notifications is tested with the simulated operator of R1 and R2. It has to be repeated when XO-02 and XO-03 bring the real steps of the mail and calendar operators.
+
+Official pages, read on 1 January 2027:
+
+| Page | What the code takes from it |
+| --- | --- |
+| code.claude.com/docs/en/routines and platform.claude.com/docs/en/api/claude-code/routines-fire | The address, the version, the beta header, the answer with `claude_code_session_url`, no key for a repeated start. It is a research preview, so each of them can change |
+| developers.cloudflare.com/workers/runtime-apis/context and /workers/platform/limits | The work of a request can be cancelled when the caller leaves. `waitUntil` lets it go on for up to 30 seconds |
+
+Choices in the code:
+
+1. An answer 2xx is `sent`, 429 is `limited`, 503 and 529 are `unavailable`, every other answer below 500 is `refused`, and every other 5xx or no answer within 10 seconds is `unknown`, which a person sees as uncertain. Nothing of this is asked a second time. The row keeps a class such as `http_404`, never the text of the vendor.
+2. A redirect counts as refused. The token goes to the one host that stands in the code.
+3. The start carries one fixed sentence, the same for everybody. It names no person, mailbox or request.
+4. The token is encrypted for its own task (`mail-reader:` and the reference of the task), so a value that is copied to another row does not open.
+5. A press has two transactions with the start between them. When the second one fails, the answer is still COMMITTED and the request stays uncertain, because an error would ask the person to press again.
+6. The press goes on when the phone leaves the page (`Call.keep`). The local runtime does not cancel such a request, so only the hand-over to `waitUntil` is tested. That a deployed Worker finishes is NOT_RUN.
+7. `read_request_id` is not a part of what a request key of `submit_event` stands for. The same message read by a second press or by a slot is the same event and answers REPLAY.
+8. The key of a claim is a new random one for each run. The table of request keys in the design has no entry for it.
+9. The limit of 50 messages is for the whole run, over all folders together, oldest first. At most ten open messages come before them and count too.
+10. `access.operator_task` has no column for the client. The client is the writer of the function `mail_request`, so there is one place for it. `PUT /mail-reader` with the client alone moves the function (A-94).
+11. A client never becomes the writer of `mail_request` by its connection, only by the setup of the task.
+12. `source.read_request` has two columns that the design does not name: `folders`, where each folder class of the run starts and what was reported of it, and `counts`, marks of 32 characters for what was counted, so that nothing counts twice. Neither holds text or the name of a message.
+13. `source.coverage` has `slot_outcome` and `slot_outcome_at` beside the last outcome. Whether a slot is whole goes by them, so a reading on request cannot hide that a slot failed, nor fill it.
+
+For other threads:
+
+1. Thread A: the migration replaces or edits `access.writer_functions`, the check of `access.writer_role`, `access.assign_writer`, `access.tools`, `access.run_gaps`, `api.submit_event`, `api.report_coverage`, `api.close_run`, `api.get_context`, `api.home`, `api.list_sources` and `api.begin_closure`. Of the functions that others change too, only single lines are replaced, each with a check that it was found once.
+2. Thread C: `seedMailRead` puts a request into each state. `createSimulatedRoutines` and `runReading` drive the whole way with the real service.
+3. Test environment: the two new columns of `source.coverage` are filled for existing rows in slots, from `last_outcome` and `last_outcome_at`.
+
+Logged, not blocking:
+
+1. When 50 or more messages of one second stand at the border of a run, the next run by time reads them again and comes no further. Gmail and Outlook give a position, so this needs a provider without one or a position that is no longer accepted.
+2. When the vendor accepts a start and its answer is lost, Aidar learns of the run only by its claim. A person who presses again after 15 minutes can start a second task, which counts as use at the vendor. It finds one request at most, so nothing is read or counted twice.
+
 ## Stage 2
 
 The Owner approved stage 2 on 1 January 2027. The steps of this thread are XO-01, KD-03, KD-04 and KD-02. Everything runs on simulators. At the end the thread stops at the Owner gate.
@@ -9,8 +69,8 @@ The Owner approved stage 2 on 1 January 2027. The steps of this thread are XO-01
 | Step | State |
 | --- | --- |
 | XO-01 Run protocol and operator packs | Done. Independent review: PASSED in round 1 at 4522eb4. Joined as migration 0034. Neon test project: PASSED at 0497a1e together with F-05, run 53084578109 |
-| KD-03 Where a file lies, KD-04 OneDrive | Built, one delivery. Review passed in round 2, full GitHub run passed, joined at 4ce0e65 (pull request 16). Neon: see the test environment |
-| KD-02 A file from the browser | Built. Independent review, GitHub run and Neon run: see the pull request |
+| KD-03 Where a file lies, KD-04 OneDrive | Built, one delivery. Review passed in round 2, full GitHub run passed, joined at 4ce0e65 as migration 0038 (pull request 16). Neon test project: PASSED at 4ce0e65, run 53095024564 |
+| KD-02 A file from the browser | Built, migration 0039. Independent review: PASSED in round 1 at f9bbe61. Full GitHub run: 2,247 tests passed. Joined at f9bbe61 (pull request 18). Neon test project: PASSED at f9bbe61, run 53099195142 |
 
 ### XO-01 Run protocol and operator packs
 
@@ -76,7 +136,7 @@ Choices in the code:
 
 Logged, not blocking:
 
-1. **Before a real drive is connected:** the time for withdrawing very many files on the Neon test project. In the development container 20,000 files take less than 3 seconds of the 8. Above the limit the change is refused as a whole.
+1. Settled: the time for withdrawing very many files. On the Neon test project at 0.25 CU a sweep withdrew 19,500 files in 1.5 seconds and a change of the scope 9,750 files in 1.0 second, against the limit of 8 seconds for a statement (run 53095024564, one run, the compute was awake). Above the limit a change is refused as a whole. The Neon run uses `ops/db/test/source-scale.db.test.ts` by its name.
 2. **CP-08:** whether Graph answers 404 for an item in the recycle bin and for everything below a folder there, as the simulator does, and whether the IDs in `parentReference` are written exactly like the IDs of the folders. The pages of Microsoft do not say it. Reading a real OneDrive also needs OD-A12.
 3. When a folder is stopped, the leases of the other folders of the same workspace end with it (the epoch of F-03). They are read in the next hour.
 4. A Worker that is ended by the limit of its computing time would meet the same job first again.
@@ -134,6 +194,10 @@ Logged, not blocking:
 3. When the file is changed at the provider between the reading of the Worker and a sweep in the same second, the older revision can be the current one until the next sweep.
 4. A picture with the type `image/heif` is refused. The list of the design names HEIC only.
 5. An upload that was refused at `complete` leaves its file in the drive. The sweep stores it by its own rules, also with a type that is not on the list. The contract says so (rule 8).
+6. L218. The same key still answers with the address of an open upload after its Inbox was excluded or its source was paused. Contract rule 3 says that such a folder opens nothing. The person can go on sending into their own drive, but `complete` refuses and Aidar stores nothing.
+7. L219. The comparison of the health marker with an empty list of write rights would refuse every Inbox. An account always holds the rights for its own person, so this is not reachable today. Migration 0032 has the same pattern.
+
+Round 1 of the review, on f9bbe61, passed without a blocking finding (issuecomment-8274094106).
 
 ## Stage 1: KD-01 passed its independent review and is joined with DD-01
 
@@ -222,7 +286,7 @@ Points 3, 10, 15 to 18 and 20 are solved by KD-03. Point 2 stays until stage 3: 
 7. Too many folders or exclusions answer `issue.out_of_range`, not a reason of their own.
 8. Replacing an outer folder by one inside it withdraws the files until the next sweep.
 9. `private_folders` as a confirmation for OneDrive is an own reading of the design.
-10. **Before a real drive is connected:** one change that withdraws very many files at once is limited by the 8 seconds of a statement. In the development container 19,500 files took 4.6 seconds, nearly all of it in the triggers of each evidence row. Above the limit the change is refused as a whole and nothing is stored. On the Neon test project the limit is not measured.
+10. **Before a real drive is connected:** one change that withdraws very many files at once is limited by the 8 seconds of a statement. In the development container 19,500 files took 4.6 seconds, nearly all of it in the triggers of each evidence row. Above the limit the change is refused as a whole and nothing is stored. Settled in stage 2, see the first logged point of KD-03.
 11. An exclusion with a wrong drive reference is stored as it was sent. It is not compared with the drive.
 12. The jobs of a removed folder stay in the queue and end at once, once a day.
 13. One test of the interface, "shows its evidence in a sheet that closes back onto the record", failed three times in a row and then passed 14 times with the same code of the page. Its helper waits for a request of the browser that never reports its end. Thread C has a correction for the icon of the tab in `apps/web/test/phone.ts` (pull request 9), which fits the symptom. This branch does not change `apps/web`.

@@ -253,6 +253,7 @@ function Card({ claim, shown, onDone }: CardProps) {
                 : t("not_recorded_answer")}
             {alert.failure === "STALE_VERSION" &&
               ` ${typeof alert.now === "string" ? t("changed_to", { value: alert.now }) : t("answered_elsewhere")}`}
+            {alert.failure === "INVALID" && ` ${t("changed_since")}`}
           </span>
           {uncertain && (
             <button type="button" className="button small" onClick={() => store.open(shown)}>

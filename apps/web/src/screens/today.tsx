@@ -1,11 +1,14 @@
 // SCR-HOME: what matters now. Every number is the number of the service, and every number opens its list.
+import { useEffect } from "react";
+import { LogToday, WhatChanged } from "../changes.tsx";
 import { type Count, countView, firstUse } from "../counts.ts";
 import { dayOf, formatDate, formatDay, formatTime, zoneName } from "../format.ts";
 import { Icon, type IconName, Mark } from "../icons.tsx";
+import { MailRow } from "../mail.tsx";
 import { Notices } from "../notices.tsx";
 import { Chip, Header, Link, Outside, Screen, type Tone, toneOf, useApp, useWide } from "../parts.tsx";
 import { attentionPath, type Bucket, briefPath, itemPath } from "../route.ts";
-import { ShortRow, targetOf } from "../row.tsx";
+import { hasPage, ShortRow, targetOf } from "../row.tsx";
 import { SignInLine, signInNotice } from "../sign-in-notice.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
@@ -134,7 +137,7 @@ function Lead({ item }: { item: Item }) {
       <div className="lead-top">
         <span className="rank">{item.rank}</span>
         <Chip tone={toneOf(item.status)}>{text.word(`status.${item.status}`)}</Chip>
-        {item.evidence_count > 0 && (
+        {item.evidence_count > 0 && hasPage(item) && (
           <Link
             className="more"
             to={itemPath(item.record_id, true)}
@@ -181,7 +184,15 @@ function Appointment({ copy: { home } }: { copy: Copy }) {
   const { conflict, verified_at } = next;
   const sameDay = verified_at !== null && dayOf(verified_at, place.zone) === place.today;
   const [icon, tone, line]: [IconName, Tone, string] = conflict
-    ? ["overdue", "due", t("overlap", { minutes: conflict.overlap_minutes })]
+    ? [
+        "overdue",
+        "due",
+        t("overlap", {
+          from: formatTime(conflict.starts_at, place.zone, place.locale),
+          to: formatTime(conflict.ends_at, place.zone, place.locale),
+          other: text.title(conflict.title),
+        }),
+      ]
     : verified_at
       ? [
           "check",
@@ -213,16 +224,23 @@ function Appointment({ copy: { home } }: { copy: Copy }) {
 }
 
 export function Today({ copy }: { copy: Copy }) {
-  const { t } = useApp().text;
+  const { store, text } = useApp();
+  const { t } = text;
   const { coverage, data } = copy.home;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each copy that is shown counts as seen.
+  useEffect(() => {
+    store.see();
+  }, [store, copy]);
   const first = firstUse(coverage, data.counts) && data.next_items.length === 0;
   const [lead, ...following] = data.next_items;
   const all = data.counts.needs_attention;
   // The union and the decision come first, also where the rest stands beside them.
   const early = signInNotice(copy)?.level === "note";
-  const rest = (copy.home.data.next_appointment || following.length > 0 || early) && (
+  const below = !first && (data.changes?.last_visit_at || data.log_summary);
+  const rest = (data.next_appointment || data.mail_buttons || following.length > 0 || early || below) && (
     <>
       <Appointment copy={copy} />
+      <MailRow buttons={data.mail_buttons} />
       <SignInLine copy={copy} early />
       {following.length > 0 && (
         <section className="panel list" aria-label={t("next_actions")}>
@@ -232,6 +250,12 @@ export function Today({ copy }: { copy: Copy }) {
             ))}
           </ul>
         </section>
+      )}
+      {below && (
+        <>
+          <WhatChanged changes={data.changes} />
+          <LogToday summary={data.log_summary} />
+        </>
       )}
     </>
   );

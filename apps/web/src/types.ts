@@ -4,7 +4,8 @@ import type * as contract from "@aidar/contracts";
 type Name =
   | ("Coverage" | "Session" | "Home" | "Attention" | "EventDetail")
   | ("MeetingBrief" | "Claims" | "ClaimReceipt" | "WikiPage" | "HistoryAnswer")
-  | ("Clients" | "ConnectionOffer" | "ConnectionAnswer");
+  | ("Sources" | "Clients" | "ConnectionOffer" | "ConnectionAnswer")
+  | ("DailyLog" | "AmountReceipt" | "Activity" | "ExceptionReceipt");
 type Of<Key extends Name> = (typeof contract)[Key]["_zod"]["output"];
 export type Envelope<Data> = {
   as_of: string;
@@ -18,6 +19,17 @@ export type Session = Of<"Session">;
 export type Home = Envelope<Of<"Home">>;
 /** What the first account of the access list learns about the client secret of Microsoft (A-80, A-84). In no count. */
 export type SignInNotice = NonNullable<Home["data"]["sign_in_notice"]>;
+export type Changes = NonNullable<Home["data"]["changes"]>;
+export type LogSummary = NonNullable<Home["data"]["log_summary"]>;
+export type DailyLog = Envelope<Of<"DailyLog">>;
+export type Activity = Envelope<Of<"Activity">>;
+export type ExceptionReceipt = Of<"ExceptionReceipt">;
+export type CloseExceptionInput = (typeof contract)["CloseExceptionInput"]["_zod"]["input"];
+export type LogEntry = DailyLog["data"]["entries"][number];
+export type MailButtons = NonNullable<Home["data"]["mail_buttons"]>;
+export type MailProvider = keyof MailButtons;
+export type MailButton = NonNullable<MailButtons[MailProvider]>;
+export type MailReader = NonNullable<Sources["data"]["mail_reader"]>;
 export type Attention = Envelope<Of<"Attention">>;
 export type Detail = Envelope<Of<"EventDetail">>;
 export type Item = Home["data"]["next_items"][number];
@@ -26,6 +38,8 @@ export type Brief = Envelope<Of<"MeetingBrief">>;
 export type BriefLine = Brief["data"]["items"][number];
 export type Claims = Envelope<Of<"Claims">>;
 export type Claim = Claims["data"]["claims"][number];
+export type AmountReceipt = Of<"AmountReceipt">;
+export type ChooseAmountInput = (typeof contract)["ChooseAmountInput"]["_zod"]["input"];
 export type ClaimReceipt = Of<"ClaimReceipt">;
 export type ReviewClaimInput = (typeof contract)["ReviewClaimInput"]["_zod"]["input"];
 export type WikiPage = Envelope<Of<"WikiPage">>;
@@ -36,3 +50,5 @@ export type Writer = Clients["data"]["writers"][number];
 export type ConnectionOffer = Of<"ConnectionOffer">;
 export type ConnectionAnswer = Of<"ConnectionAnswer">;
 export type ConnectionDecision = (typeof contract)["ConnectionDecision"]["_zod"]["input"];
+export type Sources = Envelope<Of<"Sources">>;
+export type Source = Sources["data"]["sources"][number];

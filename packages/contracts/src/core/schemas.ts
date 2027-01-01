@@ -1,6 +1,7 @@
 // Session, clients, home, events and the run protocol of an operator. Owned by the core thread.
 import * as z from "zod";
 import {
+  Attempt,
   contract,
   Decimal,
   EventState,
@@ -13,10 +14,12 @@ import {
   Locale,
   LocalTime,
   Money,
+  OpenMessages,
   object,
   PAGE_SIZE,
   Phrase,
   Readback,
+  ReadRequestId,
   RequestKey,
   Text,
   Total,
@@ -24,6 +27,7 @@ import {
   written,
   Zone,
 } from "../base.ts";
+import { MailButtons } from "../knowledge/mail.ts";
 import { SCOPES } from "../tools.ts";
 import { Activity, Changes, DailyLog, LogSummary, PatchSettingsInput, SettingsReceipt } from "./log.ts";
 import { Action, BUCKETS, counts, Service, Title } from "./parts.ts";
@@ -87,7 +91,7 @@ const HealthAccess = object({ person: Id, read: z.boolean(), add: z.boolean() })
   "Reading and adding are two rights. Neither includes the other.",
 );
 export const WriterFunction = z
-  .enum(["mail_event", "mail_slot", "morning_brief", "effects"])
+  .enum(["mail_event", "mail_slot", "mail_request", "morning_brief", "effects"])
   .describe("What one client at a time does for an account");
 export const Clients = object({
   clients: z.array(
@@ -112,7 +116,7 @@ export const Clients = object({
         can_write: z.array(Id).describe("The connected clients whose scopes cover the function"),
       }),
     )
-    .length(4),
+    .length(5),
 });
 export const SetWriterInput = object({
   client: Id.nullable().describe("Null leaves the function open"),
@@ -257,6 +261,7 @@ export const Home = object({
   changes: Changes.optional(),
   log_summary: LogSummary.optional(),
   sign_in_notice: SignInNotice.optional(),
+  mail_buttons: MailButtons.optional(),
 });
 export const Attention = object({
   bucket: ListBucket,
@@ -300,6 +305,7 @@ export const SubmitEventInput = object({
     ),
   }),
   event: z.discriminatedUnion("kind", [PolicyRenewal]),
+  read_request_id: ReadRequestId,
 }).describe("Typed fields only. Mail text, document text and attachments are refused.");
 export const HELD_REASONS = [
   "several_matches",
@@ -444,7 +450,6 @@ export const ReceiptQuery = z.union([object({ request_key: RequestKey }), object
 export const GetReceiptInput = object({ lookup: ReceiptQuery });
 export const GetEventInput = object({ event_id: Id });
 const Outcome = z.enum(["completed", "partial", "held", "failed"]);
-const Attempt = z.int().min(1).max(10_000);
 export const Context = object({
   contract,
   actor_role: z.enum(["owner", "member"]),
@@ -468,22 +473,7 @@ export const Context = object({
         position: Id.nullable(),
         start_from: Instant.nullable().describe("Where the first range starts, while nothing was verified"),
         last_outcome: Outcome.nullable(),
-        open_messages: object({
-          total: Total,
-          messages: z
-            .array(
-              object({
-                message_ref: Id,
-                first_seen: Instant,
-                last_attempt_at: Instant,
-                next_attempt: Attempt,
-              }),
-            )
-            .max(50)
-            .describe("The one that waited longest first"),
-        })
-          .nullable()
-          .describe("Messages to read again. Null for a source that is read in ranges"),
+        open_messages: OpenMessages,
       }),
     )
     .describe("Last verified boundary per source and folder class"),
@@ -523,6 +513,13 @@ export const ReportCoverageInput = object({
   ]),
   counts: object({ filed_record: Total, open_item: Total, event_entry: Total, no_action: Total }),
   outcome: Outcome,
+  read_request_id: ReadRequestId,
+  more_left: z
+    .boolean()
+    .optional()
+    .describe(
+      "Of a reading on request only: newer mail is left. The range then ends at the last message that was read",
+    ),
 }).describe("Mode message never advances the verified range");
 export const CoverageReceipt = object({
   receipt_id: Id,
@@ -536,7 +533,7 @@ export const CoverageReceipt = object({
 export const CloseRunInput = object({
   request_key: RequestKey,
   run: object({
-    kind: z.enum(["mail_slot", "mail_event", "morning_brief"]),
+    kind: z.enum(["mail_slot", "mail_event", "mail_request", "morning_brief"]),
     local_date: LocalDate,
     local_time: LocalTime.nullable(),
   }),
@@ -547,6 +544,7 @@ export const CloseRunInput = object({
     archived_at: Instant.nullable(),
     verified_at: Instant.nullable(),
   }).describe("Each delivery state is separate evidence. A state without evidence is null."),
+  read_request_id: ReadRequestId,
 });
 export const RunReceipt = object({
   receipt_id: Id,

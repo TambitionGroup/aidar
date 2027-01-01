@@ -113,7 +113,7 @@ function find(method: string, path: string): Pick<Call, "operation" | "params"> 
   return null;
 }
 
-async function dispatch(app: App, request: Request): Promise<Response> {
+async function dispatch(app: App, request: Request, keep: Call["keep"]): Promise<Response> {
   const url = new URL(request.url);
   if (url.origin !== app.origin) throw new Refusal("NOT_FOUND");
   switch (`${request.method} ${url.pathname}`) {
@@ -133,7 +133,7 @@ async function dispatch(app: App, request: Request): Promise<Response> {
 
   const found = find(request.method.toLowerCase(), url.pathname);
   if (!found) throw new Refusal("NOT_FOUND");
-  const call: Call = { app, request, url, ...found };
+  const call: Call = { app, request, url, keep, ...found };
   switch (found.operation.principal) {
     case "public":
       if (!Object.hasOwn(app.providers, found.params.provider ?? "")) throw new Refusal("NOT_FOUND");
@@ -151,9 +151,9 @@ async function dispatch(app: App, request: Request): Promise<Response> {
   }
 }
 
-export async function handle(app: App, request: Request): Promise<Response> {
+export async function handle(app: App, request: Request, keep: Call["keep"]): Promise<Response> {
   try {
-    return await dispatch(app, request);
+    return await dispatch(app, request, keep);
   } catch (error) {
     return refusal(toRefusal(error));
   }
