@@ -111,4 +111,4 @@ Trial on real code: XO-03 at 1d22cf1, where the Sonnet reviewer had found two bl
 | Without a request file | 3 minutes | Found B23, not B24. One further finding: two first reports at the same time |
 | With a request file and the contract | 4 minutes | Record with a verdict for each sentence. Did not find B24. One further finding: a check can end an entry outside the days of the list |
 
-The two further findings were given to the thread of XO-03 to be tested. The trial shows why round 2 by Sonnet stays: each reviewer saw a fault that the other had missed or not reported, and only Sonnet runs the tests.
+Both further findings were real: the thread of XO-03 produced each one in a database test and corrected it. Three rounds by Sonnet had not reported them. ChatGPT missed B24 and could run no test. So each reviewer finds faults that the other does not, and round 2 by Sonnet stays.
