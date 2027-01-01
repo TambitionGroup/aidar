@@ -31,6 +31,8 @@ const WORDS = {
   "exception.refused_write": ["Aidar refused an entry", "Aidar 拒绝了一次写入"],
   "exception.held_message": ["A message waits for your answer", "有一封邮件等待您的答复"],
   "exception.unknown_location": ["A folder is at an unknown place", "有一个文件夹的位置不明"],
+  "exception.calendar_held": ["A calendar entry about health was not stored", "一条与健康有关的日程未保存"],
+  "exception.calendar_emptied": ["Many entries are gone from a calendar", "日历中有许多日程不见了"],
   "exception.job_failed": ["A task of Aidar failed", "Aidar 的一项任务失败"],
 
   "object.inbox": ["Inbox", "收件箱"],
@@ -63,6 +65,7 @@ const WORDS = {
   "object.closure_request": ["Closing of the workspace", "关闭工作区"],
   "object.submit_event": ["Entry of a record", "记录的写入"],
   "object.report_coverage": ["Report of what was read", "读取情况的报告"],
+  "object.report_calendar": ["Report of a calendar", "日历内容的报告"],
   "object.close_run": ["End of a run", "运行的结束"],
   "object.read_request": ["Mail reading that you asked for", "您要求的邮件读取"],
   "object.claim_mail_read": ["Start of a mail reading", "邮件读取的开始"],
@@ -73,6 +76,7 @@ const WORDS = {
 
   "operation.submit_event": ["Recorded something", "写入记录"],
   "operation.report_coverage": ["Reported what was read", "报告读取情况"],
+  "operation.report_calendar": ["Reported a calendar", "报告日历内容"],
   "operation.close_run": ["Closed a run", "结束运行"],
   "operation.choose_amount": ["Chose an amount", "选择金额"],
   "operation.review_claim": ["Answered a statement", "答复陈述"],
@@ -98,6 +102,7 @@ const WORDS = {
 
   "audit.submit_event": ["Entry of a record", "写入记录"],
   "audit.report_coverage": ["Report of what was read", "报告读取情况"],
+  "audit.report_calendar": ["Report of a calendar", "报告日历内容"],
   "audit.close_run": ["End of a run", "结束运行"],
   "audit.choose_amount": ["Choice of an amount", "选择金额"],
   "audit.review_claim": ["Answer to a statement", "答复陈述"],
@@ -173,10 +178,19 @@ const WORDS = {
   "reason.completed_later": ["It was read later", "之后已读取"],
   "reason.source_reviewed": ["You answered in the folder", "您已在文件夹中答复"],
   "reason.job_ran": ["The task ran again and succeeded", "任务再次运行并成功"],
+  "reason.seen_again": ["The entries were seen again", "这些日程又出现了"],
+  // What a person said about an emptied calendar
+  "reason.removed_there": ["You removed them in the calendar", "是您在日历中删除的"],
+  "reason.reading_wrong": ["They still stand in the calendar", "它们仍在日历中"],
   "reason.filed": ["It was filed", "已归档"],
 
   // What comes next for a line
   "next.read_again": ["It is read again in the next run.", "下次运行时会再次读取。"],
+  "next.allow_health": [
+    "Allow the client to add health information. The next reading stores the entry.",
+    "请允许该客户端添加健康信息，下次读取时会保存这条日程。",
+  ],
+  "next.say_if_removed": ["Say whether you removed them", "请说明是否由您删除"],
   "next.review_job": ["Aidar tries again once a day.", "Aidar 每天重试一次。"],
   "review.source_folder": ["Say where the folder belongs", "请说明这个文件夹的位置"],
   "review.conflict_key": ["See whether the entry is missing", "请查看是否缺少这条记录"],

@@ -20,6 +20,11 @@ const KEY = {
     use: "report_coverage of a slot. policy is policy_digest of get_context, hour is the slot, such as 09.",
     example: { role: "R2", binding: "b-3", folder_class: "inbox", policy: DIGEST, date: "2027-03-13", hour: "09" },
   },
+  calendar: {
+    pattern: "{role}/calendar/{binding}/{policy}/{date}/{hour}/{mode}/{part}",
+    use: "report_calendar. mode is list or check, part the number of the part from 1, also for the answers to missing entries.",
+    example: { role: "R2", binding: "b-5", policy: DIGEST, date: "2027-03-13", hour: "09", mode: "list", part: 1 },
+  },
   event_coverage: {
     pattern: "{role}/coverage/{binding}/{folder_class}/{reference}/{attempt}",
     use: "report_coverage of one message. attempt is 1, or next_attempt of get_context. For a notification that names no message its own reference stands here, with attempt 1.",

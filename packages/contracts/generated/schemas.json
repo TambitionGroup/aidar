@@ -417,6 +417,7 @@
                 "audit.open_upload",
                 "audit.publish_brief",
                 "audit.register_revisions",
+                "audit.report_calendar",
                 "audit.report_coverage",
                 "audit.review_claim",
                 "audit.sign_in",
@@ -473,6 +474,10 @@
                 "event.amount_kept",
                 "event.amount_used",
                 "event.awaiting_decision",
+                "event.calendar_cancelled",
+                "event.calendar_changed",
+                "event.calendar_confirmed",
+                "event.calendar_moved",
                 "event.corrected",
                 "event.created",
                 "event.moved",
@@ -481,6 +486,8 @@
                 "event.quote_revised",
                 "event.term_linked",
                 "event.withdrawn",
+                "exception.calendar_emptied",
+                "exception.calendar_held",
                 "exception.failed_read",
                 "exception.held_message",
                 "exception.held_read",
@@ -541,6 +548,7 @@
                 "issue.not_json",
                 "issue.not_proposed",
                 "issue.not_waiting",
+                "issue.other_list",
                 "issue.other_way",
                 "issue.out_of_range",
                 "issue.read_request_ended",
@@ -573,12 +581,14 @@
                 "log_kind.event",
                 "log_kind.experience",
                 "log_kind.review",
+                "next.allow_health",
                 "next.due",
                 "next.look_again",
                 "next.nothing",
                 "next.read_again",
                 "next.remind",
                 "next.review_job",
+                "next.say_if_removed",
                 "next.stays_open",
                 "next.waits",
                 "next.waits_for",
@@ -612,6 +622,7 @@
                 "object.proposal",
                 "object.publish_brief",
                 "object.read_request",
+                "object.report_calendar",
                 "object.report_coverage",
                 "object.request",
                 "object.rule",
@@ -637,6 +648,7 @@
                 "operation.open_upload",
                 "operation.publish_brief",
                 "operation.remove_mail_reader",
+                "operation.report_calendar",
                 "operation.report_coverage",
                 "operation.request_closure",
                 "operation.review_claim",
@@ -682,10 +694,13 @@
                 "reason.order_unknown",
                 "reason.other_amount_in_message",
                 "reason.owner_needed",
+                "reason.reading_wrong",
                 "reason.rebuild",
                 "reason.refresh",
                 "reason.refresh_reused",
+                "reason.removed_there",
                 "reason.replaced",
+                "reason.seen_again",
                 "reason.several_matches",
                 "reason.source_not_active",
                 "reason.source_reviewed",
@@ -806,6 +821,7 @@
                       "issue.not_json",
                       "issue.not_proposed",
                       "issue.not_waiting",
+                      "issue.other_list",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.read_request_ended",
@@ -1564,14 +1580,28 @@
                         "enum": [
                           "close",
                           "waiting_amount",
-                          "location"
+                          "location",
+                          "emptied_calendar"
                         ]
                       },
                       {
                         "type": "null"
                       }
                     ],
-                    "description": "close: POST /exceptions/{id}/closure. waiting_amount: on the event. location: on the source. Null: none is asked"
+                    "description": "close: POST /exceptions/{id}/closure. waiting_amount: on the event. location: on the source. emptied_calendar: the closure with removed_there or reading_wrong. Null: none is asked"
+                  },
+                  "entries": {
+                    "description": "Of an emptied calendar: how many entries would end",
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
                   },
                   "closed": {
                     "anyOf": [
@@ -2518,8 +2548,11 @@
             "filed_by_hand",
             "not_needed",
             "no_mark_in_source",
-            "not_health"
-          ]
+            "not_health",
+            "removed_there",
+            "reading_wrong"
+          ],
+          "description": "removed_there and reading_wrong answer an emptied calendar, and only that"
         },
         "note": {
           "type": "string",
@@ -3356,6 +3389,54 @@
                   }
                 ],
                 "description": "Notifications whose message is not known. While it is above 0, read the range from position on. Null as above"
+              },
+              "calendar_window": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "near",
+                          "full"
+                        ]
+                      },
+                      "first_day": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "last_day": {
+                        "type": "string",
+                        "format": "date",
+                        "description": "Read from the first minute of the first day to the last minute of this one"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "first_day",
+                      "last_day"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The days to list with report_calendar. Null for no calendar"
+              },
+              "list_ref": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                    "description": "A reference as the provider gives it"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The calendar that this source reads, once it was read"
               }
             },
             "required": [
@@ -3367,7 +3448,9 @@
               "start_from",
               "last_outcome",
               "open_messages",
-              "open_triggers"
+              "open_triggers",
+              "calendar_window",
+              "list_ref"
             ],
             "additionalProperties": false
           },
@@ -7010,10 +7093,42 @@
                   ],
                   "additionalProperties": false
                 }
+              },
+              {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "entry": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 100
+                    },
+                    "reason": {
+                      "type": "string",
+                      "const": "no_health_right"
+                    }
+                  },
+                  "required": [
+                    "entry",
+                    "reason"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              {
+                "maxItems": 100,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100
+                }
               }
             ]
           },
-          "description": "Identifiers, version and disposition, what a run has not read, and the monitor states of a brief"
+          "description": "Identifiers, version and disposition, what a run has not read, the monitor states of a brief, and what a part of a calendar left out"
         }
       },
       "required": [
@@ -11640,6 +11755,858 @@
           "additionalProperties": false
         }
       ]
+    },
+    "CalendarReceipt": {
+      "type": "object",
+      "properties": {
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "committed_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "new": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "changed": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "same": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "held": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "entry": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "reason": {
+                "type": "string",
+                "const": "no_health_right"
+              }
+            },
+            "required": [
+              "entry",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The numbers of the entries of this part that were not stored"
+        },
+        "links_left_out": {
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "description": "Entries whose link is no address of this provider"
+        },
+        "verified_through": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date-time"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "near_until": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "full_until": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "date"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "missing": {
+          "description": "With the last part of a complete list: entries that Aidar holds and the list does not. Look up each one by its entry_ref",
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "entries": {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "entry_ref": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                    "description": "The reference that the provider gives this entry or this occurrence itself"
+                  },
+                  "series_ref": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                        "description": "A reference as the provider gives it"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The reference of the series. Null for an entry that does not repeat"
+                  },
+                  "occurrence_on": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "start": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      },
+                      {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    ],
+                    "description": "As last read"
+                  }
+                },
+                "required": [
+                  "entry_ref",
+                  "series_ref",
+                  "occurrence_on",
+                  "start"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "total",
+            "entries"
+          ],
+          "additionalProperties": false
+        },
+        "question": {
+          "description": "Too much would end at once. A person is asked first, and nothing was ended",
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "receipt_id",
+        "committed_at",
+        "new",
+        "changed",
+        "same",
+        "held",
+        "links_left_out",
+        "verified_through",
+        "near_until",
+        "full_until"
+      ],
+      "additionalProperties": false
+    },
+    "ReportCalendarInput": {
+      "type": "object",
+      "properties": {
+        "request_key": {
+          "type": "string",
+          "pattern": "^[\\x21-\\x7e]{1,200}$",
+          "description": "Idempotency key chosen by the caller"
+        },
+        "binding": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "The calendar in get_context"
+        },
+        "list_ref": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+          "description": "The reference of this calendar at the provider"
+        },
+        "list_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Its name at the provider"
+        },
+        "slot": {
+          "type": "object",
+          "properties": {
+            "local_date": {
+              "type": "string",
+              "format": "date"
+            },
+            "local_time": {
+              "type": "string",
+              "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+            }
+          },
+          "required": [
+            "local_date",
+            "local_time"
+          ],
+          "additionalProperties": false
+        },
+        "report": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "const": "list"
+                },
+                "window": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "near",
+                        "full"
+                      ]
+                    },
+                    "first_day": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "last_day": {
+                      "type": "string",
+                      "format": "date",
+                      "description": "Read from the first minute of the first day to the last minute of this one"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "first_day",
+                    "last_day"
+                  ],
+                  "additionalProperties": false,
+                  "description": "calendar_window of get_context, as it is"
+                },
+                "read_started_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "When the reading of this list began. The same in every part"
+                },
+                "part": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 100,
+                  "description": "The number of this part, from 1"
+                },
+                "entries": {
+                  "maxItems": 100,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "entry_ref": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                        "description": "The reference that the provider gives this entry or this occurrence itself"
+                      },
+                      "series_ref": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                            "description": "A reference as the provider gives it"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The reference of the series. Null for an entry that does not repeat"
+                      },
+                      "original_start": {
+                        "anyOf": [
+                          {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "at": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "zone": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                    "description": "IANA time zone"
+                                  }
+                                },
+                                "required": [
+                                  "at",
+                                  "zone"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "day": {
+                                    "type": "string",
+                                    "format": "date"
+                                  }
+                                },
+                                "required": [
+                                  "day"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Where this occurrence stood in the pattern of its series, also after it was moved. Null without a series"
+                      },
+                      "time": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "start": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "end": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "zone": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                "description": "IANA time zone"
+                              }
+                            },
+                            "required": [
+                              "start",
+                              "end",
+                              "zone"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "first_day": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "last_day": {
+                                "type": "string",
+                                "format": "date",
+                                "description": "The last day itself. Some providers give the day after it"
+                              }
+                            },
+                            "required": [
+                              "first_day",
+                              "last_day"
+                            ],
+                            "additionalProperties": false,
+                            "description": "An entry of whole days"
+                          }
+                        ]
+                      },
+                      "title": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 300
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "As it stands. Null when the entry has none"
+                      },
+                      "place": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "confirmed",
+                          "tentative",
+                          "cancelled"
+                        ]
+                      },
+                      "availability": {
+                        "type": "string",
+                        "enum": [
+                          "busy",
+                          "free"
+                        ]
+                      },
+                      "response": {
+                        "type": "string",
+                        "enum": [
+                          "accepted",
+                          "declined",
+                          "tentative",
+                          "not_answered",
+                          "own"
+                        ]
+                      },
+                      "organized_by_other": {
+                        "type": "boolean"
+                      },
+                      "other_people": {
+                        "type": "boolean",
+                        "description": "Whether anybody else is in it. No name and no address"
+                      },
+                      "about_health": {
+                        "type": "string",
+                        "enum": [
+                          "yes",
+                          "no",
+                          "not_said"
+                        ],
+                        "description": "By the title and the place alone"
+                      },
+                      "link": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 2000
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The address of the entry at the provider, when the provider gives one"
+                      }
+                    },
+                    "required": [
+                      "entry_ref",
+                      "series_ref",
+                      "original_start",
+                      "time",
+                      "title",
+                      "place",
+                      "status",
+                      "availability",
+                      "response",
+                      "organized_by_other",
+                      "other_people",
+                      "about_health",
+                      "link"
+                    ],
+                    "additionalProperties": false,
+                    "description": "No description, no guests and no dial-in data"
+                  }
+                },
+                "last": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991,
+                          "description": "How many entries all parts hold"
+                        },
+                        "outcome": {
+                          "type": "string",
+                          "enum": [
+                            "completed",
+                            "partial",
+                            "failed"
+                          ]
+                        },
+                        "until_day": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Only when the list ends earlier than the window: the last day that was read completely"
+                        }
+                      },
+                      "required": [
+                        "total",
+                        "outcome",
+                        "until_day"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Null in every part but the last one"
+                }
+              },
+              "required": [
+                "mode",
+                "window",
+                "read_started_at",
+                "part",
+                "entries",
+                "last"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "const": "check"
+                },
+                "read_started_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "read_started_at of the list whose answer named the missing entries"
+                },
+                "answers": {
+                  "minItems": 1,
+                  "maxItems": 50,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "entry_ref": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                        "description": "The reference that the provider gives this entry or this occurrence itself"
+                      },
+                      "series_ref": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                            "description": "A reference as the provider gives it"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The reference of the series. Null for an entry that does not repeat"
+                      },
+                      "occurrence_on": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "found": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "const": "gone"
+                          },
+                          {
+                            "type": "string",
+                            "const": "cannot_read"
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "entry_ref": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                "description": "The reference that the provider gives this entry or this occurrence itself"
+                              },
+                              "series_ref": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9._=+/@:~-]{1,200}$",
+                                    "description": "A reference as the provider gives it"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The reference of the series. Null for an entry that does not repeat"
+                              },
+                              "original_start": {
+                                "anyOf": [
+                                  {
+                                    "anyOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "at": {
+                                            "type": "string",
+                                            "format": "date-time"
+                                          },
+                                          "zone": {
+                                            "type": "string",
+                                            "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                            "description": "IANA time zone"
+                                          }
+                                        },
+                                        "required": [
+                                          "at",
+                                          "zone"
+                                        ],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "day": {
+                                            "type": "string",
+                                            "format": "date"
+                                          }
+                                        },
+                                        "required": [
+                                          "day"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Where this occurrence stood in the pattern of its series, also after it was moved. Null without a series"
+                              },
+                              "time": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "start": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "end": {
+                                        "type": "string",
+                                        "format": "date-time"
+                                      },
+                                      "zone": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9_+/-]{1,64}$",
+                                        "description": "IANA time zone"
+                                      }
+                                    },
+                                    "required": [
+                                      "start",
+                                      "end",
+                                      "zone"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "first_day": {
+                                        "type": "string",
+                                        "format": "date"
+                                      },
+                                      "last_day": {
+                                        "type": "string",
+                                        "format": "date",
+                                        "description": "The last day itself. Some providers give the day after it"
+                                      }
+                                    },
+                                    "required": [
+                                      "first_day",
+                                      "last_day"
+                                    ],
+                                    "additionalProperties": false,
+                                    "description": "An entry of whole days"
+                                  }
+                                ]
+                              },
+                              "title": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 300
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "As it stands. Null when the entry has none"
+                              },
+                              "place": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "status": {
+                                "type": "string",
+                                "enum": [
+                                  "confirmed",
+                                  "tentative",
+                                  "cancelled"
+                                ]
+                              },
+                              "availability": {
+                                "type": "string",
+                                "enum": [
+                                  "busy",
+                                  "free"
+                                ]
+                              },
+                              "response": {
+                                "type": "string",
+                                "enum": [
+                                  "accepted",
+                                  "declined",
+                                  "tentative",
+                                  "not_answered",
+                                  "own"
+                                ]
+                              },
+                              "organized_by_other": {
+                                "type": "boolean"
+                              },
+                              "other_people": {
+                                "type": "boolean",
+                                "description": "Whether anybody else is in it. No name and no address"
+                              },
+                              "about_health": {
+                                "type": "string",
+                                "enum": [
+                                  "yes",
+                                  "no",
+                                  "not_said"
+                                ],
+                                "description": "By the title and the place alone"
+                              },
+                              "link": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 2000
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The address of the entry at the provider, when the provider gives one"
+                              }
+                            },
+                            "required": [
+                              "entry_ref",
+                              "series_ref",
+                              "original_start",
+                              "time",
+                              "title",
+                              "place",
+                              "status",
+                              "availability",
+                              "response",
+                              "organized_by_other",
+                              "other_people",
+                              "about_health",
+                              "link"
+                            ],
+                            "additionalProperties": false,
+                            "description": "No description, no guests and no dial-in data"
+                          }
+                        ],
+                        "description": "gone only when the provider says that this entry does not exist or is cancelled. cannot_read after an error, and when the provider shows another entry than the asked one"
+                      }
+                    },
+                    "required": [
+                      "entry_ref",
+                      "series_ref",
+                      "occurrence_on",
+                      "found"
+                    ],
+                    "additionalProperties": false
+                  }
+                }
+              },
+              "required": [
+                "mode",
+                "read_started_at",
+                "answers"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        }
+      },
+      "required": [
+        "request_key",
+        "binding",
+        "list_ref",
+        "list_name",
+        "slot",
+        "report"
+      ],
+      "additionalProperties": false
     },
     "ClaimMailReadInput": {
       "type": "object",
@@ -16763,6 +17730,19 @@
                   "additionalProperties": false
                 }
               },
+              "list_name": {
+                "description": "The name of this calendar at the provider, once it was read",
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
               "folder_classes": {
                 "type": "array",
                 "items": {
@@ -16839,6 +17819,42 @@
                       "description": "Older mail that was moved into the folder may be missing, since a position was lost"
                     },
                     "next_slot": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "near_until": {
+                      "description": "Of a calendar: the last day that the last list held",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "full_until": {
+                      "description": "Of a calendar: the last day of the last full list",
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "full_verified_through": {
+                      "description": "When that full list was read",
                       "anyOf": [
                         {
                           "type": "string",

@@ -541,6 +541,13 @@ describe("an entry about health", () => {
     await list(DAY, [entry("e-1", DAY), checkup("e-2")], { hour: "10" });
     expect(await openLines()).toEqual([]);
   });
+  it("that had nothing to do with health before never writes its new words where everyone reads them", async () => {
+    await list(DAY, [entry("e-1", NEXT, "10:00", { title: "Visit" })]);
+    await list(DAY, [checkup("e-1")], { hour: "10" });
+    const open = `select v.title from life.event_version v join life.event e using (event_id) where e.health_subject_id is null
+      union all select last_reading ->> 'title' from life.external_target where health_subject_id is null`;
+    expect((await sql(open)).map((x) => x.title)).not.toContain("Annual visit");
+  });
   it("is held from a client that may not read it, also when it says nothing about health", async () => {
     await list(DAY, [checkup("e-1"), occurrence("s-1", NEXT, NEXT, "12:00", { title: "Visit", about_health: "yes" })]);
     await useClient(blind);

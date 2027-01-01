@@ -1,7 +1,7 @@
 // XO-03: a calendar is read as a state. An operator lists the whole window, and Aidar compares the list with what it holds
 // (Data Design 08, Reading a calendar; API 07, report_calendar).
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { allDay, calendarRun, emptyCalendar, entry, held, LIST, occurrence } from "./calendar-run.ts";
+import { allDay, calendarRun, type Entry, emptyCalendar, entry, held, LIST, occurrence } from "./calendar-run.ts";
 import type { Actor } from "./seed.ts";
 import { seedSources } from "./slice-seed.ts";
 import { connectClient, keepSessions, useDatabase } from "./suite.ts";
@@ -190,7 +190,7 @@ describe("what a list may not say", () => {
     expect(await held(db.admin)).toHaveLength(1);
   });
   it("is an entry that ends before it starts, an unknown zone, or a series without its date", async () => {
-    const wrong = async (change: object) =>
+    const wrong = async (change: Entry) =>
       part(DAY, "09", { ...report, entries: [entry("e-1", DAY), entry("e-2", DAY, "10:00", change)] });
     const time = { start: at(DAY, "10"), end: at(DAY, "09"), zone: "America/Toronto" };
     expect(await wrong({ time })).toEqual(issue(["report", "entries", 1, "time"], "issue.out_of_range"));

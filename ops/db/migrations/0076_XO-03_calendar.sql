@@ -377,31 +377,36 @@ declare
   v_count integer := 0;
   t life.external_target;
 begin
-  for t in select * from life.external_target x where x.target_ref = p_connection::text and x.purpose = 'calendar' and x.state = 'active'
-      and x.last_read_at = p_read_at and x.first_read_at > coalesce(p_before, '-infinity') order by x.external_target_id loop
-    continue when not life.calendar_only(t.event_id) or exists (select 1 from life.external_target o where o.target_ref = t.target_ref and o.purpose = 'calendar'
-      and o.state = 'active' and o.last_read_at = p_read_at and o.external_target_id <> t.external_target_id
-      and life.reading_part(o.last_reading, c_same) = life.reading_part(t.last_reading, c_same));
+  -- Two equal entries in one list are two appointments, and neither can say which one was meant. The cheap comparisons of a
+  -- text stand before the functions below, because a calendar of a month has hundreds of entries.
+  for t in with listed as materialized (
+        select x.external_target_id, count(*) over (partition by life.reading_part(x.last_reading, c_same)) as alike from life.external_target x
+        where x.target_ref = p_connection::text and x.purpose = 'calendar' and x.state = 'active' and x.last_read_at = p_read_at)
+      select x.* from life.external_target x join listed l on l.external_target_id = x.external_target_id and l.alike = 1
+      where x.first_read_at > coalesce(p_before, '-infinity') order by x.external_target_id loop
+    continue when not life.calendar_only(t.event_id);
     -- An approved new entry is on its way to this calendar.
-    v_hits := array(select o.event_id from life.external_target o join life.event e on e.event_id = o.event_id
+    v_hits := array(select e.event_id from (select o.event_id from life.external_target o where o.target_ref = t.target_ref and o.purpose = 'calendar' and o.state = 'active'
+          and o.provider_object_ref is null and ops.marker_key(o.health_subject_id, o.health_also) = ops.marker_key(t.health_subject_id, t.health_also) offset 0) o
+      join life.event e on e.event_id = o.event_id and e.state not in ('withdrawn', 'cancelled')
       join life.event_version v on v.event_id = e.event_id and v.version_no = e.row_version
-      where o.target_ref = t.target_ref and o.purpose = 'calendar' and o.state = 'active' and o.provider_object_ref is null and e.state not in ('withdrawn', 'cancelled')
-        and ops.marker_key(o.health_subject_id, o.health_also) = ops.marker_key(t.health_subject_id, t.health_also)
-        and life.reading_part(life.version_reading(v), '{title,start,first}') = life.reading_part(t.last_reading, '{title,start,first}') limit 2);
+      where v.title = t.last_reading ->> 'title' and life.reading_part(life.version_reading(v), '{title,start,first}') = life.reading_part(t.last_reading, '{title,start,first}') limit 2);
     if cardinality(v_hits) = 0 then
       -- The provider gave an entry of this calendar another reference.
       v_hits := array(select o.event_id from life.external_target o where o.target_ref = t.target_ref and o.purpose = 'calendar' and o.state = 'active'
         and o.last_read_at < p_read_at and o.last_reading -> 'present' = 'true' and o.external_target_id <> t.external_target_id
+        and o.last_reading -> 'title' = t.last_reading -> 'title' and o.last_reading -> 'start' is not distinct from t.last_reading -> 'start'
         and ops.marker_key(o.health_subject_id, o.health_also) = ops.marker_key(t.health_subject_id, t.health_also)
         and life.reading_part(o.last_reading, c_same) = life.reading_part(t.last_reading, c_same) limit 2);
     end if;
     if cardinality(v_hits) = 0 then
-      -- An event that came from elsewhere and stands in no calendar yet.
-      v_hits := array(select e.event_id from life.event e join life.event_version v on v.event_id = e.event_id and v.version_no = e.row_version
-        where (v.starts_at = (t.last_reading ->> 'start')::timestamptz or v.starts_at is null and t.last_reading ->> 'start' is null)
-          and v.title = t.last_reading ->> 'title' and e.state not in ('withdrawn', 'cancelled', 'done') and e.event_id <> t.event_id
-          and ops.marker_key(e.health_subject_id, null) = ops.marker_key(t.health_subject_id, t.health_also)
-          and life.reading_part(life.version_reading(v), c_same) = life.reading_part(t.last_reading, c_same)
+      -- An event that came from elsewhere and stands in no calendar yet. The versions of this title and time are found first.
+      v_hits := array(select e.event_id from (select * from life.event_version x
+          where (x.starts_at = (t.last_reading ->> 'start')::timestamptz or x.starts_at is null and t.last_reading ->> 'start' is null)
+            and x.title = t.last_reading ->> 'title' and x.event_id <> t.event_id offset 0) v
+        join life.event e on e.event_id = v.event_id and e.row_version = v.version_no and e.state not in ('withdrawn', 'cancelled', 'done')
+        where ops.marker_key(e.health_subject_id, null) = ops.marker_key(t.health_subject_id, t.health_also)
+          and life.reading_part(life.version_reading(v::life.event_version), c_same) = life.reading_part(t.last_reading, c_same)
           and not exists (select 1 from life.external_target o where o.event_id = e.event_id and o.purpose = 'calendar' and o.state = 'active') limit 2);
     end if;
     if cardinality(v_hits) = 1 then
@@ -573,6 +578,8 @@ begin
 
   if t.external_target_id is not null then
     if t.last_read_at > p_read_at then return 'same'; end if;
+    -- Only ops.mark_health of PA-02 marks a row that exists. Until it is there, such a reading is not stored.
+    if not v_marker <@ ops.marker_key(t.health_subject_id, t.health_also) then return 'held'; end if;
     if t.entry_ref is distinct from v_ref then
       update life.external_target o set entry_ref = v_ref, provider_object_ref = case when o.series_ref is null then v_ref else o.provider_object_ref end
       where o.external_target_id = t.external_target_id;
@@ -768,9 +775,10 @@ begin
     perform life.join_listed(c.connection_id, v_read, v.verified_through);
     -- An entry that appears on a day that was read before is news. One of a day that is read for the first time is not.
     perform report.log_change('event', e.event_id, e.row_version, 'event.created', v_read, e.health_subject_id)
-    from life.external_target t join life.event e on e.event_id = t.event_id
-    where t.target_ref = c.connection_id::text and t.purpose = 'calendar' and t.state = 'active' and t.last_read_at = v_read and t.first_read_at > v.verified_through
-      and life.reading_day(t.last_reading, v_zone) <= greatest(v.near_until, v.full_until) and life.calendar_only(e.event_id);
+    from (select t.event_id from life.external_target t
+        where t.target_ref = c.connection_id::text and t.purpose = 'calendar' and t.state = 'active' and t.last_read_at = v_read and t.first_read_at > v.verified_through
+          and life.reading_day(t.last_reading, v_zone) <= greatest(v.near_until, v.full_until) and life.calendar_only(t.event_id) offset 0) t
+      join life.event e on e.event_id = t.event_id;
     v_state := v_state || jsonb_build_object('held_base', (select count(*) from life.held_entries(c.connection_id, (v_state ->> 'first')::date, v_until, v_read)));
   end if;
   if not v_old and v_list then

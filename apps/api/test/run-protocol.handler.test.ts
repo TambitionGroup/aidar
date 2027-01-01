@@ -39,15 +39,10 @@ async function household(): Promise<Household> {
   const place = await placeOf(browser);
   await stack.admin.query("update access.tenant set zone = $2 where tenant_id = $1", [place.tenant, ZONE]);
   await seedSources(stack.admin, { "WS-A": place, "WS-B": place }, at("08:00"));
-  await stack.admin.query(
-    "update source.coverage set range_marker = 'c-0' where tenant_id = $1 and folder_class = 'calendar'",
-    [place.tenant],
-  );
   const scopes = ["aidar.context", "aidar.events.write"];
   const client = await connect(stack, (await new AiClient(stack.worker).connect(browser, scopes)).access_token);
   const id = (name: string) => idOf(place.tenant, name);
   const mailbox = createMailbox();
-  mailbox.folder(id("SRC-A-CAL"), "calendar").startAt("c-0");
   const calls: Call[] = [];
   const tools: Tools = async (name, args) => {
     const answer = await client.tool(name, args);
@@ -64,7 +59,7 @@ const event = (home: Household, id: string, refs: string[] | null, tools = home.
     { id, binding: home.id(GMAIL), folder_class: "inbox", refs },
   );
 const writes = (calls: Call[]) =>
-  calls.filter((call) => ["submit_event", "report_coverage", "close_run"].includes(call.name));
+  calls.filter((call) => ["submit_event", "report_coverage", "report_calendar", "close_run"].includes(call.name));
 const contextOf = async (home: Household) => (await home.tools("get_context", {})).data;
 const boundary = async (home: Household, source: string, folder = "inbox") =>
   (await contextOf(home)).boundaries.find((x: Any) => x.binding === home.id(source) && x.folder_class === folder);
@@ -289,12 +284,6 @@ describe("a slot run", () => {
     inbox.deliver({ ref: "next", at: at("09:30"), event: renewal("policy-9") });
     expect(await slot(home, "10")).toMatchObject({ state: "closed" });
     expect((await stored(home)).events).toHaveLength(3);
-  });
-
-  it("says so when a calendar cannot be continued, and never closes as complete", async () => {
-    const home = await household();
-    home.mailbox.folder(home.id("SRC-A-CAL"), "calendar").expirePositions();
-    expect(await slot(home)).toMatchObject({ state: "closed_with_gaps", missing: [{ folder_class: "calendar" }] });
   });
 
   it("stores the reference of a message as the provider gives it, also when it is sent with tildes", async () => {
@@ -546,11 +535,14 @@ it("leaves each source to one role", async () => {
   const aliases = (role: string) =>
     new Set(
       home.calls
-        .filter((call) => call.name === "report_coverage" && call.args.request_key.startsWith(`${role}/`))
-        .map((call) => call.args.source_alias),
+        .filter(
+          (call) =>
+            ["report_coverage", "report_calendar"].includes(call.name) && call.args.request_key.startsWith(`${role}/`),
+        )
+        .map((call) => call.args.source_alias ?? call.args.list_name),
     );
   expect([...aliases("R1")]).toEqual(["Gmail • Personal"]);
-  expect([...aliases("R2")].sort()).toEqual(["Outlook calendar • Personal primary", "Outlook • Personal"]);
+  expect([...aliases("R2")].sort()).toEqual(["Calendar", "Outlook • Personal"]);
   const key = requestKey("closing", { role: "R2", kind: "mail_slot", date: "2027-02-12", event_ref: "09" });
   expect((await home.tools("get_receipt", { lookup: { request_key: key } })).code).toBe("OK");
   expect((await home.tools("get_receipt", { lookup: { request_key: randomUUID() } })).code).toBe("NOT_FOUND");

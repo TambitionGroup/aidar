@@ -259,6 +259,10 @@ export const OPERATIONS = {
     "api.report_coverage",
     "write",
   ),
+  reportCalendar: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>(
+    "api.report_calendar",
+    "write",
+  ),
   claimMailRead: principalOperation<
     Repeatable & { input: object },
     Stored<{ receipt_id: string }> | Frame<object> | Refused

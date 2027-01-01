@@ -42,6 +42,7 @@ export const knowledgeEn = {
   "issue.day_ahead": "This day is still to come.",
   "issue.rule_ended": "This rule has ended. Write a new one instead.",
   "issue.not_proposed": "Only a rule that waits for a decision can be rejected.",
+  "issue.other_list": "This connection reads another calendar or list. Connect this one as a source of its own.",
 } as const;
 
 export const knowledgeZhCN: Record<keyof typeof knowledgeEn, string> = {
@@ -84,4 +85,5 @@ export const knowledgeZhCN: Record<keyof typeof knowledgeEn, string> = {
   "issue.day_ahead": "这一天还没有到。",
   "issue.rule_ended": "这条规则已经结束。请写一条新的。",
   "issue.not_proposed": "只有等待决定的规则才能拒绝。",
+  "issue.other_list": "此连接读取的是另一个日历或列表。请把这一个另行连接为来源。",
 };

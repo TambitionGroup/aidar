@@ -114,17 +114,18 @@ export const MissingEntries = object({
     .max(CALENDAR_CHECK),
 });
 const Position = z.int().min(1).max(CALENDAR_PART);
+const Held = z.array(object({ entry: Position, reason: z.literal("no_health_right") })).max(CALENDAR_PART);
+const LinksLeftOut = z.array(Position).max(CALENDAR_PART);
+/** What the stored receipt of a part holds beside plain values. */
+export const CalendarLists = [Held, LinksLeftOut] as const;
 export const CalendarReceipt = object({
   receipt_id: Id,
   committed_at: Instant,
   new: Total,
   changed: Total,
   same: Total,
-  held: z
-    .array(object({ entry: Position, reason: z.literal("no_health_right") }))
-    .max(CALENDAR_PART)
-    .describe("The numbers of the entries of this part that were not stored"),
-  links_left_out: z.array(Position).max(CALENDAR_PART).describe("Entries whose link is no address of this provider"),
+  held: Held.describe("The numbers of the entries of this part that were not stored"),
+  links_left_out: LinksLeftOut.describe("Entries whose link is no address of this provider"),
   verified_through: Instant.nullable(),
   near_until: LocalDate.nullable(),
   full_until: LocalDate.nullable(),

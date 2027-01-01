@@ -439,7 +439,7 @@ test("what waits for a review or a later step is listed and has no schema", () =
       ...["post /api/v1/account/export", "get /api/v1/tasks"],
     ]),
   );
-  expect(TOOLS.length + waiting.tools.length).toBe(24);
+  expect(TOOLS.length + waiting.tools.length).toBe(26);
 });
 
 describe("the folders of the development threads", () => {
