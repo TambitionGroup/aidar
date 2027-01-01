@@ -29,6 +29,19 @@ export const knowledgeEn = {
   "issue.set_up_needed": "The task that reads the mail is not set up yet.",
   "issue.no_reader": "The AI client that reads the mail is no longer connected. Choose one among the sources.",
   "issue.read_request_ended": "This reading on request is over, or another run has it. Nothing was stored.",
+  "issue.record_gone":
+    "This record can no longer stand in the brief: it was withdrawn, or it cannot be read any more. Nothing was stored.",
+  "issue.health_part":
+    "This record is about a person's health. It can stand only in the part of that person. Nothing was stored.",
+  "issue.brief_time":
+    "The brief of today needs the value that get_context gives for it from 06:00. Nothing was stored.",
+  "issue.not_a_monitor": "This is no active monitor, or it does not measure this item.",
+  "issue.too_many_rules": "50 rules are active already. End one, or join two, and try again.",
+  "issue.unit_differs": "The limit needs the unit of the value.",
+  "issue.zero_band": "A close band is above zero. Leave it empty to switch the close check off.",
+  "issue.day_ahead": "This day is still to come.",
+  "issue.rule_ended": "This rule has ended. Write a new one instead.",
+  "issue.not_proposed": "Only a rule that waits for a decision can be rejected.",
 } as const;
 
 export const knowledgeZhCN: Record<keyof typeof knowledgeEn, string> = {
@@ -61,4 +74,14 @@ export const knowledgeZhCN: Record<keyof typeof knowledgeEn, string> = {
   "issue.set_up_needed": "还没有设置读取邮件的任务。",
   "issue.no_reader": "读取邮件的 AI 客户端已不再连接。请在来源中另选一个。",
   "issue.read_request_ended": "这次读取已经结束，或者由另一次运行负责。没有保存任何内容。",
+  "issue.record_gone": "这条记录不能再用于晨报：它已撤回，或者已经无法读取。没有保存任何内容。",
+  "issue.health_part": "这条记录涉及某个人的健康，只能放在这个人的部分。没有保存任何内容。",
+  "issue.brief_time": "发布今天的晨报，需要 get_context 从 06:00 起给出的值。没有保存任何内容。",
+  "issue.not_a_monitor": "这不是启用中的监测，或者它不测量这一项。",
+  "issue.too_many_rules": "已有 50 条规则在使用。请先结束一条，或合并两条，再试一次。",
+  "issue.unit_differs": "界限需要使用与数值相同的单位。",
+  "issue.zero_band": "接近范围必须大于零。留空即可关闭接近检查。",
+  "issue.day_ahead": "这一天还没有到。",
+  "issue.rule_ended": "这条规则已经结束。请写一条新的。",
+  "issue.not_proposed": "只有等待决定的规则才能拒绝。",
 };

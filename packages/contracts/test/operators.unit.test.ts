@@ -65,7 +65,7 @@ describe("the roles", () => {
   const ready = ROLES.filter((role) => role.waits_for === null);
   it("are the ten of the contract, and those that can run now", () => {
     expect(ROLES.map((role) => role.id)).toEqual(["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"]);
-    expect(ready.map((role) => role.id)).toEqual(["R1", "R2", "R10"]);
+    expect(ready.map((role) => role.id)).toEqual(["R1", "R2", "R3", "R10"]);
   });
   it("name scopes, keys and stop conditions, each tool once, and only what the contract has", () => {
     const built = new Set(TOOLS.map((tool) => tool.name));

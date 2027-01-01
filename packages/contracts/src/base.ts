@@ -177,6 +177,10 @@ export const ErrorResult = z.union([
 export const Readback = z.union([
   object({ tool: z.literal("get_event"), arguments: object({ event_id: Id }) }),
   object({ tool: z.literal("get_receipt"), arguments: object({ lookup: object({ receipt_id: Id }) }) }),
+  object({
+    tool: z.literal("search_records"),
+    arguments: object({ filter: object({ kind: z.literal("brief"), date: LocalDate }) }),
+  }),
 ]);
 export const written = <Data extends z.ZodType, R extends z.ZodType>(data: Data, readback: R) =>
   object({ contract, code: z.enum(["COMMITTED", "REPLAY", "HELD"]), data, readback });

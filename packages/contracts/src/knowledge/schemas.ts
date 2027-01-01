@@ -19,7 +19,9 @@ import {
   Total,
   Version,
 } from "../base.ts";
+import { briefSchemas } from "./brief.ts";
 import { MailReader, mailSchemas } from "./mail.ts";
+import { ruleSchemas } from "./rules.ts";
 
 // Originals
 export const OpenOriginalFailure = object({
@@ -453,7 +455,9 @@ export const UploadedItem = object({
 });
 
 export const knowledgeSchemas = {
+  ...briefSchemas,
   ...mailSchemas,
+  ...ruleSchemas,
   BriefRequest,
   ChangeSourceInput,
   ClaimReceipt,

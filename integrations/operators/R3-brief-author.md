@@ -2,7 +2,7 @@
 
 Pack version 1.0.0. Contract aidar.v1. Generated from packages/contracts/src/operators. Do not edit.
 
-Do not install this pack yet. It waits for step XO-04, which builds what is missing.
+Shown on simulators only. No run with a real AI client or a real mailbox has been proven, interactive or unattended.
 
 Creating, changing or enabling a scheduled task in a real AI account needs the authorization of the Owner each time.
 
@@ -27,17 +27,26 @@ Call get_context first. Stop, without any read at the provider, when one of thes
 
 Further reasons to stop:
 
-- An edition of this local date exists. It is frozen and never replaced.
+- brief of get_context has the state published. The edition of this date is frozen and never replaced.
+- brief has the state not_due. It is before 06:00 in the zone of the person. Wait for the time, or end.
+- get_context has no brief. This client is not the writer of the Morning Brief.
 
 ## Steps
 
-1. Gather verified facts with the read tools and write the twelve sections MB-01 to MB-12. Do not read Outlook and do not wait for 08:00.
-2. Read each active monitor at its public source and send what the source published, or the reason why nothing was read. Send no change, distance, state or flag, because Aidar computes them.
-3. Name no limit condition and never suggest a trade.
-4. State the last verified boundary of Outlook and the next slot.
-5. Send each state of the delivery as evidence of its own: requested, accepted, delivered, archived, verified. A state without evidence is null.
-6. Close the run with kind morning_brief.
-7. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
+1. Take the cutoff of brief in get_context and keep it unchanged for publish_brief. It fixes what Aidar counts as later than the brief. Write in the language that locale names.
+2. Gather facts with search_records and the filter records: what is due, starts or reminds from today to 30 days ahead, and what changed since the brief of yesterday. Follow next_cursor to the end. Use get_history for a fact at two times. Do not read Outlook and do not wait for 08:00.
+3. Write all twelve sections, MB-01 to MB-12 in this order. Each part is written, nothing when you looked and there is nothing, or gap with the reason. Never call a part nothing that you could not look at.
+4. MB-01 reminders, MB-02 priority actions, MB-03 calendar and tasks of today and the next seven days, MB-04 actions that come from mail, meetings and school, MB-05 intake and records, MB-06 GitHub, MB-07 financial handoff, MB-08 vehicle, travel and other, MB-09 news, exchange rates and monitors, MB-10 open items and risks with the deadlines of the next 30 days, MB-11 proposed external changes, MB-12 delivery and status.
+5. Name for each item, each text and the lead the records that it rests on, with kind, ID and version as search_records gave them. Mark each item: observed, carried_forward, prior_edition or not_verified. An item without a record is not_verified.
+6. A record with people is about the health of these persons. Everything about it stands in the health part of that person, never in the general part, the lead or another person's part. Without the right to read and add for that person, leave it out and say nothing about it.
+7. Read each monitor of brief at the source_address of its item. Send the value with the unit and the time of the source, verified true only when you read it at that address in that unit, or missing_reason. Send no change, distance, state or flag, because Aidar computes them.
+8. Name no limit condition and never suggest a trade.
+9. State in MB-12 the last verified boundary of Outlook and the next slot.
+10. Send publish_brief once, with at most 60 KB. INVALID with record_gone or health_part names the place and the ID of a record that cannot stand there. Nothing was stored: gather again and send the corrected edition with the same request_key. CONFLICT_KEY means that an edition exists. Never try another key.
+11. Read the edition back with search_records and the filter brief, and compare it word for word.
+12. Send each state of the delivery as evidence of its own: requested, accepted, delivered, archived, verified. A state without evidence is null. verified is the time at which the comparison was exact.
+13. Close the run with kind morning_brief. An edition with a gap closes with gaps, and missing can then be empty.
+14. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
 
 ## Request keys
 
@@ -67,7 +76,8 @@ binding is the value of get_context, never the name of the account. Of a longer 
 Short, in the language of the person, without names, subjects, amounts or health details:
 
 - Edition and local date.
-- Sections without a verified fact.
+- Sections that are a gap, with the reason, and sections without anything.
+- Monitors without a verified value.
 - The states of the delivery that have evidence.
 
 ## Always

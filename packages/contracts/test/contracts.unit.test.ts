@@ -430,10 +430,12 @@ test("what waits for a review or a later step is listed and has no schema", () =
   for (const entry of waiting.tools) expect(built.has(entry.name)).toBe(false);
   for (const entry of waiting.routes) expect(built.has(entry.name)).toBe(false);
   expect(built).toContain("post /api/v1/exceptions/{id}/closure");
+  for (const now of ["post /api/v1/rules/{id}/versions", "get /api/v1/monitors/{id}", "publish_brief"])
+    expect(built).toContain(now);
   expect(waiting.routes.map((r: { name: string }) => r.name)).toEqual(
     expect.arrayContaining([
       ...["get /api/v1/proposals", "post /api/v1/proposals/{id}/decisions", "post /api/v1/records"],
-      ...["post /api/v1/account/export", "post /api/v1/rules/{id}/versions", "get /api/v1/monitors/{id}"],
+      ...["post /api/v1/account/export", "get /api/v1/tasks"],
     ]),
   );
   expect(TOOLS.length + waiting.tools.length).toBe(24);
