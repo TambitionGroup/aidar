@@ -279,12 +279,14 @@ declare
 begin
   select * into t from life.external_target x where x.external_target_id = p_target and x.state = 'active' for update;
   if not found or t.last_read_at > p_read_at then return 'older'; end if;
-  update life.external_target x set last_reading = p_reading, last_read_at = p_read_at, gone_at = null, row_version = x.row_version + 1
+  -- A reading that the entry is gone keeps the values of the one before, so that an event that stays follows when it is listed again.
+  update life.external_target x set last_reading = case when p_reading -> 'present' = 'false' then coalesce(x.last_reading, '{}') || p_reading else p_reading end,
+    last_read_at = p_read_at, gone_at = null, row_version = x.row_version + 1
   where x.external_target_id = p_target;
   select * into strict e from life.event x where x.event_id = t.event_id for update;
   select * into strict v from life.event_version x where x.event_id = e.event_id and x.version_no = e.row_version;
   v_is := life.version_reading(v);
-  v_last := case when t.last_reading -> 'present' = 'true' then t.last_reading end;
+  v_last := case when t.last_reading ? 'title' then t.last_reading end;
 
   if p_reading -> 'present' = 'false' then
     if t.last_reading -> 'present' = 'false' then return 'same'; end if;
@@ -826,7 +828,8 @@ begin
       v_result := v_result || '{"entries": []}';
     end if;
   end if;
-  if v_done or not v_list then v_question := life.settle_gone(v); end if;
+  -- The limits are those of the complete list that stands. An answer about an earlier one has none, so it ends nothing.
+  if v_done or not v_list and v_same_list and v_state -> 'complete' = 'true' then v_question := life.settle_gone(v); end if;
   if v_done then
     update ops.exception k set state = 'resolved', closed_at = v_now, closed_reason = case k.kind when 'calendar_held' then 'seen_again' else 'replaced' end
     where k.state = 'open' and k.connection_id = c.connection_id and (k.kind = 'calendar_held' or k.kind = 'calendar_emptied' and not v_question);

@@ -166,6 +166,16 @@ Measured on the local database: a part of 100 entries takes about 0.25 s, the la
 Logged for the next version, none blocking as far as this thread can judge:
 
 1. When a series gets a second occurrence on one date and the new one is listed first, the two can change places.
+2. L239: an entry that Aidar holds as open and that becomes about health raises `calendar_held` with `no_health_right` also for a client that has both rights. This ends with the marking of PA-02 part A, and has to be closed before a real calendar is connected.
+3. L240: the pack R2 does not say that `until_day` is sent for a list that was cut at 500 entries.
+4. L241: a reminder that had ended before its entry was gone comes back when the entry is listed again.
+5. L242: entries that the list itself names as cancelled end before the look-ups are counted, so both together can pass the limit of one half.
+
+Review round 1 (1d22cf1, pull request 27, issuecomment-8288088908) did not pass. Corrected:
+
+- B23: a look-up for an earlier list, which came after a newer list had begun or ended partial, ended entries while the question to the person was open. Only the complete list that stands now decides what ends. An answer about an earlier list still counts for its own entry, as a reading.
+- B24: an entry that stayed after it was gone or cancelled, because an open item, a case or a person needs it, never followed its calendar again. The reading now keeps the earlier values beside `present: false`, so the event, its item and its reminder follow when the entry is listed again.
+- Settled with them, log N302 of pull request 2: a near list that comes after a wider one does not answer the question of the wider one and ends no entry after its own last day.
 
 For other threads:
 
