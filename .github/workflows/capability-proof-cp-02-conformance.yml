@@ -26,13 +26,13 @@ jobs:
       - name: Previous version, pinned to the commit that passed before
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 0497a1e401c1602854610bd72f9293f4d4d017c6
+          ref: 747ec67d47c1503fcbc8ffa1d29d04daea42982a
           path: previous
           persist-credentials: false
       - name: Database base under test, pinned to one commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 747ec67d47c1503fcbc8ffa1d29d04daea42982a
+          ref: d93466ca6c4663e8a0ed48649c84ab2dfcb3dc23
           path: base
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
