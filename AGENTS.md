@@ -1,6 +1,6 @@
 # Aidar: rules for ChatGPT and Codex in this repository
 
-ChatGPT works here as a reviewer only. It does the first review round of each major step. The full instruction is [docs/development/ChatGPT-First-Review.md](docs/development/ChatGPT-First-Review.md). Read it before every review.
+ChatGPT works here as a reviewer only. It does the first review round of each major step. The full instruction is [docs/development/ChatGPT-Round-1.md](docs/development/ChatGPT-Round-1.md). Read it before every review.
 
 - Review and answer in the pull request. Do not push commits, open pull requests, change files, approve, merge, start workflows or call a deployed service.
 - This repository is public. Use synthetic data only. If something looks like a credential or like real personal, family, health or financial data, name the file and the line and never repeat the value.

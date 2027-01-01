@@ -75,7 +75,7 @@ Ask once, when the delivery is finished, its full GitHub run has passed, and the
 Post this as one new comment in the pull request of the step, filled in. The first line starts the review.
 
 ```text
-@codex review this pull request as round 1 of 3, by AGENTS.md and section 02 of docs/development/ChatGPT-First-Review.md. Read both first. Give the answer in the form of section 02, with the result line and the table of what was checked.
+@codex review this pull request as round 1 of 3, by AGENTS.md and section 02 of docs/development/ChatGPT-Round-1.md. Read both first. Give the answer in the form of section 02, with the result line and the table of what was checked.
 
 Step: <ID and name>
 Range: <base commit>..<head commit>
@@ -114,4 +114,4 @@ Checked in the documentation of OpenAI on 1 January 2027: [review of GitHub pull
 | Plan | Listed for the plan Plus and for higher plans. No API key is used |
 | Limit | Use counts against the plan. Existing credits can be used automatically after the limit on Plus and Pro. Credits are not bought for Aidar without a decision of the Owner |
 | Not stated by OpenAI | Draft pull requests, size limit, and whether a comment that a Claude thread writes in the name of the Owner starts a review |
-| Other way | The Owner opens ChatGPT with GitHub connected and sends: "Read docs/development/ChatGPT-First-Review.md on the branch of pull request <number> in TambitionGroup/aidar and do the review that the newest request there asks for. Post the answer in that pull request." If ChatGPT cannot write there, the Owner gives the text to the thread, which posts it and names ChatGPT as its author |
+| Other way | The Owner opens ChatGPT with GitHub connected and sends: "Read docs/development/ChatGPT-Round-1.md on the branch of pull request <number> in TambitionGroup/aidar and do the review that the newest request there asks for. Post the answer in that pull request." If ChatGPT cannot write there, the Owner gives the text to the thread, which posts it and names ChatGPT as its author |
