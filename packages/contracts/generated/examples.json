@@ -345,6 +345,10 @@
               },
               "next": {
                 "key": "next.waits"
+              },
+              "next_action": {
+                "label_key": "action.open",
+                "kind": "open"
               }
             }
           ]
@@ -365,6 +369,10 @@
               },
               "next": {
                 "key": "next.stays_open"
+              },
+              "next_action": {
+                "label_key": "action.open",
+                "kind": "open"
               }
             }
           ]

@@ -1,3 +1,5 @@
+import { wordsEn, wordsZhCN } from "./words.ts";
+
 export const coreEn = {
   "code.OK": "Done.",
   "code.COMMITTED": "Saved.",
@@ -162,6 +164,7 @@ export const coreEn = {
   "log_kind.case": "Case",
   "log_kind.experience": "Experience",
   "scope.personal": "Personal",
+  ...wordsEn,
 } as const;
 
 export const coreZhCN: Record<keyof typeof coreEn, string> = {
@@ -328,4 +331,5 @@ export const coreZhCN: Record<keyof typeof coreEn, string> = {
   "log_kind.case": "案例",
   "log_kind.experience": "经验",
   "scope.personal": "个人",
+  ...wordsZhCN,
 };

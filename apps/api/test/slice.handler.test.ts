@@ -332,6 +332,33 @@ describe("GET /daily-log and PATCH /settings", () => {
   });
 });
 
+describe("GET /activity", () => {
+  it("shows each of the four groups, and only to the person of the workspace", async () => {
+    const exception = randomUUID();
+    await put(stack.admin, "ops.exception", {
+      ...{ tenant_id: tenant, exception_id: exception, kind: "failed_read", object_kind: "message" },
+    });
+    await submit(event(randomUUID(), { instance_ref: "policy-in-activity" }));
+    const groups: Record<string, Body> = {};
+    for (const group of ["runs", "exceptions", "receipts", "audit"]) {
+      const shown = await read("Activity", `/api/v1/activity?group=${group}`);
+      expect(shown.data.group).toBe(group);
+      groups[group] = shown.data;
+    }
+    const ids = groups.exceptions?.rows.map((one: Body) => one.id);
+    expect(ids).toContain(exception);
+    expect(groups.receipts?.rows[0]).toMatchObject({ operation: "submit_event" });
+    const other = await read("Activity", "/api/v1/activity?group=exceptions", b);
+    expect(other.data.rows.map((one: Body) => one.id)).not.toContain(exception);
+  });
+  it("refuses a missing or unknown group, a wrong day and a cursor of another list", async () => {
+    for (const query of ["", "?group=mail", "?group=runs&until=2027-02-30"])
+      expect(await refused(a, `/api/v1/activity${query}`)).toMatchObject({ status: 422, code: "INVALID" });
+    const stale = await refused(a, "/api/v1/activity?group=runs&cursor=x");
+    expect(stale).toMatchObject({ status: 409, code: "STALE_CURSOR" });
+  });
+});
+
 describe("POST /exceptions/{id}/closure", () => {
   it("closes a line, names what stands there to a late caller, and takes another reason from one who saw it", async () => {
     const exception = randomUUID();

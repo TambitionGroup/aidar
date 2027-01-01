@@ -50,7 +50,14 @@ const OutcomeGroup = object({
   outcome: Outcome,
   total: Total,
   items: z
-    .array(object({ record_id: Id, title: Title, next: Phrase.describe("What happens next") }))
+    .array(
+      object({
+        record_id: Id,
+        title: Title,
+        next: Phrase.describe("What happens next"),
+        next_action: Action.nullable().describe("As for an item of Home, where its kind says what record_id names"),
+      }),
+    )
     .max(20)
     .describe("The first ones in the order of the service"),
 });
@@ -134,7 +141,7 @@ const Run = object({
   origin: z.enum(["scheduled", "event", "manual", "synthetic"]),
   slot: object({ date: LocalDate, time: LocalTime.nullable(), zone: Zone }).nullable(),
   started_at: Instant,
-  ended_at: Instant.nullable(),
+  ended_at: Instant.nullable().describe("Null when nobody closed the run. After its day such a run is partial"),
   state: RunState,
   scope: z.string().min(1).max(1000).nullable(),
   coverage: z
@@ -200,7 +207,9 @@ export const Activity = z.discriminatedUnion("group", [
       .describe("The seven days up to the last one asked for, with their runs by end state"),
     unattended: z
       .array(object({ kind: Word, passes: Total, required: z.literal(3), last_pass_at: Instant.nullable() }))
-      .describe("Complete scheduled runs in a row. Manual and synthetic ones are listed and never count"),
+      .describe(
+        "Complete scheduled runs in a row, for each kind of the last five weeks. Manual and synthetic ones are listed and never count",
+      ),
     rows: z.array(Run).max(PAGE_SIZE),
   }),
   object({
@@ -240,6 +249,8 @@ export const Activity = z.discriminatedUnion("group", [
         }),
       )
       .max(PAGE_SIZE)
-      .describe("No content, no value and no identifier of a record"),
+      .describe(
+        "No content, no value and no identifier of a record. What concerns the access of one person is shown to this person alone",
+      ),
   }),
 ]);

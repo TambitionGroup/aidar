@@ -201,9 +201,10 @@ language sql stable set search_path = pg_catalog, report, pg_temp as $$
     where l.object_kind = 'obligation' and l.business_date = (p_at at time zone p_zone)::date group by o.obligation_id
   ), placed as (select i.*, row_number() over (partition by i.outcome order by i.place, i.object_id) as rank from item i)
   select jsonb_agg(jsonb_build_object('outcome', g.outcome, 'total', (select count(*) from placed p where p.outcome = g.outcome),
-      'items', (select coalesce(jsonb_agg(jsonb_build_object('record_id', p.object_id, 'next', p.next,
-          'title', life.describe_item(p.object_kind, p.object_id, p.buckets, p.rank, p_at, p_zone) -> 'title') order by p.rank), '[]')
-        from placed p where p.outcome = g.outcome and p.rank <= p_most)) order by g.place)
+      'items', (select coalesce(jsonb_agg(jsonb_build_object('record_id', p.object_id, 'next', p.next, 'title', d.item -> 'title',
+          'next_action', d.item -> 'next_action') order by p.rank), '[]')
+        from placed p cross join lateral (select life.describe_item(p.object_kind, p.object_id, p.buckets, p.rank, p_at, p_zone) as item offset 0) d
+        where p.outcome = g.outcome and p.rank <= p_most)) order by g.place)
   from unnest('{completed,waiting,failed,deferred,pending,approval}'::text[]) with ordinality g (outcome, place)
 $$;
 grant execute on function report.outcomes(timestamptz, text, integer) to aidar_app;
