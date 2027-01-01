@@ -40,10 +40,11 @@ Further reasons to stop:
 6. Send source.received_at with every event: the time at which the provider received the message, as the provider states it.
 7. When an answer is HELD with resend with_received_at, read that time at the provider and send the same event once more with it, under the next revision. After any other HELD do nothing more.
 8. Report each message in mode message, also when reading it failed. Report mode range only when the provider gave a range of changes that starts at the stored position.
-9. Sent and junk mail is read only when the person asks, in the accounts, folders and dates that the person names.
-10. Close the run with kind mail_event, the local date in the zone of get_context and no local time. The messages of one day are one run, and every closing judges the day again.
-11. Silence proves nothing. Never say that the whole mailbox was read.
-12. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
+9. When Aidar answers a report with INVALID, it has stored nothing and keeps no line for that message. Correct the field that it names and send the report again. Do not close the run before the report of every message is stored.
+10. Sent and junk mail is read only when the person asks, in the accounts, folders and dates that the person names.
+11. Close the run with kind mail_event, the local date in the zone of get_context and no local time. The messages of one day are one run, and every closing judges the day again.
+12. Silence proves nothing. Never say that the whole mailbox was read.
+13. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
 
 ## Request keys
 

@@ -8,8 +8,9 @@ The Owner approved stage 2 on 1 January 2027. The steps of this thread are XO-01
 
 | Step | State |
 | --- | --- |
-| XO-01 Run protocol and operator packs | Built. Independent review: NOT_RUN. Neon test project: NOT_RUN |
-| KD-03, KD-04, KD-02 | Not started. KD-03 waits for row A-85 of pull request 2 |
+| XO-01 Run protocol and operator packs | Built. Independent review: PASSED in round 1 at 4522eb4. Neon test project: NOT_RUN |
+| KD-03, KD-04 | In progress, one delivery with one review |
+| KD-02 | Not started |
 
 ### XO-01 Run protocol and operator packs
 
@@ -32,7 +33,7 @@ Choices in the code:
 3. A count names only the gaps of the folder classes that it rests on, so a calendar that nobody reads leaves the mail count alone.
 4. A health source with a gap makes the run close with gaps, and the list does not name it, because the receipt carries no health marker.
 5. `end_position` can be null, when the provider gives none. The next range is then read by time.
-6. A reference of Aidar holds no `=`. The packs write `~` for it. This reading is not in the design yet.
+6. A reference of Aidar holds no `=`. The packs write `~` for it, and the address of an original has `=` again (`storedRef` and `providerRef` in the contracts).
 
 Logged, not blocking:
 
@@ -40,6 +41,7 @@ Logged, not blocking:
 2. The gap of the evidence in `get_event` is still that of the whole source, not of its folder class.
 3. A message that is sent again with `received_at` takes the next revision, which a later attempt could use too. Aidar then answers CONFLICT_KEY and stores nothing wrong. The answer `resend` comes with PA-04.
 4. A calendar whose position has expired stays a gap for good. Before XO-03, with N196.
+5. From the review (issuecomment-8272310824): L190 a client that may only write one person's health also sees a `personal` Inbox folder that carries the marker of that person. L191 a folder class without `slots_from` never gets a first boundary, so the step that connects mail has to set it. L192 a range report of an announced folder that failed is listed like a message. L193 a slot before the source was connected closes without a gap. L194 small gaps in the packs that cannot be installed yet. L189 is answered in the pack R1.
 
 ## Stage 1: KD-01 passed its independent review and is joined with DD-01
 

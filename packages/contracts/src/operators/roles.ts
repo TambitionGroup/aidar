@@ -65,6 +65,7 @@ export const ROLES: readonly Role[] = [
       RECEIVED,
       HELD,
       "Report each message in mode message, also when reading it failed. Report mode range only when the provider gave a range of changes that starts at the stored position.",
+      "When Aidar answers a report with INVALID, it has stored nothing and keeps no line for that message. Correct the field that it names and send the report again. Do not close the run before the report of every message is stored.",
       "Sent and junk mail is read only when the person asks, in the accounts, folders and dates that the person names.",
       "Close the run with kind mail_event, the local date in the zone of get_context and no local time. The messages of one day are one run, and every closing judges the day again.",
       "Silence proves nothing. Never say that the whole mailbox was read.",
