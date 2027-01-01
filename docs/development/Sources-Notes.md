@@ -12,7 +12,7 @@ The Owner approved stage 3 on 1 January 2027. This thread has the side of the ex
 | XO-04 Brief author and Watch, PA-03 Morning Brief | Done, one delivery, with the final migrations 0051 to 0053. Review passed in round 3 of 3 at e400208 (L225 to L231 logged). On GitHub the full run passed at e400208 and the page tests at 4b841e7, after a correction of their helper. Neon test project: PASSED at a12d2fc, run 53173951869 |
 | XO-02 Mail operators | Done, with the final migrations 0054 and 0055. Review passed in round 2 of 3 and the full GitHub run passed, both at 47e0566. Round 1 at 3a70e58 found one blocker (B22). Neon test project: PASSED at b39f285, 18:01 UTC on 1 January 2027, run 53176805587 |
 | XO-03 Calendar reading | In the common branch at ac359b4 (pull request 27), with the migration 0062, on PA-02 part A. Review rounds 1 and 2 of 3 did not pass (B23 and B24, then B25), all three corrected. Round 3 of 3 PASSED at d256c06 (L245 logged). What changed after that round stands under "After the third round" and has no independent review yet. It is part of round 1 of XO-05. Full GitHub run 53206666690 at ac359b4: PASSED, 3,530 tests, 1 January 2027, 22:13 UTC. Neon test project: PASSED together with PA-02 part A, run 53208387482 at 7484d31, 1 January 2027, 22:25 UTC |
-| XO-05 Calendar and task changes | Written, with the provisional migration 0077. The final number is given when it joins. Review round 1 of 3 by ChatGPT: NOT PASSED, three findings, all three proven and corrected. Round 2 of 3 by Claude Sonnet: PASSED at 10941cf (see "Review" of this step). The state of the full GitHub run stands in pull request 31. Neon test project: NOT_RUN |
+| XO-05 Calendar and task changes | Written, with the migration 0069 (0077 until the review had passed), on the common branch at 00a15f4. Review round 1 of 3 by ChatGPT: NOT PASSED, three findings, all three proven and corrected. Round 2 of 3 by Claude Sonnet: PASSED at 10941cf (see "Review" of this step). The state of the full GitHub run stands in pull request 31. Neon test project: NOT_RUN |
 
 ### XO-08 Mail reading on request
 
@@ -204,9 +204,9 @@ Built from pull request 2 (rows A-104 to A-106; Data Design 08, Reading a task l
 
 | Part | Where |
 | --- | --- |
-| Which calendar or list may be written (`write_allowed`, its route, its line in the journal of revocations, `source.write_target`) | Migration 0077, part 1 |
-| The folder class `tasks`, the lists of open tasks, joining with open items, missing and repeating tasks, `report_tasks` | Migration 0077, part 2 |
-| `list_pending_actions`, `report_effect`, the checks, `life.operator_available` | Migration 0077, part 3 |
+| Which calendar or list may be written (`write_allowed`, its route, its line in the journal of revocations, `source.write_target`) | Migration 0069, part 1 |
+| The folder class `tasks`, the lists of open tasks, joining with open items, missing and repeating tasks, `report_tasks` | Migration 0069, part 2 |
+| `list_pending_actions`, `report_effect`, the checks, `life.operator_available` | Migration 0069, part 3 |
 | The contract, the keys, the words, the packs R2 and R4 | `packages/contracts/src/knowledge/tasks.ts`, `effects.ts`, `operators`, written to `integrations/operators` |
 | A simulated task list, writes of a simulated provider with its faults, and the operator of approved changes | `packages/simulators/src/tasks.ts`, `calendar.ts`, `effects.ts` |
 | Tests | `ops/db/test/write-target.db.test.ts`, `report-tasks.db.test.ts`, `effects.db.test.ts`, `apps/api/test/tasks-run.handler.test.ts`, `effects-run.handler.test.ts`, `packages/contracts/test/changes.unit.test.ts` |
