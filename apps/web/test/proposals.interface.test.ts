@@ -928,6 +928,7 @@ describe("a write-back list", () => {
     await expect.poll(() => decisions).toEqual([{ decision: "check", revision: 3, items: [2] }]);
     await button(page, "Try again: Letter").tap();
     await expect.poll(() => decisions.at(-1)).toEqual({ decision: "retry", revision: 3, items: [3] });
+    await settled(page); // the reading after an answer closes what was open before it
     await button(page, "Withdraw what is not written").tap();
     await sheet(page).getByRole("button", { name: "Withdraw", exact: true }).tap();
     await expect.poll(() => decisions.at(-1)).toEqual({ decision: "withdraw", revision: 3 });
