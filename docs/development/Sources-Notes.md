@@ -156,7 +156,7 @@ Choices in the code:
 10. Until XO-05 brings the value that a change was made from, a created entry is joined by title and start.
 11. Without a person for the account the marker is unknown, and the entry is held. The answer of a person stands until the title changes. A marked new event has the domain health, every other personal.
 12. An entry that was open and becomes about health is held with `no_health_right`, and its new words are stored nowhere, until `ops.mark_health` of PA-02 part A can mark the event.
-13. The exception `calendar_held` belongs to the owner and names no entry and no day. `calendar_emptied` asks whether many entries were really removed, and closes by itself when they are seen again.
+13. The exception `calendar_held` belongs to the owner and names no entry and no day. `calendar_emptied` asks whether many entries were really removed (log N302 of pull request 2 at 5b6b19e). Its column `detail` has the days, `held`, `listed`, `would_end` and `read_at`, and no word. A second such reading replaces them. A later complete list within the limits closes the line with the reason `replaced`. A near list does not close a question about the days behind it, because it says nothing about them: without this rule a few new entries in the near days would have ended many later ones unasked.
 14. A part holds at most 100 entries and 60 KB, because long Outlook references can pass the limit of a request first.
 15. `report_coverage` takes a calendar only with the outcome failed. Every other outcome comes with the last part of a list, which also writes `slot_outcome`, so a run of the mail slot ends without gaps.
 16. Home counts an entry of several days on each of its days, and leaves out a declined one.

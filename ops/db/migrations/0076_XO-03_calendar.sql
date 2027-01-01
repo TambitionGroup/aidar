@@ -41,6 +41,11 @@ create unique index external_target_entry on life.external_target (tenant_id, pr
   nulls not distinct where state = 'active' and provider_object_ref is not null;
 create index external_target_reading on life.external_target (tenant_id, target_ref, entry_ref) where state = 'active' and entry_ref is not null;
 
+-- detail: the numbers, days and times of a kind that needs them, never a word of a source.
+alter table ops.exception add column detail jsonb check (jsonb_typeof(detail) = 'object');
+select ops.open_columns('ops.exception', '{detail}');
+grant update (detail) on ops.exception to aidar_app;
+
 -- A provider allows longer titles than Aidar has had so far.
 alter table life.event_version drop constraint event_version_title_check, add constraint event_version_title_check check (char_length(title) between 1 and 300);
 
@@ -456,26 +461,33 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
 $$;
 
 /* Applies every reading of this calendar that says that an entry is gone, unless it is too much to be believed. True when a
-   person has to be asked first. */
+   person has to be asked first. A question about more days than this list holds stays open: the list says nothing about them. */
 create function life.settle_gone(v source.coverage, p_force boolean default false) returns boolean
 language plpgsql set search_path = pg_catalog, life, pg_temp as $$
 declare
   v_now  timestamptz := ops.clock_now();
   v_gone integer;
   v_all  integer := (v.listing ->> 'held_base')::integer;
+  v_left integer;
+  v_line uuid;
+  v_wide boolean;
   t life.external_target;
   c source.connection;
 begin
-  select count(*) into v_gone from life.external_target x where x.target_ref = v.connection_id::text and x.purpose = 'calendar' and x.state = 'active' and x.gone_at is not null;
-  if v_gone = 0 then return false; end if;
-  v_gone := v_gone + coalesce((v.listing ->> 'applied')::integer, 0);
-  if not p_force and (v_gone > 10 or v_all >= 4 and v_gone * 2 > v_all) then
+  select count(*) into v_left from life.external_target x where x.target_ref = v.connection_id::text and x.purpose = 'calendar' and x.state = 'active' and x.gone_at is not null;
+  if v_left = 0 then return false; end if;
+  v_gone := v_left + coalesce((v.listing ->> 'applied')::integer, 0);
+  select x.exception_id, (x.detail ->> 'last')::date > (v.listing ->> 'until')::date into v_line, v_wide
+    from ops.exception x where x.state = 'open' and x.kind = 'calendar_emptied' and x.connection_id = v.connection_id;
+  if not p_force and (v_wide or v_gone > 10 or v_all >= 4 and v_gone * 2 > v_all) then
     select * into strict c from source.connection x where x.connection_id = v.connection_id;
-    update ops.exception x set last_seen = v_now where x.state = 'open' and x.kind = 'calendar_emptied' and x.connection_id = v.connection_id;
-    if not found then
+    if v_line is null then
       insert into ops.exception (tenant_id, kind, object_kind, object_id, connection_id, owner_account_id, next_action, health_subject_id)
-        values (access.ctx_tenant(), 'calendar_emptied', 'calendar', c.connection_id, c.connection_id, c.owner_account_id, 'say_if_removed', c.health_subject_id);
+        values (access.ctx_tenant(), 'calendar_emptied', 'calendar', c.connection_id, c.connection_id, c.owner_account_id, 'say_if_removed', c.health_subject_id)
+        returning exception_id into v_line;
     end if;
+    update ops.exception x set last_seen = v_now, detail = case when v_wide then x.detail else jsonb_build_object('first', v.listing -> 'first', 'last', v.listing -> 'until',
+      'held', v_all, 'listed', v.listing -> 'listed', 'read_at', v.listing -> 'read_at') end || jsonb_build_object('would_end', v_left) where x.exception_id = v_line;
     return true;
   end if;
   for t in select * from life.external_target x where x.target_ref = v.connection_id::text and x.purpose = 'calendar' and x.state = 'active' and x.gone_at is not null
@@ -779,7 +791,8 @@ begin
         where t.target_ref = c.connection_id::text and t.purpose = 'calendar' and t.state = 'active' and t.last_read_at = v_read and t.first_read_at > v.verified_through
           and life.reading_day(t.last_reading, v_zone) <= greatest(v.near_until, v.full_until) and life.calendar_only(t.event_id) offset 0) t
       join life.event e on e.event_id = t.event_id;
-    v_state := v_state || jsonb_build_object('held_base', (select count(*) from life.held_entries(c.connection_id, (v_state ->> 'first')::date, v_until, v_read)));
+    v_state := v_state || jsonb_build_object('held_base', (select count(*) from life.held_entries(c.connection_id, (v_state ->> 'first')::date, v_until, v_read)),
+      'listed', (select count(*) from life.external_target t where t.target_ref = c.connection_id::text and t.purpose = 'calendar' and t.state = 'active' and t.last_read_at = v_read));
   end if;
   if not v_old and v_list then
     update source.coverage k set listing = v_state,
@@ -815,7 +828,7 @@ begin
   end if;
   if v_done or not v_list then v_question := life.settle_gone(v); end if;
   if v_done then
-    update ops.exception k set state = 'resolved', closed_at = v_now, closed_reason = 'seen_again'
+    update ops.exception k set state = 'resolved', closed_at = v_now, closed_reason = case k.kind when 'calendar_held' then 'seen_again' else 'replaced' end
     where k.state = 'open' and k.connection_id = c.connection_id and (k.kind = 'calendar_held' or k.kind = 'calendar_emptied' and not v_question);
   end if;
 
@@ -872,8 +885,7 @@ $t$);
   perform ops.swap_text('ops.exception_json(ops.exception)', $t$when x.kind = 'unknown_location' then 'location'$t$,
     $t$when x.kind = 'unknown_location' then 'location' when x.kind = 'calendar_emptied' then 'emptied_calendar'$t$);
   perform ops.swap_text('ops.exception_json(ops.exception)', $t$'reason', x.reason,$t$, $t$'reason', x.reason,
-    'entries', case when x.kind = 'calendar_emptied' and x.state = 'open' then (select count(*) from life.external_target t
-      where t.target_ref = x.connection_id::text and t.purpose = 'calendar' and t.state = 'active' and t.gone_at is not null) end,$t$);
+    'entries', x.detail -> 'would_end',$t$);
 end $$;
 
 -- The question about an emptied calendar has two answers, and no other line takes them.

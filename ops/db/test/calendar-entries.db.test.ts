@@ -478,7 +478,7 @@ describe("too much that is gone", () => {
     await list(DAY, many(6), near("11"));
     expect(await openLines()).toEqual([]);
     expect(await sql("select closed_reason from ops.exception where kind = 'calendar_emptied'")).toEqual([
-      { closed_reason: "seen_again" },
+      { closed_reason: "replaced" },
     ]);
   });
   it("applies only what no later reading contradicts", async () => {
@@ -492,6 +492,30 @@ describe("too much that is gone", () => {
       "confirmed",
       ...Array(4).fill("cancelled"),
     ]);
+  });
+  it("is asked with numbers and days, and a second such reading replaces them", async () => {
+    const all = many(24);
+    await list(DAY, all);
+    await gone(await list(DAY, all.slice(11), near("10")), "10");
+    const [line] = await openLines();
+    const numbers = { first: DAY, last: "2027-04-20", held: 24, listed: 13, would_end: 11 };
+    expect(line.detail).toEqual({ ...numbers, read_at: expect.any(String) });
+    expect(Date.parse(line.detail.read_at)).toBe(Date.parse(at(DAY, "10")));
+    await gone(await list(DAY, [...all.slice(13), entry("new", DAY, "19:00")], near("11")), "11");
+    const lines = await openLines();
+    expect(lines).toMatchObject([{ exception_id: line.exception_id, detail: { held: 24, listed: 12, would_end: 13 } }]);
+  });
+  it("is not settled by a shorter list that does not hold these days", async () => {
+    const LATER = "2027-05-05";
+    const later = Array.from({ length: 8 }, (_, k) => entry(`l-${k}`, LATER, `${10 + k}:00`));
+    await list(DAY, [...many(4), ...later]);
+    await gone(await list(DAY, many(4), { hour: "10" }), "10");
+    await list(DAY, many(24), near("11"));
+    await list(DAY, many(24), near("12"));
+    expect((await held(db.admin)).filter((x) => x.state === "cancelled")).toEqual([]);
+    expect(await openLines()).toMatchObject([{ detail: { last: "2027-05-12", held: 12, listed: 4, would_end: 8 } }]);
+    await list(DAY, [...many(24), ...later], { hour: "13" });
+    expect(await openLines()).toEqual([]);
   });
   it("is not answered again after it was settled", async () => {
     await list(DAY, many(6));
