@@ -715,6 +715,10 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N305 | Phone development track, build of PA-01. submit_findings had no list of fields, and claim_intake no answer for a file that is being read or was closed. | The step could not be built from the text | Settled in API 07, One named original, and Data Design 08, A file that waits in a general Inbox, rules 6 and 7. The code review of PA-01 judges it |
 | N306 | Own check with N305. A client with the right to write health for the owner of an Inbox went on with a health file that nobody had sorted. | A result of a child or a parent could be filed for the owner of the Inbox | Settled in rule 3 of the same section, as N298 did for mails: only a health folder or the answer of a person says whose it is |
 | N307 | N305. The fixed health vocabulary is named by four places and built by none. The file that Aidar or an operator made can be recognised only when a step makes one. | The first step that needs the words has no list | One list in the contracts package, built by PA-01 and used by POST /search, the calendar, the findings and the switches. generated_file: no step writes a file to a drive yet. The first that does, a change of a filed document (R4) or an export, adds its references and digests before it is switched on |
+| N308 | Core development track, part A of PA-02, and own check with Data Design 08, folder rule 16. Ten points, among them: words of an open item whose only source is gone stood on Home and in the Daily Log and not on its page. | Three readings of one item differed | Settled: withheld in every reading, by one function (Data Design 08, folder rule 16). The other points: 04, rule 5 of aidar_closer; 05, When a marker is set later, rules 7 and 8; 09, State of an open item, rules 2 and 6; API 05C |
+| N309 | The same. Data Design 09 and the UX Specification, section 16.3, differed about a bill | The page would have refused to close a paid bill | A bill is done by the word of the person, an invoice that the person issued is not (BRD BPC-PAA-23). Section 16.3 follows |
+| N310 | Core development track, PA04-9. While the source of the amount that stands is out of scope, another amount took its place and stayed. | A wrong amount without a question | Settled in Data Design 09, An amount that waits for a person, rule 7. To be built and tested before a real drive is connected, at the latest with part B of PA-02 |
+| N311 | The other decisions of PA-04 (1 to 29) and of PA-02 part A (18 to 39) | None | Read and agreed. They stand in docs/development/Core-Notes.md. Those that another step needs are in the text: device_class and the last visit, the outcomes for today only, occurred_at and business_date |
 
 ### Where this track stopped
 
@@ -757,6 +761,6 @@ The logged items that are due next, by the step that needs them. A step does not
 | OP-06 | N2 |
 | DD-05, DD-06 | N19, N20, N21, N25, N169, N204, N206 |
 | UX-02 | N45, N205 |
-| CP-03, CP-05, CP-07 | N12, N63, N98, N103, N107, N120, N127, N198, N227 |
+| CP-03, CP-05, CP-07 | N12, N63, N98, N103, N107, N120, N127, N198, N227, N310 |
 | Migration loader | N212 |
 | Live data | N8, N29, N115, N190, N228, N241 |
