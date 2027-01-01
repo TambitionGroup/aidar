@@ -1266,6 +1266,9 @@ Nothing is leased before it is known whose the item is and whether it concerns h
 | The item is registered, not on hold and not filed | A lease on it |
 | The reference is not registered yet and lies in a destination | The Worker reads the metadata of this one object at the provider, registers the item with the subject and the marker of the destination, and gives the lease |
 | The reference is not registered yet and lies inside an allowed root, but in no destination | Registered on hold. HELD with owner_needed and the address of the question. The client that named it gets the same answer again while the question is open. After the answer it gets a lease, or NOT_FOUND when it has no right for that person or marker. |
+| The item was read in part, or a reading failed (pages_missing or cannot_read) | A lease, because a person asks for it again |
+| Another reading has a lease on the item now | OK with being_read, and no lease |
+| Nothing was to be recorded from this revision, or a person said that it is not to be read | OK with closed, and no lease |
 | The item is on hold for any other reason | HELD with the address, and no lease, when the client may see the item. Otherwise NOT_FOUND. |
 | The item, or the destination that holds it, belongs to a person or a marker for which the client has no right | NOT_FOUND, and nothing is registered by this call |
 | The item is filed and its revision is the same | OK with already_filed and the ID of the filed record, when this client may read it. No lease. |
@@ -1273,10 +1276,26 @@ Nothing is leased before it is known whose the item is and whether it concerns h
 | The item is registered and the provider does not let Aidar read it (read access of Aidar is missing, Owner decision OD-A5) | A lease all the same. The client opens the file with its own connector, and the finding says that Aidar itself has not seen the file, so nothing of it is called verified by Aidar. |
 | The reference is not registered, and a folder of this account cannot be listed by Aidar now | NOT_FOUND as below, with a coverage gap, so the sentence says that not every source could be read. It does not say that the file lies there. |
 | An archive file (zip and the like) | Registered and HELD with archive. Aidar and the operator unpack nothing. The person puts the files of it into the Inbox one by one. |
-| A file that Aidar or an operator made (an export, a kept report, a copy that a change wrote) | HELD with generated_file. It is no original and supports nothing. The person can say that it is one (POST /intake/{id}/decisions). It is recognised by its digest or its provider reference in a readback, and by nothing else. |
+| A file that Aidar or an operator made (an export, a kept report, a copy that a change wrote) | HELD with generated_file. It is no original and supports nothing. The person can say that it is one (POST /intake/{id}/decisions). It is recognised by its digest or its provider reference in a readback, and by nothing else. The step that first makes such a file adds it to what is compared. Until then nothing sets this state. |
 | The name fits several items | INVALID with several_items and at most five of them, with label and folder class. The person says which one. A name is searched only among the registered items that this client may see. |
 | Outside the allowed roots, excluded, or not found | NOT_FOUND, the same for all three |
 | A file that exists only in the conversation | The tool has no field for it. The assistant asks the person to put it into the Inbox. |
+
+With a destination the client gets the file that has waited longest among those that may be read and that it may see.
+
+Fields of the findings (submit_findings). Nothing of them is text of the file.
+
+| Field | Value |
+| --- | --- |
+| pages | total and read. A file without pages has one. When the total is not known, or is larger than read, the coverage is not complete: HELD with pages_missing. |
+| finding document | At most one for a file: title in a few words, domain (VOC-01), the date of the document with precision or null, locator |
+| finding event | The fields of an event as in submit_event, and the locator |
+| finding urgent_mark, and urgent_mark of another finding | As in section 05B. The mark has a result of its own. So a held mark does not hold the finding, and the finding does not hold the mark. It is also taken with pages_missing and health_found. |
+| urgent_mark_absent | As in section 05B |
+| health_found | The file is about a person's health. Any client sends it. Facts about health go through submit_health_revision only. |
+| cannot_read | protected, damaged, unsupported or no_access. Then there is no finding. |
+
+The answer names the result of each finding. HELD reasons are pages_missing, cannot_read, no_health_right, owner_needed and source_unavailable.
 
 Fields of a calendar entry (report_calendar):
 
