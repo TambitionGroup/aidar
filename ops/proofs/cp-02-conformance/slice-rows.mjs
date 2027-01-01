@@ -134,6 +134,13 @@ async function compare(c, file) {
   const digests = await checkDigests(c);
   await c.query("rollback");
   if (digests) said.push(digests.text);
+  for (const [name, old] of Object.entries(before)) {
+    if (old.length === 0) continue;
+    for (const column of Object.keys(after[name]?.[0] ?? {}).filter((x) => !(x in old[0]))) {
+      const filled = after[name].filter((row) => row[column] !== null).length;
+      said.push(`new column ${name}.${column} holds a value in ${filled} of ${after[name].length} rows`);
+    }
+  }
   const changed = Object.keys(before).filter((name) => {
     const old = expected(name, before, after, said);
     if (old.length !== (after[name] ?? []).length) return true;
