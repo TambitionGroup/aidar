@@ -48,7 +48,7 @@ Governing inputs are the RC8 project launch directive of 29 December 2026, BRD R
 
 ### Product boundary
 
-Build one international, installable PWA at aidar.tambition.com. One account opens daily administration, records, personal and family health, a unified Drive Inbox and evidence search. Support English and Simplified Chinese first. Use a single Google or Microsoft entry and a shared session. No secondary health login or account matching.
+Build one international, installable PWA at `<production-host>`. One account opens daily administration, records, personal and family health, a unified Drive Inbox and evidence search. Support English and Simplified Chinese first. Use a single Google or Microsoft entry and a shared session. No secondary health login or account matching.
 
 - ARC-01 | Deploy one versioned TypeScript domain layer with Cloudflare Workers HTTP and scheduled handlers. Serve the PWA via Workers Static Assets. Neon PostgreSQL is authoritative for business facts, Daily Log, graph, work leases and receipts. No permanent host or separate queue is required.
 - ARC-02 | Google Drive and OneDrive keep original files. Aidar indexes references and permitted facts. A native Drive folder may survive retirement under its existing ID. It is a storage location. The old application is never a runtime dependency.
@@ -822,7 +822,7 @@ RC7. Cloudflare Free allows five Cron Triggers per account, on UTC. V1.0 uses tw
 
 ### Target topology
 
-Publish the compiled PWA and Workers together. Reserve aidar.tambition.com for a separately authorized release. Keep static assets public and versioned. Route authenticated traffic to Worker handlers with Cache-Control: private, no-store. Use Neon as the only authoritative data store. Do not require paid APIs, persistent machines or an always-running process.
+Publish the compiled PWA and Workers together. Reserve `<production-host>` for a separately authorized release. Keep static assets public and versioned. Route authenticated traffic to Worker handlers with Cache-Control: private, no-store. Use Neon as the only authoritative data store. Do not require paid APIs, persistent machines or an always-running process.
 
 | Component | Operating contract |
 | --- | --- |
