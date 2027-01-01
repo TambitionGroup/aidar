@@ -477,7 +477,8 @@ function EmptiedSheet({ line, changed, shown, onEnd }: EmptiedProps) {
   const [reason, setReason] = useState<(typeof EMPTIED)[number] | "">("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<FailureCode | "choose" | null>(null);
-  const moved = changed || problem === "STALE_VERSION" || problem === "INVALID" || problem === "NOT_FOUND";
+  const refused = problem === "STALE_VERSION" || problem === "INVALID" || problem === "NOT_FOUND";
+  const moved = changed || refused;
   const blocked = busy || moved || !state.online;
   async function save() {
     if (blocked) return;
@@ -492,7 +493,8 @@ function EmptiedSheet({ line, changed, shown, onEnd }: EmptiedProps) {
     onEnd(true);
   }
   const said = (): string | null => {
-    if (moved) return [problem && t("not_recorded_answer"), t("emp_moved")].filter(Boolean).join(" ");
+    // A line that changed after a lost reply can have changed by this very answer.
+    if (moved) return [refused && t("not_recorded_answer"), t("emp_moved")].filter(Boolean).join(" ");
     if (problem === "choose") return t("emp_choose");
     if (!problem) return null;
     return t(problem === "OFFLINE" || problem === "UNAVAILABLE" ? "outcome_unknown" : "not_recorded_answer");
