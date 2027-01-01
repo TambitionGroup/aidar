@@ -164,7 +164,7 @@ describe("the run that a press wakes", () => {
     const report = {
       ...{ request_key: "k", source_alias: "Mail A", folder_class: "inbox", trigger: { event_ref: ID }, read_at: AT },
       ...{ interval: { start: AT, end: AT }, outcome: "completed" },
-      report: { mode: "range", start_position: null, end_position: null },
+      report: { mode: "range", start_position: null, end_position: null, read_started_at: AT },
       counts: { filed_record: 0, open_item: 0, event_entry: 0, no_action: 1 },
     };
     expect(ok("ReportCoverageInput", report)).toBe(true);

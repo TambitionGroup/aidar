@@ -1,6 +1,7 @@
 import type { Operation, Param } from "../rest.ts";
 
 const id: Param = { name: "id", in: "path", required: true, schema: "Id" };
+const senderKey: Param = { name: "key", in: "path", required: true, schema: "Id" };
 const cursor: Param = { name: "cursor", in: "query", schema: "Cursor" };
 
 export const knowledgeRoutes: readonly Operation[] = [
@@ -72,6 +73,71 @@ export const knowledgeRoutes: readonly Operation[] = [
     body: "ReviewClaimInput",
     answer: { kind: "write", schema: "ClaimReceipt" },
     errors: ["DENIED", "NOT_FOUND", "CONFLICT_KEY", "STALE_VERSION", "INVALID"],
+  },
+  {
+    id: "getBrief",
+    method: "get",
+    path: "/api/v1/briefs/{date}",
+    principal: "user",
+    summary: "The own Morning Brief of one day as it was published, with its delivery. A day without one says so.",
+    params: [{ name: "date", in: "path", required: true, schema: "LocalDate" }],
+    answer: { kind: "read", schema: "BriefDay" },
+    errors: ["INVALID"],
+  },
+  {
+    id: "getMonitor",
+    method: "get",
+    path: "/api/v1/monitors/{id}",
+    principal: "user",
+    summary: "The terms of one monitor, and its values and states over the editions as they were stored.",
+    params: [id],
+    answer: { kind: "read", schema: "Monitor" },
+    errors: ["NOT_FOUND"],
+  },
+  {
+    id: "listRules",
+    method: "get",
+    path: "/api/v1/rules",
+    principal: "user",
+    summary: "The rules that the assistants follow, those that wait for a decision, and those that ended.",
+    answer: { kind: "read", schema: "Rules" },
+    errors: [],
+  },
+  {
+    id: "createRule",
+    method: "post",
+    path: "/api/v1/rules",
+    principal: "user",
+    summary: "A new rule in the words of the person. It is proposed until somebody who may activates it.",
+    write: true,
+    body: "NewRuleInput",
+    answer: { kind: "write", schema: "RuleReceipt" },
+    errors: ["DENIED", "NOT_FOUND", "CONFLICT_KEY", "INVALID"],
+  },
+  {
+    id: "changeRule",
+    method: "post",
+    path: "/api/v1/rules/{id}/versions",
+    principal: "user",
+    summary:
+      "The next version: other words, another scope, or the limits of a monitor. It applies from the next edition.",
+    write: true,
+    params: [id],
+    body: "RuleVersionInput",
+    answer: { kind: "write", schema: "RuleReceipt" },
+    errors: ["DENIED", "NOT_FOUND", "CONFLICT_KEY", "STALE_VERSION", "INVALID"],
+  },
+  {
+    id: "decideRule",
+    method: "post",
+    path: "/api/v1/rules/{id}/decisions",
+    principal: "user",
+    summary: "Activate, reject, pause or retire a rule. One that ended cannot be activated again.",
+    write: true,
+    params: [id],
+    body: "RuleDecisionInput",
+    answer: { kind: "write", schema: "RuleReceipt" },
+    errors: ["DENIED", "CAPABILITY_BLOCKED", "NOT_FOUND", "CONFLICT_KEY", "STALE_VERSION", "INVALID"],
   },
   {
     id: "listSources",
@@ -174,5 +240,16 @@ export const knowledgeRoutes: readonly Operation[] = [
     write: true,
     answer: { kind: "write", schema: "MailReaderReceipt" },
     errors: ["CONFLICT_KEY", "INVALID"],
+  },
+  {
+    id: "unmuteSender",
+    method: "delete",
+    path: "/api/v1/sources/{id}/muted-senders/{key}",
+    principal: "user",
+    summary: "The urgent marks of this sender count again, for mails that come from now on.",
+    write: true,
+    params: [id, senderKey],
+    answer: { kind: "write", schema: "UnmuteReceipt" },
+    errors: ["NOT_FOUND", "CONFLICT_KEY", "INVALID"],
   },
 ];

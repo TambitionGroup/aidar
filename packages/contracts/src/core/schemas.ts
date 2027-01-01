@@ -24,11 +24,14 @@ import {
   RequestKey,
   Text,
   Total,
+  typedText,
   Version,
   written,
   Zone,
 } from "../base.ts";
+import { BriefWork, HomeBrief, HomeMonitors, MonitorStates } from "../knowledge/brief.ts";
 import { MailButtons } from "../knowledge/mail.ts";
+import { GivenRules } from "../knowledge/rules.ts";
 import { SCOPES } from "../tools.ts";
 import {
   Agenda,
@@ -217,7 +220,7 @@ export const WriterReceipt = object({
 
 // Connecting an external AI client: the user step of the authorization profile (section 06)
 const ScopeName = z.enum(SCOPES);
-const SignedRequest = z.string().min(1).max(4000).describe("The signed request that /oauth/authorize handed over");
+const SignedRequest = typedText(4000).describe("The signed request that /oauth/authorize handed over");
 export const ConnectionRequest = object({ request: SignedRequest });
 export const ConnectionOffer = z.discriminatedUnion("state", [
   object({
@@ -333,6 +336,12 @@ const UnfiledUrgent = z
   .min(1)
   .optional()
   .describe("Shown before every other row, for the owner of the source only. Left out when there is none.");
+/** Everybody can send a mail that calls itself urgent, so Home shows three lines of a mailbox and a number. */
+const UnfiledUrgentMore = z
+  .array(object({ source_id: Id, source_alias: Label, count: z.int().min(1) }))
+  .min(1)
+  .optional()
+  .describe("Lines of mails beyond the three oldest of each connection. GET /attention lists all of them");
 export const SignInNotice = object({
   provider: z.literal("microsoft"),
   days_left: z.int().nullable().describe("0 on the last day. Null when the date is not known"),
@@ -344,10 +353,13 @@ export const Home = object({
   urgent_notices: UrgentNotices,
   said_waiting: SaidWaiting,
   unfiled_urgent: UnfiledUrgent,
+  unfiled_urgent_more: UnfiledUrgentMore,
   next_items: z.array(Item).max(PAGE_SIZE),
   next_appointment: Appointment.nullable().describe("Null without a later confirmed appointment today"),
   changes: Changes.optional(),
   log_summary: LogSummary.optional(),
+  brief: HomeBrief.optional(),
+  monitors: HomeMonitors.optional().describe("Left out while no edition has a monitor"),
   sign_in_notice: SignInNotice.optional(),
   mail_buttons: MailButtons.optional(),
 });
@@ -364,6 +376,12 @@ export const CloseExceptionInput = object({
   expected_version: Version,
   reason: z.enum(["handled_elsewhere", "not_urgent", "filed_by_hand", "not_needed", "no_mark_in_source", "not_health"]),
   note: Text.optional(),
+  sender_counts: z
+    .boolean()
+    .optional()
+    .describe(
+      "false: later urgent marks of this sender do not count. Only with not_urgent or no_mark_in_source, for the line of a mail",
+    ),
 });
 export const ExceptionReceipt = object({
   receipt_id: Id,
@@ -381,6 +399,21 @@ const PolicyRenewal = object({
   state: EventState,
   quote: Money.optional().describe("A quote is not a payment"),
 });
+const Locator = object({
+  page: z.int().min(1).optional(),
+  position: Label.optional(),
+  label: Label.optional(),
+}).describe("Where it stands in the source. At least one of the three");
+/** A mark that the source itself carries. It is copied and never derived. */
+export const UrgentMark = object({
+  kind: z.enum(["critical_result", "urgent_instruction", "vehicle_safety"]),
+  source_words: Text.describe("The marked words only. Addresses in them are taken out"),
+  marked_by: typedText(320)
+    .optional()
+    .describe("For a mail the address of the sender, its domain in letters, digits, dots and hyphens. Needed there"),
+  issued_at: Instant.optional().describe("When the source gives one"),
+  locator: Locator,
+});
 export const SubmitEventInput = object({
   schema: z.literal("aidar.event.v1"),
   request_key: RequestKey,
@@ -392,10 +425,16 @@ export const SubmitEventInput = object({
       "When the provider received this message, as the provider states it. For mail only: Aidar knows the time of a file. " +
         "Without it another amount is held, because the later one is not known.",
     ),
+    attachment_ref: Id.optional().describe(
+      "For mail only: the reference of the attachment in which the fact or the mark stands",
+    ),
   }),
-  event: z.discriminatedUnion("kind", [PolicyRenewal]),
+  event: z.discriminatedUnion("kind", [PolicyRenewal]).nullable().optional(),
+  urgent_mark: UrgentMark.nullable()
+    .optional()
+    .describe("A submission carries either event or urgent_mark. Both of one message are sent apart, the mark first"),
   read_request_id: ReadRequestId,
-}).describe("Typed fields only. Mail text, document text and attachments are refused.");
+}).describe("Typed fields only. Mail text, document text and the content of attachments are refused.");
 export const HELD_REASONS = [
   "several_matches",
   "decided",
@@ -410,7 +449,10 @@ export const EventReceipt = object({
   receipt_id: Id,
   event_id: Id.nullable(),
   row_version: Version.nullable(),
-  disposition: z.enum(["created", "revised", "unchanged", "held"]),
+  disposition: z
+    .enum(["created", "revised", "unchanged", "noted", "held"])
+    .describe("noted: an urgent mark was taken. It makes no event"),
+  notice_id: Id.optional().describe("The urgent notice that stands for this mark. Left out when none was raised"),
   reason: z.enum(HELD_REASONS).optional().describe("Why the submission is held. Only with the disposition held"),
   resend: z
     .literal("with_received_at")
@@ -508,6 +550,16 @@ export const EventDetail = object({
       name: Label.nullable(),
       source_alias: Label,
       revision: Version.nullable(),
+      document_date: LocalDate.nullable()
+        .optional()
+        .describe("For everything but a mail. Null: the document names none"),
+      received_at: Instant.nullable()
+        .optional()
+        .describe("For a mail only: when the provider received it. Null: not known"),
+      sender_calls_urgent: z
+        .literal(true)
+        .optional()
+        .describe("The sender of this mail calls it urgent, and the marks of this sender do not count"),
       available: z.boolean(),
     }),
   ),
@@ -534,8 +586,11 @@ export const Receipt = object({
   code: z.enum(["COMMITTED", "HELD"]),
   committed_at: Instant,
   result: z
-    .record(z.string(), z.union([z.string(), z.number(), z.null(), z.array(Missing).max(50)]))
-    .describe("Identifiers, version and disposition, and what a run has not read"),
+    .record(
+      z.string(),
+      z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(Missing).max(50), MonitorStates]),
+    )
+    .describe("Identifiers, version and disposition, what a run has not read, and the monitor states of a brief"),
 });
 
 // MCP inputs and results
@@ -568,6 +623,9 @@ export const Context = object({
         start_from: Instant.nullable().describe("Where the first range starts, while nothing was verified"),
         last_outcome: Outcome.nullable(),
         open_messages: OpenMessages,
+        open_triggers: Total.nullable().describe(
+          "Notifications whose message is not known. While it is above 0, read the range from position on. Null as above",
+        ),
       }),
     )
     .describe("Last verified boundary per source and folder class"),
@@ -580,10 +638,12 @@ export const Context = object({
       }),
     )
     .describe("Inbox folders that this client may claim a file from"),
+  brief: BriefWork.optional(),
+  ...GivenRules,
 });
 export const ReportCoverageInput = object({
   request_key: RequestKey,
-  source_alias: Label,
+  source_alias: typedText(200),
   folder_class: FolderClass,
   trigger: z.union([
     object({ slot: object({ local_date: LocalDate, local_time: LocalTime }) }),
@@ -591,9 +651,12 @@ export const ReportCoverageInput = object({
   ]),
   read_at: Instant,
   interval: object({ start: Instant, end: Instant }).nullable(),
-  report: z.discriminatedUnion("mode", [
+  report: z.union([
     object({
       mode: z.literal("range"),
+      read_started_at: Instant.describe(
+        "When the reading began. Take the end of the range before that. What comes in later belongs to the next range",
+      ),
       start_position: Id.nullable().describe(
         "The stored position, when the read started there. Null for a read by time",
       ),
@@ -601,8 +664,12 @@ export const ReportCoverageInput = object({
     }),
     object({
       mode: z.literal("message"),
-      message_ref: Id.nullable().describe("Null only when the notification could not be identified"),
+      message_ref: Id,
       attempt: Attempt.describe("1, or next_attempt of get_context for a message that was not read before"),
+    }),
+    object({
+      mode: z.literal("message"),
+      trigger_ref: Id.describe("The notification, when its message cannot be found out. Only with the outcome held"),
     }),
   ]),
   counts: object({ filed_record: Total, open_item: Total, event_entry: Total, no_action: Total }),

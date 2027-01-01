@@ -15,6 +15,8 @@ const MORE: Record<string, () => Row> = {
   }),
   "source.evidence": () => ({ kind: "operator_readback" }),
   "source.meeting_binding": () => ({ folder_ref: "sample-folder" }),
+  "source.coverage": () => ({ mode: "event" }),
+  "source.upload": () => ({ started_at: "2027-01-04T05:00:00Z", expires_at: "2027-01-05T05:00:00Z" }),
   "life.proposal": () => ({ kind: "appointment", changes_provider: false }),
   "life.proposal_item": () => ({ object_ref: "sample-1" }),
   "life.trip": () => ({ kind: "journey", booking_ref: randomUUID() }),
@@ -26,6 +28,7 @@ const MORE: Record<string, () => Row> = {
   "ops.config": () => ({ key: "sample.setting", scope_ref: randomUUID(), value: "1" }),
   "ops.version_history": () => ({ record_kind: "rule", record_id: randomUUID(), version_no: 1 }),
   "report.brief": () => ({ canonical: false, edition: randomInt(2, 1_000_000) }),
+  "report.brief_section": () => ({ body: "Sample" }),
   "report.generation": () => ({ kind: "sample", generation: randomInt(2, 1_000_000) }),
   "report.kept_edition": () => ({ kind: "analysis", pieces: JSON.stringify([{ text: "Sample" }]) }),
   "report.period_summary": () => ({ edition: randomInt(2, 1_000_000) }),
@@ -37,6 +40,7 @@ const MORE: Record<string, () => Row> = {
 const ALSO: Record<string, string[]> = {
   "knowledge.case_link": ["evidence_id"],
   "knowledge.experience": ["lessons"],
+  "ops.job": ["account_id"], // its default asks the context
   "ops.version_history": ["actor", "actor_kind"],
   "ops.permission_history": ["actor", "actor_kind"],
 };

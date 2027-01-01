@@ -1,5 +1,5 @@
 -- The change set of step PA-02: the roles aidar_marker and aidar_closer for a database that an earlier version has set up
--- (Data Design 04, rule 7). Run once by the project default owner, after the last migration before 0051 and before 0051
+-- (Data Design 04, rule 7). Run once by the project default owner, after the last migration before 0056 and before 0056
 -- itself. A new database does not need it, because the bootstrap makes every role. The runner puts roles.sql before it, in
 -- ONE transaction. A second run changes nothing.
 

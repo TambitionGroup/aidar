@@ -564,7 +564,8 @@ describe("MCP tools", () => {
 
 test("no route and no tool acts in a financial system or on a provider", () => {
   const names = [...REST.map((o) => `${o.id} ${o.path}`), ...TOOLS.map((t) => t.name)].join("\n");
-  expect(names).not.toMatch(/pay|transfer|invoice|tax|ledger|balnexa|posting|filing|send|draft/i);
+  // A sender is somebody whose mail was read.
+  expect(names).not.toMatch(/pay|transfer|invoice|tax|ledger|balnexa|posting|filing|send(?!er)|draft/i);
 });
 
 test("work that goes on later answers ACCEPTED, and a repeated press REPLAY", () => {
@@ -599,11 +600,10 @@ test("what waits for a review or a later step is listed and has no schema", () =
   for (const entry of waiting.tools) expect(built.has(entry.name)).toBe(false);
   for (const entry of waiting.routes) expect(built.has(entry.name)).toBe(false);
   expect(built).toContain("post /api/v1/exceptions/{id}/closure");
+  for (const now of ["post /api/v1/rules/{id}/versions", "get /api/v1/monitors/{id}", "publish_brief"])
+    expect(built).toContain(now);
   expect(waiting.routes.map((r: { name: string }) => r.name)).toEqual(
-    expect.arrayContaining([
-      ...["get /api/v1/inbox", "get /api/v1/rules", "get /api/v1/services"],
-      ...["post /api/v1/account/export", "post /api/v1/rules/{id}/versions", "get /api/v1/monitors/{id}"],
-    ]),
+    expect.arrayContaining([...["get /api/v1/inbox", "get /api/v1/services", "post /api/v1/account/export"]]),
   );
   expect(TOOLS.length + waiting.tools.length).toBe(24);
 });

@@ -10,6 +10,11 @@ const KEY = {
     use: "submit_event. attachment is - for the mail itself. revision is 1, and rises when the same message is read again under a new attempt.",
     example: { role: "R1", binding: "b-7", reference: "m-20", attachment: "-", revision: 1 },
   },
+  mail_mark: {
+    pattern: "{role}/mark/{binding}/{reference}/{attachment}/{revision}",
+    use: "submit_event with an urgent mark, which is always sent apart from a fact of the same mail. The parts are those of the key of an event.",
+    example: { role: "R1", binding: "b-7", reference: "m-20", attachment: "-", revision: 1 },
+  },
   slot_coverage: {
     pattern: "{role}/coverage/{binding}/{folder_class}/{policy}/{date}/{hour}",
     use: "report_coverage of a slot. policy is policy_digest of get_context, hour is the slot, such as 09.",
@@ -17,8 +22,13 @@ const KEY = {
   },
   event_coverage: {
     pattern: "{role}/coverage/{binding}/{folder_class}/{reference}/{attempt}",
-    use: "report_coverage of one message. attempt is 1, or next_attempt of get_context. Without a message reference the reference of the notification stands here.",
+    use: "report_coverage of one message. attempt is 1, or next_attempt of get_context. For a notification that names no message its own reference stands here, with attempt 1.",
     example: { role: "R1", binding: "b-7", folder_class: "inbox", reference: "m-20", attempt: 1 },
+  },
+  event_range: {
+    pattern: "{role}/range/{binding}/{folder_class}/{reference}/{attempt}",
+    use: "report_coverage of the range that closes notifications without a message. reference is the notification or message that started this run. attempt is 1. Before a later one ask get_receipt: a completed range is not read again, and after any other outcome the number rises by one.",
+    example: { role: "R1", binding: "b-7", folder_class: "inbox", reference: "n-41", attempt: 1 },
   },
   closing: {
     pattern: "{role}/close/{kind}/{date}/{event_ref}",

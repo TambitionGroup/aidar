@@ -68,6 +68,9 @@ const KNOWN: Record<string, readonly string[]> = {
   "p_kind || '_reused'": ["code_reused", "refresh_reused"],
   "api.close_run: v_kind": CloseRunInput.shape.run.shape.kind.options,
   "life.ask_person: v_kind": ["event", "message"],
+  "life.record_mark: v_reason": ["owner_needed", "no_health_right"],
+  "'review.' || v_reason": ["review.owner_needed", "review.no_health_right"],
+  "coalesce(v_reason, 'urgent_mark')": ["muted_sender", "urgent_mark"],
 };
 /** The texts that an expression can give: a plain one, those of a case, or those that are known. Null for a parameter. */
 function valuesOf(expression: string, name: string): readonly string[] | null {
@@ -137,7 +140,7 @@ describe("there is a word for", () => {
   });
 
   it("every operation of a receipt", () => {
-    const kept = [...callsOf("ops.keep_receipt"), ...callsOf("access.keep_receipt")];
+    const kept = [...callsOf("ops.keep_receipt"), ...callsOf("access.keep_receipt"), ...callsOf("ops.keep_rule")];
     expect(
       missing(
         "operation",
@@ -150,7 +153,15 @@ describe("there is a word for", () => {
     const noted = callsOf("ops.audit").filter(({ args }) => args[0] !== "p ->> 'operation'");
     const refused = callsOf("ops.not_changeable");
     const rows = (column: string) => inserted("ops.audit_event", column);
-    expect(missing("audit", [...noted, ...refused, ...callsOf("ops.refuse_write"), ...rows("action")])).toEqual([]);
+    expect(
+      missing("audit", [
+        ...noted,
+        ...refused,
+        ...callsOf("ops.refuse_write"),
+        ...callsOf("ops.write_rule"),
+        ...rows("action"),
+      ]),
+    ).toEqual([]);
     expect(
       missing(
         "audit",

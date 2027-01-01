@@ -56,6 +56,7 @@ const envelope = (frame: Read<unknown> | Frame<unknown>) => ({
 const answer = (frame: Read<unknown> | Frame<unknown>): Response => json(envelope(frame));
 
 const REFUSED = {
+  capability_blocked: "CAPABILITY_BLOCKED",
   denied: "DENIED",
   invalid: "INVALID",
   conflict_key: "CONFLICT_KEY",
@@ -235,6 +236,29 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
       ({ note_revision_id }) => `/api/v1/meetings/claims?note_revision_id=${encodeURIComponent(note_revision_id)}`,
     );
   },
+  async getBrief({ app, person, params }) {
+    return answer((await app.data.call(person, OPERATIONS.getBrief, { date: params.date as string })).result);
+  },
+  async getMonitor({ app, person, params }) {
+    const { result } = await app.data.call(person, OPERATIONS.getMonitor, { id: params.id as string });
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async listRules({ app, person }) {
+    return answer((await app.data.call(person, OPERATIONS.listRules, {})).result);
+  },
+  async createRule({ app, person, body, repeatable }) {
+    const { result } = await app.data.call(person, OPERATIONS.createRule, { ...(body as object), ...repeatable });
+    return written(result, () => "/api/v1/rules");
+  },
+  async changeRule({ app, person, params, body, repeatable }) {
+    const input = { ...(body as object), ...repeatable, id: params.id as string };
+    return written((await app.data.call(person, OPERATIONS.changeRule, input)).result, () => "/api/v1/rules");
+  },
+  async decideRule({ app, person, params, body, repeatable }) {
+    const input = { ...(body as object), ...repeatable, id: params.id as string };
+    return written((await app.data.call(person, OPERATIONS.decideRule, input)).result, () => "/api/v1/rules");
+  },
   async listSources({ app, person }) {
     return answer((await app.data.call(person, OPERATIONS.listSources, {})).result);
   },
@@ -286,8 +310,14 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
       () => "/api/v1/sources",
     );
   },
+  async unmuteSender({ app, person, params, repeatable }) {
+    const { result } = await app.data.call(person, OPERATIONS.unmuteSender, {
+      ...{ ...repeatable, id: params.id as string, key: params.key as string },
+    });
+    return written(result, () => "/api/v1/sources");
+  },
   async closeException({ app, person, params, body, repeatable }) {
-    const input = body as { expected_version: number; reason: string; note?: string };
+    const input = body as { expected_version: number; reason: string; note?: string; sender_counts?: boolean };
     const { result } = await app.data.call(person, OPERATIONS.closeException, {
       ...{ ...repeatable, ...input, id: params.id as string },
     });

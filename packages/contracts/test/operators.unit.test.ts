@@ -65,7 +65,7 @@ describe("the roles", () => {
   const ready = ROLES.filter((role) => role.waits_for === null);
   it("are the ten of the contract, and those that can run now", () => {
     expect(ROLES.map((role) => role.id)).toEqual(["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8", "R9", "R10"]);
-    expect(ready.map((role) => role.id)).toEqual(["R1", "R2", "R10"]);
+    expect(ready.map((role) => role.id)).toEqual(["R1", "R2", "R3", "R10"]);
   });
   it("name scopes, keys and stop conditions, each tool once, and only what the contract has", () => {
     const built = new Set(TOOLS.map((tool) => tool.name));
@@ -108,6 +108,13 @@ describe("a pack", () => {
       if (role.waits_for !== null)
         expect(text).toContain(`Do not install this pack yet. It waits for ${role.waits_for}`);
     }
+  });
+  it("end a range where nothing unread can lie before its end", () => {
+    const steps = (id: string) => ROLES.find((role) => role.id === id)?.steps.join("\n") ?? "";
+    // A message of open_messages can be newer than mail that is still unread, so it never sets the end (B22).
+    expect(steps("R10")).toContain("the newest message that you read as new mail in any folder");
+    expect(steps("R10")).toContain("One that you only read again does not count");
+    for (const id of ["R1", "R2", "R10"]) expect(steps(id), id).toContain("Before you read the first message");
   });
   it("shows each role a closing key of its own kind of run", () => {
     for (const [file, key] of [

@@ -11,6 +11,26 @@ export const knowledgeTools: readonly Tool[] = [
     output: "HistoryAnswer",
   },
   {
+    name: "search_records",
+    title: "Search records",
+    kind: "read",
+    scopes: ["aidar.search"],
+    description:
+      "Records by kind, by the days on which they fall, or changed since a time, each with its facts and evidence. With the filter brief one Morning Brief as it was published.",
+    input: "SearchRecordsInput",
+    output: "SearchResult",
+  },
+  {
+    name: "publish_brief",
+    title: "Publish brief",
+    kind: "write",
+    scopes: ["aidar.brief.write"],
+    description:
+      "Store the one Morning Brief of today: twelve sections, each item with its records and its mark, and what the sources of the monitors published. It is frozen then.",
+    input: "PublishBriefInput",
+    output: "BriefReceipt",
+  },
+  {
     name: "claim_mail_read",
     title: "Claim mail reading",
     kind: "write",

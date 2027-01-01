@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { readBody, schemas } from "@aidar/contracts";
 import { beforeAll, describe, expect, it } from "vitest";
-import { AiClient, Browser, CLIENT, pkce, RESOURCE, type Tokens, useStack } from "./stack.ts";
+import { AiClient, Browser, CLIENT, pkce, RESOURCE, type Tokens, useStack, withAnotherTag } from "./stack.ts";
 import { ORIGIN } from "./worker.ts";
 
 const stack = useStack("api_connection");
@@ -128,7 +128,7 @@ describe("the step of the person", () => {
     const stranger = new Browser(stack.worker);
     expect((await stranger.post("/api/v1/connections/describe", { request })).status).toBe(401);
     const requests = await stack.databaseRequests(async () => {
-      for (const changed of [`${request.slice(0, -2)}xx`, "x", request.replace(/^../, "xx")]) {
+      for (const changed of [withAnotherTag(request), "x", request.replace(/^../, "xx")]) {
         for (const [path, more] of [
           ["", { decision: "refuse" }],
           ["/describe", {}],

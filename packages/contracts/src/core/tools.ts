@@ -7,7 +7,7 @@ export const coreTools: readonly Tool[] = [
     kind: "read",
     scopes: ["aidar.context"],
     description:
-      "What this client may do now: scopes, capabilities, writer roles, expected slots, verified boundaries and messages to read again.",
+      "What this client may do now: scopes, capabilities, writer roles, expected slots, verified boundaries and messages to read again. Also the rules of the person, and for the author the work of the Morning Brief.",
     input: "NoInput",
     output: "Context",
   },
@@ -34,7 +34,8 @@ export const coreTools: readonly Tool[] = [
     title: "Submit event",
     kind: "write",
     scopes: ["aidar.events.write"],
-    description: "Submit one typed business event. No message text and no attachment.",
+    description:
+      "Submit one typed business event, or one urgent mark of a source. No message text and no content of an attachment.",
     input: "SubmitEventInput",
     output: "EventReceipt",
   },

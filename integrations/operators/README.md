@@ -8,7 +8,7 @@ A pack is the instruction text that a person gives to an AI client for one role.
 | --- | --- | --- |
 | [R1](R1-gmail-event-operator.md) | Gmail event operator | Ready on simulators |
 | [R2](R2-outlook-slot-operator.md) | Outlook slot operator | Ready on simulators |
-| [R3](R3-brief-author.md) | Brief author | Waits for step XO-04 |
+| [R3](R3-brief-author.md) | Brief author | Ready on simulators |
 | [R4](R4-effect-operator.md) | Effect operator | Waits for step XO-05 |
 | [R5](R5-intake-processor.md) | Intake processor | Waits for steps PA-01 and XO-07 |
 | [R6](R6-meeting-operator.md) | Meeting operator | Waits for step XO-06 |

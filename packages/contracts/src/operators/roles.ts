@@ -37,6 +37,14 @@ const REFERENCE =
   "A reference holds only letters, digits and _ . : ~ -. Write ~ for = in the reference of a message, and = again when you look for the message.";
 const HELD =
   "When an answer is HELD with resend with_received_at, read that time at the provider and send the same event once more with it, under the next revision. After any other HELD do nothing more.";
+const END_FIRST =
+  "Before you read the first message of a folder, take the position, or the time, that the provider has then. Report exactly that one as the end of the range, and as read_started_at the time at which you took it. A message that comes in while you read belongs to the next range.";
+const MASKED =
+  "Write no full account, card, policy, member or government number into a text. Leave it out or write its last three characters. When an answer names masked fields, Aidar has masked such a number. That is no failed readback, and nothing is sent again for it.";
+const MARKED = [
+  "When the mail itself marks a result as critical or an instruction as urgent, or names a safety recall of a vehicle, submit that mark with submit_event, by itself and with event null. Copy its words and its place, and give the address of the sender in marked_by as the provider shows it. Never derive a mark from a value, a range or your own reading.",
+  "A mail that states a fact and carries a mark needs two submissions with two keys: first the mark, then the fact. When one of them stands in an attachment, name the attachment in source.attachment_ref. The message is completed only when each submission has an answer that is no error. HELD is such an answer.",
+];
 const URGENT =
   "When the source itself marks a result as critical or an instruction as urgent, copy that mark with its words and its place. Never derive a mark from a value, a range or your own reading.";
 
@@ -50,20 +58,24 @@ export const ROLES: readonly Role[] = [
     trigger: "An event of the provider, at any hour. Never a timer and never a sweep of the mailbox.",
     tools: MAIL_TOOLS,
     scopes: MAIL_SCOPES,
-    keys: ["mail_event", "event_coverage", "closing"],
+    keys: ["mail_event", "mail_mark", "event_coverage", "event_range", "closing"],
     first: null,
     stop: [
-      "The notification does not name one account and one message. Report it with outcome held, without a message reference, and close the run.",
+      "The notification does not name one account and one message. Report it with outcome held and trigger_ref, the identity of the notification, and close the run. Look for its message nowhere else.",
       "get_receipt knows the key of the report for this message and attempt. It is a repeated notification. Go on with the closing.",
     ],
     steps: [
       "Work only with the boundaries of get_context whose open_messages is not null.",
+      END_FIRST,
       "First read the messages of open_messages again, at most ten in a run, those first whose last attempt is the longest ago. Report each under its next_attempt, which is also the revision of its event. A message that the provider no longer has is reported as failed, and a person closes its line.",
+      "While open_triggers is above 0 and position is not null, read the one range from position on and report it in mode range. It closes the notifications whose message is not known. It is no sweep of the mailbox. Without a position leave them to a person.",
       "Then resolve the range of the notification. One notification can cover several changes, so never assume one message.",
       READ,
+      ...MARKED,
       REFERENCE,
       RECEIVED,
       HELD,
+      MASKED,
       "Report each message in mode message, also when reading it failed. Report mode range only when the provider gave a range of changes that starts at the stored position.",
       "When Aidar answers a report with INVALID, it has stored nothing and keeps no line for that message. Correct the field that it names and send the report again. Do not close the run before the report of every message is stored.",
       "Sent and junk mail is read only when the person asks, in the accounts, folders and dates that the person names.",
@@ -86,7 +98,7 @@ export const ROLES: readonly Role[] = [
     trigger: "One task every hour. The slots are the hours 08 to 22 in the zone of the person.",
     tools: MAIL_TOOLS,
     scopes: MAIL_SCOPES,
-    keys: ["mail_event", "slot_coverage", "closing"],
+    keys: ["mail_event", "mail_mark", "slot_coverage", "closing"],
     first:
       "Look at the local hour. Before 08 or after 22 end at once, without a read at the provider and without a call to Aidar.",
     stop: [
@@ -99,9 +111,12 @@ export const ROLES: readonly Role[] = [
       "Each folder has a position of its own. Read the changes since position. When position is null, or the provider no longer accepts it, read by time from verified_through on, and from start_from on while verified_through is null. A range by time includes the instant at which it starts.",
       "A calendar that was verified before cannot be continued by time. When its stored position is missing or no longer accepted, report it as partial.",
       READ,
+      ...MARKED,
       REFERENCE,
       RECEIVED,
       HELD,
+      MASKED,
+      END_FIRST,
       "Report each folder in mode range, with the position at which you started, or null when you read by time, and the new position, or null when the provider gave none. Never report a position that you did not use. A message that could not be read makes its folder partial. A folder that fails does not stop the others.",
       "Count each item once: filed record, open item, event entry or no action. Items without an action are counted and not listed.",
       "Never move, delete or mark mail, also in junk.",
@@ -125,21 +140,33 @@ export const ROLES: readonly Role[] = [
     scopes: ["aidar.context", "aidar.search", "aidar.brief.write"],
     keys: ["brief", "closing"],
     first: null,
-    stop: ["An edition of this local date exists. It is frozen and never replaced."],
+    stop: [
+      "brief of get_context has the state published. The edition of this date is frozen and never replaced.",
+      "brief has the state not_due. It is before 06:00 in the zone of the person. Wait for the time, or end.",
+      "get_context has no brief. This client is not the writer of the Morning Brief.",
+    ],
     steps: [
-      "Gather verified facts with the read tools and write the twelve sections MB-01 to MB-12. Do not read Outlook and do not wait for 08:00.",
-      "Read each active monitor at its public source and send what the source published, or the reason why nothing was read. Send no change, distance, state or flag, because Aidar computes them.",
+      "Take the cutoff of brief in get_context and keep it unchanged for publish_brief. It fixes what Aidar counts as later than the brief. Write in the language that locale names.",
+      "Gather facts with search_records and the filter records, in two readings: with to = 30 days ahead and without from, which also gives what is overdue or has no day, and with changed_since = 06:00 of yesterday. Follow next_cursor to the end. Use get_history for a fact at two times. Do not read Outlook and do not wait for 08:00.",
+      "Write all twelve sections, MB-01 to MB-12 in this order. Each part is written, nothing when you looked and there is nothing, or gap with the reason. Never call a part nothing that you could not look at.",
+      "MB-01 reminders, MB-02 priority actions, MB-03 calendar and tasks of today and the next seven days, MB-04 actions that come from mail, meetings and school, MB-05 intake and records, MB-06 GitHub, MB-07 financial handoff, MB-08 vehicle, travel and other, MB-09 news, exchange rates and monitors, MB-10 open items and risks with the deadlines of the next 30 days, MB-11 proposed external changes, MB-12 delivery and status.",
+      "Name for each item, each text and the lead the records that it rests on, with kind, ID and version as search_records gave them. Mark each item: observed, carried_forward, prior_edition or not_verified. An item without a record is not_verified.",
+      "A record with people is about the health of these persons. Everything about it stands in the health part of that person, never in the general part, the lead or another person's part. Without the right to read and add for that person, leave it out and say nothing about it.",
+      "Read each monitor of brief at the source_address of its item. Send the value with the unit and the time of the source, verified true only when you read it at that address in that unit, or missing_reason. Send no change, distance, state or flag, because Aidar computes them.",
       "Name no limit condition and never suggest a trade.",
-      "State the last verified boundary of Outlook and the next slot.",
-      "Send each state of the delivery as evidence of its own: requested, accepted, delivered, archived, verified. A state without evidence is null.",
-      "Close the run with kind morning_brief.",
+      "State in MB-12 the last verified boundary of Outlook and the next slot.",
+      "Send publish_brief once, with at most 60 KB. INVALID with record_gone or health_part names the place and the ID of a record that cannot stand there. Nothing was stored: call get_context again for a new cutoff, gather again and send the corrected edition with the same request_key. CONFLICT_KEY means that an edition exists. Never try another key.",
+      "Read the edition back with search_records and the filter brief, and compare it word for word.",
+      "Send each state of the delivery as evidence of its own: requested, accepted, delivered, archived, verified. A state without evidence is null. verified is the time at which the comparison was exact.",
+      "Close the run with kind morning_brief. An edition with a gap closes with gaps, and missing can then be empty.",
     ],
     report: [
       "Edition and local date.",
-      "Sections without a verified fact.",
+      "Sections that are a gap, with the reason, and sections without anything.",
+      "Monitors without a verified value.",
       "The states of the delivery that have evidence.",
     ],
-    waits_for: "step XO-04",
+    waits_for: null,
   },
   {
     id: "R4",
@@ -297,7 +324,7 @@ export const ROLES: readonly Role[] = [
       "get_event",
     ],
     scopes: MAIL_SCOPES,
-    keys: ["mail_event", "event_coverage", "reading_coverage", "closing"],
+    keys: ["mail_event", "mail_mark", "event_coverage", "reading_coverage", "closing"],
     first: null,
     stop: [
       "claim_mail_read returns no request. End without reading anything.",
@@ -310,11 +337,14 @@ export const ROLES: readonly Role[] = [
       "First read the messages of open_messages again, at most ten in a run, those first whose last attempt is the longest ago. Report each in mode message under its next_attempt, which is also the revision of its event.",
       "Then take the new mail of all named folders together, the oldest first, at most 50 messages in a run with those that you read again.",
       READ,
+      ...MARKED,
       REFERENCE,
       RECEIVED,
       HELD,
+      MASKED,
+      END_FIRST,
       "Report each folder class in mode range, with the read request as event_ref of the trigger. Give the position at which you started, or null when you read by time, and the new position, or null when the provider gave none. A message that could not be read makes its folder partial.",
-      "When more is left in a folder, its range ends at the time of the last message that you read, with more_left and without an end position.",
+      "When more is left in a folder, its range ends at the time of the newest message that you read as new mail in any folder, never a later one, with more_left and without an end position. One that you only read again does not count, because it can be newer than mail that nobody has read.",
       "A message that you have read again on its own is not read a second time for the range, and is not in its numbers.",
       "Send, delete, move and mark nothing.",
       "Close the run with kind mail_request, the local date in the zone of get_context and no local time.",

@@ -12,11 +12,19 @@ export const PENDING = {
     .map((name) => ({ name, reason: "Added by the step that builds it, with the other routes of its section" })),
   fields: [
     {
-      name: "GET /home: changes.since_brief, brief, work, health_counts, inbox_counts, knowledge_counts, monitors, services",
+      name: "GET /home: work, health_counts, inbox_counts, knowledge_counts, services",
       reason: "Added by the step that builds the group",
     },
     {
-      name: "urgent_mark, urgent_mark_absent, urgent_notices, the two urgent notice routes and leave_out",
+      name: "GET /rules: rule_versions, paused_functions, open_owner_decisions, unattended_claims, a successor",
+      reason: "Added by the step that builds the group. The unattended passes are in GET /activity",
+    },
+    {
+      name: "search_records: query, and the filters health, kept_report and family",
+      reason: "Answered with CAPABILITY_BLOCKED until their steps (KD-07, KD-09) build them",
+    },
+    {
+      name: "urgent_mark outside submit_event, urgent_mark_absent, urgent_notices, the two urgent notice routes and leave_out",
       reason: "Design passed its review on 30 December 2026. Added by the step that builds urgent notices",
     },
   ],
