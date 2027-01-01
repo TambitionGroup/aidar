@@ -19,6 +19,8 @@ import { MailRead, MailSetup } from "./screens/mail.tsx";
 import { HubPage, LaterPage, Menu, ServicePage } from "./screens/menu.tsx";
 import { NotListed } from "./screens/not-listed.tsx";
 import { NotFound, Original, Sources } from "./screens/plain.tsx";
+import { ProposalScreen } from "./screens/proposal.tsx";
+import { ProposalsScreen } from "./screens/proposals.tsx";
 import { Settings } from "./screens/settings.tsx";
 import { SignIn } from "./screens/sign-in.tsx";
 import { SignInEnds } from "./screens/sign-in-ends.tsx";
@@ -89,6 +91,10 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
       return <ActivityScreen group={route.group} until={route.until} />;
     case "tasks":
       return <TasksScreen group={route.group} />;
+    case "proposals":
+      return <ProposalsScreen group={route.group} />;
+    case "proposal":
+      return <ProposalScreen key={route.id} id={route.id} />;
     case "task":
       return <TaskScreen key={route.id} id={route.id} />;
     case "log":

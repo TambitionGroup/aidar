@@ -697,6 +697,7 @@ describe("the way to a task", () => {
       item("Insurance", 1, { kind: "renewal", id: "EVT-7" }),
       item("Call back", 2, { kind: "item", id: "IT-7" }),
       item("Who said it", 3, { kind: "claim", id: "CL-7" }),
+      item("Move the visit", 4, { kind: "proposal", id: "p-7" }),
     ];
     await context.route("**/api/v1/home*", (route) =>
       route.fulfill({
@@ -708,5 +709,6 @@ describe("the way to a task", () => {
     expect(await first.getAttribute("href")).toBe("/item/EVT-7");
     expect(await page.getByRole("link", { name: /Call back/ }).getAttribute("href")).toBe("/tasks/IT-7");
     expect(await page.getByRole("link", { name: /Who said it/ }).getAttribute("href")).toBe("/claim/CL-7");
+    expect(await page.getByRole("link", { name: /Move the visit/ }).getAttribute("href")).toBe("/proposals/p-7");
   });
 });
