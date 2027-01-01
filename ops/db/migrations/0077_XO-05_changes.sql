@@ -204,7 +204,7 @@ begin
         and x.state = 'active' and x.provider_object_ref = t.provider_object_ref and x.external_target_id <> p_target and o.state in ('open', 'waiting', 'pending_approval')) then
       p_reading := p_reading || '{"ended": true}';              -- at most one open item that the list keeps
     else
-      perform life.reopen_item(v_item, life.calendar_evidence(t.target_ref::uuid, p_read_at, t.health_subject_id), p_receipt, 'report_tasks');
+      perform life.reopen_item(v_item, life.calendar_evidence(t.target_ref::uuid, p_read_at, t.health_subject_id, t.health_also), p_receipt, 'report_tasks');
       v_word := 'changed';
     end if;
   end if;
@@ -221,7 +221,7 @@ begin
     v_new := v_new || jsonb_build_object('due_at', p_reading -> 'due_at', 'due_on', case when p_reading ->> 'due_at' is null then p_reading -> 'day' end);
   end if;
   if v_new = '{}' then return v_word; end if;
-  perform life.change_item(v_item, v_new, 'list_changed', null, life.calendar_evidence(t.target_ref::uuid, p_read_at, t.health_subject_id), p_receipt, 'report_tasks');
+  perform life.change_item(v_item, v_new, 'list_changed', null, life.calendar_evidence(t.target_ref::uuid, p_read_at, t.health_subject_id, t.health_also), p_receipt, 'report_tasks');
   return 'changed';
 end $$;
 
@@ -307,7 +307,7 @@ begin
       and not exists (select 1 from life.external_target x where x.event_id = o.event_id and x.purpose = 'task' and x.state = 'active'));
   end if;
   begin
-    v_proof := life.calendar_evidence(c.connection_id, p_read_at, v_marker[1]);
+    v_proof := life.calendar_evidence(c.connection_id, p_read_at, v_marker[1], nullif(v_marker[2:], '{}'));
     if cardinality(v_hits) = 1 then
       v_item := v_hits[1];
     else
@@ -351,7 +351,7 @@ declare
 begin
   perform life.task_left(t.external_target_id, t.gone_at, case when v_ends then '{"ended": true}'::jsonb else '{}' end);
   if v_ends then
-    perform life.end_item(v_item, 'cancelled', null, null, life.calendar_evidence(t.target_ref::uuid, t.gone_at, t.health_subject_id), p_receipt, 'report_tasks', false);
+    perform life.end_item(v_item, 'cancelled', null, null, life.calendar_evidence(t.target_ref::uuid, t.gone_at, t.health_subject_id, t.health_also), p_receipt, 'report_tasks', false);
   end if;
 end $$;
 
@@ -429,7 +429,7 @@ begin
   end if;
 
   if f ? 'completed_at' then
-    v_proof := life.calendar_evidence(c.connection_id, (f ->> 'completed_at')::timestamptz, t.health_subject_id);
+    v_proof := life.calendar_evidence(c.connection_id, (f ->> 'completed_at')::timestamptz, t.health_subject_id, t.health_also);
     if v_open and life.end_item(v_item, 'done', ((f ->> 'completed_at')::timestamptz at time zone access.ctx_zone())::date, null, v_proof, p_receipt, 'report_tasks', false) ->> 'outcome' = 'done' then
       v_word := 'changed';
     end if;
@@ -444,7 +444,7 @@ begin
       return life.move_task(t.external_target_id, v_now, p_read_at, p_receipt);
     else
       -- After an earlier cannot_read both have an item. The task is one, so the earlier item gives way.
-      perform life.replace_item(v_item, life.item_of(n.event_id), life.calendar_evidence(c.connection_id, p_read_at, t.health_subject_id), p_receipt, 'report_tasks');
+      perform life.replace_item(v_item, life.item_of(n.event_id), life.calendar_evidence(c.connection_id, p_read_at, t.health_subject_id, t.health_also), p_receipt, 'report_tasks');
       perform life.task_left(t.external_target_id, p_read_at);
       update life.external_target o set state = 'ended' where o.external_target_id = t.external_target_id;
       perform life.move_task(n.external_target_id, v_now, p_read_at, p_receipt);
