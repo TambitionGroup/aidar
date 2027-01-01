@@ -88,6 +88,7 @@ it("the runtime role reads no credential table and no secret", async () => {
       "signing_key",
       "session",
       "client_token",
+      "operator_task",
       "client_grant",
       "widget_grant",
       "device_binding",

@@ -70,13 +70,22 @@ export const MailButtons = object({ google: Button.optional(), microsoft: Button
   });
 
 export const MailReaderInput = object({
-  address: z.string().regex(TASK_ADDRESS).describe("The address of the task, as the vendor shows it"),
+  address: z.string().regex(TASK_ADDRESS).describe("The address of the task, as the vendor shows it").optional(),
   token: z
     .string()
     .regex(/^[\x21-\x7e]{40,500}$/)
-    .meta({ writeOnly: true, description: "It can start this one task. It is stored encrypted and never returned" }),
+    .meta({ writeOnly: true, description: "It can start this one task. It is stored encrypted and never returned" })
+    .optional(),
   client: Id.describe("The connected client that the task uses. It becomes the writer of mail_request"),
-});
+})
+  .superRefine(({ address, token }, context) => {
+    if ((address === undefined) !== (token === undefined))
+      context.addIssue({ code: "custom", path: [address === undefined ? "address" : "token"], input: undefined });
+  })
+  .meta({
+    dependentRequired: { address: ["token"], token: ["address"] },
+    description: "Without address and token only the client changes, and the task that is set up stays",
+  });
 export const MailReader = object({
   set_up_at: Instant,
   client_id: Id.nullable().describe("Null when its access has ended"),

@@ -9274,11 +9274,18 @@
           }
         },
         "required": [
-          "address",
-          "token",
           "client"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "dependentRequired": {
+          "address": [
+            "token"
+          ],
+          "token": [
+            "address"
+          ]
+        },
+        "description": "Without address and token only the client changes, and the task that is set up stays"
       },
       "MailReaderReceipt": {
         "type": "object",

@@ -76,6 +76,15 @@ describe("the task that a press starts", () => {
     for (const token of ["", "short", `${TOKEN}\nX-Other: 1`, `${TOKEN} y`, `${TOKEN}é`, "x".repeat(501)])
       expect([token.length, ok("MailReaderInput", { ...input, token })]).toEqual([token.length, false]);
   });
+  it("keeps its address and its token when both are left out, and never takes one alone", () => {
+    expect(ok("MailReaderInput", { client: ID })).toBe(true);
+    for (const one of [{ address: ADDRESS }, { token: TOKEN }, { address: null, token: null }])
+      expect([Object.keys(one), ok("MailReaderInput", { client: ID, ...one })]).toEqual([Object.keys(one), false]);
+    const { components } = JSON.parse(generate().get("openapi.json") ?? "{}");
+    expect(components.schemas.MailReaderInput).toMatchObject({
+      ...{ required: ["client"], dependentRequired: { address: ["token"], token: ["address"] } },
+    });
+  });
   it("is shown without its address and its token", () => {
     const shown = { set_up_at: AT, client_id: ID, last_start: { state: "sent", at: AT } };
     expect(ok("MailReader", shown)).toBe(true);
@@ -138,7 +147,7 @@ describe("the run that a press wakes", () => {
   const tool = TOOLS.find(({ name }) => name === "claim_mail_read");
   it("claims one request, or learns that there is none", () => {
     expect(tool).toMatchObject({ kind: "write", scopes: ["aidar.events.write"], input: "ClaimMailReadInput" });
-    const output = toolOutput(tool?.output ?? "Id", true, tool?.empty);
+    const output = toolOutput(tool?.output ?? "MailReadClaim", true, tool?.empty);
     const readback = { tool: "get_receipt", arguments: { lookup: { receipt_id: ID } } };
     const stored = { contract: "aidar.v1", code: "COMMITTED", data: claim, readback };
     expect(output.safeParse(stored).error).toBeUndefined();

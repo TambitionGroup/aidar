@@ -11,6 +11,7 @@ import type {
 import { anonymousOperation, principalOperation } from "@aidar/data-access";
 import type { PlacedFile } from "@aidar/worker";
 import type { Current, Issues } from "./http.ts";
+import type { KeptTask, StartResult } from "./task-start.ts";
 
 /** A read answers with its data and the clock values that belong to them. */
 export type Read<Data> = { as_of: string; change_seq: number; data: Data };
@@ -51,6 +52,10 @@ export type KeptAddress = { address: string; key_no: number; expires_at: string 
 export type UploadData = { upload_id: string; receipt_id: string; committed_at: string };
 /** What the provider says about the file of an upload, or null when there is none that may be read. */
 export type FoundUpload = { file: PlacedFile | null; chain: string[]; failure: string | null };
+
+/** One reading of mail on request, as the person sees it. */
+export type MailRead = { request_id: string; state: string };
+type MailPress = MailRead & { already_open: boolean; receipt_id: string; committed_at: string };
 
 export type SignIn = {
   issuer: string;
@@ -186,6 +191,21 @@ export const OPERATIONS = {
     { id: string; provider_ref: string; found?: FoundUpload },
     Stored<{ item_id: string }> | LookAtInbox | Refused
   >("api.complete_upload", "write"),
+  // Only the first answer to a press holds the task, and it goes no further than the Worker.
+  requestMailRead: principalOperation<
+    Repeatable & { input: { provider: string } },
+    (Stored<MailPress> & { start?: KeptTask }) | Refused | { outcome: "rate_limited" }
+  >("api.request_mail_read", "write"),
+  recordMailStart: principalOperation<{ id: string } & StartResult, Stored<MailRead> | NotFound>(
+    "api.record_mail_start",
+    "write",
+  ),
+  getMailRead: principalOperation<{ id: string }, Frame<MailRead> | NotFound>("api.get_mail_read", "read"),
+  setMailReader: principalOperation<
+    Repeatable & { client: string } & { [Part in keyof KeptTask]: KeptTask[Part] | null },
+    Stored<object> | Refused
+  >("api.set_mail_reader", "write"),
+  removeMailReader: principalOperation<Repeatable, Stored<object> | Refused>("api.remove_mail_reader", "write"),
   setWriter: principalOperation<
     Repeatable & { function: string; client: string | null; expected_version: number },
     Stored<object> | Refused | { outcome: "stale_version"; current: Current }
@@ -196,6 +216,10 @@ export const OPERATIONS = {
     "api.report_coverage",
     "write",
   ),
+  claimMailRead: principalOperation<
+    Repeatable & { input: object },
+    Stored<{ receipt_id: string }> | Frame<object> | Refused
+  >("api.claim_mail_read", "write"),
   closeRun: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>("api.close_run", "write"),
   recordDenial: principalOperation<{ action: string }, unknown>("api.record_denial", "write"),
   checkCredential: principalOperation<object, unknown>("api.check_credential", "read"),

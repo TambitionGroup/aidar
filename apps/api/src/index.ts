@@ -6,7 +6,7 @@ import { handle } from "./router.ts";
 let app: App | undefined; // one deployment, one configuration for the life of the isolate
 
 export default {
-  async fetch(request, env): Promise<Response> {
+  async fetch(request, env, context): Promise<Response> {
     try {
       app ??= await createApp(env);
     } catch (error) {
@@ -18,7 +18,7 @@ export default {
       );
       return refusal(new Refusal("UNAVAILABLE"));
     }
-    return handle(app, request);
+    return handle(app, request, (work) => context.waitUntil(work));
   },
   scheduled,
 } satisfies ExportedHandler<Env>;

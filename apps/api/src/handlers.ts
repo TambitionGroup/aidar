@@ -13,6 +13,7 @@ import { identityOf } from "./client-identity.ts";
 import type { App } from "./config.ts";
 import { sha256, toHex } from "./credential.ts";
 import { errorBody, invalid, json, Refusal, readVersion, redirect, versioned } from "./http.ts";
+import { pressMailButton, setMailReader } from "./mail-reads.ts";
 import {
   type Accepted,
   type Frame,
@@ -34,6 +35,8 @@ export type Call = {
   url: URL;
   operation: Operation;
   params: Record<string, string>;
+  /** Lets work end that has begun, also when the caller has gone away meanwhile. */
+  keep(work: Promise<unknown>): void;
 };
 export type UserCall = Call & {
   person: Principal;
@@ -57,6 +60,7 @@ const REFUSED = {
   invalid: "INVALID",
   conflict_key: "CONFLICT_KEY",
   not_found: "NOT_FOUND",
+  rate_limited: "RATE_LIMITED",
   stale_cursor: "STALE_CURSOR",
   stale_version: "STALE_VERSION",
 } as const;
@@ -239,6 +243,26 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
   },
   async completeUpload(call) {
     return written(await completeUpload(call), () => "/api/v1/sources");
+  },
+  async createMailRead(call) {
+    const work = pressMailButton(call);
+    // A phone that leaves the page must not leave a start behind of which Aidar knows nothing.
+    call.keep(work.catch(() => {}));
+    return written(await work, ({ request_id }) => `/api/v1/mail-reads/${request_id}`);
+  },
+  async getMailRead({ app, person, params }) {
+    const { result } = await app.data.call(person, OPERATIONS.getMailRead, { id: params.id as string });
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async setMailReader(call) {
+    return written(await setMailReader(call), () => "/api/v1/sources");
+  },
+  async removeMailReader({ app, person, repeatable }) {
+    return written(
+      (await app.data.call(person, OPERATIONS.removeMailReader, repeatable)).result,
+      () => "/api/v1/sources",
+    );
   },
   async closeException({ app, person, params, body, repeatable }) {
     const input = body as { expected_version: number; reason: string; note?: string };
