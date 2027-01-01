@@ -339,6 +339,39 @@ Built from PR 2 at ce305515: Data Design 09 (An amount that waits for a person),
 | GitHub at 1343487, all steps joined | FAILED by chance: two tests took the first line of a list whose lines all have one time, because the test clock stands still, and a helper waited for one loading mark where a page shows two. The service and the pages were right. Corrected in the tests in the commit after it |
 | Real providers, unattended runs, physical devices | NOT_RUN |
 
+## PA-02
+
+Built from PR 2 at ce305515. The step is several times as large as the ones before it, so it is delivered in four parts. The split was fixed on 2027-01-01, before the first review, and agreed with the coordinator. Each part has its own pull request, one full run and at most three review rounds. No part is renamed or split again, and the review of a later part also covers what it changes in an earlier one.
+
+| Part | What it brings | Acceptance sentences of the plan row that it answers |
+| --- | --- | --- |
+| A Open items | Roles aidar_marker and aidar_closer, order 3a of Data Design 16, ops.mark_health and its route, GET /tasks, GET /tasks/{id}, the state of an open item, repetition, two deadlines of one case, a later document that joins | An open item can be done, cancelled and opened again. A verified repeating item goes on. Marking a case for health hides every row that holds its words. Two deadlines of one case each have a task of their own. A later document joins only the same policy |
+| B Records and cases | POST /records and /records/similar, facts that a person states, correcting and withdrawing, one vehicle history for each purchase, closing and reopening a case, its experience | An entered record never doubles one that exists, and can be corrected and withdrawn. A fact that a person stated is marked so and enters no verified total. A case is closed with its outcome by a person only |
+| C Proposals | GET /proposals and the decisions, lists, retry, entries and rules said in an AI client, the three switches, what counted at once | No effect leaves without an approval. A paused or uncertain effect is pending, a failed one a processing failure, neither repeated. A decision binds one revision, a list reports a result per item, a retry needs a check. With every switch off nothing counts before a person confirms it |
+| D Calendar and notices | A calendar or task change, the difference between Aidar and a provider, GET /agenda with overlaps, urgent notices and their closing | A corrected appointment stays one appointment. An urgent notice stands first, counts once and is closed only by a person. An affected vehicle keeps its notice until it is repaired. The counts of FX-DAY-0212 and FX-HOME-0412 come out as published |
+
+The contract of all parts comes first, in commits of its own, because the phone track builds on it. A route answers as not built until its service is there.
+
+| No. | Decision or difference of PA-02: the contract | Reason |
+| --- | --- | --- |
+| 1 | GET /tasks has the parameter group, and GET /tasks/{id} opens one item with its steps and versions | The five filters of UX 16.3 and the page of one item. 05A names one route without them |
+| 2 | One operation for the next version of an open item, with the action as the first field | Each action has other fields. A wrong mix is refused before the database is asked |
+| 3 | GET /proposals has the parameter group, and GET /proposals/{id} opens one. said is a part of waiting | UX 16.2 and 16.4. The detail is too large for 50 rows |
+| 4 | A page shows the fields of any kind as a list of names and typed values. A correction sends the typed fields of its kind | One page serves 16 kinds of record, and the contract still refuses a field of another kind |
+| 5 | The category of a membership is free text | VOC-21 takes its eight values from the register at the transfer. They are not guessed |
+| 6 | The message of a refusal is one of the keys code.* in the schema | The list of all message keys stood in the answer of every tool, 7 KB each, and an AI client can load it into its context |
+| 7 | What counted at once is the group counted_at_once of GET /activity, with the parameter client. GET /clients gives the number | The list is long and belongs to one client. The page of the switches needs the number only |
+| 8 | GET /records/{kind}/{id} is added | A correction needs the present values and the version, and 05C names no reading for a record without an event of its own |
+| 9 | A record of health is no kind of POST /records, and the schema refuses it | POST /health/{subject}/records takes it (stage 4). concerns_health_of stays possible on every kind here |
+| 10 | The page of a case, a difference and an urgent notice are optional parts of GET /events/{id}. The tool get_event does not have them | They stand on the page of the record, and only a person answers them. Left out means that there is none |
+| 11 | GET /agenda says for each day whether the readings cover it, and answers at most 31 days and 200 entries | A day without a reading is never called free. A longer range says that there is more |
+| 12 | GET /session names the providers of the account in sign_in_with, optional until the service fills it | Row N296 of PR 2. No identifier and no address |
+| 13 | A service is a value of its own in a list of fields: service with its code | A code such as SVC-06 is no fixed word and has a name in both languages |
+| 14 | A record to choose from names the field that takes it | An entry can have two fields that hold a record |
+| 15 | In missing, target is the calendar or the list and record is the entry or open item that an approval has to name | Data Design 09 calls both target. The page has to ask two different questions |
+| 16 | An open item says through which client it was said, and has the step confirm | A date and an open item can count at once (Data Design 09, rule 12), and every reader has to show it |
+| 17 | A fact and a note in counted_at_once carry the record kind edge. POST /edges/{id}/decisions of 05D confirms, corrects and withdraws them | 05C and 05D. No such row exists before memory_propose (KD-09) |
+
 ## Next action
 
 Stage 3 was approved on 1 January 2027. Order here: PA-04, PA-02 with the calendar and task changes, PA-01. Then stop for the Owner gate. The points that each of them has to settle first stand in the tables "Logged, not built" above.

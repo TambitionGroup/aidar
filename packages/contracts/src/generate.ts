@@ -18,11 +18,15 @@ import {
   ListBucket,
   LocalDate,
   LogKind,
+  MarkedKind,
+  ProposalGroup,
   Provider,
+  RecordKindName,
   RequestKey,
   readBody,
   type SchemaName,
   schemas,
+  TaskGroup,
   toolOutput,
   WriterFunction,
   writeBody,
@@ -65,6 +69,10 @@ const paramSchemas = {
   LogKind,
   ActivityGroup,
   DeviceClass,
+  TaskGroup,
+  ProposalGroup,
+  RecordKind: RecordKindName,
+  MarkedKind,
 } satisfies Record<Param["schema"], z.ZodType>;
 
 const header = (name: string, schema: Json, description: string) => ({

@@ -43,6 +43,18 @@ const ROOTS = [
   ...["ops.rules", "ops.config", "ops.version_history", "ops.permission_history"],
   ...["source.filing", "source.intake"],
 ];
+/** The same of the first steps. They took the second marker column with step PA-02. */
+const EARLIER = [
+  ...["knowledge.decision", "knowledge.node", "knowledge.suppression", "knowledge.typed_edge"],
+  ...["life.event", "life.meeting_claim", "life.obligation", "life.proposal", "report.daily_log"],
+  ...["ops.audit_event", "ops.exception", "ops.job", "ops.outbox", "ops.receipt", "ops.run"],
+  ...["source.connection", "source.coverage", "source.drive_binding", "source.drive_item", "source.evidence"],
+  ...["source.folder_binding", "source.meeting_binding", "source.meeting_revision"],
+  ...["source.scan_checkpoint", "source.source_event", "source.upload"],
+];
+const MARKED = [...ROOTS, ...EARLIER];
+/** A note and its claims take the marker of the folder that the note was read from, whatever the writer names. */
+const TAKEN = ["source.meeting_revision", "life.meeting_claim"];
 /** Class T tables that are seen through their root row. */
 const CHILDREN: Record<string, string> = {
   "life.proposal_item": "life.proposal",
@@ -147,6 +159,30 @@ const markOf = (table: string, mark: Row): Row =>
   table === "life.urgent_notice"
     ? { ...mark, kind: mark.health_subject_id ? "critical_result" : "vehicle_safety" }
     : mark;
+
+/** What a row with this marker needs beside its smallest values. */
+async function given(rows: Rows, table: string, mark: Row): Promise<Row> {
+  if (table === "source.scan_checkpoint") {
+    const { drive_binding_id } = await rows.make("source.drive_binding"); // it comes with a checkpoint of its own
+    await db.admin.query("delete from source.scan_checkpoint where drive_binding_id = $1", [drive_binding_id]);
+    return { drive_binding_id, ...mark };
+  }
+  if (!TAKEN.includes(table)) return markOf(table, mark);
+  const { meeting_binding_id } = await rows.make("source.meeting_binding", mark);
+  if (table === "source.meeting_revision") return { meeting_binding_id };
+  return {
+    meeting_revision_id: (await rows.make("source.meeting_revision", { meeting_binding_id })).meeting_revision_id,
+  };
+}
+/** What the database asks for when the runtime role writes the row in its own name. */
+const IN_OWN_NAME: Record<string, string> = {
+  "ops.audit_event": "jsonb_build_object('actor', access.ctx_actor(), 'principal_kind', access.ctx_kind())",
+  "ops.receipt": "jsonb_build_object('principal_id', access.ctx_principal(), 'principal_kind', access.ctx_kind())",
+  "ops.job": "jsonb_build_object('grant_epoch', access.ctx_epoch(), 'scope', '{}'::jsonb)",
+};
+async function ownName(table: string): Promise<Row> {
+  return IN_OWN_NAME[table] ? (await db.app.query(`select ${IN_OWN_NAME[table]} as own`)).rows[0].own : {};
+}
 
 describe("every table of the design", () => {
   it("is named in a denial test", async () => {
@@ -259,15 +295,15 @@ describe("a row that names who made it", () => {
 });
 
 describe("a table with a health marker", () => {
-  it.each(ROOTS)(
+  it.each(MARKED)(
     "%s shows a row only with the workspace, the purpose and every person of its marker",
     async (table) => {
       const columns = await keyColumns(table);
       const made: Record<string, string> = {};
       for (const [name, mark] of Object.entries(MARKS())) {
-        made[name] = keysOf([await mine.make(table, markOf(table, mark))], columns)[0] as string;
+        made[name] = keysOf([await mine.make(table, await given(mine, table, mark))], columns)[0] as string;
       }
-      const foreign = keysOf([await theirs.make(table, markOf(table, {}))], columns)[0];
+      const foreign = keysOf([await theirs.make(table, await given(theirs, table, {}))], columns)[0];
       const { nobody, permitted, two_permitted, refused, one_of_two } = made;
       await asPrincipal(db.app, session("U-A1"), async () => {
         const rows = await seen(db.app, table);
@@ -277,22 +313,28 @@ describe("a table with a health marker", () => {
       const none = await grantClient(db.admin, who("U-A1"), ["aidar.health.read"], { read: [person("S-A3")] });
       await asPrincipal(db.app, ["client", none.verifier, "mcp:tool"], async () => {
         const rows = await seen(db.app, table);
-        expect(rows).toEqual(table === "life.urgent_notice" ? [permitted] : []); // the subject lists decide there alone
+        // The subject lists decide alone there, for evidence also over a row without a marker.
+        if (table === "source.evidence") {
+          expect(rows).toEqual(expect.arrayContaining([nobody, permitted]));
+          for (const hidden of [refused, one_of_two, two_permitted, foreign]) expect(rows).not.toContain(hidden);
+        } else expect(rows).toEqual(table === "life.urgent_notice" ? [permitted] : []);
       });
     },
   );
 
-  it.each(ROOTS)("%s takes a row only for people that the caller may write for", async (table) => {
-    const base = await mine.values(table, markOf(table, {}));
-    const other = await theirs.values(table, markOf(table, {}));
+  it.each(MARKED)("%s takes a row only for people that the caller may write for", async (table) => {
+    const rows: Record<string, Row> = {};
+    for (const [name, mark] of Object.entries(MARKS())) {
+      rows[name] = await mine.values(table, await given(mine, table, mark));
+    }
+    rows.other_workspace = await theirs.values(table, await given(theirs, table, {}));
     await asPrincipal(db.app, session("U-A1"), async () => {
+      const own = await ownName(table);
       const answers: Record<string, string> = {};
-      for (const [name, mark] of Object.entries(MARKS())) {
-        const { text, values } = statement(table, { ...base, ...markOf(table, mark) });
+      for (const [name, row] of Object.entries(rows)) {
+        const { text, values } = statement(table, { ...row, ...own });
         answers[name] = await errorOf(db.app, text, values);
       }
-      const { text, values } = statement(table, other);
-      answers.other_workspace = await errorOf(db.app, text, values);
       expect(answers).toEqual({
         ...{ nobody: "no error", permitted: "no error", two_permitted: "no error" },
         ...{ refused: "42501", one_of_two: "42501", other_workspace: "42501" },
@@ -302,7 +344,7 @@ describe("a table with a health marker", () => {
 
   it("refuses a second person without a first, an empty list and one person twice", async () => {
     const [a3, a4] = [person("S-A3"), person("S-A4")];
-    for (const table of ROOTS) {
+    for (const table of MARKED.filter((one) => !TAKEN.includes(one))) {
       for (const mark of [
         { health_also: [a3] },
         { health_subject_id: a3, health_also: [] },
@@ -319,7 +361,7 @@ describe("a table with a health marker", () => {
     const { rows } = await db.admin.query(
       `select t || ' ' || c as held from unnest($1::text[]) t, unnest(array['health_subject_id', 'health_also', 'tenant_id']) c
        where has_column_privilege('aidar_app', t, c, 'UPDATE')`,
-      [ROOTS],
+      [MARKED],
     );
     expect(rows).toEqual([]);
   });
@@ -787,12 +829,17 @@ describe("the reports", () => {
     ["report.monitor_result", { items: "{}" }],
     ["report.kept_edition", { kind: "health_report" }],
     ["report.kept_edition", { kind: "service_report" }],
-    ["report.kept_edition", { service_code: "SVC-01", vehicle_id: idOf("t", "vehicle") }],
     ["report.kept_edition", { pieces: JSON.stringify(Array(41).fill({ text: "Sample" })) }],
     ["report.kept_edition", { pieces: JSON.stringify([{ text: "x".repeat(501) }]) }],
     ["report.period_summary", { period_kind: "quarter" }],
   ] as [string, Row][])("%s refuses %o", async (table, row) => {
     expect(await answerTo(table, await mine.values(table, row))).toBe(`${table} 23514`);
+  });
+
+  it("report.kept_edition refuses a vehicle beside a service that has none", async () => {
+    const { vehicle_id } = await mine.make("life.vehicle");
+    const row = await mine.values("report.kept_edition", { service_code: "SVC-01", vehicle_id });
+    expect(await answerTo("report.kept_edition", row)).toBe("report.kept_edition 23514");
   });
 });
 

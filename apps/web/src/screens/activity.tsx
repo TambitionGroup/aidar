@@ -59,7 +59,8 @@ function Shown({ value, more, shown }: Props) {
   if (data.group === "runs") return <Runs data={data} rows={all(data.rows)} {...{ head, foot }} />;
   if (data.group === "exceptions") return <Exceptions data={data} rows={all(data.rows)} {...{ head, foot, shown }} />;
   if (data.group === "receipts") return <Receipts rows={all(data.rows)} {...{ head, foot }} />;
-  return <Audit rows={all(data.rows)} {...{ head, foot }} />;
+  if (data.group === "audit") return <Audit rows={all(data.rows)} {...{ head, foot }} />;
+  return null; // counted_at_once comes with part C of PA-02, and no choice of this page asks for it before
 }
 type Frame = { head: ReactNode; foot: ReactNode };
 

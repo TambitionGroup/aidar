@@ -18,6 +18,7 @@ import {
   object,
   PAGE_SIZE,
   Phrase,
+  Provider,
   Readback,
   ReadRequestId,
   Reference,
@@ -34,11 +35,65 @@ import { CalendarLists, CalendarWindow } from "../knowledge/calendar.ts";
 import { MailButtons } from "../knowledge/mail.ts";
 import { GivenRules } from "../knowledge/rules.ts";
 import { SCOPES } from "../tools.ts";
+import {
+  Agenda,
+  AnswerDifferenceInput,
+  CloseNoticeInput,
+  Difference,
+  DifferenceReceipt,
+  NoticeDetail,
+  NoticeReceipt,
+  SaidWaiting,
+  SameAppointmentInput,
+  SameReceipt,
+  UrgentNotices,
+} from "./agenda.ts";
+import { CaseDetail, CaseReceipt, ChangeCaseInput, ChangeExperienceInput, ExperienceReceipt } from "./cases.ts";
 import { Activity, Changes, DailyLog, LogSummary, PatchSettingsInput, SettingsReceipt } from "./log.ts";
-import { Action, BUCKETS, counts, Service, Title } from "./parts.ts";
+import { Action, BUCKETS, counts, Opens, Service, Title } from "./parts.ts";
+import { DecideProposalInput, DecisionReceipt, Proposal, Proposals } from "./proposals.ts";
+import {
+  ChangeRecordInput,
+  CreateRecordInput,
+  FindSimilarInput,
+  HealthMarkerReceipt,
+  RecordDetail,
+  RecordReceipt,
+  SetHealthMarkerInput,
+  SimilarRecords,
+} from "./records.ts";
+import { ChangeItemInput, ItemReceipt, Task, Tasks } from "./work.ts";
 
+export {
+  Agenda,
+  AnswerDifferenceInput,
+  CloseNoticeInput,
+  Difference,
+  DifferenceReceipt,
+  NoticeDetail,
+  NoticeReceipt,
+  SaidWaiting,
+  SameAppointmentInput,
+  SameReceipt,
+  UrgentNotices,
+} from "./agenda.ts";
+export { CaseDetail, CaseReceipt, ChangeCaseInput, ChangeExperienceInput, ExperienceReceipt } from "./cases.ts";
 export { Activity, ActivityGroup, DailyLog, DeviceClass, LogKind } from "./log.ts";
 export { BUCKETS } from "./parts.ts";
+export { DecideProposalInput, DecisionReceipt, Proposal, ProposalGroup, Proposals } from "./proposals.ts";
+export {
+  ChangeRecordInput,
+  CreateRecordInput,
+  FindSimilarInput,
+  HealthMarkerReceipt,
+  MarkedKind,
+  RecordDetail,
+  RecordKindName,
+  RecordReceipt,
+  SetHealthMarkerInput,
+  SimilarRecords,
+} from "./records.ts";
+export { ChangeItemInput, ItemReceipt, Task, TaskGroup, Tasks } from "./work.ts";
 
 // Session and identity
 const Person = object({
@@ -66,6 +121,11 @@ export const Session = object({
   locale: Locale,
   zone: Zone,
   capabilities: z.record(z.string().regex(/^[a-z_.]{1,64}$/), z.enum(["available", "paused", "blocked"])),
+  sign_in_with: z
+    .array(Provider)
+    .max(2)
+    .optional()
+    .describe("The providers with which this account signs in. No identifier"),
   closure: Closure.nullable()
     .optional()
     .describe(
@@ -95,6 +155,29 @@ const ClientIdentity = {
 const HealthAccess = object({ person: Id, read: z.boolean(), add: z.boolean() }).describe(
   "Reading and adding are two rights. Neither includes the other.",
 );
+const EntrySwitch = object({
+  on: z.boolean(),
+  version: z.int().min(0).describe("0 while the switch was never set"),
+  since: Instant.nullable(),
+});
+export const SWITCH_KINDS = ["fact", "date", "open_item"] as const;
+const EntrySwitches = object({
+  available: z.boolean().describe("False when the client may not search. Aidar could not say whether an entry is new"),
+  fact: EntrySwitch,
+  date: EntrySwitch,
+  open_item: EntrySwitch,
+}).describe("Which kinds of a new entry of this client count without a confirmation. Off at the start");
+export const SetEntrySwitchInput = object({
+  kind: z.enum(SWITCH_KINDS),
+  on: z.boolean(),
+  expected_version: z.int().min(0),
+});
+export const EntrySwitchReceipt = object({
+  receipt_id: Id,
+  client: Id,
+  kind: z.enum(SWITCH_KINDS),
+  ...{ on: z.boolean(), version: Version, committed_at: Instant },
+});
 export const WriterFunction = z
   .enum(["mail_event", "mail_slot", "mail_request", "morning_brief", "effects"])
   .describe("What one client at a time does for an account");
@@ -108,6 +191,8 @@ export const Clients = object({
       health: z.array(HealthAccess),
       connected_at: Instant,
       last_used_at: Instant.nullable(),
+      entry_switches: EntrySwitches.optional(),
+      counted: Total.optional().describe("How many entries of this client counted at once. Listed by GET /activity"),
     }),
   ),
   writers: z
@@ -212,6 +297,7 @@ const Item = object({
   remind_on: LocalDate.nullable().describe("Day of the next active reminder"),
   reason: Phrase,
   next_action: Action.nullable(),
+  opens: Opens.optional(),
   secondary_action: Action.nullable(),
   evidence_count: Total,
   waiting_party: Label.nullable(),
@@ -266,6 +352,8 @@ export const SignInNotice = object({
 export const Home = object({
   header: object({ scope_key: z.string().regex(/^[a-z_.]{1,100}$/), local_date: LocalDate, zone: Zone }),
   ...HomeCountsShape,
+  urgent_notices: UrgentNotices,
+  said_waiting: SaidWaiting,
   unfiled_urgent: UnfiledUrgent,
   unfiled_urgent_more: UnfiledUrgentMore,
   next_items: z.array(Item).max(PAGE_SIZE),
@@ -281,6 +369,7 @@ export const Attention = object({
   bucket: ListBucket,
   counted_in_attention: z.boolean(),
   total: Total.describe("Records behind the count, with the lines of unfiled_urgent"),
+  urgent_notices: UrgentNotices,
   unfiled_urgent: UnfiledUrgent,
   rows: z.array(Item).max(PAGE_SIZE),
   sign_in_notice: SignInNotice.optional().describe("Never at level note"),
@@ -492,7 +581,12 @@ export const EventDetail = object({
     object({ row_version: Version, recorded_at: Instant, actor: z.enum(["user", "client", "job"]), change: Phrase }),
   ),
   receipt_id: Id.nullable(),
+  case: CaseDetail.optional().describe("Only for a case"),
+  difference: z.array(Difference).max(10).optional().describe("Left out when Aidar and every provider agree"),
+  notice: NoticeDetail.optional().describe("Only when an urgent notice stands on this record"),
 });
+/** What an AI client reads: without the parts that only a person answers */
+export const EventForClient = EventDetail.omit({ case: true, difference: true, notice: true });
 const Missing = object({
   binding: Id,
   source_alias: Label,
@@ -665,6 +759,7 @@ export const coreSchemas = {
   Activity,
   AmountReceipt,
   Attention,
+  ChangeItemInput,
   ChooseAmountInput,
   Clients,
   CloseExceptionInput,
@@ -677,12 +772,39 @@ export const coreSchemas = {
   CoverageReceipt,
   DailyLog,
   EventDetail,
+  EventForClient,
   EventReceipt,
   ExceptionReceipt,
   GetEventInput,
   GetReceiptInput,
   Home,
   HomeCounts,
+  Agenda,
+  AnswerDifferenceInput,
+  CaseReceipt,
+  ChangeCaseInput,
+  ChangeExperienceInput,
+  ChangeRecordInput,
+  CloseNoticeInput,
+  CreateRecordInput,
+  DecideProposalInput,
+  DecisionReceipt,
+  DifferenceReceipt,
+  EntrySwitchReceipt,
+  ExperienceReceipt,
+  FindSimilarInput,
+  HealthMarkerReceipt,
+  NoticeReceipt,
+  RecordDetail,
+  RecordReceipt,
+  SameAppointmentInput,
+  SameReceipt,
+  SetEntrySwitchInput,
+  SetHealthMarkerInput,
+  SimilarRecords,
+  ItemReceipt,
+  Proposal,
+  Proposals,
   NoInput,
   PatchEventInput,
   PatchSettingsInput,
@@ -694,6 +816,8 @@ export const coreSchemas = {
   SetWriterInput,
   SettingsReceipt,
   SubmitEventInput,
+  Task,
+  Tasks,
   ToolResult,
   WriterReceipt,
   CloseAccountInput,

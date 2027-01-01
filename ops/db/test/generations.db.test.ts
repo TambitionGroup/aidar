@@ -36,7 +36,7 @@ let mine: Rows;
 let theirs: Rows;
 /** An event in its present version, with one piece of evidence for each of the given states. */
 async function event(sources: string[], { rows = mine, ...given }: Row & { rows?: Rows } = {}): Promise<string> {
-  const mark = { health_subject_id: given.health_subject_id ?? null };
+  const mark = { health_subject_id: given.health_subject_id ?? null, health_also: given.health_also ?? null };
   const { starts_at = null, due_on = null, source_zone = null, ...own } = given;
   const made = await rows.make("life.event", { domain: "personal", kind: "appointment", state: "confirmed", ...own });
   await rows.make("life.event_version", {
@@ -557,12 +557,51 @@ describe("the tables", () => {
     );
     expect(error).toBe("22023");
   });
+});
 
-  // PA-02 gives life.event the second marker column. The index must then take both (L124).
-  it("take over every marker column that an event has", async () => {
-    const { rows } = await db.admin.query(
-      "select attname from pg_attribute where attrelid = 'life.event'::regclass and attname in ('health_subject_id', 'health_also')",
-    );
-    expect(rows).toEqual([{ attname: "health_subject_id" }]);
+describe("an event of two persons", () => {
+  const marks = async () =>
+    (await generations("live"))
+      .map((row) => [row.health_subject_id, ...(row.health_also ?? [])].filter(Boolean).sort())
+      .filter((row) => row.length > 1);
+  beforeAll(async () => {
+    await rebuild();
+  });
+
+  it("gets a part of its own with the next build, and the page says that it is not complete until then", async () => {
+    expect(await marks()).toEqual([]);
+    const id = await event(["available"], { health_subject_id: person("S-A3"), health_also: [person("U-A1")] });
+    // The same two persons in the other order belong to the same part.
+    const turned = await event(["available"], { health_subject_id: person("U-A1"), health_also: [person("S-A3")] });
+    const before = await look();
+    expect(before.complete).toBe(false);
+    expect(before.events).not.toContain(id);
+    expect(await rebuild()).toMatchObject({ outcome: "switched" });
+    expect(await marks()).toEqual([[person("S-A3"), person("U-A1")].sort()]);
+    const after = await look();
+    expect(after).toMatchObject({ state: "ready", complete: true, behind: false });
+    expect(after.events).toEqual(expect.arrayContaining([id, turned]));
+    const [line] = (await history()).filter((row) => row.health_also !== null);
+    expect(line).toMatchObject({ counts: { events: 2 }, validation_result: "valid" });
+  });
+
+  it("is in no part, number or sign for a builder and a reader without the right to one of them", async () => {
+    const hidden = await event(["available"], { health_subject_id: person("S-A3"), health_also: [person("S-A4")] });
+    const before = await look();
+    expect(before.complete).toBe(true);
+    const result = await rebuild();
+    expect(result.outcome).toBe("switched");
+    expect((await marks()).flat()).not.toContain(person("S-A4"));
+    expect((await look()).events).not.toContain(hidden);
+  });
+
+  it("leaves the page at once when it takes the second person, and stands in the part of the two after it", async () => {
+    const id = await event(["available"], { health_subject_id: person("S-A3") });
+    await rebuild();
+    expect((await look()).events).toContain(id);
+    await db.admin.query("update life.event set health_also = $2 where event_id = $1", [id, [person("U-A1")]]);
+    expect((await look()).events).not.toContain(id);
+    await rebuild();
+    expect((await look()).events).toContain(id);
   });
 });

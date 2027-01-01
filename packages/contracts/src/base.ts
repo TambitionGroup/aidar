@@ -56,6 +56,18 @@ export const Money = object({ amount: Decimal, currency: z.string().regex(/^[A-Z
 export const Cursor = typedText(2000);
 export const Provider = z.enum(["google", "microsoft"]);
 
+/** The text of a record, or the neutral words in its place */
+export const Title = z.union([object({ text: Text }), object({ neutral_key: z.string().regex(/^[a-z_.]{1,100}$/) })]);
+/** A record that may be the same as the one that is entered or changed */
+export const Similar = object({
+  kind: z.string().regex(/^[a-z_]{1,64}$/),
+  id: Id,
+  title: Title,
+  date: LocalDate.nullable(),
+  amount: Money.nullable(),
+  evidence: z.enum(["document", "statement", "none"]).describe("What supports it"),
+});
+
 // Counts and coverage (section 05B, A2)
 export const gapRefs = z.array(Id);
 export const Count = z.union([
@@ -135,6 +147,8 @@ export const Issue = object({
 export const ClaimState = z.enum(["proposed", "confirmed", "disputed", "declined", "superseded"]);
 export const EventState = z.enum(["proposed", "awaiting_decision"]);
 export const ExceptionState = z.enum(["open", "resolved"]);
+export const ItemState = z.enum(["open", "waiting", "done", "cancelled", "withdrawn"]);
+export const ProposalState = z.enum(["proposed", "approved", "rejected", "declined", "dropped", "withdrawn", "closed"]);
 export const RuleStatus = z.enum(["active", "proposed", "paused", "ended"]);
 export const Disposition = z.enum(["accept", "correct", "defer", "reject", "undo"]);
 export const editable = {
@@ -146,7 +160,7 @@ export const ErrorResult = z.union([
   object({
     contract,
     code: z.enum(errorCodes.filter((c) => c !== "STALE_VERSION") as [string, ...string[]]),
-    message_key: z.enum(messageKeys as [MessageKey, ...MessageKey[]]),
+    message_key: z.enum(messageKeys.filter((k) => k.startsWith("code.")) as [MessageKey, ...MessageKey[]]),
     issues: z.array(Issue).max(20).optional(),
     retry_after_seconds: z.int().min(1).optional(),
   }),
@@ -158,7 +172,7 @@ export const ErrorResult = z.union([
       row_version: Version,
       fields: object({
         ...editable,
-        state: z.union([EventState, ClaimState, ExceptionState, RuleStatus]).optional(),
+        state: z.union([EventState, ClaimState, ExceptionState, RuleStatus, ItemState, ProposalState]).optional(),
         words: Text.optional().describe("The words of a rule"),
         reason: z
           .string()
@@ -184,6 +198,33 @@ export const ErrorResult = z.union([
           .max(50)
           .optional()
           .describe("The amounts of an event as they are now"),
+        similar: z
+          .array(Similar)
+          .max(5)
+          .optional()
+          .describe("Records that may be the same and that the screen did not name. Nothing was saved"),
+        because: z
+          .enum([
+            "newer_revision",
+            "dropped",
+            "record_changed",
+            "event_changed",
+            "similar_exists",
+            "text_needed",
+            "open_items",
+          ])
+          .optional()
+          .describe("Why a decision on a proposal was refused. text_needed: it became private after the text was made"),
+        revision: Version.optional().describe("The present revision of the proposal"),
+        items: z.array(Version).max(200).optional().describe("The numbers of the items of a list that are out of date"),
+        open_items: z
+          .array(object({ id: Id, title: Title, due: LocalDate.nullable() }))
+          .max(200)
+          .optional()
+          .describe("The open items of a case as they are now"),
+        open_item: object({ id: Id, title: Title })
+          .optional()
+          .describe("Another item of this event is open, so the closed one cannot be opened again"),
       }),
     }).describe("Present values of the refused fields, read under the caller's own rights"),
   }),
