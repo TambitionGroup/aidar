@@ -324,10 +324,7 @@ begin
     insert into life.event_version (tenant_id, event_id, version_no, title, state, due_on, next_reminder_on, fields, change_key, actor, actor_kind, receipt_id)
       values (access.ctx_tenant(), v_id, v_version, coalesce(v.title, 'Policy renewal'), v_state, coalesce(v.due_on, (v_new ->> 'term_end')::date),
               v.next_reminder_on, coalesce(v.fields, '{}'), v_change, access.ctx_actor(), access.ctx_kind(), v_receipt);
-    insert into report.daily_log (tenant_id, object_kind, object_id, material_revision, change_type, occurred_at, business_date, zone, actor, provenance,
-                                  health_subject_id)
-      values (access.ctx_tenant(), 'event', v_id, v_version, v_change, ops.clock_now(), (ops.clock_now() at time zone access.ctx_zone())::date,
-              access.ctx_zone(), access.ctx_actor(), case access.ctx_kind() when 'user' then 'user' else 'operator' end, v_marker);
+    perform report.log_change('event', v_id, v_version, v_change, (select x.source_at from source.evidence x where x.evidence_id = v_evidence), v_marker);
   end if;
   -- A quote is a figure of its own only when it says something new. Otherwise the message supports what is known, and its
   -- amount stays with it for the order of the messages that follow.
@@ -430,10 +427,7 @@ begin
                                   actor_kind, receipt_id)
     values (e.tenant_id, e.event_id, e.row_version + 1, v.title, v.state, v.starts_at, v.ends_at, v.due_on, v.next_reminder_on, v.fields, v_change,
             access.ctx_actor(), access.ctx_kind(), v_receipt);
-  insert into report.daily_log (tenant_id, object_kind, object_id, material_revision, change_type, occurred_at, business_date, zone, actor, provenance,
-                                health_subject_id)
-    values (e.tenant_id, 'event', e.event_id, e.row_version + 1, v_change, v_now, (v_now at time zone access.ctx_zone())::date, access.ctx_zone(),
-            access.ctx_actor(), 'user', e.health_subject_id);
+  perform report.log_change('event', e.event_id, e.row_version + 1, v_change, v_now, e.health_subject_id);
   perform life.close_questions(w.evidence_id, e.event_id, null, case when v_use then 'used' else 'kept' end, access.ctx_actor());
   perform ops.audit(c_operation, 'event', e.event_id, 'committed', v_change, e.health_subject_id);
   return v_result;

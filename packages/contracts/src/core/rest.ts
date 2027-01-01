@@ -125,6 +125,8 @@ export const coreRoutes: readonly Operation[] = [
     path: "/api/v1/home",
     principal: "user",
     summary: "Counts, coverage and the ordered next items of one snapshot.",
+    // The changes start from the last visit of this kind of device, without it from the latest visit of any.
+    params: [{ name: "device_class", in: "query", schema: "DeviceClass" }],
     answer: { kind: "read", schema: "Home" },
     errors: [],
   },

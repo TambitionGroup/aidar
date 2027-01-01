@@ -13,6 +13,7 @@ import {
   ActivityGroup,
   acceptedBody,
   CONTRACT,
+  DeviceClass,
   Id,
   ListBucket,
   LocalDate,
@@ -63,6 +64,7 @@ const paramSchemas = {
   LocalDate,
   LogKind,
   ActivityGroup,
+  DeviceClass,
 } satisfies Record<Param["schema"], z.ZodType>;
 
 const header = (name: string, schema: Json, description: string) => ({

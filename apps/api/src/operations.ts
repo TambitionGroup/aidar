@@ -132,7 +132,15 @@ export const OPERATIONS = {
     Read<Described>
   >("api.describe_connection", "read"),
   approveConnection: principalOperation<Decision, Decided>("api.approve_connection", "write"),
-  getHome: principalOperation<object, Frame<object>>("api.home", "read"),
+  getHome: principalOperation<{ device_class: string | null }, Frame<object>>("api.home", "read"),
+  changeSettings: principalOperation<
+    Repeatable & { device_class: string; last_seen: string },
+    Stored<{ last_visit_at: string }> | Refused
+  >("api.change_settings", "write"),
+  getDailyLog: principalOperation<Record<"date" | "kind" | "cursor", string | null>, Frame<object> | StaleCursor>(
+    "api.daily_log",
+    "read",
+  ),
   listAttention: principalOperation<
     { snapshot: string; bucket: string; cursor: string | null },
     Frame<object> | StaleCursor

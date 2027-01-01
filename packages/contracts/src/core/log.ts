@@ -33,6 +33,7 @@ const LogEntry = object({
   title: Title,
   change: Phrase,
   actor: z.enum(["user", "client", "job"]),
+  self: z.boolean().describe("The signed-in person, or a client of theirs"),
   origin: object({
     kind: z.enum(["entered", "through_client", "source"]),
     name: Label.nullable().describe("The client, or the source"),
@@ -57,14 +58,16 @@ export const DailyLog = object({
   zone: Zone,
   earlier: LocalDate.nullable().describe("The nearest day before with an entry"),
   later: LocalDate.nullable().describe("The nearest day after with an entry"),
-  total: Total.describe("Entries of the day that count. A withdrawn one is listed and not counted"),
-  entries: z.array(LogEntry).max(PAGE_SIZE).describe("The newest first"),
+  total: Total.describe(
+    "Entries of the whole day that count, whatever kind was asked for. A withdrawn one is listed and not counted",
+  ),
+  entries: z.array(LogEntry).max(PAGE_SIZE).describe("The newest first, of the kind that was asked for"),
   outcomes: z
     .array(OutcomeGroup)
     .length(LOG_OUTCOMES.length)
     .nullable()
     .describe(
-      "What is unfinished now and what was finished today. Null for another day: it is not known what was open then",
+      "What is unfinished now and what was finished today, whatever kind was asked for. Null for another day: it is not known what was open then",
     ),
   counts: z
     .array(object({ at: Instant, counts, coverage_complete: z.boolean() }))
@@ -86,7 +89,7 @@ const Change = object({
   observed_at: Instant.describe("When Aidar recorded it"),
   change: Phrase,
   title: Title,
-  record_id: Id,
+  record_id: Id.nullable().describe("What GET /events/{id} opens. Null when there is nothing to open"),
   source_alias: Label.nullable(),
   next_action: Action.nullable(),
 });
