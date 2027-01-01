@@ -54,7 +54,8 @@ Where a range starts, for every reading of mail, in a slot, on request or after 
 1. With a stored position the range starts at that position.
 2. Without one it is read by time and starts at verified_through. That instant is included, so the start is never later. A message that is read twice because of it is recognised by its request key and its source reference, and adds nothing.
 3. When nothing was ever verified, it starts at start_from of get_context. A reading on request can start earlier (R10, point 5).
-4. When the provider no longer accepts the stored position, the operator reads by time from verified_through and reports the range without a start position, with the new end position when it has one. It never reports a position that it did not use.
+4. The operator takes the end position, or the time, of the provider before it reads the first message, and reports exactly that one as the end. A run that stops earlier, as at the limit of R10, point 6, reports the time of the last message that it read. A message that comes in while it reads belongs to the next range.
+5. When the provider no longer accepts the stored position, the operator reads by time from verified_through and reports the range without a start position, with the new end position when it has one. It never reports a position that it did not use. Such a reading does not see an older message that was moved into the folder meanwhile. Aidar marks the source for that by itself (Data Design 08, rule 6).
 
 Request keys are deterministic so that a second delivery of the same thing replays instead of duplicating. The one exception is the statement in a conversation, because two statements can have the same words:
 
@@ -75,20 +76,24 @@ The binding is the connection ID from get_context. An alias can be changed and c
 
 A second run of the same slot has another reading time, so its reports would conflict with the first ones. Therefore the operator of a slot asks get_receipt for the key of the closing before it reads, and ends when it is known. Before it reads a folder class it asks for the key of its coverage report, and leaves the class out when it is known, whatever the outcome was. What the first report did not cover stays a gap, and the next slot starts there.
 
+No free text holds a full account, card, policy, member or government number. The operator leaves it out or sends the last three characters. Aidar masks what comes through and names the field as masked. That is no failed readback, and nothing is sent again for it.
+
+An urgent mark that stands in a mail is sent with the address of the sender. Aidar decides whether it raises a line.
+
 On a timeout the operator calls get_receipt with the same key before anything else. An unknown provider write is reconciled by exact provider identity. Automatic retries of an ambiguous provider write: zero (TA section 06 step 5).
 
 ## 04 / Flows
 
 ### R1 Gmail event
 
-1. The provider event names one account and one message. If it cannot, the operator reports coverage with outcome held and stops. No timed fallback and no mailbox sweep.
+1. The provider event names one account and one message. If it cannot, the operator reports coverage with outcome held and the identity of the notification as trigger_ref, and stops. No timed fallback and no mailbox sweep.
 2. A message that arrives at night is eligible at once.
 3. One notification can cover several changes. The operator resolves the notified range, never assumes one message.
 4. Duplicate notifications produce the same request key and a REPLAY.
 5. Silence proves nothing. Aidar shows the last event time and the coverage certainty as two separate values.
 6. Report coverage in mode message for a single notified message. It never advances contiguous coverage. Report mode range only when the provider gave a change range that starts at the stored position, with the opaque start and end positions (TA TIME-05).
 7. The operator sends the time at which the provider received the message with every event, as source.received_at. Without it Aidar cannot order two amounts, and a person has to choose. When an answer is HELD with resend with_received_at, the operator reads the time at the provider and sends the same event once more with it. For every other held answer it does nothing more.
-8. At the start of each run the operator reads messages of open_messages again, at most ten, those first whose last attempt is the longest ago, and reports each under its next attempt. Aidar starts no run for them. A message that the provider no longer has is reported as failed, and a person closes the line.
+8. At the start of each run the operator reads messages of open_messages again, at most ten, those first whose last attempt is the longest ago, and reports each under its next attempt. Aidar starts no run for them. A message that the provider no longer has is reported as failed, and a person closes the line. While open_triggers is above 0 the operator also reads the range from the stored position and reports it in mode range, because that range closes them. It is this one range and no sweep of the mailbox.
 9. Sent and junk mail are not assumed to raise an event. Until CP-05 shows it, they are read only when the user asks, in the accounts, folders and dates that the user names.
 
 ### R2 Outlook slots
@@ -271,6 +276,7 @@ All rows are NOT_RUN. Simulated operators are test programs that follow section 
 | A press: one request, one start, one run, for a source in mode slot and one in mode event. A press by another person, for another person's source or without a named reader. Two presses at once. A replay with the same key. A start that is refused, limited or not answered. Two runs for one request. A run without a request. A message that a slot or an event has already brought. More than 50 messages, with two of the same time at the cut. A first reading of a source that was connected seven days ago and never read, for both modes. A run that stops halfway, followed by a slot. | FX-MAIL, generated | XO-08 |
 | Fifteen slots, early and late firings, clock change, missed slot shown as a gap, one failing folder | FX-MAIL | XO-03 |
 | Gmail coverage stays event only. The message that was never notified is not claimed as covered, and no zero is shown. | FX-MAIL | XO-02 |
+| A message that arrives during the reading is read once, by the next range. A moved older message after a lost position is not claimed as covered. A notification without a message stays a gap until the range that covers it. A masked field does not make a run fail. | FX-MAIL, generated | XO-02 |
 | One brief per date, frozen content, one Watch closure | FX-MORNING-SEED | XO-04 |
 | Effect with and without readback | FX-NORTHWIND proposal PROP-NW-SERIES | XO-05 |
 | Meeting claims, review, confirmation and revocation | FX-NORTHWIND, FX-MEETING | W-06, XO-06 |
