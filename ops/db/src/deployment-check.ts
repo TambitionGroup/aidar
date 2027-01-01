@@ -130,6 +130,13 @@ const CONTEXT_RIGHTS = [
   "ops.tenant_clock SELECT *",
   "ops.tenant_clock INSERT *",
   "ops.tenant_clock UPDATE change_seq changed_at",
+  // XO-03: whether anything else names an event, and whether an entry is hidden.
+  "life.obligation SELECT tenant_id event_id state",
+  "life.proposal SELECT tenant_id event_id state",
+  "knowledge.case_link SELECT tenant_id event_id decision",
+  "source.meeting_revision SELECT tenant_id occurrence_event_id",
+  "source.source_event SELECT tenant_id event_id",
+  "life.external_target SELECT tenant_id event_id state purpose target_ref series_ref entry_ref last_reading health_subject_id health_also",
 ];
 const OF_A_FAILED_JOB = "((kind = 'job_failed'::text) AND (object_kind = 'job'::text))";
 
@@ -156,6 +163,14 @@ const SOURCE_POLICIES: string[][] = [
     ]),
   ),
   ["aidar_ctx", "source.upload", "ctx_read", "r", "true", "-"],
+  ...["source.meeting_revision", "source.source_event"].map((t) => [
+    "aidar_ctx",
+    t,
+    "ctx_named",
+    "r",
+    IN_THIS_WORKSPACE,
+    "-",
+  ]),
   ["aidar_ctx", "source.upload", "ctx_end", "w", "true", "(state = 'expired'::text)"],
   ["aidar_ctx", "ops.exception", "ctx_read", "r", OF_A_FAILED_JOB, "-"],
   [
@@ -282,18 +297,11 @@ export const CONTROL_POLICIES = new Set([
     `family.${t} ctx_insert aidar_ctx a`,
     `family.${t} ctx_update aidar_ctx w`,
   ]),
-  ...SOURCE_POLICIES.map(([role, table, name, command]) => `${table} ${name} ${role} ${command}`),
   // XO-03: one word about an event of this workspace: whether anything else names it, and whether an entry is hidden.
-  ...[
-    "life.obligation",
-    "life.proposal",
-    "knowledge.case_link",
-    "source.meeting_revision",
-    "source.source_event",
-    "life.external_target",
-  ].map((table) => `${table} ctx_named aidar_ctx r`),
-  "source.connection ctx_read aidar_ctx r",
-  "source.coverage ctx_read aidar_ctx r",
+  ...["life.obligation", "life.proposal", "knowledge.case_link", "life.external_target"].map(
+    (table) => `${table} ctx_named aidar_ctx r`,
+  ),
+  ...SOURCE_POLICIES.map(([role, table, name, command]) => `${table} ${name} ${role} ${command}`),
   // The closure of a workspace: its request, and what ends with it. Each is bound to the job of this closure.
   ...["ctx_read aidar_ctx r", "ctx_request aidar_ctx a", "ctx_cancel aidar_ctx w", "ctx_begin aidar_ctx w"].map(
     (policy) => `access.closure_request ${policy}`,
@@ -768,8 +776,11 @@ export async function findViolations(client: ClientBase, stage: Stage): Promise<
        to_regprocedure('ops.marker_gaps()') is not null as marker,
        exists (select 1 from pg_policy where pg_get_userbyid(polroles[1]) = 'aidar_closer') as closer`,
   );
+  // A bootstrap runs before the first migration, and again in an upgrade, when the functions of aidar_closer have moved.
   const parts: Parts =
-    stage === "migration" ? found[0] : { erase: true, daily: true, marker: true, closer: stage === "release" };
+    stage === "migration"
+      ? found[0]
+      : { erase: true, daily: true, marker: true, closer: stage === "release" || found[0].closer };
   for (const check of CHECKS) {
     if (!check.stages.includes(stage) || (check.needs && !parts[check.needs])) continue;
     const { rows } = await client.query(check.sql, check.values?.(parts) ?? []);

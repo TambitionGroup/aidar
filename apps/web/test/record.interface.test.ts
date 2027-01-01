@@ -224,7 +224,7 @@ describe("a correction", () => {
     ];
     const { page, changed } = await opened({
       sent: () => {
-        const answer = first ? stale({ because: "similar", similar }) : receipt("corrected");
+        const answer = first ? stale({ because: "similar_exists", similar }) : receipt("corrected");
         first = false;
         return answer;
       },

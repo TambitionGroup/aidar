@@ -97,6 +97,24 @@ export function calendarRun(db: Suite, person: () => Actor, verifier: () => Buff
   return { write, part, list, check, ask, context, boundary, binding, at };
 }
 
+/** Two calls that arrive together: both have begun and wait for the coverage of the source before one of them goes on. */
+export async function together(
+  db: Suite,
+  binding: string,
+  calls: [(suite: Suite) => Promise<Any>, (suite: Suite) => Promise<Any>],
+) {
+  // The use of a grant is noted once in five minutes. Without this line the note of the first call holds the second one back.
+  await db.admin.query("update access.client_grant set last_used_at = '2030-01-01Z'");
+  const gate = await db.connect("postgres");
+  await gate.query("begin");
+  await gate.query("select 1 from source.coverage where connection_id = $1 for update", [binding]);
+  const answers = Promise.all([calls[0](db), calls[1]({ ...db, app: await db.connect("aidar_app") })]);
+  const waiting = `select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`;
+  while ((await db.admin.query(waiting)).rows[0].n < 2) await new Promise((resolve) => setTimeout(resolve, 10));
+  await gate.query("commit");
+  return answers;
+}
+
 /** The report of a calendar without an entry, for a test that only needs the slot to be read. */
 export const emptyList = (binding: string, day: string, hour: string, change: Record<string, unknown> = {}) => {
   const last = { total: 0, outcome: "completed", until_day: null, ...change };
@@ -114,7 +132,7 @@ export const held = async (admin: pg.Client): Promise<Any[]> =>
   (
     await admin.query(
       `select t.entry_ref, t.series_ref, t.occurrence_on::text, t.provider_object_ref, t.last_reading, t.last_read_at, t.event_id,
-         e.state, e.row_version, e.health_subject_id, v.title, v.starts_at, v.ends_at, v.source_zone, v.fields, v.change_key
+         e.state, e.row_version, e.health_subject_id, e.health_also, v.title, v.starts_at, v.ends_at, v.source_zone, v.fields, v.change_key
        from life.external_target t join life.event e using (tenant_id, event_id)
        join life.event_version v on v.event_id = e.event_id and v.version_no = e.row_version
        where t.state = 'active' and t.purpose = 'calendar' order by coalesce(v.starts_at, (v.fields ->> 'first')::date), t.entry_ref`,
@@ -122,7 +140,14 @@ export const held = async (admin: pg.Client): Promise<Any[]> =>
   ).rows;
 /** A calendar that was never read, and no entry of it. */
 export async function emptyCalendar(admin: pg.Client) {
-  for (const table of ["ops.exception", "life.external_target", "life.reminder", "life.obligation", "report.daily_log"])
+  for (const table of [
+    "ops.exception",
+    "life.external_target",
+    "life.reminder",
+    "life.record_version",
+    "life.obligation",
+    "report.daily_log",
+  ])
     await admin.query(`delete from ${table}`);
   await admin.query("delete from ops.run where origin = 'operator'");
   await admin.query("delete from life.event_evidence");

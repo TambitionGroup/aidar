@@ -213,6 +213,45 @@ describe("the rows that go with a record", () => {
     expect((await stateOf("expense", expense_id as string)).persons).toEqual([]);
   });
 
+  it("are named up to fifty of them with the number of all, and the same request names only what the person still reads", async () => {
+    const case_id = await caseOf("The knee");
+    const bills = [];
+    for (let n = 0; n < 51; n++)
+      bills.push((await rows.make("life.expense", { description: `Bandage ${n}`, case_id })).expense_id as string);
+    expect((await set("case", case_id)).data.marked).toBe(51);
+    const key = randomUUID();
+    const version = (await stateOf("case", case_id)).row_version;
+    const first = (await clear("case", case_id, { key, version })).data.left;
+    expect([first?.total, first?.rows.length]).toEqual([51, 50]);
+    expect(first?.rows.map((row) => row.id)).toEqual(bills.toSorted().slice(0, 50));
+
+    const gone = first?.rows[3]?.id;
+    await db.admin.query("update life.expense set health_also = array[$2::uuid] where expense_id = $1", [
+      ...[gone, person("S-A4")],
+    ]);
+    const again = await clear("case", case_id, { key, version });
+    expect(again.outcome).toBe("replay");
+    expect(again.data.left).toEqual({ total: 51, rows: first?.rows.filter((row) => row.id !== gone) });
+  });
+
+  it("are named without their words when no source of these is left", async () => {
+    const visit = await entry("Visit the clinic", { person_wrote: true });
+    const { evidence_id } = await rows.make("source.evidence", { availability: "revoked" });
+    await rows.make("life.event_evidence", { event_id: visit, evidence_id, role: "support" });
+    await db.admin.query("update life.event_version set actor_kind = 'job' where event_id = $1", [visit]);
+    const case_id = await caseOf("The knee", [visit]);
+    const { obligation_id: item } = await rows.make("life.obligation", { event_id: visit, title: "Pay the clinic" });
+    await set("case", case_id);
+    const title = { neutral_key: "title.source_unavailable" };
+    expect((await clear("case", case_id)).data.left).toMatchObject({
+      total: 2,
+      rows: [
+        { kind: "deadline", id: item, title },
+        { kind: "event", id: visit, title },
+      ],
+    });
+  });
+
   it("are cleared in the order that they need, whatever the order of the request", async () => {
     const visit = await entry("Visit the clinic", { person_wrote: true });
     const case_id = await caseOf("The knee", [visit]);
@@ -290,7 +329,8 @@ describe("who may mark", () => {
     expect((await set("event", "event-1")).outcome).toBe("not_found");
     expect(await stateOf("event", id)).toEqual({ row_version: 1, persons: [] });
     await set("event", id);
-    expect((await clear("event", id, { as: "reader" })).outcome).toBe("denied");
+    // A record that is not theirs to change is refused before its version is compared.
+    for (const version of [2, 7]) expect((await clear("event", id, { as: "reader", version })).outcome).toBe("denied");
     expect((await clear("event", id, { as: "other" })).outcome).toBe("not_found");
     expect(await clear("event", id, { subject: who("U-A1").self })).toEqual(issue(["subject"], "not_marked"));
     expect(await stateOf("event", id)).toEqual({ row_version: 2, persons: [person("S-A3")] });

@@ -474,7 +474,7 @@ begin
       repeat_every = coalesce(i.repeat_every, o.repeat_every), repeat_unit = coalesce(i.repeat_unit, o.repeat_unit), repeat_from = coalesce(i.repeat_from, o.repeat_from),
       repeat_anchor = coalesce(i.repeat_anchor, life.local_day(i.due_on, i.due_at)), repeat_evidence_id = coalesce(i.repeat_evidence_id, o.repeat_evidence_id)
     where i.obligation_id = v_ids[1];
-    perform life.keep_item(v_ids[1], 'corrected', null, p_evidence, p_receipt);
+    perform life.keep_item(v_ids[1], 'joined', null, p_evidence, p_receipt);
     select * into strict x from life.item i where i.obligation_id = v_ids[1];
     return jsonb_build_object('next_item', jsonb_build_object('id', x.obligation_id, 'due', life.local_day(x.due_on, x.due_at)), 'no_next_item', 'already_there');
   end if;
@@ -601,7 +601,7 @@ begin
       -- The case of an item about other persons is not handed on, because the other item would have to be marked for them.
       || case when b.case_id is null and o.case_id is not null and ops.marker_key(o.health_subject_id, o.health_also) <@ ops.marker_key(b.health_subject_id, b.health_also)
          then jsonb_build_object('case_id', o.case_id) else '{}' end;
-    if v_set <> '{}' then perform life.change_item(p_by, v_set, 'corrected', null, p_evidence, p_receipt, p_operation); end if;
+    if v_set <> '{}' then perform life.change_item(p_by, v_set, 'joined', null, p_evidence, p_receipt, p_operation); end if;
   end if;
   perform life.keep_first(p_item);
   update life.obligation x set state = 'cancelled', replaced_by_id = p_by, closure_evidence_id = p_evidence, row_version = o.row_version + 1 where x.obligation_id = p_item;
@@ -650,17 +650,52 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
       join source.evidence s on s.evidence_id = v.evidence_id and s.kind <> 'user_statement'
     where v.action not in ('done', 'cancelled', 'reopened', 'withdrawn') order by 1)
 $$;
--- Whether a person wrote or confirmed the words. A next item that came with their done has the words of the one before.
+-- Whether a person entered, corrected or confirmed an event, or chose its amount. Taking it back or marking it says nothing about its words.
+create function life.event_worded(p_event uuid) returns boolean
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select exists (select 1 from life.event_version v where v.event_id = p_event and v.actor_kind = 'user' and v.change_key not in ('event.withdrawn', 'event.classified'))
+$$;
+-- The same for an item. Its priority and what it waits for are no words of its source. A next item that came with the done of a
+-- person has the words of the one before.
 create function life.item_worded(p_item uuid) returns boolean
 language sql stable set search_path = pg_catalog, life, pg_temp as $$
   with recursive chain (id, previous_id, event_id) as (
     select o.obligation_id, o.previous_id, o.event_id from life.item o where o.obligation_id = p_item
     union select o.obligation_id, o.previous_id, o.event_id from chain c join life.item o on o.obligation_id = c.previous_id
   )
-  select exists (select 1 from chain c join life.event_version v on v.event_id = c.event_id where v.actor_kind = 'user' and v.change_key not in ('event.withdrawn', 'event.classified')
-      and not exists (select 1 from life.event e where e.event_id = c.event_id and e.for_item_id is not null))
+  select exists (select 1 from chain c join life.event e on e.event_id = c.event_id and e.for_item_id is null where life.event_worded(e.event_id))
     or exists (select 1 from chain c join life.record_version v on v.record_kind = 'deadline' and v.record_id = c.id
       where v.actor_kind = 'user' and (v.action in ('entered', 'corrected', 'confirmed') or v.action = 'recorded' and c.previous_id is null))
+$$;
+
+-- An event that has sources of which none can be used is in no list and no count (Data Design 08, folder rule 16). Its page stays,
+-- without its words unless they are those of a person.
+create function life.event_held(p_event uuid) returns boolean
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select exists (select 1 from life.event_evidence x where x.event_id = p_event)
+    and not exists (select 1 from life.event_evidence x join source.evidence s on s.evidence_id = x.evidence_id where x.event_id = p_event and s.availability in ('available', 'unverified'))
+$$;
+create function life.event_withheld(p_event uuid) returns boolean
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select life.event_held(p_event) and not life.event_worded(p_event)
+$$;
+-- An open item is never on hold, because its day does not go away with a file. Without any source its words are withheld, unless a
+-- person gave them.
+create function life.item_withheld(p_item uuid) returns boolean
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select s.ids <> '{}' and not exists (select 1 from source.evidence e where e.evidence_id = any (s.ids) and e.availability in ('available', 'unverified')) and not life.item_worded(p_item)
+  from (select life.item_sources(p_item) as ids) s
+$$;
+-- The words of an open item. Every reading takes them from here: its page and its list, Home, the log, the brief and search. What
+-- is about somebody's health stands on the Health pages only. Whom a person said that it waits for is the word of that person.
+create function life.item_words(p_item uuid, out title jsonb, out party text, out amount jsonb, out withheld boolean) returns record
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select case when x.health then '{"neutral_key": "title.health_follow_up"}'::jsonb when x.lost then '{"neutral_key": "title.source_unavailable"}' else jsonb_build_object('text', x.title) end,
+    case when not x.health and (not x.lost or exists (select 1 from life.record_version v where v.record_kind = 'deadline' and v.record_id = p_item and v.actor_kind = 'user'
+      and v.action = 'waiting' and v.fields ->> 'waiting_on' = x.waiting_on)) then x.waiting_on end,
+    case when not x.health and not x.lost and x.amount is not null then jsonb_build_object('amount', life.money_text(x.amount), 'currency', x.currency) end, x.lost
+  from (select o.title, o.waiting_on, o.amount, o.currency, o.health_subject_id is not null as health, life.item_withheld(o.obligation_id) as lost from life.item o
+    where o.obligation_id = p_item offset 0) x
 $$;
 
 ------------------------------------------------------------------------------------------------------------------------
@@ -719,8 +754,16 @@ $q$),
 -- entry beside it.
 select ops.swap_text('report.record_state(text, uuid)', $q$select o.row_version, o.health_subject_id, true,
       array(select x.evidence_id from life.event_evidence x where x.event_id = o.event_id)$q$, $q$select o.row_version, o.health_subject_id, o.state <> 'withdrawn', life.item_sources(o.obligation_id)$q$);
-select ops.swap_text('report.found_json(text, uuid, text[], timestamptz, timestamptz, text)', $q$not exists (select 1 from life.obligation o join life.event_version v on v.event_id = o.event_id
-    where o.obligation_id = p_id and v.actor_kind = 'user')$q$, 'not life.item_worded(p_id)');
+select ops.swap_text('report.found_json(text, uuid, text[], timestamptz, timestamptz, text)', x.was, x.now, x.places) from (values
+  (1, 1, $q$      when v_lost and not v_health then '{"neutral_key": "title.source_unavailable"}' when not v_health$q$,
+    $q$      when p_kind = 'obligation' then (select w.title from life.item_words(p_id) w) when not v_health$q$),
+  (2, 1, $q$'waiting_on', case when not v_health and not v_lost then r.waiting_on end$q$, $q$'waiting_on', (select w.party from life.item_words(p_id) w where p_kind = 'obligation')$q$),
+  (3, 1, $q$  -- The words of an open item go with its last source, unless a person wrote or approved them. Its type and its day stay.
+  v_lost := p_kind = 'obligation' and s.lost is not null and not exists (select 1 from life.obligation o join life.event_version v on v.event_id = o.event_id
+    where o.obligation_id = p_id and v.actor_kind = 'user');
+$q$, ''),
+  (4, 1, $q$
+  v_lost   boolean;$q$, '')) x (no, places, was, now) order by x.no;
 select ops.swap_text('report.candidates(timestamptz, text, text[], timestamptz)', $q$v.version_no = e.row_version where e.state <> 'withdrawn'
 $q$, $q$v.version_no = e.row_version where e.state <> 'withdrawn' and e.for_item_id is null
 $q$);
@@ -743,6 +786,55 @@ select ops.swap_text('api.get_event(jsonb)', $q$  v_data := life.event_detail(co
   $q$  v_id := coalesce((select e.for_item_id from life.event e where e.event_id = v_id), v_id);
   v_data := life.event_detail(coalesce((select o.event_id from life.obligation o join life.event e on e.event_id = o.event_id and e.for_item_id is null
     where o.obligation_id = v_id), v_id), v_at, v_zone);$q$);
+-- Home, the log and the page of an item take its words from the one function. An event without a source is in no list of Home.
+select ops.swap_text('life.describe_record(text, uuid, text[], bigint, timestamptz, text)', x.was, x.now, x.places) from (values
+  (1, 1, $q$  o        record;
+begin$q$, $q$  o        record;
+  v_title  jsonb;
+  v_party  text;
+begin$q$),
+  (2, 1, $q$    v_health := o.health_subject_id is not null;
+$q$, $q$    v_health := o.health_subject_id is not null;
+    select w.title, w.party into v_title, v_party from life.item_words(p_id) w;
+$q$),
+  (3, 1, $q$case when o.waiting_on is null or v_health then 'why.overdue' else$q$, $q$case when v_party is null then 'why.overdue' else$q$),
+  (4, 1, $q$then case when v_health then 'why.waiting'$q$, $q$then case when v_party is null then 'why.waiting'$q$),
+  (5, 1, $q$jsonb_build_object('party', o.waiting_on)$q$, $q$jsonb_build_object('party', v_party)$q$),
+  (6, 1, $q$case when v_health then null else o.waiting_on end as party$q$, $q$v_party as party$q$),
+  (7, 1, $q$                  when not v_health then jsonb_build_object('text', r.title)$q$, $q$                  when p_kind = 'obligation' then v_title
+                  when not v_health then jsonb_build_object('text', r.title)$q$)) x (no, places, was, now) order by x.no;
+select ops.swap_text('life.unfinished(timestamptz, text)', $q$when k.health_subject_id is null then jsonb_build_object('key', 'next.waits_for', 'params', jsonb_build_object('party', k.waiting_on)) else '{"key": "next.waits"}' end$q$,
+  $q$else coalesce((select jsonb_build_object('key', 'next.waits_for', 'params', jsonb_build_object('party', w.party)) from life.item_words(k.object_id) w where w.party is not null),
+          '{"key": "next.waits"}') end$q$);
+select ops.swap_text('life.record_buckets(timestamptz, text)', $q$    and (i.obligation_id is not null or e.state not in ('cancelled', 'done', 'withdrawn'))$q$,
+  $q$    and (i.obligation_id is not null or e.state not in ('cancelled', 'done', 'withdrawn') and not life.event_held(e.event_id))$q$);
+select ops.swap_text('life.record_buckets(timestamptz, text)', $q$and (v.starts_at >= day.starts or v.ends_at > day.starts)$q$,
+  $q$and (v.starts_at >= day.starts or v.ends_at > day.starts) and not life.event_held(e.event_id)$q$);
+select ops.swap_text('report.entry_json(report.daily_log)', x.was, x.now, x.places) from (values
+  (1, 1, $q$  v_title  text;$q$, $q$  v_title  text;
+  v_words  jsonb;$q$),
+  (2, 1, $q$select o.title into v_title from life.obligation o where o.obligation_id = l.object_id;$q$, $q$select w.title into v_words from life.item_words(l.object_id) w;$q$),
+  (3, 1, $q$case when l.health_subject_id is null and v_title is not null then$q$, $q$case when l.health_subject_id is null and v_words is not null then v_words
+                  when l.health_subject_id is null and v_title is not null then$q$)) x (no, places, was, now) order by x.no;
+select ops.swap_text('life.record_detail(uuid, text)', x.was, x.now, x.places) from (values
+  (1, 1, $q$  p life.proposal;$q$, $q$  w record;
+  p life.proposal;$q$),
+  (2, 1, $q$  if found then
+    if o.health_subject_id is null then$q$, $q$  if found then
+    select * into strict w from life.item_words(p_id);
+    if o.health_subject_id is null then$q$),
+  (3, 1, $q$v_facts || life.fact('waiting_on', o.waiting_on, null, 'original', null)$q$,
+    $q$v_facts || case when w.party is null then '[]' else jsonb_build_array(life.fact('waiting_on', w.party, null, 'original', null)) end$q$),
+  (4, 1, $q$case when o.health_subject_id is null then jsonb_build_object('text', o.title) else '{"neutral_key": "title.health_follow_up"}' end$q$, 'w.title')) x (no, places, was, now) order by x.no;
+select ops.swap_text('life.event_detail(uuid, timestamptz, text)', x.was, x.now, x.places) from (values
+  (1, 1, $q$  v_health   boolean;$q$, $q$  v_health   boolean;
+  v_lost     constant boolean := life.event_withheld(p_event);$q$),
+  (2, 1, $q$    v_facts := v_facts || life.fact('issuer', e.issuer, null, 'original', null)
+      || life.fact('instance_ref', '•••' || right(e.instance_ref, 3), null, 'original', null)$q$, $q$    if not v_lost then
+      v_facts := v_facts || life.fact('issuer', e.issuer, null, 'original', null) || life.fact('instance_ref', '•••' || right(e.instance_ref, 3), null, 'original', null);
+    end if;
+    v_facts := v_facts$q$),
+  (3, 1, $q$case when v_health then life.neutral_title(e.event_id) else$q$, $q$case when v_health then life.neutral_title(e.event_id) when v_lost then '{"neutral_key": "title.source_unavailable"}' else$q$)) x (no, places, was, now) order by x.no;
 drop function ops.swap_text(regprocedure, text, text, integer);
 
 grant execute on function life.local_day(date, timestamptz), life.today(), life.next_date(date, integer, text, integer), life.item_needs(text, text),
@@ -752,4 +844,5 @@ grant execute on function life.local_day(date, timestamptz), life.today(), life.
   life.change_item(uuid, jsonb, text, text, uuid, uuid, text), life.chain_events(uuid), life.same_period(date, date, integer, text),
   life.waiting_next(text, text, text, date, uuid[]), life.make_next(uuid, uuid, uuid), life.end_item(uuid, text, date, text, uuid, uuid, text, boolean),
   life.reopen_item(uuid, uuid, uuid, text), life.withdraw_item(uuid, text, uuid, uuid, text), life.take_back_next(uuid, uuid, uuid, text),
-  life.replace_item(uuid, uuid, uuid, uuid, text), life.join_next(uuid, uuid, date, uuid, uuid), life.item_sources(uuid), life.item_worded(uuid) to aidar_app;
+  life.replace_item(uuid, uuid, uuid, uuid, text), life.join_next(uuid, uuid, date, uuid, uuid), life.item_sources(uuid), life.event_worded(uuid), life.item_worded(uuid),
+  life.event_held(uuid), life.event_withheld(uuid), life.item_withheld(uuid), life.item_words(uuid) to aidar_app;

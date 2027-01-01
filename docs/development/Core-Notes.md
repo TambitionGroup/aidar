@@ -322,7 +322,7 @@ Built from PR 2 at ce305515: Data Design 09 (An amount that waits for a person),
 | PA04-6 | The group completed of the outcomes needs an entry of the log when an item is closed. Closing an item is PA-02 | PA-02 |
 | PA04-7 | Activity puts all receipts or audit rows of a workspace in order before it takes a page: 66 and 94 ms with 100,000 rows each. In the other form one plan took more than 8 seconds while the table had no statistics | When a workspace holds more than 500,000 rows |
 | PA04-8 | With 50,000 entries of the log and 144 a day Home takes 320 ms and the Daily Log 290 | If such days are seen in use |
-| PA04-9 | Review, L1: while the source of an amount is out of scope, another amount can stand without a question, and it still stands when the source returns. Data Design 09 rule 2 does not say what applies while a source is on hold | Before a real drive is connected |
+| PA04-9 | Review, L1: while the source of an amount is out of scope, another amount can stand without a question, and it still stands when the source returns. Settled in Data Design 09, rule 7: the amount keeps its place and is withheld | PA-02 part B |
 | PA04-10 | Review, L2: Activity shows every member of a workspace the receipts and audit rows of an account closure and the refused writes of another member's client | Before a second person uses a workspace, with PA04-2 |
 | PA04-11 | Review, L3: an entry written before a Home was read and committed after it is older than the visit which that Home sets, so since_last_visit never lists it. It stays in the Daily Log | Next version |
 
@@ -347,7 +347,7 @@ Built from PR 2 at ce305515. The step is several times as large as the ones befo
 | Part | What it brings | Acceptance sentences of the plan row that it answers |
 | --- | --- | --- |
 | A Open items | Roles aidar_marker and aidar_closer, order 3a of Data Design 16, ops.mark_health and its route, GET /tasks, GET /tasks/{id}, the state of an open item, repetition, two deadlines of one case, a later document that joins | An open item can be done, cancelled and opened again. A verified repeating item goes on. Marking a case for health hides every row that holds its words. Two deadlines of one case each have a task of their own. A later document joins only the same policy |
-| B Records and cases | POST /records and /records/similar, facts that a person states, correcting and withdrawing, one vehicle history for each purchase, closing and reopening a case, its experience | An entered record never doubles one that exists, and can be corrected and withdrawn. A fact that a person stated is marked so and enters no verified total. A case is closed with its outcome by a person only |
+| B Records and cases (built by thread C) | POST /records and /records/similar, facts that a person states, correcting and withdrawing, one vehicle history for each purchase, closing and reopening a case, its experience | An entered record never doubles one that exists, and can be corrected and withdrawn. A fact that a person stated is marked so and enters no verified total. A case is closed with its outcome by a person only |
 | C Proposals | GET /proposals and the decisions, lists, retry, entries and rules said in an AI client, the three switches, what counted at once | No effect leaves without an approval. A paused or uncertain effect is pending, a failed one a processing failure, neither repeated. A decision binds one revision, a list reports a result per item, a retry needs a check. With every switch off nothing counts before a person confirms it |
 | D Calendar and notices | A calendar or task change, the difference between Aidar and a provider, GET /agenda with overlaps, urgent notices and their closing | A corrected appointment stays one appointment. An urgent notice stands first, counts once and is closed only by a person. An affected vehicle keeps its notice until it is repaired. The counts of FX-DAY-0212 and FX-HOME-0412 come out as published |
 
@@ -411,6 +411,11 @@ The contract of all parts comes first, in commits of its own, because the phone 
 | 37 | The cursor names the last row of the page. When that row is gone the answer is STALE_CURSOR | A row that was closed in between moves no other one out of the pages |
 | 38 | The reasons and notes of a marked item are not on its page outside Health | They are words of the person about the health of somebody |
 | 39 | sign_in_with names google and microsoft. Another provider is left out | The contract has these two |
+| 40 | When every source of an open item is gone, its title, its amount, the other party and every other text of the source are withheld in every reading, unless a person entered, approved or corrected it. The item, its type, its date and its place in the counts stay. Every reading takes the words from life.item_words | Data Design 08, folder rule 16, and row N308 of PR 2. A date does not go away with a file |
+| 41 | A priority, a waiting state, a marker or a joining that a person gave is no correction of the words. Whom a person said that the item waits for, and the reason a person gave, are words of that person and stay | The same |
+| 42 | An entry with sources of which none is left is in no list and no count, and no reminder or agenda of Home names it. Its page stays, without its words | The same |
+| 43 | Taking over an item and becoming the next one are versions with the action joined | They are no correction by the person |
+| 44 | A bill is done by the word of the person. An invoice that the person issued needs its settlement | Row N308 of PR 2, point 10 |
 
 | No. | Logged, not built | Needed by |
 | --- | --- | --- |
@@ -422,16 +427,39 @@ The contract of all parts comes first, in commits of its own, because the phone 
 | PA02-6 | The search document of an open item | KD-05 |
 | PA02-7 | replace_item leaves the case behind when the markers do not fit, and says so nowhere | Part D |
 | PA02-8 | The other date of a joined source beside the date of a person is not shown as a difference yet | Part D |
-| PA02-9 | The repetition of an item that belongs to a document cannot be stated by the person | Part B |
+| PA02-9 | The repetition of an item that belongs to a document cannot be stated by the person. Settled by PR 2: the person can state it, which writes a version of the item and changes nothing in the event | Part B |
 | PA02-10 | record_event raises row_version of an item to pending_approval without a version of its own. The page shows it with the next one as found | Next version |
-| PA02-11 | Home and the Daily Log still show the words of an open item whose source is gone | Design question for PR 2 |
-| PA02-12 | INVALID with still_named cannot name the other record | Design question for PR 2 |
+| PA02-12 | INVALID with still_named says only that another record carries the person. Settled by PR 2: it stays so | None |
 | PA02-13 | Cancelling the whole series leaves an existing next item as it is | Next version |
 | PA02-14 | Another day for an item with a time takes the time away, because the form has a day only | Next version |
 | PA02-15 | unwritten names the changes of the record itself and not those of the entries of a marked case | Part D |
 | PA02-16 | A statement of a person can be left without a record in a rare race of two reopenings | Next version |
 | PA02-17 | Reminders on a case | Part B |
-| PA02-18 | access.job_listed reads two tables of all workspaces and is missing in the table of Data Design 04, rule 5 | Design question for PR 2 |
+| PA02-18 | access.job_listed reads two tables of all workspaces. Settled by PR 2: the table of Data Design 04, rule 5, has the row | None |
+| PA02-19 | In the history of an item whose words are withheld, whom it waits for is withheld also in a version that the person wrote. The row above shows it | Next version |
+| PA02-20 | api.open_original writes no audit row. API 05 and TA SAFE-02 ask for one row for each opening and each refusal, before the redirect (choice 31 of Slice-Notes.md left it for later, and row N314 of PR 2 asks for the same on the folder of the Inbox) | Part C, in any case before live data |
+| PA02-21 | Marking the open item of a repeating series for health leaves the earlier done items readable without health rights, with the same title. A mark never goes from a row to what it points to. The page that marks could offer the earlier items (review R2-1) | Before a second person uses a workspace |
+| PA02-22 | A repetition is at most every 99 in the contracts and every 1000 in the database. Nothing stores more than 99 today (review R2-2) | Before a step takes a repetition from a document |
+| PA02-23 | Removing a Drive folder leaves an open upload in it until it expires (review R2-3, closer.db.test.ts) | KD-02, next version |
+
+| Check of PA-02 part A | Result |
+| --- | --- |
+| Related tests during the step | PASSED |
+| Mutation checks | 83 deliberate errors in the migrations 0056 to 0061, one at a time. 66 were found by the tests as they were, and new cases found 15 more. 2 are left without an effect on a result: a condition that another one repeated, which is gone, and a guard in life.item_row for the amount of a withheld item, which begins to matter with the change of PA04-9. One of the new tests found an error by chance, because it took the first of several lines of one time. It was corrected and its checks repeated |
+| Upgrade of a database with rows, from 0055 to 0061 | PASSED, 375 rows in 35 tables, 20:52 UTC on 1 January 2027. The differences are the new empty columns |
+| Bootstrap once more after every migration, as in an upgrade | FAILED at first, found by thread B: the check still expected the three functions of aidar_closer with aidar_ctx. Corrected, with a test |
+| Projects L1, L2 and L3, full local run | PASSED, 2,998 of 2,998 (645, 1,915 and 438), 20:53 UTC on 1 January 2027 |
+| Project L4, interface | PASSED, 311 tests, 20:57 UTC |
+| Type check, lint, scan, contracts, fixtures, build | PASSED |
+| Time on the local database with 300 open items, half of them without a source | 50 rows of GET /tasks in 120 to 180 ms, GET /home in 375 ms, GET /daily-log in 365 to 440 ms |
+| Full GitHub run | PASSED at ba89bdd, 21:07 UTC on 1 January 2027. At the corrected head 7ab4663 the first try FAILED with 1 of 3,311 tests, 21:33 UTC, and the second try of the same commit PASSED with 3,311 of 3,311, 21:46 UTC |
+| The test that failed by chance | It looked for three digits of a withheld amount in the whole answer, and a random ID held them. The product was right. It and one more test now look at the answer without its IDs, 16 of 16 PASSED |
+| Independent review, round 1 by ChatGPT, 21:18 UTC | NOT PASSED, one blocker. The record names GPT-6.1 Sol, as shown by its environment. The reasoning effort was not visible to it. It ran none of the projects L1 to L4 and names the files that it did not read in full |
+| The blocker, confirmed by a test that failed first | The release before let an open item name the event of a case. The upgrade left the first one there and put a later one beside the event, so neither named its case, and a date could not be corrected. Now every item of a case names the case after the upgrade. Without the row of its case it stands beside the event. No function of the release before wrote such a row, so only a row made another way could be affected |
+| Independent review, round 2 by Sonnet, 21:59 UTC | PASSED at 2dd30e2, no blocking finding. It read the files that round 1 did not read in full, ran 3,311 of 3,311 tests, and searched 448 readings after 844 random steps for a word of a hidden item. Three points logged: PA02-21 to PA02-23 |
+| Joined with the pages of tasks and dates (pull request 24 at 5bc49b0, passed in round 3 of 3) | Three lines of the pages know the state of a withdrawn item. The other changes of thread C for this service come with PA-01 |
+| Neon test project | NOT_RUN |
+| Real providers, unattended runs, physical devices | NOT_RUN |
 
 | For parts B to D, agreed between the threads on 1 January 2027 | Part |
 | --- | --- |
@@ -443,7 +471,10 @@ The contract of all parts comes first, in commits of its own, because the phone 
 | A field on the difference says what "Use the value before the change" does | D |
 | life.event_not_same, the reading calendar_emptied, and POST calendar-proposals of a record | D |
 | source.mute_sender when an urgent notice is corrected and the marks of its sender shall not count | D |
+| An amount whose sources are only out of scope keeps its place and is withheld, and no other amount takes it for that reason (PA04-9) | B |
+| The answer of a person about an emptied calendar is no correction of the words of an entry: life.event_worded leaves its change keys out | D |
+| A report and a check write into last_reading only the values of their own change. The difference also gives what the latest attempt read | D |
 
 ## Next action
 
-Stage 3 was approved on 1 January 2027. Order here: PA-02 in its four parts. PA-01 went to thread C on the same day, with its contract, service and page, and migrations from 0086 until they join. This thread keeps the common branch and gives the final numbers. Then stop for the Owner gate. The points that each part has to settle first stand in the tables "Logged, not built" above.
+Stage 3 was approved on 1 January 2027. Order here: PA-02, parts A, C and D. Part B and PA-01 went to thread C on the same day, whole, with migrations from 0092 and from 0086 until they join. The split into four parts and the count of the review rounds stay. This thread keeps the common branch and gives the final numbers. Then stop for the Owner gate. The points that each part has to settle first stand in the tables "Logged, not built" above.

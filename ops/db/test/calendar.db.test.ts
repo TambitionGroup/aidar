@@ -1,7 +1,17 @@
 // XO-03: a calendar is read as a state. An operator lists the whole window, and Aidar compares the list with what it holds
 // (Data Design 08, Reading a calendar; API 07, report_calendar).
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { allDay, calendarRun, type Entry, emptyCalendar, entry, held, LIST, occurrence } from "./calendar-run.ts";
+import {
+  allDay,
+  calendarRun,
+  type Entry,
+  emptyCalendar,
+  entry,
+  held,
+  LIST,
+  occurrence,
+  together,
+} from "./calendar-run.ts";
 import type { Actor } from "./seed.ts";
 import { seedSources } from "./slice-seed.ts";
 import { connectClient, keepSessions, useDatabase } from "./suite.ts";
@@ -188,6 +198,23 @@ describe("what a list may not say", () => {
     const other = await list(DAY, [entry("x-1", DAY)], { kind: "near", hour: "10", name: { list_ref: "other" } });
     expect(other).toEqual(issue(["list_ref"], "issue.other_list"));
     expect(await held(db.admin)).toHaveLength(1);
+  });
+  it("is another calendar also when the first lists of two calendars arrive together", async () => {
+    const first = (list_ref: string, hour: string) => (suite: typeof db) =>
+      calendarRun(
+        suite,
+        () => a,
+        () => operator,
+      ).list(DAY, [entry(list_ref, DAY, "15:00")], { hour, name: { list_ref } });
+    const answers = await together(db, run.binding(), [first("one", "09"), first("two", "10")]);
+    expect(answers.map((x) => x.outcome).sort()).toEqual(["committed", "invalid"]);
+    expect(answers).toContainEqual(issue(["list_ref"], "issue.other_list"));
+    const kept = answers[0].outcome === "committed" ? "one" : "two";
+    expect((await held(db.admin)).map((x) => x.entry_ref)).toEqual([kept]);
+    const { rows } = await db.admin.query("select list_ref from source.connection where connection_id = $1", [
+      run.binding(),
+    ]);
+    expect(rows).toEqual([{ list_ref: kept }]);
   });
   it("is an entry that ends before it starts, an unknown zone, or a series without its date", async () => {
     const wrong = async (change: Entry) =>
