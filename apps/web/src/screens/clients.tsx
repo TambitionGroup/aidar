@@ -283,7 +283,6 @@ function ChangeWork({ writers, labels, tell, close }: ChangeProps) {
         tone: "failed",
         words: t("work_moved", { now: nameOf(now.client), chosen: nameOf(client) }),
       });
-    if (!isUnsure(sent.failure)) store.open(CLIENTS);
     tell({ tone: "failed", words: t(isUnsure(sent.failure) ? "outcome_unknown" : "not_saved") });
   };
   return (

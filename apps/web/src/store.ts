@@ -217,12 +217,12 @@ export function createStore(onOtherPerson: () => void) {
   ): Promise<Sent<Value> | null> {
     const answer = await change<{ data: Value }>(path, body, method);
     if (!answer) return null;
-    if ("failure" in answer) {
+    if ("failure" in answer && isUnsure(answer.failure)) {
       // After a lost answer the service says itself whether the change arrived.
-      if (isUnsure(answer.failure)) await open(shown);
-      if (answer.failure !== "STALE_VERSION") return answer;
+      await open(shown);
+      return answer;
     }
-    // Every other answer may rest on what was just changed.
+    // Every other answer may rest on what was just changed. A refusal says that the shown copy is no longer right.
     const shownKey = keyOf(shown);
     const { [shownKey]: own } = state.answers;
     set({ answers: own ? { [shownKey]: own } : {} });
