@@ -22,6 +22,7 @@ Thread A: DD-01, DD-02, DD-03, DD-04, PA-04, PA-02. Baseline: PR 2, at the commi
 | XO-02 (thread B) | 0054, 0055 | Joined after review round 2 of 3 and a full GitHub run, both passed at 47e0566. Neon passed at b39f285 on 1 January 2027 at 18:01 UTC, run 53176805587: upgrade from a12d2fc and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
 | PA-02 part A | 0056 to 0061, and the roles aidar_marker and aidar_closer of the project default owner | Joined at adf3b12 with the pages of tasks and dates (pull requests 23 and 24). Round 1 of 3 by ChatGPT found one blocker, round 2 by Sonnet passed, the full GitHub run passed at adf3b12, 22:10 UTC on 1 January 2027. Corrected with 0063 after it (section PA-02). Neon NOT_RUN. Read section PA-02 below |
 | XO-03 (thread B) | 0062 | Joined at ac359b4 after review round 3 of 3 (at d256c06) and a full GitHub run at ac359b4, 22:13 UTC on 1 January 2027. The commits after d256c06 are read in round 1 of XO-05. Neon NOT_RUN. Notes: Sources-Notes.md |
+| PA-01 (thread C), with the pages of pull request 24 (proposals, what counts at once, cases, urgent notices, records, the emptied calendar) | 0064 to 0067, and 0068 for the emptied calendar | Joined from 4fcfce1 with new numbers only (they were 0086 to 0090). Round 1 of PA-01 by ChatGPT found one blocker, which is corrected. Round 2 by Sonnet passed for the service, the page and delivery 5. The full GitHub run passed at 4fcfce1, 22:43 UTC on 1 January 2027. Neon NOT_RUN. Notes: Phone-Health-Notes.md |
 
 ## DD-01
 
