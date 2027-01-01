@@ -6,6 +6,41 @@ const cursor: Param = { name: "cursor", in: "query", schema: "Cursor" };
 
 export const phoneRoutes: readonly Operation[] = [
   {
+    id: "getInbox",
+    method: "get",
+    path: "/api/v1/inbox",
+    principal: "user",
+    summary:
+      "The files that wait, the counts of the last seven days and the folders that take a file. A file that nobody has sorted is here for the owner of its source alone.",
+    params: [{ name: "group", in: "query", schema: "InboxGroup" }, cursor],
+    answer: { kind: "read", schema: "Inbox" },
+    errors: ["STALE_CURSOR"],
+  },
+  {
+    id: "checkInbox",
+    method: "post",
+    path: "/api/v1/inbox/{id}/check",
+    principal: "user",
+    summary: "Check now: read one Inbox folder of the caller at the provider inside this request.",
+    write: true,
+    params: [id],
+    answer: { kind: "write", schema: "InboxCheck" },
+    errors: ["DENIED", "CAPABILITY_BLOCKED", "NOT_FOUND", "CONFLICT_KEY", "INVALID"],
+  },
+  {
+    id: "decideIntake",
+    method: "post",
+    path: "/api/v1/intake/{id}/decisions",
+    principal: "user",
+    summary:
+      "Whose a file is and whether it concerns health, that it is not to be read, or that it is an original. Only a person answers.",
+    write: true,
+    params: [id],
+    body: "IntakeDecisionInput",
+    answer: { kind: "write", schema: "IntakeReceipt" },
+    errors: ["DENIED", "NOT_FOUND", "CONFLICT_KEY", "STALE_VERSION", "INVALID"],
+  },
+  {
     id: "getExamination",
     method: "get",
     path: "/api/v1/health/{subject}/examinations/{id}",

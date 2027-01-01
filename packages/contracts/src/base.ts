@@ -162,6 +162,15 @@ export const ErrorResult = z.union([
     code: z.enum(errorCodes.filter((c) => c !== "STALE_VERSION") as [string, ...string[]]),
     message_key: z.enum(messageKeys.filter((k) => k.startsWith("code.")) as [MessageKey, ...MessageKey[]]),
     issues: z.array(Issue).max(20).optional(),
+    candidates: z
+      .array(object({ intake_id: Id, name: Label, folder_class: FolderClass }))
+      .max(5)
+      .optional()
+      .describe("The files that carry the name that was given. Ask the person which one"),
+    not_every_source_read: z
+      .literal(true)
+      .optional()
+      .describe("A folder of this account cannot be read by Aidar now. It does not say that the file lies there"),
     retry_after_seconds: z.int().min(1).optional(),
   }),
   object({
