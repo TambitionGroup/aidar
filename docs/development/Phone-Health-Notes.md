@@ -134,7 +134,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D11 | Activity has no tab Effects yet and says so below the runs. | The contract has no group for it. It comes with the writes at a provider (XO-05). |
 | D12 | Every request of Home names the kind of device (phone, tablet, desktop). | The last visit is kept for each kind (A-97). A tablet is a touch device whose shorter side has 600 points or more. |
 | D13 | In the log a client is named only when the entry was said through it. For what a client read from a source, the line says "An AI client from" and the source. | The origin of such an entry names the source and not the client. |
-| D14 | Until the page of the proposals is built (PA-02), a proposed change leads to the place of that page, from Today, from the log and from a page of knowledge. | The ID is the one of a proposal. The page of a record would answer "not found". The place says that it comes later. |
+| D14 | Until the page of the proposals is built (PA-02), a proposed change opens on the page of a record, from Today, from the lists, from the log and from a page of knowledge. | `GET /events/{id}` answers for the ID of a proposal and gives the value before and after. An earlier form led to the place of the later page, where the change could not be seen (review of UX-02, MF-1). |
 
 ### Logged, not decided here
 
@@ -142,3 +142,8 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | --- | --- | --- |
 | D-L1 | Confirm, correct and withdraw an entry that a client reported; the activity of five weeks; search in the log | The steps that bring the routes: KD-09, CP-05, statistics |
 | D-L2 | A run of Activity has no marker, no "not eligible" and no filter in the contract | Next version |
+| D-L3 | The sheet that closes a line keeps the version it opened with: after a refusal it has to be opened again (L1 of the review). | With PA-02 |
+| D-L4 | The sheet offers all six reasons for every kind of line (L2). | Next version |
+| D-L5 | "What changed" has no view since the brief cutoff, and no line for a missing brief (L4). | With PA-03 |
+| D-L6 | A correction in the log has no link to the entry that it corrects (L5). The name of the client of a reported entry is not sent (L3, PA-04). | Next version |
+| D-L7 | Signing out is hard to find: the button stands only at the very bottom of All of Aidar and of Settings (first real sign-in on the test deployment, 1 January 2027). | A coming step of stage 3 |

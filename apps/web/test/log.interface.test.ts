@@ -296,7 +296,7 @@ describe("the Daily Log", () => {
     expect(bar).toBe("Items by outcome: Completed 1, Deferred 1, Pending 3");
   });
 
-  it("leads from an item to what its next action names, and from a proposal to the place of the proposals", async () => {
+  it("leads from an item to what its next action names, and from a proposal to its own page", async () => {
     const given = outcomes({
       failed: [1, "Task", { key: "next.stays_open" }],
       pending: [1, "Statement", { key: "next.your_answer" }],
@@ -314,7 +314,7 @@ describe("the Daily Log", () => {
     const way = (name: string) => page.getByRole("link", { name, exact: true }).getAttribute("href");
     expect(await way("Task")).toBe("/sources");
     expect(await way("Statement")).toBe(`/claim/${RECORD}`);
-    expect(await way("Move the appointment")).toBe("/proposals");
+    expect(await way("Move the appointment")).toBe(`/item/${RECORD}`);
     expect(await way("Garage")).toBe(`/item/${RECORD}`);
   });
   it("keeps the time of the event apart from the recording, and says where each entry comes from", async () => {

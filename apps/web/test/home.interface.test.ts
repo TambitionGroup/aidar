@@ -87,9 +87,20 @@ describe("the counts on the screen", () => {
     const { snapshot } = await json(a, "/api/v1/home");
     const list = await json(a, `/api/v1/attention?snapshot=${snapshot}&bucket=${bucket}`);
     expect(await page.locator(".shown").getAttribute("data-shown")).toBe(figure);
-    const way = (row: Body) => (row.next_action?.kind === "review_change" ? "/proposals" : `/item/${row.record_id}`);
-    expect(await rowsOf(page)).toEqual(list.data.rows.map(way));
+    expect(await rowsOf(page)).toEqual(list.data.rows.map((row: Body) => `/item/${row.record_id}`));
     expect(await page.locator(".filters a[aria-current=page] b").innerText()).toBe(figure);
+  });
+  it("open a proposed change with the value before and the value after", async () => {
+    const { page, open } = await phone(a);
+    await open("/attention?bucket=approval_needed");
+    const { snapshot } = await json(a, "/api/v1/home");
+    const { data } = await json(a, `/api/v1/attention?snapshot=${snapshot}&bucket=approval_needed`);
+    const proposed = data.rows.find((row: Body) => row.next_action?.kind === "review_change");
+    await tap(page, `main a[href='/item/${proposed.record_id}']`);
+    await settled(page);
+    const words = await textOf(page);
+    expect(words).toContain("14:00");
+    expect(words).toContain("15:00");
   });
   it("show a dash and never a zero for what no source has verified", async () => {
     const { browser, place } = await person();

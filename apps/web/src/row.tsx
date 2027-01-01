@@ -3,16 +3,14 @@ import { formatDay, formatTime } from "./format.ts";
 import { Icon } from "./icons.tsx";
 import { Chip, iconOf, Link, Outside, toneOf, useApp } from "./parts.tsx";
 import { activityPath, type Bucket, itemPath, originalAddress, reviewPath } from "./route.ts";
-import { SURFACES } from "./surfaces.ts";
 import type { TextKey } from "./text.ts";
 import type { Item, Unfiled } from "./types.ts";
 
 type Target = Pick<Item, "next_action" | "record_id">;
-/** What these name is no record: a failure, a line of the exceptions and a proposal. */
+/** What these name is no record: a failure and a line of the exceptions. */
 const ELSEWHERE: Record<string, string> = {
   open_failure: "/sources", // what is known about a failure stands with its source
   close_line: activityPath("exceptions"),
-  review_change: SURFACES.proposals.path,
 };
 export const hasPage = ({ next_action }: Target): boolean => !(next_action && next_action.kind in ELSEWHERE);
 export function targetOf({ next_action, record_id }: Target): string {
