@@ -303,6 +303,8 @@ Another amount for the same renewal is ordered by the time of the source and nev
 
 With with_received_at the operator may send this one message again, with source.received_at added and nothing else changed, under a new request key with the next extraction revision. That is the only case in which a held submission is sent again. The payload names no issuer. Several events with the same policy and term give several_matches.
 
+An answer that made an open item carries possibly_same when a waiting next item of the same issuer and kind could be the same and the instance is not known on both sides: its item ID, or null. Both items stay (Data Design 08, When a later document names the next date).
+
 A held submission has no event that it changed. Its readback is get_receipt, and /open/{receipt_id} shows the person the event with the amount that waits, or the line on Home.
 
 ### Health batch

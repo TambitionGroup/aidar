@@ -396,6 +396,7 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | A-101 | N13, N22, N31, N34, N48, N201, N230 | Open points of the mail routes | Before XO-02 | Long numbers are masked before anything is stored. The number of failures is counted anew. A notification without a message has a line of its own. The end of a range is taken before the reading. Limits for urgent marks in mails. The received day in an evidence row. | Data Design 08 rules 4 and 6, 09, 17. API 05B, 07. Operator Contracts 03, R1, 10 |
 | A-102 | N196, N208, N22 and N230 for a calendar, BRD ACT-03, RULE-05 | No contract for reading a calendar. A reading by position, as for mail, needs a change feed that the calendar tools of the AI clients do not offer (checked on 1 January 2027: Google Calendar list_events takes a time window and a page and no sync token, https://developers.google.com/workspace/calendar/api/v3/reference/mcp/tools_list/list_events). | Before XO-03 | A calendar is listed completely for a window, near or full, and compared. New tool report_calendar, so that a slot needs one call and not one per entry. An entry and its event are in step or differ, and a missing entry is looked up before anything ends. Joining two entries of one appointment. | Data Design 08 Reading a calendar, 09, 17. API 05B, 06, 07, 09. Operator Contracts 02, 03, R2, 10. Plan |
 | A-103 | N239, XO-01 | Outlook references with equals signs were written with a tilde | Before XO-03 | References are stored as they are. One function for the stored form and one for the form in a key. | Data Design 08, 17. Operator Contracts 03 |
+| FA-01 | Round 1 of A-94 to A-101, B21, with N263 to N266 | A document without a readable instance could take the place of the date of another policy of the same issuer, and a completed item then got no next one | Blocking, a date is lost without a sign | Joined only when the instance is known on both sides and equal. Otherwise both items stay. Beside it: a range without a start position closes no line of a notification, the title of a case only with the same marker, and the rights that other functions of aidar_ctx need stay when aidar_closer is made. | Data Design 04, 08, 09, 17. API 07 |
 
 ## 09 / Logged for the next version
 
@@ -663,6 +664,12 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N260 | A-102. An entry that is moved from one calendar of the person to another ends in the first and is new in the second. What a person had attached to it stays with the first. | The person sees an open difference and joins the two by hand | Next version |
 | N261 | A-102. An entry that the provider marks as private is visible to every member with the life purpose, like every other one. | None while a workspace has one person. The page that connects a calendar says it. | Before a second member with a calendar: entries for their owner only |
 | N262 | A-102. A task list has no folder class and no reading of its own. Aidar sees a task only when a change of it is approved, checked or reported. | A task that is completed or moved at the provider alone is not seen | Before XO-05 |
+| N263 | FA-01, review of A-101. A range by time closed the line of a notification without having read its message. | A moved older message counted as read | Settled with row FA-01 |
+| N264 | Review of A-97. The title of a case could stand in the search document of an item with another marker. | A health word in a row without a marker | Settled with row FA-01 |
+| N265 | Review of A-98. Rule 5 took rights from aidar_ctx that other functions use, and rule 2 named too few columns. | Disconnecting a source would have failed, or an upload address would have stayed | Settled with row FA-01 |
+| N266 | Review of A-100. The condition of the owner stands for source.intake alone, and the name is in other tables too. | Another member could read a file name | Settled with row FA-01, the test of PA-01 tries every reader |
+| N267 | Review of A-101. A card or account number without spaces and without a keyword beside it is not masked, and a VIN is covered by no rule. | Such a number is stored in the record of a private workspace. Nothing of it is public. | Next version |
+| N268 | Review of A-95. The words by which Aidar knows a completion, a rule, a calendar request or health are English and Chinese. | In another language only the typed fields and about_health guard the switch | The page with the switches says it (next commit of the UX track). The word lists grow with the languages. |
 
 ### Where this track stopped
 
@@ -680,7 +687,8 @@ The pause of 30 December 2026 ended on 31 December 2026 with a new way of workin
 | Stage 2, rows A-90 and A-91 | Reviewed and passed in round 1 at baf3f11. |
 | Stage 2, row A-92 | Reviewed and passed in round 1 at ea673b0. |
 | Stage 2, row A-93 | Follows the code of DD-04, which is in its code review (pull request 19). |
-| Stage 3, rows A-94 to A-101 | Written on 1 January 2027. In review round 1. |
+| Stage 3, rows A-94 to A-99 and A-101 | Reviewed and passed in round 1 at 1729bde. |
+| Stage 3, row A-100 with FA-01 | Round 1 at 1729bde found B21. In review round 2. |
 | Stage 3, rows A-102 and A-103 | Written on 1 January 2027. In review round 1. |
 
 The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. N243 and N248 to N251 are the exception: they come from the last reviews, block nothing, and name the answer that the reviewer or this track gives. The step builds that answer, and its own review checks it. All other items of this section wait for the step in their last column.
