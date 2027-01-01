@@ -753,6 +753,17 @@ describe("an entry about health", () => {
     await list(DAY, [visit(NEXT), visit("2027-04-20")], { hour: "11" }, family);
     expect((await markers())[1]).toEqual(["s-1.2027-04-20", a.self, [child], 2, "event.classified"]);
   });
+  it("waits for the next list when too many others were marked in the same call", async () => {
+    const visits = (title: string, about_health = "no") =>
+      many(26, "v").map((x, k) => ({ ...x, title: `${title} ${k}`, about_health }));
+    await list(DAY, visits("Visit"));
+    const first = await list(DAY, visits("Checkup", "yes"), near("10"));
+    expect(first.data).toMatchObject({ changed: 25, held: [], verified_through: "2027-04-12T13:05:00+00:00" });
+    expect(await openWords()).toEqual(["Visit 25", "Visit 25"]);
+    const second = await list(DAY, visits("Checkup", "yes"), near("11"));
+    expect(second.data).toMatchObject({ changed: 1, held: [], verified_through: "2027-04-12T15:05:00+00:00" });
+    expect(await openWords()).toEqual([]);
+  });
   it("is held from a client that may not read it, also when it says nothing about health", async () => {
     await list(DAY, [checkup("e-1"), occurrence("s-1", NEXT, NEXT, "12:00", { title: "Visit", about_health: "yes" })]);
     await useClient(blind);
