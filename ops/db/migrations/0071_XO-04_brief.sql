@@ -142,7 +142,8 @@ language sql stable set search_path = pg_catalog, report, pg_temp as $$
   )
   select r.version, r.person, u.evidence,
     case when u.evidence = '{}' then (select s.row_xid from source.evidence s where s.evidence_id = any (r.evidence) order by s.row_xid desc limit 1) end,
-    r.current and (r.evidence = '{}' or u.evidence <> '{}' or p_kind in ('obligation', 'proposal'))
+    r.current and (r.evidence = '{}' or u.evidence <> '{}' or p_kind = 'obligation'
+      or p_kind = 'proposal' and exists (select 1 from life.proposal_decision d where d.proposal_id = p_id and d.decision = 'approve' and d.actor_kind = 'user'))
   from r cross join lateral (select array(select distinct s.evidence_id from source.evidence s where s.evidence_id = any (r.evidence) and report.is_usable(s, p_kind) order by 1) as evidence) u
 $$;
 

@@ -131,6 +131,7 @@ beforeEach(async () => {
   for (const table of ["delivery", "monitor_result", "brief_section", "brief"])
     await db.admin.query(`delete from report.${table}`);
   await db.admin.query("delete from ops.run where kind = 'morning_brief'");
+  await db.admin.query("delete from life.proposal_decision");
   await db.admin.query("delete from ops.receipt");
 });
 
@@ -328,6 +329,59 @@ describe("the records that a text names", () => {
     const second = await publish({ "MB-10": { general: written([item("Urgent", urgent)], null) } });
     expect(second.outcome).toBe("committed");
   });
+  it.each(["proposed", "rejected", "declined", "dropped", "closed", "withdrawn"])(
+    "refuses a proposal that is %s without an approval once its source is gone, and the search leaves it out",
+    async (state) => {
+      const { evidence } = await eventFrom(`EV-PROPOSED-${state}`);
+      const made = async (name: string, from: string | null, state: string) => {
+        const key = { tenant_id: a.tenant, proposal_id: id(name) };
+        await put(db.admin, "life.proposal", { ...key, kind: "task_move", changes_provider: true, state });
+        await put(db.admin, "life.proposal_revision", {
+          ...{ ...key, revision_no: 1, title: `Move ${name}`, content: {}, digest: Buffer.alloc(32) },
+          ...{ made_by: a.account, evidence_id: from },
+        });
+        return ref("proposal", id(name));
+      };
+      const decided = async (name: string, decision: string, actor_kind = "user") => {
+        const receipt_id = id(`receipt/${name}`);
+        await put(db.admin, "ops.receipt", {
+          ...{ tenant_id: a.tenant, receipt_id, principal_kind: "user", principal_id: a.account, request_key: name },
+          ...{ operation: "decide_proposal", fingerprint: Buffer.alloc(32), outcome: "committed", result: {} },
+        });
+        await put(db.admin, "life.proposal_decision", {
+          ...{ tenant_id: a.tenant, proposal_id: id(name), decision_no: 1, revision_no: 1, decision, receipt_id },
+          ...{ actor: a.account, actor_kind },
+        });
+      };
+      const ended = await made(`PROP-ENDED-${state}`, evidence, state);
+      const approved = await made(`PROP-APPROVED-${state}`, evidence, "approved");
+      const switched = await made(`PROP-SWITCH-${state}`, evidence, "approved"); // a switch let it count, no person
+      const unsourced = await made(`PROP-SAID-${state}`, null, "proposed");
+      if (state === "rejected") await decided(`PROP-ENDED-${state}`, "reject");
+      await decided(`PROP-APPROVED-${state}`, "approve");
+      await decided(`PROP-SWITCH-${state}`, "approve", "client");
+      const edition = { "MB-11": { general: written([item("All", ended, approved, unsourced, switched)], null) } };
+      for (const value of ["revoked", "suppressed"]) {
+        await availability(evidence, value);
+        await settled();
+        expect([value, (await publish(edition)).issues]).toEqual([
+          value,
+          [
+            gone(["sections", 10, "general", "items", 0, "records", 0, ended.id]),
+            gone(["sections", 10, "general", "items", 0, "records", 3, switched.id]),
+          ],
+        ]);
+        const filter = { kind: "records", kinds: ["proposal"], changed_since: "2027-01-01T00:00:00-05:00" };
+        const args = { filter };
+        const found = await callApi<Any>(db.app, ["client", author, "mcp:search_records"], "api.search_records", args, {
+          now: SENT,
+        });
+        expect(JSON.stringify(found)).not.toContain(`PROP-ENDED-${state}`);
+        const ids = found.data.rows.map((row: Any) => row.record.id);
+        expect(ids).toEqual(expect.arrayContaining([approved.id, unsourced.id]));
+      }
+    },
+  );
   it("takes an open item whose source is gone, because its day stays, once the author read it without its words", async () => {
     const { record, evidence } = await eventFrom("EV-ITEM");
     const due = await openItem("ITEM-OF-EVENT", null, { event_id: record.id, due_on: "2027-02-20" });
