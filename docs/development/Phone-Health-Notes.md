@@ -234,7 +234,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L30 | "Corrected" on an urgent notice that rests on a mail does not ask about the sender, because closing a notice has no such field. | With PA-02 part D |
 | D-L31 | Two sentences of UX 03.7 are not built: that a later copy no longer shows the mark, and what each reason changes. | The first before OP-04, the second next version |
 | D-L32 | The question about an emptied calendar stands only in Activity. The agenda and the list of what needs attention lead to it when their readings name it. UX 16.1 also names the number before and the days ahead; the service gives only how many would end. | With PA-02 part D |
-| D-L33 | The sheet and its words speak of a calendar. With XO-05 the same question comes for a task list, with the same two answers. | With XO-05 |
+| D-L33 | The sheet and its words speak of a calendar. With XO-05 the same question comes for a task list, with the same two answers. Settled with D87. | With XO-05 |
 | D-L34 | Records that were made from a file before a later "no" to health stay marked, and no page leads to them from the file. | With the first Health pages |
 | D-L35 | An older revision can still be claimed after the person said that the file moved, until the next sweep, which is hastened. | Next version |
 | D-L36 | The search for a file by name has no index, and `lookForFile` asks once for each account that shows the file (one audit row each). | Measure before a real drive |
@@ -300,3 +300,18 @@ Built from Data Design 09 ("Records that a person enters", "Facts that a person 
 | D-L63 | Review of part B, round 2, pages (L46): return in "Search the list" saves the whole entry, because the field stands inside the form. It needs more than 50 records of one kind. What is saved is what was typed, without the record that was looked for. | First change of the next version of these pages, before live data |
 | D-L64 | The same review (L47): an entry that starts from a health case is saved with the health mark, while the sheet says that every member can see it. A correction sheet says nothing when a health record is chosen. The real audience is smaller than the words say. | With the first Health pages |
 | D-L65 | The same review (L48 to L50): no sentence above 50 records that more are not shown; "Nothing was changed yet" after an answer that was lost but had arrived; the correction page of a decision or a review is headed "Event"; a resemblance that was there before is called new. | Next version |
+
+## Where approved changes go (pages for XO-05)
+
+Panel "Calendars and task lists" in Sources (UX 21.2; ACT-03, ACT-04), on the route `PUT /sources/{id}/write-target`. The tests in `write-target.interface.test.ts` run with the service itself.
+
+| No. | Choice or difference | Reason, and what follows |
+| --- | --- | --- |
+| D86 | The switch stands only when a complete list has named the calendar or the task list. Before that the row says "After the first complete reading". A second calendar keeps its switch, which cannot be turned, and says "One calendar only". Switching off is always possible. | The service refuses the same (`issue.list_unknown`, `issue.other_calendar`), and its reason still stands when something changed meanwhile |
+| D87 | The question about many entries that are gone at once speaks of tasks when the exception has `object_kind` tasks. | D-L33 |
+| D88 | A completed task without a date says "No date". "Needed" stands only when `missing` names the occurrence. | Found by thread A for part D |
+
+| No. | Point | For |
+| --- | --- | --- |
+| D-L66 | UX 21.2 says that the row tells when the client reads another calendar than the one that was meant. The service refuses such a report with `issue.other_list`, and `GET /sources` does not say so. The page cannot show it. | Before a real calendar; service |
+| D-L67 | The Effects tab of Activity (UX 21.4) has no reading yet. | When the reading exists |
