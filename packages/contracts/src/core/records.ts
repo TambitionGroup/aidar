@@ -3,6 +3,7 @@
 import * as z from "zod";
 import {
   Decimal,
+  editable,
   freeText,
   Id,
   Instant,
@@ -148,10 +149,13 @@ export const RECORD_KINDS = Object.keys(recordFields) as [RecordKind, ...RecordK
 
 const free = (field: z.ZodType) =>
   field instanceof z.ZodOptional ? (field.unwrap() as z.ZodType).nullable().optional() : field.optional();
+const freed = (kind: RecordKind) =>
+  Object.fromEntries(
+    Object.entries(recordFields[kind].shape as Record<string, z.ZodType>).map(([name, field]) => [name, free(field)]),
+  );
 /** The same fields, each of them free to be left out, and null where a field can be emptied */
 export const changedFields = (kind: RecordKind): z.ZodType => {
-  const shape = Object.entries(recordFields[kind].shape as Record<string, z.ZodType>);
-  return object(Object.fromEntries(shape.map(([name, field]) => [name, free(field)])))
+  return object(freed(kind))
     .refine((c) => Object.keys(c).length > 0, "at least one field")
     .meta({ minProperties: 1 });
 };
@@ -253,6 +257,26 @@ export const ChangeRecordInput = z
     object({ action: z.literal("confirm"), expected_version }),
   ])
   .describe("confirm makes an entry that was said in an AI client the own one of the person. It changes no value");
+export const PatchEventInput = object({
+  reason: Text,
+  changes: object({ ...editable, ...freed("event") })
+    .refine((c) => Object.keys(c).length > 0, "at least one field")
+    .meta({ minProperties: 1 })
+    .describe(
+      "due, next_reminder and state belong to an event that a source made, the other fields to an entry of a person and to a case",
+    ),
+  similar_seen,
+});
+export const CorrectionReceipt = object({
+  receipt_id: Id,
+  event_id: Id,
+  row_version: Version,
+  disposition: z.enum(["revised", "unchanged"]),
+  due: LocalDate.nullable(),
+  next_reminder: LocalDate.nullable().describe("Moving the reminder never moves the due date"),
+  ended_changes: z.array(EndedChange).max(50),
+  committed_at: Instant,
+});
 const RecordField = object({
   field: Word.describe("The name in a correction, and the key of its label"),
   value: FieldValue.nullable().describe("Null: not recorded"),

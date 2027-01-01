@@ -211,6 +211,10 @@ export const OPERATIONS = {
     Repeatable & { kind: string; id: string },
     Stored<{ kind: string; id: string }> | Refused | { outcome: "stale_version"; current: Current }
   >("api.change_record", "write"),
+  correctEvent: principalOperation<
+    Repeatable & { id: string; expected_version: number },
+    Stored<{ event_id: string }> | Refused | { outcome: "stale_version"; current: Current }
+  >("api.correct_event", "write"),
   setHealthMarker: principalOperation<
     Repeatable & { kind: string; id: string },
     | (Stored<{ kind: string; id: string }> & { case: string | null })

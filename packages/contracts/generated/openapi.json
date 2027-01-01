@@ -4616,7 +4616,7 @@
       },
       "patch": {
         "operationId": "correctEvent",
-        "summary": "Correct fields against the expected version, with a reason.",
+        "summary": "Correct fields of an entry, of a case or of an event from a source, against the expected version.",
         "security": [
           {
             "user": []
@@ -4679,7 +4679,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EventReceiptWrite"
+                  "$ref": "#/components/schemas/CorrectionReceiptWrite"
                 }
               }
             }
@@ -4689,7 +4689,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EventReceiptWrite"
+                  "$ref": "#/components/schemas/CorrectionReceiptWrite"
                 }
               }
             }
@@ -4699,7 +4699,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EventReceiptWrite"
+                  "$ref": "#/components/schemas/CorrectionReceiptWrite"
                 }
               }
             }
@@ -20397,6 +20397,135 @@
           }
         ]
       },
+      "CorrectionReceipt": {
+        "type": "object",
+        "properties": {
+          "receipt_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Opaque reference"
+          },
+          "event_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Opaque reference"
+          },
+          "row_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "disposition": {
+            "type": "string",
+            "enum": [
+              "revised",
+              "unchanged"
+            ]
+          },
+          "due": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_reminder": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Moving the reminder never moves the due date"
+          },
+          "ended_changes": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "proposal": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "Opaque reference"
+                },
+                "item": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "The number of the item when the change is part of a list"
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "neutral_key": {
+                          "type": "string",
+                          "pattern": "^[a-z_.]{1,100}$"
+                        }
+                      },
+                      "required": [
+                        "neutral_key"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "proposal",
+                "item",
+                "title"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "receipt_id",
+          "event_id",
+          "row_version",
+          "disposition",
+          "due",
+          "next_reminder",
+          "ended_changes",
+          "committed_at"
+        ],
+        "additionalProperties": false
+      },
       "CreateRecordInput": {
         "oneOf": [
           {
@@ -32357,10 +32486,110 @@
                   "proposed",
                   "awaiting_decision"
                 ]
+              },
+              "what": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 500
+              },
+              "when": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    ],
+                    "description": "A day, or an instant when the person said the time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "person": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "Opaque reference"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "service": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^SVC-(0[1-9]|1[0-3])$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "note": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "case": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "Opaque reference"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "case_part": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "timeline",
+                      "decision",
+                      "obstacle",
+                      "fix",
+                      "open_question"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
               }
             },
             "additionalProperties": false,
-            "minProperties": 1
+            "minProperties": 1,
+            "description": "due, next_reminder and state belong to an event that a source made, the other fields to an entry of a person and to a case"
+          },
+          "similar_seen": {
+            "description": "The similar records that the page showed",
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            }
           }
         },
         "required": [
@@ -50771,6 +51000,70 @@
           "coverage",
           "data",
           "next_cursor"
+        ],
+        "additionalProperties": false
+      },
+      "CorrectionReceiptWrite": {
+        "type": "object",
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "aidar.v1"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "COMMITTED",
+              "REPLAY",
+              "HELD"
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/CorrectionReceipt"
+          },
+          "readback": {
+            "type": "object",
+            "properties": {
+              "href": {
+                "type": "string",
+                "format": "starts_with",
+                "pattern": "^\\/api\\/v1\\/.*"
+              }
+            },
+            "required": [
+              "href"
+            ],
+            "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "required": [
+          "contract",
+          "code",
+          "data",
+          "readback"
         ],
         "additionalProperties": false
       },

@@ -5,7 +5,6 @@ import {
   contract,
   Decimal,
   EventState,
-  editable,
   FolderClass,
   Id,
   Instant,
@@ -54,10 +53,12 @@ import { Action, BUCKETS, counts, Opens, Service, Title } from "./parts.ts";
 import { DecideProposalInput, DecisionReceipt, Proposal, Proposals } from "./proposals.ts";
 import {
   ChangeRecordInput,
+  CorrectionReceipt,
   CreateRecordInput,
   FindRecordChoicesInput,
   FindSimilarInput,
   HealthMarkerReceipt,
+  PatchEventInput,
   RecordChoices,
   RecordDetail,
   RecordReceipt,
@@ -85,11 +86,13 @@ export { BUCKETS } from "./parts.ts";
 export { DecideProposalInput, DecisionReceipt, Proposal, ProposalGroup, Proposals } from "./proposals.ts";
 export {
   ChangeRecordInput,
+  CorrectionReceipt,
   CreateRecordInput,
   FindRecordChoicesInput,
   FindSimilarInput,
   HealthMarkerReceipt,
   MarkedKind,
+  PatchEventInput,
   RecordChoices,
   RecordDetail,
   RecordKindName,
@@ -515,12 +518,6 @@ export const AmountReceipt = object({
   current: Money.nullable().describe("The amount that stands now"),
   committed_at: Instant,
 });
-export const PatchEventInput = object({
-  reason: Text,
-  changes: object(editable)
-    .refine((c) => Object.keys(c).length > 0, "at least one field")
-    .meta({ minProperties: 1 }),
-});
 const Origin = z.enum(["original", "computed", "ai_inference", "user_correction", "decision", "verified_outcome"]);
 export const EventDetail = object({
   event_id: Id,
@@ -790,6 +787,7 @@ export const coreSchemas = {
   ChangeExperienceInput,
   ChangeRecordInput,
   CloseNoticeInput,
+  CorrectionReceipt,
   CreateRecordInput,
   DecideProposalInput,
   DecisionReceipt,

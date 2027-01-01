@@ -76,6 +76,7 @@ const KNOWN: Record<string, readonly string[]> = {
   "life.kind_word(c_kind)": MARKED_KINDS,
   "life.link_statement: c_word": MARKED_KINDS,
   "life.refuse_record_change: c_word": MARKED_KINDS,
+  "life.refuse_event_change: v_word": MARKED_KINDS,
   "'review.' || v_reason": ["review.owner_needed", "review.no_health_right"],
   "coalesce(v_reason, 'urgent_mark')": ["muted_sender", "urgent_mark"],
 };

@@ -272,6 +272,12 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     const { result } = await app.data.call(person, OPERATIONS.changeRecord, input);
     return written(result, ({ kind, id }) => pageOf(kind, id));
   },
+  async correctEvent({ app, request, person, params, body, repeatable }) {
+    const expected_version = readVersion(request);
+    const input = { ...(body as object), ...repeatable, id: params.id as string, expected_version };
+    const { result } = await app.data.call(person, OPERATIONS.correctEvent, input);
+    return written(result, ({ event_id }) => pageOf("event", event_id));
+  },
   async setHealthMarker({ app, person, params, body, repeatable }) {
     const input = { ...(body as object), ...repeatable, kind: params.kind as string, id: params.id as string };
     const { result } = await app.data.call(person, OPERATIONS.setHealthMarker, input);

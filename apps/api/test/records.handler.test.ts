@@ -206,3 +206,38 @@ describe("the page of a record and its next version", () => {
     expect((await change("vehicle", id, { action: "withdraw", expected_version: 1, reason: "x" })).status).toBe(404);
   });
 });
+
+describe("the correction of an entry of the log", () => {
+  const patch = async (id: string, version: string | null, body: object) => {
+    const headers = { "idempotency-key": randomUUID(), ...(version && { "if-match": version }) };
+    const response = await a.fetch(`/api/v1/events/${id}`, { method: "PATCH", body: JSON.stringify(body), headers });
+    const answer: Body = await response.json();
+    const shape = response.status < 300 ? writeBody("CorrectionReceipt") : schemas.ErrorResult;
+    expect(shape.safeParse(answer).error).toBeUndefined();
+    return { status: response.status, body: answer };
+  };
+
+  it("names the version that the page showed, and answers with the next one", async () => {
+    const { id } = (await enter("event", { what: "Repaired the gate", when: "2027-04-03" })).body.data;
+    const body = {
+      reason: "It was the door",
+      changes: { what: "Repaired the door", when: "2027-04-04T10:00:00-04:00" },
+    };
+    expect((await patch(id, null, body)).body.issues).toEqual([{ path: ["if-match"], reason: "issue.missing" }]);
+    expect(await patch(id, '"1"', body)).toMatchObject({
+      status: 201,
+      body: {
+        ...{ code: "COMMITTED", readback: { href: `/api/v1/events/${id}` } },
+        data: { event_id: id, row_version: 2, disposition: "revised", due: null, next_reminder: null },
+      },
+    });
+    expect(await patch(id, '"1"', body)).toMatchObject({
+      ...{ status: 412, body: { code: "STALE_VERSION", current: { row_version: 2 } } },
+    });
+    expect(await patch(id, '"2"', { ...body, changes: { due: "2027-05-01" } })).toMatchObject({
+      ...{ status: 422, body: { issues: [{ path: ["changes", "due"], reason: "issue.not_allowed" }] } },
+    });
+    for (const wrong of [{ changes: body.changes }, { reason: "x", changes: {} }, { ...body, changes: { what: null } }])
+      expect((await patch(id, '"2"', wrong)).status).toBe(422);
+  });
+});
