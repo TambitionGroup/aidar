@@ -185,6 +185,8 @@ Round 1 on 1559c87..3ae4aef passed A-84, A-86, A-87 and A-89. F-05, DD-02 and XO
 
 Round 2 on 3ae4aef..9a84743 passed A-88 with EA-01. B19 in A-85 came back for an amount that waits: EA-02 kept the proposals of a file that is still in scope and ended everything else that waited on it. EB-01 replaces EA-02 by one rule for every table. It was written after going through each table that names an evidence row, and was run on a model. Round 3, the last, reviews it. L184 to L187 are N233 to N236. L187 and L188 are settled with EB-01.
 
+Rows A-90 and A-91 are a scope of their own with its own count of rounds. Development thread B found that the two steps KD-02 and KD-03 had no contract for these points. They start from 695d4c2 and do not touch rule 9, 14 or 16 of the folder section. Reasoned, not run.
+
 The answers to the questions of step KD-01, all in Data Design 08 (Folders, exclusions and what a sweep may read) and API 05C (Sources and folders):
 
 | Question | Answer |
@@ -365,6 +367,8 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | EA-01 | Round 1 of A-84 to A-89, B18, with L174 to L179 | The job of a closure stood under the ordinary rules for jobs. Ending one connection in the 14 days made it stale for good, and after the first part the closed tenant gave it no context. The new role also lacked the rights for the first part. | Blocking, a promised deletion never happens | The closure request alone gives the job its right to run, in ops.claim_jobs and in access.resolve_credential. The first part is access.begin_closure of aidar_ctx, with its rights listed. Order of the parts, tables that refer to each other, the job itself, family spaces without a member, a restore, and ended_at of a job are said. | Data Design 04, 05, 06, 07, 13, 17. ACS 01. |
 | EA-02 | Round 1 of A-84 to A-89, B19 | Files that went out of scope unasked with a deleted folder came back, and their waiting proposals did not. The author found the same at a selected folder that is deleted itself. | Blocking, a proposal lost without a sign | A folder is not taken out while a file below it with a waiting proposal has not been asked about. The same holds for the selected folder. Run on a model. | Data Design 08 rules 8 and 14, 17 |
 | EB-01 | Round 2 of A-84 to A-89, B19 again, with L187, L188 and N229 | Every rule that ended something with its source had to be protected by a question of its own. An amount that waits had none, and a question that always fails kept a deleted folder open without end. | Blocking, an amount that waits is lost without a sign | A source that is only revoked ends no row of any table. It is on hold, computed by each reading, and comes back with its source. Only a person ends it for good. The questions of EA-02 that held a folder back are gone, and a deleted root counts at once again. Run on a model with files moved before, during and after the sweep. | Data Design 08 rules 8, 9, 14 and the new rule 16, 09 proposals rule 5 and amounts rule 7, 17 |
+| A-90 | Question of development thread B for KD-02 | An upload from the browser had two lines in the catalogue and no contract: no limits, no rule for a page that is loaded again, and nothing that says how the callback and the sweep meet | Gap before KD-02 | Routes, limits, the address as a secret that is kept at most 24 hours, and one function for the callback and the sweep | API 03, 04, 05C An upload from the browser, Data Design 02, 07, 08, 17 |
+| A-91 | Questions of development thread B for KD-03, with L170 of the KD-01 review | A selected folder that was deleted and restored stayed empty without a word. The place of the folder that has waited longest could not be kept with certainty. The number of folders that could not be listed had no field. | Gap before KD-03 | stopped_by and not_listed in GET /sources, one check of the chain a day, and the longest waiting folder first | API 05C Sources and folders, Data Design 08 rules 8 and 15, 17 |
 
 ## 09 / Logged for the next version
 
@@ -608,6 +612,8 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N236 | L187, second part. removed_at of a subfolder that was not found is set with its folder and not before. | None | KD-03: a case for it |
 | N237 | Row EB-01. Nobody sees how much is on hold, and a row whose file never comes back stays on hold without end. | A person who deselects a folder is not told that proposals wait there. The rows are hidden and small. | After KD-03: a number on the page of the source, and a period after which such rows end |
 | N238 | F05-2 of pull request 12. The page for an account that is not on the list gets the identifier of that account in its address, and the history of the browser keeps it. | The own identifier of the person, in their own browser. It is no password and gives no access. | Accepted for V1.0 on proposal of the coordinator. Before public registration: take it out of the address. |
+| N239 | XO-01 (pull request 14). A reference in an operator submission allows no equals sign, and message IDs of Outlook contain it. The packs write a tilde for it. | The original could not be opened when only one side maps it | XO-03: one function maps both ways, with a case for an ID that ends in two equals signs |
+| N240 | Row A-90. The pages of Google read on 1 January 2027 do not say that a browser on another address may send to an upload session, and name no call that ends one. | The path in the browser could be refused. An address that was given out could be used until the provider ends it, for one new file in the folder of the person. | CP-07: to be shown at the real provider. Until then the capability stays UNPROVEN. |
 
 ### Where this track stopped
 
@@ -621,6 +627,7 @@ The pause of 30 December 2026 ended on 31 December 2026 with a new way of workin
 | Stage 1, rows A-80 to A-83 | Reviewed and passed. A-80, A-81 and A-83 in round 1 at a0be3d9. A-82 in round 2 at 7c15192, with DA-01. |
 | Stage 2, rows A-84, A-86, A-87 and A-89 | Reviewed and passed in round 1 at 3ae4aef. |
 | Stage 2, row A-88 with EA-01 | Reviewed and passed in round 2 at 9a84743. The closure and removal parts of DD-04 can be built. |
+| Stage 2, rows A-90 and A-91 | In review, round 1. KD-02, and in KD-03 the fields and the daily check, are built on them. |
 | Stage 2, row A-85 with EB-01 | In review, round 3 of 3. Rules 14 and 16 of the folder section wait for it, and with them KD-03. |
 
 The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. All other items of this section wait for the step in their last column.

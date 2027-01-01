@@ -51,7 +51,7 @@ Rules:
 | Pagination | Opaque cursor bound to actor, snapshot and grant epoch. A cursor from an older epoch returns STALE_CURSOR, never a mixed page. |
 | Counts | A count is returned only with the snapshot that can list the same set. Zero is returned only with verified coverage. Otherwise the field is null with a coverage reason. |
 | Denial | A record outside the caller's scope returns NOT_FOUND whether or not it exists. DENIED is used only when the caller may see the record but not perform the action. No error text names a hidden object. |
-| Database use | One Neon transaction per request: access.begin_request, then one api function (TA ARC-11). The one exception is POST /mail-reads, with one transaction before and one after the call to the vendor. |
+| Database use | One Neon transaction per request: access.begin_request, then one api function (TA ARC-11). A route that has to ask a provider or a vendor in between has one transaction before and one after that call: POST /mail-reads, the two routes for the folders of a source, and the two for an upload. |
 
 ### Response envelope
 
@@ -150,8 +150,8 @@ All paths are under /api/v1 unless shown otherwise. Surface keys are those of AI
 | Endpoint | Source | Contract | Surface |
 | --- | --- | --- | --- |
 | GET /inbox | TA 15 | Destinations, intake states, exceptions, provider link, revision, next action | SUR-INBOX |
-| POST /uploads | TA 09 | Binding ID, display name, MIME hint, length, Idempotency-Key. Returns a short-lived upload intent for a new item under the resolved parent. | SUR-INBOX |
-| POST /uploads/{intent}/complete | TA 09 | Provider reference. The server re-reads provider metadata before accepting. Returns the intake link. | SUR-INBOX |
+| POST /uploads | TA 09 | folder_binding_id, name, MIME type, size, Idempotency-Key. Opens a session at the provider for one new file in that Inbox folder. Not available to a client. Section 05C. | SUR-INBOX |
+| POST /uploads/{id}/complete | TA 09 | Provider reference. The server reads the file at the provider before it accepts. Returns the item, its revision, the receipt and the intake link. Section 05C. | SUR-INBOX |
 | POST /inbox/{binding}/check | NEW | Check now. Runs that binding's reconciliation inside this request (TA JOB-06). | SUR-INBOX |
 | POST /mail-reads | NEW | A press on a mail button of Home. Body: provider, google or microsoft. Idempotency-Key. Stores one read request and starts the external task of this person once. Section 05C, Mail reading on request. | SUR-HOME |
 | GET /mail-reads/{id} | NEW | The state of one own request | SUR-HOME, SUR-SOURCES |
@@ -828,7 +828,7 @@ GET /sources returns data.sources. Each has:
 | Group | Fields |
 | --- | --- |
 | Source | source_id, row_version, alias, kind (mail, calendar, drive, tasks, meeting_notes or wellness), provider, state, state_since, concerns (a person or null), uses (knowledge, inbox, mail, calendar, health) |
-| folders | folder_id, root_ref, drive_ref, label (typed by the person), knowledge, destination (personal, vehicle, health, exchange_b or null), subject_id, state, last_outcome, last_outcome_at, verified_at |
+| folders | folder_id, root_ref, drive_ref, label (typed by the person), knowledge, destination (personal, vehicle, health, exchange_b or null), subject_id, state, stopped_by (root_gone, excluded, incomplete_ancestry, unknown_location or null), not_listed (the number of folders below it that could not be listed in the latest sweep that ended, 0 when all were), last_outcome, last_outcome_at, verified_at |
 | exclusions | exclusion_id, target_ref, drive_ref, reason, note (typed by the person), mandatory, since. Never a name from the provider. For OneDrive also a fixed line personal_vault, mandatory and without any ID. |
 | allowed_locations | The special locations that the person allowed: target_ref, drive_ref and since. Each can be ended like an exclusion, and the location then stops the root again. |
 | folder_classes | folder_class, mode, verified_through, last_outcome, last_outcome_at, open_failures, next_slot |
@@ -863,6 +863,19 @@ The preview reads the metadata of the named folders and of the folders above the
 PATCH carries If-Match with row_version, Idempotency-Key, the same choice, confirmed (the codes of to_confirm) and the digest of the preview. The server makes the check again. Another version or digest is STALE_VERSION with a new preview. A refused folder, a missing confirmation or the end of a mandatory exclusion is INVALID with its path. The answer has the receipt, row_version and evidence_withdrawn. The destination health needs health.read and health.write for that person, in the preview as in the change, otherwise health_not_allowed.
 
 An unknown location is answered with the same two routes: the person adds the location to exclusions or to allowed_locations. That closes the exception. POST /exceptions/{id}/closure is INVALID for it.
+
+### An upload from the browser, POST /uploads and POST /uploads/{id}/complete
+
+TA 09, Browser entry. The file goes from the browser straight to the person's own drive. Aidar gets no byte of it. Only the account that owns the source has these routes, in a signed-in browser session. For everybody else the folder is NOT_FOUND.
+
+1. In V1.0 an upload goes to a Google Drive Inbox only (INB-01). For a OneDrive folder the answer is CAPABILITY_BLOCKED, and the page offers Open Drive Inbox instead. The same answer comes while the browser path is not proven at the real provider (TA 09 step 4).
+2. POST /uploads takes folder_binding_id, name (1 to 200 characters, without control characters and slashes), mime_type and size in bytes. A folder of a person's health needs health.write for that person. INVALID with its path when the type is not on the list, the ending of the name does not fit the type, the size is 0 or above the limit, or too_many_open. The list is PDF, JPEG, PNG, HEIC, WebP, TIFF, plain text, CSV, and Word, Excel and PowerPoint files without macros. The limits are 100 MB for a file and 20 open uploads for an account. All three are architecture defaults in ops.config.
+3. The first transaction writes the row of source.upload. Then the Worker reads the chain of the folder by rule 8 of Data Design 08, and opens the session at the provider for a new file with exactly this folder as its parent. It never replaces a file. A folder that is stopped, paused or out of scope gives INVALID with folder_not_ready and opens nothing. The second transaction keeps the address of the session. When the Worker ends between the two, the same key opens a new session. A session that got no bytes leaves no file.
+4. The answer has upload_id, upload_url, expires_at and chunk_bytes. The same Idempotency-Key and body return the same address while the session is open, so that an upload goes on after the page was loaded again. The browser asks the provider how much has arrived and sends the rest. expires_at is at most 24 hours after the start, and never later than the provider allows. Google Drive keeps a session for one week (Google Drive API, Upload file data, read on 1 January 2027).
+5. Whoever holds the address can write the file. So it is encrypted in source.upload like the token of a connection, and stands in no receipt, log, audit row, export or error. The receipt holds upload_id alone. It is emptied when the upload is completed or has expired, and in the transaction that ends the folder, the source or the workspace. The page keeps it in memory only. The policy of the page for connections (connect-src) names the one upload host of the provider beside Aidar.
+6. POST /uploads/{id}/complete takes the reference that the provider gave to the browser. The Worker reads that file at the provider. It is accepted when it lies directly in the folder, the folder is still in scope, it is not in the trash, it has the announced size, and its type at the provider is on the list. Otherwise INVALID with not_in_folder, folder_not_ready, size_differs or type_not_allowed. The upload then stays open until it expires, and nothing is stored. When the provider does not answer it is UNAVAILABLE, and the same call can be sent again.
+7. An accepted file is stored by the same function as an item that a sweep lists. So the sweep and this call, in any order and also at the same time, give one item, one revision, one evidence row and one receipt for the revision. The answer has item_id, item_revision_id, revision_no, the receipt and intake_id. intake_id is null until step PA-01 gives the Inbox its items. A repeated call returns REPLAY.
+8. When complete is never called, the next sweep finds the file like any other that was placed there. An upload that was refused here leaves the file in the drive of the person, and the sweep treats it by its own rules.
 
 ## 05D / Links, health finance, checks and a requested closure
 
