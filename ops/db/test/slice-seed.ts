@@ -685,3 +685,42 @@ export async function seedSlice(admin: pg.ClientBase, places: Places): Promise<v
   await seedRenewal(admin, places);
   await seedExaminations(admin, places["WS-A"], ["EX-A1"]);
 }
+
+/**
+ * One row of each table that only a person or an AI client fills: a published Morning Brief with a section and the result
+ * of a monitor, the rule of that monitor, and an open notice about a vehicle. For the comparison of an upgrade, which
+ * would see nothing in an empty table. Needs seedSlice.
+ */
+export async function seedKept(admin: pg.ClientBase, place: Place): Promise<void> {
+  const key = (name: string) => idOf(place.tenant, name);
+  const [tenant_id, at] = [place.tenant, "2027-02-12T06:10:00-05:00"];
+  const { rows } = await admin.query(
+    "select evidence_id from source.evidence where tenant_id = $1 and health_subject_id is null order by evidence_id limit 1",
+    [tenant_id],
+  );
+  const item = { key: "value", name: "Value", unit: "points", source_address: "https://example.com/index" };
+  await put(admin, "ops.rules", {
+    ...{ tenant_id, rule_id: key("kept/rule"), kind: "monitor", rule_text: "Watch the sample index", status: "active" },
+    ...{ monitor: JSON.stringify({ type: "market_index", name: "Sample index", items: [item], limits: [] }) },
+    ...{ implemented: true, activated_by: place.account, activated_at: "2027-02-01T09:00:00-05:00" },
+  });
+  await put(admin, "report.brief", {
+    ...{ tenant_id, brief_id: key("kept/brief"), subject_id: place.self, local_date: "2027-02-12" },
+    ...{ zone: "America/Toronto", edition: 1, canonical: true, attempt_no: 1, revision_no: 1, cutoff: at },
+    ...{ lead: "One deadline this week.", coverage: "{}", state: "published", lead_records: "[]", recorded_at: at },
+  });
+  await put(admin, "report.brief_section", {
+    ...{ tenant_id, section_id: key("kept/section"), brief_id: key("kept/brief"), section_code: "MB-01", ordinal: 1 },
+    ...{ body: "The sample index is steady.", state: "written", recorded_at: at },
+  });
+  await put(admin, "report.monitor_result", {
+    ...{ tenant_id, monitor_result_id: key("kept/result"), rule_id: key("kept/rule"), rule_version: 1 },
+    ...{ brief_id: key("kept/brief"), observed_at: at, coverage: "complete", name: "Sample index" },
+    ...{ monitor_type: "market_index", items: JSON.stringify([{ key: "value", value: "100" }]), recorded_at: at },
+  });
+  await put(admin, "life.urgent_notice", {
+    ...{ tenant_id, notice_id: key("kept/notice"), notice_key: "kept/notice", kind: "vehicle_safety", state: "open" },
+    ...{ source_words: "Do not drive the car", marked_by_kind: "sender", marked_by_name: "example.com" },
+    ...{ evidence_id: rows[0].evidence_id, record_kind: "evidence", record_id: rows[0].evidence_id, recorded_at: at },
+  });
+}

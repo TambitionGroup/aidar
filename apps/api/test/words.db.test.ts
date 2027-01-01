@@ -1,6 +1,6 @@
 // Every value that a function of the database writes into a run, an exception, a receipt or an audit row has a word for the
 // person who opens Activity (API 05A, GET /activity). The functions are read and not run, so a rare one counts as well.
-import { CloseRunInput, HELD_REASONS, MESSAGES, ReportCoverageInput } from "@aidar/contracts";
+import { CloseRunInput, HELD_REASONS, MARKED_KINDS, MESSAGES, ReportCoverageInput } from "@aidar/contracts";
 import { useDatabase } from "@aidar/db/testing";
 import { beforeAll, describe, expect, it } from "vitest";
 
@@ -69,6 +69,9 @@ const KNOWN: Record<string, readonly string[]> = {
   "api.close_run: v_kind": CloseRunInput.shape.run.shape.kind.options,
   "life.ask_person: v_kind": ["event", "message"],
   "life.record_mark: v_reason": ["owner_needed", "no_health_right"],
+  "api.set_health_marker: v_kind": MARKED_KINDS,
+  "life.clear_records: w ->> 'kind'": MARKED_KINDS,
+  "life.keep_marked: v_kind": MARKED_KINDS,
   "'review.' || v_reason": ["review.owner_needed", "review.no_health_right"],
   "coalesce(v_reason, 'urgent_mark')": ["muted_sender", "urgent_mark"],
 };

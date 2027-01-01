@@ -3,7 +3,15 @@ import type pg from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seedAnswers, seedMeetings, seedReviewDay } from "./northwind-seed.ts";
 import { type Actor, idOf, seedTenants } from "./seed.ts";
-import { type ExamFixture, type Places, rowsOf, SLICE_TABLES, seedHome0412, seedSlice } from "./slice-seed.ts";
+import {
+  type ExamFixture,
+  type Places,
+  rowsOf,
+  SLICE_TABLES,
+  seedHome0412,
+  seedKept,
+  seedSlice,
+} from "./slice-seed.ts";
 import { asPrincipal, errorOf, everybody, grantClient, useDatabase } from "./suite.ts";
 
 const db = useDatabase("slice");
@@ -328,4 +336,10 @@ describe("rules that the tables hold themselves", () => {
       expect(await errorOf(db.app, log, [actor.tenant, event, actor.account])).toBe("no error");
     });
   });
+});
+
+it("the rows that only a person or a client writes come once, one of each kind", async () => {
+  for (let run = 0; run < 2; run += 1) await seedKept(db.admin, who("U-A1"));
+  const kept = ["ops.rules", "report.brief", "report.brief_section", "report.monitor_result", "life.urgent_notice"];
+  expect(await Promise.all(kept.map((table) => count(db.admin, table)))).toEqual([1, 1, 1, 1, 1]);
 });

@@ -223,6 +223,31 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     if (result.outcome) throw refused(result);
     return answer(result);
   },
+  async listTasks({ app, person, query }) {
+    const { result } = await app.data.call(person, OPERATIONS.listTasks, query);
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async getTask({ app, person, params }) {
+    const { result } = await app.data.call(person, OPERATIONS.getTask, { id: params.id as string });
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async changeItem({ app, person, params, body, repeatable }) {
+    const input = { ...(body as object), ...repeatable, id: params.id as string };
+    const { result } = await app.data.call(person, OPERATIONS.changeItem, input);
+    return written(result, ({ id }) => `/api/v1/tasks/${id}`);
+  },
+  async setHealthMarker({ app, person, params, body, repeatable }) {
+    const input = { ...(body as object), ...repeatable, kind: params.kind as string, id: params.id as string };
+    const { result } = await app.data.call(person, OPERATIONS.setHealthMarker, input);
+    return written(result, ({ kind, id }) => {
+      if (kind === "deadline") return `/api/v1/tasks/${id}`;
+      if (kind === "event" || kind === "case") return `/api/v1/events/${id}`;
+      // What a case taught is read on the page of the case.
+      return "case" in result && result.case ? `/api/v1/events/${result.case}` : `/api/v1/records/${kind}/${id}`;
+    });
+  },
   async listClaims({ app, person, query }) {
     const { result } = await app.data.call(person, OPERATIONS.listClaims, query);
     if (result.outcome) throw refused(result);

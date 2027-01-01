@@ -107,9 +107,10 @@ begin
 end $$;
 grant execute on function life.keep_person_wrote() to aidar_app;
 grant update (person_wrote) on life.event to aidar_app;
--- A person who answers a question about an emptied calendar decides about its entries and writes none of them.
+-- A person who answers a question about an emptied calendar decides about its entries and writes none of them. Who says that
+-- an entry concerns somebody's health writes none of its words either.
 create trigger person_wrote after insert on life.event_version for each row
-  when (new.actor_kind = 'user' and new.change_key not like 'event.calendar\_%') execute function life.keep_person_wrote();
+  when (new.actor_kind = 'user' and new.change_key not like 'event.calendar\_%' and new.change_key <> 'event.classified') execute function life.keep_person_wrote();
 create trigger keep_person_wrote before update of person_wrote on life.event for each row execute function life.keep_person_wrote();
 
 -- A case is never the event of an open item. Each of its items has a life of its own (Data Design 09, The case and the event of an open item).
