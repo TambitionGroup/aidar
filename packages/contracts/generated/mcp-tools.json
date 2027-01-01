@@ -603,6 +603,8 @@
                     "type": "string",
                     "enum": [
                       "action.check_response",
+                      "action.choose_amount",
+                      "action.close_line",
                       "action.compare_and_decide",
                       "action.decide",
                       "action.open",
@@ -624,6 +626,11 @@
                       "bucket.pending_writeback",
                       "bucket.processing_failures",
                       "bucket.waiting_on_others",
+                      "claim.accepted",
+                      "claim.corrected",
+                      "claim.deferred",
+                      "claim.rejected",
+                      "claim.reopened",
                       "closing.filed_by_hand",
                       "closing.handled_elsewhere",
                       "closing.no_mark_in_source",
@@ -649,13 +656,17 @@
                       "count.at_least",
                       "count.unknown",
                       "coverage.event_only",
+                      "event.amount_kept",
+                      "event.amount_used",
                       "event.awaiting_decision",
                       "event.corrected",
                       "event.created",
+                      "event.moved",
                       "event.proposed",
                       "event.quote_added",
                       "event.quote_revised",
                       "event.term_linked",
+                      "event.withdrawn",
                       "fact.after",
                       "fact.before",
                       "fact.due",
@@ -679,11 +690,20 @@
                       "gap.never_checked",
                       "gap.not_permitted",
                       "gap.paused",
+                      "held.corrected_by_person",
+                      "held.decided",
+                      "held.no_health_right",
+                      "held.order_unknown",
+                      "held.other_amount_in_message",
+                      "held.owner_needed",
+                      "held.several_matches",
+                      "held.source_unavailable",
                       "issue.bad_format",
                       "issue.cancel_ended",
                       "issue.document_linked",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
                       "issue.no_mail_connection",
@@ -692,6 +712,7 @@
                       "issue.not_confirmed",
                       "issue.not_in_folder",
                       "issue.not_json",
+                      "issue.not_waiting",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.read_request_ended",
@@ -709,12 +730,37 @@
                       "issue.upload_ended",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.done",
                       "item.recorded",
+                      "knowledge.changed",
+                      "knowledge.corrected",
+                      "knowledge.recorded",
+                      "log_kind.case",
+                      "log_kind.decision",
+                      "log_kind.event",
+                      "log_kind.experience",
+                      "log_kind.review",
+                      "next.due",
+                      "next.look_again",
+                      "next.nothing",
+                      "next.remind",
+                      "next.stays_open",
+                      "next.waits",
+                      "next.waits_for",
+                      "next.your_answer",
+                      "next.your_decision",
                       "original.disconnected",
                       "original.moved",
                       "original.no_permission",
+                      "outcome.approval",
+                      "outcome.completed",
+                      "outcome.deferred",
+                      "outcome.failed",
+                      "outcome.pending",
+                      "outcome.waiting",
                       "proposal.corrected",
                       "proposal.proposed",
+                      "proposal.withdrawn",
                       "scope.personal",
                       "status.approval_needed",
                       "status.due_today",
@@ -732,13 +778,17 @@
                       "title.health_appointment",
                       "title.health_change",
                       "title.health_follow_up",
+                      "title.message_waits",
                       "title.processing_failure",
+                      "title.reviewed_statement",
                       "unfiled.marked_urgent",
                       "why.agenda",
+                      "why.amount_waits",
                       "why.approval",
                       "why.claim",
                       "why.due_today",
                       "why.due_today_approval",
+                      "why.message_waits",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -781,6 +831,7 @@
                             "issue.document_linked",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
                             "issue.no_mail_connection",
@@ -789,6 +840,7 @@
                             "issue.not_confirmed",
                             "issue.not_in_folder",
                             "issue.not_json",
+                            "issue.not_waiting",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.read_request_ended",
@@ -993,6 +1045,51 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "amounts": {
+                            "description": "The amounts of an event as they are now",
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "evidence": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                      "description": "Opaque reference"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                  "description": "Decimal number as text"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "current",
+                                    "waiting"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "evidence",
+                                "amount",
+                                "currency",
+                                "state"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "additionalProperties": false
@@ -1473,6 +1570,8 @@
                     "type": "string",
                     "enum": [
                       "action.check_response",
+                      "action.choose_amount",
+                      "action.close_line",
                       "action.compare_and_decide",
                       "action.decide",
                       "action.open",
@@ -1494,6 +1593,11 @@
                       "bucket.pending_writeback",
                       "bucket.processing_failures",
                       "bucket.waiting_on_others",
+                      "claim.accepted",
+                      "claim.corrected",
+                      "claim.deferred",
+                      "claim.rejected",
+                      "claim.reopened",
                       "closing.filed_by_hand",
                       "closing.handled_elsewhere",
                       "closing.no_mark_in_source",
@@ -1519,13 +1623,17 @@
                       "count.at_least",
                       "count.unknown",
                       "coverage.event_only",
+                      "event.amount_kept",
+                      "event.amount_used",
                       "event.awaiting_decision",
                       "event.corrected",
                       "event.created",
+                      "event.moved",
                       "event.proposed",
                       "event.quote_added",
                       "event.quote_revised",
                       "event.term_linked",
+                      "event.withdrawn",
                       "fact.after",
                       "fact.before",
                       "fact.due",
@@ -1549,11 +1657,20 @@
                       "gap.never_checked",
                       "gap.not_permitted",
                       "gap.paused",
+                      "held.corrected_by_person",
+                      "held.decided",
+                      "held.no_health_right",
+                      "held.order_unknown",
+                      "held.other_amount_in_message",
+                      "held.owner_needed",
+                      "held.several_matches",
+                      "held.source_unavailable",
                       "issue.bad_format",
                       "issue.cancel_ended",
                       "issue.document_linked",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
                       "issue.no_mail_connection",
@@ -1562,6 +1679,7 @@
                       "issue.not_confirmed",
                       "issue.not_in_folder",
                       "issue.not_json",
+                      "issue.not_waiting",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.read_request_ended",
@@ -1579,12 +1697,37 @@
                       "issue.upload_ended",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.done",
                       "item.recorded",
+                      "knowledge.changed",
+                      "knowledge.corrected",
+                      "knowledge.recorded",
+                      "log_kind.case",
+                      "log_kind.decision",
+                      "log_kind.event",
+                      "log_kind.experience",
+                      "log_kind.review",
+                      "next.due",
+                      "next.look_again",
+                      "next.nothing",
+                      "next.remind",
+                      "next.stays_open",
+                      "next.waits",
+                      "next.waits_for",
+                      "next.your_answer",
+                      "next.your_decision",
                       "original.disconnected",
                       "original.moved",
                       "original.no_permission",
+                      "outcome.approval",
+                      "outcome.completed",
+                      "outcome.deferred",
+                      "outcome.failed",
+                      "outcome.pending",
+                      "outcome.waiting",
                       "proposal.corrected",
                       "proposal.proposed",
+                      "proposal.withdrawn",
                       "scope.personal",
                       "status.approval_needed",
                       "status.due_today",
@@ -1602,13 +1745,17 @@
                       "title.health_appointment",
                       "title.health_change",
                       "title.health_follow_up",
+                      "title.message_waits",
                       "title.processing_failure",
+                      "title.reviewed_statement",
                       "unfiled.marked_urgent",
                       "why.agenda",
+                      "why.amount_waits",
                       "why.approval",
                       "why.claim",
                       "why.due_today",
                       "why.due_today_approval",
+                      "why.message_waits",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -1651,6 +1798,7 @@
                             "issue.document_linked",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
                             "issue.no_mail_connection",
@@ -1659,6 +1807,7 @@
                             "issue.not_confirmed",
                             "issue.not_in_folder",
                             "issue.not_json",
+                            "issue.not_waiting",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.read_request_ended",
@@ -1863,6 +2012,51 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "amounts": {
+                            "description": "The amounts of an event as they are now",
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "evidence": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                      "description": "Opaque reference"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                  "description": "Decimal number as text"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "current",
+                                    "waiting"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "evidence",
+                                "amount",
+                                "currency",
+                                "state"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "additionalProperties": false
@@ -2428,13 +2622,185 @@
                             "present",
                             "missing"
                           ]
+                        },
+                        "waiting": {
+                          "maxItems": 50,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "evidence": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opens the original"
+                              },
+                              "source_alias": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ]
+                              },
+                              "name": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 200
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The name of a file. Null for a message"
+                              },
+                              "received_at": {
+                                "anyOf": [
+                                  {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "Null: not known. A file has none"
+                              },
+                              "first_seen": {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When Aidar first stored the message or the file"
+                              },
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                "description": "Decimal number as text"
+                              },
+                              "reason": {
+                                "type": "string",
+                                "enum": [
+                                  "decided",
+                                  "corrected_by_person",
+                                  "other_amount_in_message",
+                                  "order_unknown"
+                                ]
+                              },
+                              "choices": {
+                                "minItems": 1,
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": [
+                                    "use",
+                                    "keep"
+                                  ]
+                                },
+                                "description": "What a person can answer now"
+                              },
+                              "others": {
+                                "maxItems": 50,
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "evidence": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                      "description": "Opens the original"
+                                    },
+                                    "source_alias": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ]
+                                    },
+                                    "name": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 200
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "The name of a file. Null for a message"
+                                    },
+                                    "received_at": {
+                                      "anyOf": [
+                                        {
+                                          "type": "string",
+                                          "format": "date-time"
+                                        },
+                                        {
+                                          "type": "null"
+                                        }
+                                      ],
+                                      "description": "Null: not known. A file has none"
+                                    },
+                                    "first_seen": {
+                                      "type": "string",
+                                      "format": "date-time",
+                                      "description": "When Aidar first stored the message or the file"
+                                    },
+                                    "amount": {
+                                      "type": "string",
+                                      "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                      "description": "Decimal number as text"
+                                    },
+                                    "current": {
+                                      "type": "boolean"
+                                    }
+                                  },
+                                  "required": [
+                                    "evidence",
+                                    "source_alias",
+                                    "name",
+                                    "received_at",
+                                    "first_seen",
+                                    "amount",
+                                    "current"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                "description": "The other messages and files that name an amount in this currency"
+                              }
+                            },
+                            "required": [
+                              "evidence",
+                              "source_alias",
+                              "name",
+                              "received_at",
+                              "first_seen",
+                              "amount",
+                              "reason",
+                              "choices",
+                              "others"
+                            ],
+                            "additionalProperties": false,
+                            "description": "Takes no part in the difference, a total, a reminder or a text"
+                          },
+                          "description": "Amounts that wait for a person, the oldest first"
                         }
                       },
                       "required": [
                         "currency",
                         "lines",
                         "difference",
-                        "payment_evidence"
+                        "payment_evidence",
+                        "waiting"
                       ],
                       "additionalProperties": false
                     },
@@ -2626,6 +2992,8 @@
                     "type": "string",
                     "enum": [
                       "action.check_response",
+                      "action.choose_amount",
+                      "action.close_line",
                       "action.compare_and_decide",
                       "action.decide",
                       "action.open",
@@ -2647,6 +3015,11 @@
                       "bucket.pending_writeback",
                       "bucket.processing_failures",
                       "bucket.waiting_on_others",
+                      "claim.accepted",
+                      "claim.corrected",
+                      "claim.deferred",
+                      "claim.rejected",
+                      "claim.reopened",
                       "closing.filed_by_hand",
                       "closing.handled_elsewhere",
                       "closing.no_mark_in_source",
@@ -2672,13 +3045,17 @@
                       "count.at_least",
                       "count.unknown",
                       "coverage.event_only",
+                      "event.amount_kept",
+                      "event.amount_used",
                       "event.awaiting_decision",
                       "event.corrected",
                       "event.created",
+                      "event.moved",
                       "event.proposed",
                       "event.quote_added",
                       "event.quote_revised",
                       "event.term_linked",
+                      "event.withdrawn",
                       "fact.after",
                       "fact.before",
                       "fact.due",
@@ -2702,11 +3079,20 @@
                       "gap.never_checked",
                       "gap.not_permitted",
                       "gap.paused",
+                      "held.corrected_by_person",
+                      "held.decided",
+                      "held.no_health_right",
+                      "held.order_unknown",
+                      "held.other_amount_in_message",
+                      "held.owner_needed",
+                      "held.several_matches",
+                      "held.source_unavailable",
                       "issue.bad_format",
                       "issue.cancel_ended",
                       "issue.document_linked",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
                       "issue.no_mail_connection",
@@ -2715,6 +3101,7 @@
                       "issue.not_confirmed",
                       "issue.not_in_folder",
                       "issue.not_json",
+                      "issue.not_waiting",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.read_request_ended",
@@ -2732,12 +3119,37 @@
                       "issue.upload_ended",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.done",
                       "item.recorded",
+                      "knowledge.changed",
+                      "knowledge.corrected",
+                      "knowledge.recorded",
+                      "log_kind.case",
+                      "log_kind.decision",
+                      "log_kind.event",
+                      "log_kind.experience",
+                      "log_kind.review",
+                      "next.due",
+                      "next.look_again",
+                      "next.nothing",
+                      "next.remind",
+                      "next.stays_open",
+                      "next.waits",
+                      "next.waits_for",
+                      "next.your_answer",
+                      "next.your_decision",
                       "original.disconnected",
                       "original.moved",
                       "original.no_permission",
+                      "outcome.approval",
+                      "outcome.completed",
+                      "outcome.deferred",
+                      "outcome.failed",
+                      "outcome.pending",
+                      "outcome.waiting",
                       "proposal.corrected",
                       "proposal.proposed",
+                      "proposal.withdrawn",
                       "scope.personal",
                       "status.approval_needed",
                       "status.due_today",
@@ -2755,13 +3167,17 @@
                       "title.health_appointment",
                       "title.health_change",
                       "title.health_follow_up",
+                      "title.message_waits",
                       "title.processing_failure",
+                      "title.reviewed_statement",
                       "unfiled.marked_urgent",
                       "why.agenda",
+                      "why.amount_waits",
                       "why.approval",
                       "why.claim",
                       "why.due_today",
                       "why.due_today_approval",
+                      "why.message_waits",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -2804,6 +3220,7 @@
                             "issue.document_linked",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
                             "issue.no_mail_connection",
@@ -2812,6 +3229,7 @@
                             "issue.not_confirmed",
                             "issue.not_in_folder",
                             "issue.not_json",
+                            "issue.not_waiting",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.read_request_ended",
@@ -3016,6 +3434,51 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "amounts": {
+                            "description": "The amounts of an event as they are now",
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "evidence": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                      "description": "Opaque reference"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                  "description": "Decimal number as text"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "current",
+                                    "waiting"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "evidence",
+                                "amount",
+                                "currency",
+                                "state"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "additionalProperties": false
@@ -3228,6 +3691,32 @@
                       "held"
                     ]
                   },
+                  "reason": {
+                    "description": "Why the submission is held. Only with the disposition held",
+                    "type": "string",
+                    "enum": [
+                      "several_matches",
+                      "decided",
+                      "corrected_by_person",
+                      "other_amount_in_message",
+                      "order_unknown",
+                      "source_unavailable",
+                      "owner_needed",
+                      "no_health_right"
+                    ]
+                  },
+                  "resend": {
+                    "description": "with_received_at: send this one message again with source.received_at, under a new request key and the next revision. Null: never send it again. Only with the disposition held",
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "const": "with_received_at"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
                   "committed_at": {
                     "type": "string",
                     "format": "date-time"
@@ -3348,6 +3837,8 @@
                     "type": "string",
                     "enum": [
                       "action.check_response",
+                      "action.choose_amount",
+                      "action.close_line",
                       "action.compare_and_decide",
                       "action.decide",
                       "action.open",
@@ -3369,6 +3860,11 @@
                       "bucket.pending_writeback",
                       "bucket.processing_failures",
                       "bucket.waiting_on_others",
+                      "claim.accepted",
+                      "claim.corrected",
+                      "claim.deferred",
+                      "claim.rejected",
+                      "claim.reopened",
                       "closing.filed_by_hand",
                       "closing.handled_elsewhere",
                       "closing.no_mark_in_source",
@@ -3394,13 +3890,17 @@
                       "count.at_least",
                       "count.unknown",
                       "coverage.event_only",
+                      "event.amount_kept",
+                      "event.amount_used",
                       "event.awaiting_decision",
                       "event.corrected",
                       "event.created",
+                      "event.moved",
                       "event.proposed",
                       "event.quote_added",
                       "event.quote_revised",
                       "event.term_linked",
+                      "event.withdrawn",
                       "fact.after",
                       "fact.before",
                       "fact.due",
@@ -3424,11 +3924,20 @@
                       "gap.never_checked",
                       "gap.not_permitted",
                       "gap.paused",
+                      "held.corrected_by_person",
+                      "held.decided",
+                      "held.no_health_right",
+                      "held.order_unknown",
+                      "held.other_amount_in_message",
+                      "held.owner_needed",
+                      "held.several_matches",
+                      "held.source_unavailable",
                       "issue.bad_format",
                       "issue.cancel_ended",
                       "issue.document_linked",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
                       "issue.no_mail_connection",
@@ -3437,6 +3946,7 @@
                       "issue.not_confirmed",
                       "issue.not_in_folder",
                       "issue.not_json",
+                      "issue.not_waiting",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.read_request_ended",
@@ -3454,12 +3964,37 @@
                       "issue.upload_ended",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.done",
                       "item.recorded",
+                      "knowledge.changed",
+                      "knowledge.corrected",
+                      "knowledge.recorded",
+                      "log_kind.case",
+                      "log_kind.decision",
+                      "log_kind.event",
+                      "log_kind.experience",
+                      "log_kind.review",
+                      "next.due",
+                      "next.look_again",
+                      "next.nothing",
+                      "next.remind",
+                      "next.stays_open",
+                      "next.waits",
+                      "next.waits_for",
+                      "next.your_answer",
+                      "next.your_decision",
                       "original.disconnected",
                       "original.moved",
                       "original.no_permission",
+                      "outcome.approval",
+                      "outcome.completed",
+                      "outcome.deferred",
+                      "outcome.failed",
+                      "outcome.pending",
+                      "outcome.waiting",
                       "proposal.corrected",
                       "proposal.proposed",
+                      "proposal.withdrawn",
                       "scope.personal",
                       "status.approval_needed",
                       "status.due_today",
@@ -3477,13 +4012,17 @@
                       "title.health_appointment",
                       "title.health_change",
                       "title.health_follow_up",
+                      "title.message_waits",
                       "title.processing_failure",
+                      "title.reviewed_statement",
                       "unfiled.marked_urgent",
                       "why.agenda",
+                      "why.amount_waits",
                       "why.approval",
                       "why.claim",
                       "why.due_today",
                       "why.due_today_approval",
+                      "why.message_waits",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -3526,6 +4065,7 @@
                             "issue.document_linked",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
                             "issue.no_mail_connection",
@@ -3534,6 +4074,7 @@
                             "issue.not_confirmed",
                             "issue.not_in_folder",
                             "issue.not_json",
+                            "issue.not_waiting",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.read_request_ended",
@@ -3738,6 +4279,51 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "amounts": {
+                            "description": "The amounts of an event as they are now",
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "evidence": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                      "description": "Opaque reference"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                  "description": "Decimal number as text"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "current",
+                                    "waiting"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "evidence",
+                                "amount",
+                                "currency",
+                                "state"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "additionalProperties": false
@@ -4214,6 +4800,8 @@
                     "type": "string",
                     "enum": [
                       "action.check_response",
+                      "action.choose_amount",
+                      "action.close_line",
                       "action.compare_and_decide",
                       "action.decide",
                       "action.open",
@@ -4235,6 +4823,11 @@
                       "bucket.pending_writeback",
                       "bucket.processing_failures",
                       "bucket.waiting_on_others",
+                      "claim.accepted",
+                      "claim.corrected",
+                      "claim.deferred",
+                      "claim.rejected",
+                      "claim.reopened",
                       "closing.filed_by_hand",
                       "closing.handled_elsewhere",
                       "closing.no_mark_in_source",
@@ -4260,13 +4853,17 @@
                       "count.at_least",
                       "count.unknown",
                       "coverage.event_only",
+                      "event.amount_kept",
+                      "event.amount_used",
                       "event.awaiting_decision",
                       "event.corrected",
                       "event.created",
+                      "event.moved",
                       "event.proposed",
                       "event.quote_added",
                       "event.quote_revised",
                       "event.term_linked",
+                      "event.withdrawn",
                       "fact.after",
                       "fact.before",
                       "fact.due",
@@ -4290,11 +4887,20 @@
                       "gap.never_checked",
                       "gap.not_permitted",
                       "gap.paused",
+                      "held.corrected_by_person",
+                      "held.decided",
+                      "held.no_health_right",
+                      "held.order_unknown",
+                      "held.other_amount_in_message",
+                      "held.owner_needed",
+                      "held.several_matches",
+                      "held.source_unavailable",
                       "issue.bad_format",
                       "issue.cancel_ended",
                       "issue.document_linked",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
                       "issue.no_mail_connection",
@@ -4303,6 +4909,7 @@
                       "issue.not_confirmed",
                       "issue.not_in_folder",
                       "issue.not_json",
+                      "issue.not_waiting",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.read_request_ended",
@@ -4320,12 +4927,37 @@
                       "issue.upload_ended",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.done",
                       "item.recorded",
+                      "knowledge.changed",
+                      "knowledge.corrected",
+                      "knowledge.recorded",
+                      "log_kind.case",
+                      "log_kind.decision",
+                      "log_kind.event",
+                      "log_kind.experience",
+                      "log_kind.review",
+                      "next.due",
+                      "next.look_again",
+                      "next.nothing",
+                      "next.remind",
+                      "next.stays_open",
+                      "next.waits",
+                      "next.waits_for",
+                      "next.your_answer",
+                      "next.your_decision",
                       "original.disconnected",
                       "original.moved",
                       "original.no_permission",
+                      "outcome.approval",
+                      "outcome.completed",
+                      "outcome.deferred",
+                      "outcome.failed",
+                      "outcome.pending",
+                      "outcome.waiting",
                       "proposal.corrected",
                       "proposal.proposed",
+                      "proposal.withdrawn",
                       "scope.personal",
                       "status.approval_needed",
                       "status.due_today",
@@ -4343,13 +4975,17 @@
                       "title.health_appointment",
                       "title.health_change",
                       "title.health_follow_up",
+                      "title.message_waits",
                       "title.processing_failure",
+                      "title.reviewed_statement",
                       "unfiled.marked_urgent",
                       "why.agenda",
+                      "why.amount_waits",
                       "why.approval",
                       "why.claim",
                       "why.due_today",
                       "why.due_today_approval",
+                      "why.message_waits",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -4392,6 +5028,7 @@
                             "issue.document_linked",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
                             "issue.no_mail_connection",
@@ -4400,6 +5037,7 @@
                             "issue.not_confirmed",
                             "issue.not_in_folder",
                             "issue.not_json",
+                            "issue.not_waiting",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.read_request_ended",
@@ -4604,6 +5242,51 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "amounts": {
+                            "description": "The amounts of an event as they are now",
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "evidence": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                      "description": "Opaque reference"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                  "description": "Decimal number as text"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "current",
+                                    "waiting"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "evidence",
+                                "amount",
+                                "currency",
+                                "state"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "additionalProperties": false
@@ -4980,6 +5663,8 @@
                     "type": "string",
                     "enum": [
                       "action.check_response",
+                      "action.choose_amount",
+                      "action.close_line",
                       "action.compare_and_decide",
                       "action.decide",
                       "action.open",
@@ -5001,6 +5686,11 @@
                       "bucket.pending_writeback",
                       "bucket.processing_failures",
                       "bucket.waiting_on_others",
+                      "claim.accepted",
+                      "claim.corrected",
+                      "claim.deferred",
+                      "claim.rejected",
+                      "claim.reopened",
                       "closing.filed_by_hand",
                       "closing.handled_elsewhere",
                       "closing.no_mark_in_source",
@@ -5026,13 +5716,17 @@
                       "count.at_least",
                       "count.unknown",
                       "coverage.event_only",
+                      "event.amount_kept",
+                      "event.amount_used",
                       "event.awaiting_decision",
                       "event.corrected",
                       "event.created",
+                      "event.moved",
                       "event.proposed",
                       "event.quote_added",
                       "event.quote_revised",
                       "event.term_linked",
+                      "event.withdrawn",
                       "fact.after",
                       "fact.before",
                       "fact.due",
@@ -5056,11 +5750,20 @@
                       "gap.never_checked",
                       "gap.not_permitted",
                       "gap.paused",
+                      "held.corrected_by_person",
+                      "held.decided",
+                      "held.no_health_right",
+                      "held.order_unknown",
+                      "held.other_amount_in_message",
+                      "held.owner_needed",
+                      "held.several_matches",
+                      "held.source_unavailable",
                       "issue.bad_format",
                       "issue.cancel_ended",
                       "issue.document_linked",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
                       "issue.no_mail_connection",
@@ -5069,6 +5772,7 @@
                       "issue.not_confirmed",
                       "issue.not_in_folder",
                       "issue.not_json",
+                      "issue.not_waiting",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.read_request_ended",
@@ -5086,12 +5790,37 @@
                       "issue.upload_ended",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.done",
                       "item.recorded",
+                      "knowledge.changed",
+                      "knowledge.corrected",
+                      "knowledge.recorded",
+                      "log_kind.case",
+                      "log_kind.decision",
+                      "log_kind.event",
+                      "log_kind.experience",
+                      "log_kind.review",
+                      "next.due",
+                      "next.look_again",
+                      "next.nothing",
+                      "next.remind",
+                      "next.stays_open",
+                      "next.waits",
+                      "next.waits_for",
+                      "next.your_answer",
+                      "next.your_decision",
                       "original.disconnected",
                       "original.moved",
                       "original.no_permission",
+                      "outcome.approval",
+                      "outcome.completed",
+                      "outcome.deferred",
+                      "outcome.failed",
+                      "outcome.pending",
+                      "outcome.waiting",
                       "proposal.corrected",
                       "proposal.proposed",
+                      "proposal.withdrawn",
                       "scope.personal",
                       "status.approval_needed",
                       "status.due_today",
@@ -5109,13 +5838,17 @@
                       "title.health_appointment",
                       "title.health_change",
                       "title.health_follow_up",
+                      "title.message_waits",
                       "title.processing_failure",
+                      "title.reviewed_statement",
                       "unfiled.marked_urgent",
                       "why.agenda",
+                      "why.amount_waits",
                       "why.approval",
                       "why.claim",
                       "why.due_today",
                       "why.due_today_approval",
+                      "why.message_waits",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -5158,6 +5891,7 @@
                             "issue.document_linked",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
                             "issue.no_mail_connection",
@@ -5166,6 +5900,7 @@
                             "issue.not_confirmed",
                             "issue.not_in_folder",
                             "issue.not_json",
+                            "issue.not_waiting",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.read_request_ended",
@@ -5370,6 +6105,51 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "amounts": {
+                            "description": "The amounts of an event as they are now",
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "evidence": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                      "description": "Opaque reference"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                  "description": "Decimal number as text"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "current",
+                                    "waiting"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "evidence",
+                                "amount",
+                                "currency",
+                                "state"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "additionalProperties": false
@@ -6479,6 +7259,8 @@
                     "type": "string",
                     "enum": [
                       "action.check_response",
+                      "action.choose_amount",
+                      "action.close_line",
                       "action.compare_and_decide",
                       "action.decide",
                       "action.open",
@@ -6500,6 +7282,11 @@
                       "bucket.pending_writeback",
                       "bucket.processing_failures",
                       "bucket.waiting_on_others",
+                      "claim.accepted",
+                      "claim.corrected",
+                      "claim.deferred",
+                      "claim.rejected",
+                      "claim.reopened",
                       "closing.filed_by_hand",
                       "closing.handled_elsewhere",
                       "closing.no_mark_in_source",
@@ -6525,13 +7312,17 @@
                       "count.at_least",
                       "count.unknown",
                       "coverage.event_only",
+                      "event.amount_kept",
+                      "event.amount_used",
                       "event.awaiting_decision",
                       "event.corrected",
                       "event.created",
+                      "event.moved",
                       "event.proposed",
                       "event.quote_added",
                       "event.quote_revised",
                       "event.term_linked",
+                      "event.withdrawn",
                       "fact.after",
                       "fact.before",
                       "fact.due",
@@ -6555,11 +7346,20 @@
                       "gap.never_checked",
                       "gap.not_permitted",
                       "gap.paused",
+                      "held.corrected_by_person",
+                      "held.decided",
+                      "held.no_health_right",
+                      "held.order_unknown",
+                      "held.other_amount_in_message",
+                      "held.owner_needed",
+                      "held.several_matches",
+                      "held.source_unavailable",
                       "issue.bad_format",
                       "issue.cancel_ended",
                       "issue.document_linked",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
                       "issue.no_mail_connection",
@@ -6568,6 +7368,7 @@
                       "issue.not_confirmed",
                       "issue.not_in_folder",
                       "issue.not_json",
+                      "issue.not_waiting",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.read_request_ended",
@@ -6585,12 +7386,37 @@
                       "issue.upload_ended",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.done",
                       "item.recorded",
+                      "knowledge.changed",
+                      "knowledge.corrected",
+                      "knowledge.recorded",
+                      "log_kind.case",
+                      "log_kind.decision",
+                      "log_kind.event",
+                      "log_kind.experience",
+                      "log_kind.review",
+                      "next.due",
+                      "next.look_again",
+                      "next.nothing",
+                      "next.remind",
+                      "next.stays_open",
+                      "next.waits",
+                      "next.waits_for",
+                      "next.your_answer",
+                      "next.your_decision",
                       "original.disconnected",
                       "original.moved",
                       "original.no_permission",
+                      "outcome.approval",
+                      "outcome.completed",
+                      "outcome.deferred",
+                      "outcome.failed",
+                      "outcome.pending",
+                      "outcome.waiting",
                       "proposal.corrected",
                       "proposal.proposed",
+                      "proposal.withdrawn",
                       "scope.personal",
                       "status.approval_needed",
                       "status.due_today",
@@ -6608,13 +7434,17 @@
                       "title.health_appointment",
                       "title.health_change",
                       "title.health_follow_up",
+                      "title.message_waits",
                       "title.processing_failure",
+                      "title.reviewed_statement",
                       "unfiled.marked_urgent",
                       "why.agenda",
+                      "why.amount_waits",
                       "why.approval",
                       "why.claim",
                       "why.due_today",
                       "why.due_today_approval",
+                      "why.message_waits",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -6657,6 +7487,7 @@
                             "issue.document_linked",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
                             "issue.no_mail_connection",
@@ -6665,6 +7496,7 @@
                             "issue.not_confirmed",
                             "issue.not_in_folder",
                             "issue.not_json",
+                            "issue.not_waiting",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.read_request_ended",
@@ -6869,6 +7701,51 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "amounts": {
+                            "description": "The amounts of an event as they are now",
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "evidence": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                      "description": "Opaque reference"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                  "description": "Decimal number as text"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "current",
+                                    "waiting"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "evidence",
+                                "amount",
+                                "currency",
+                                "state"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "additionalProperties": false
@@ -7482,6 +8359,8 @@
                     "type": "string",
                     "enum": [
                       "action.check_response",
+                      "action.choose_amount",
+                      "action.close_line",
                       "action.compare_and_decide",
                       "action.decide",
                       "action.open",
@@ -7503,6 +8382,11 @@
                       "bucket.pending_writeback",
                       "bucket.processing_failures",
                       "bucket.waiting_on_others",
+                      "claim.accepted",
+                      "claim.corrected",
+                      "claim.deferred",
+                      "claim.rejected",
+                      "claim.reopened",
                       "closing.filed_by_hand",
                       "closing.handled_elsewhere",
                       "closing.no_mark_in_source",
@@ -7528,13 +8412,17 @@
                       "count.at_least",
                       "count.unknown",
                       "coverage.event_only",
+                      "event.amount_kept",
+                      "event.amount_used",
                       "event.awaiting_decision",
                       "event.corrected",
                       "event.created",
+                      "event.moved",
                       "event.proposed",
                       "event.quote_added",
                       "event.quote_revised",
                       "event.term_linked",
+                      "event.withdrawn",
                       "fact.after",
                       "fact.before",
                       "fact.due",
@@ -7558,11 +8446,20 @@
                       "gap.never_checked",
                       "gap.not_permitted",
                       "gap.paused",
+                      "held.corrected_by_person",
+                      "held.decided",
+                      "held.no_health_right",
+                      "held.order_unknown",
+                      "held.other_amount_in_message",
+                      "held.owner_needed",
+                      "held.several_matches",
+                      "held.source_unavailable",
                       "issue.bad_format",
                       "issue.cancel_ended",
                       "issue.document_linked",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
                       "issue.no_mail_connection",
@@ -7571,6 +8468,7 @@
                       "issue.not_confirmed",
                       "issue.not_in_folder",
                       "issue.not_json",
+                      "issue.not_waiting",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.read_request_ended",
@@ -7588,12 +8486,37 @@
                       "issue.upload_ended",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.done",
                       "item.recorded",
+                      "knowledge.changed",
+                      "knowledge.corrected",
+                      "knowledge.recorded",
+                      "log_kind.case",
+                      "log_kind.decision",
+                      "log_kind.event",
+                      "log_kind.experience",
+                      "log_kind.review",
+                      "next.due",
+                      "next.look_again",
+                      "next.nothing",
+                      "next.remind",
+                      "next.stays_open",
+                      "next.waits",
+                      "next.waits_for",
+                      "next.your_answer",
+                      "next.your_decision",
                       "original.disconnected",
                       "original.moved",
                       "original.no_permission",
+                      "outcome.approval",
+                      "outcome.completed",
+                      "outcome.deferred",
+                      "outcome.failed",
+                      "outcome.pending",
+                      "outcome.waiting",
                       "proposal.corrected",
                       "proposal.proposed",
+                      "proposal.withdrawn",
                       "scope.personal",
                       "status.approval_needed",
                       "status.due_today",
@@ -7611,13 +8534,17 @@
                       "title.health_appointment",
                       "title.health_change",
                       "title.health_follow_up",
+                      "title.message_waits",
                       "title.processing_failure",
+                      "title.reviewed_statement",
                       "unfiled.marked_urgent",
                       "why.agenda",
+                      "why.amount_waits",
                       "why.approval",
                       "why.claim",
                       "why.due_today",
                       "why.due_today_approval",
+                      "why.message_waits",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -7660,6 +8587,7 @@
                             "issue.document_linked",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
                             "issue.no_mail_connection",
@@ -7668,6 +8596,7 @@
                             "issue.not_confirmed",
                             "issue.not_in_folder",
                             "issue.not_json",
+                            "issue.not_waiting",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.read_request_ended",
@@ -7872,6 +8801,51 @@
                                 "type": "null"
                               }
                             ]
+                          },
+                          "amounts": {
+                            "description": "The amounts of an event as they are now",
+                            "maxItems": 50,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "evidence": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                      "description": "Opaque reference"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "type": "string",
+                                  "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                  "description": "Decimal number as text"
+                                },
+                                "currency": {
+                                  "type": "string",
+                                  "pattern": "^[A-Z]{3}$"
+                                },
+                                "state": {
+                                  "type": "string",
+                                  "enum": [
+                                    "current",
+                                    "waiting"
+                                  ]
+                                }
+                              },
+                              "required": [
+                                "evidence",
+                                "amount",
+                                "currency",
+                                "state"
+                              ],
+                              "additionalProperties": false
+                            }
                           }
                         },
                         "additionalProperties": false

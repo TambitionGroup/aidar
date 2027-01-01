@@ -144,6 +144,62 @@ describe("a run of the simulated operator", () => {
   });
 });
 
+describe("a submission that is held", () => {
+  const quote = (instance_ref: string, amount: string, source: object = {}) => {
+    const input = submission(id("SRC-A-OUTLOOK"), { instance_ref, quote: { amount, currency: "CAD" } });
+    return { ...input, source: { ...input.source, ...source } };
+  };
+  const without = ({ source: { received_at: _, ...source }, ...input }: Any) => ({ ...input, source });
+
+  it("asks for the time of the message once, and the same message with its time settles it", async () => {
+    await operator.tool("submit_event", quote("policy-resend", "100.00", { received_at: "2027-02-11T09:00:00-05:00" }));
+    const message = quote("policy-resend", "110.00", { received_at: "2027-02-11T10:00:00-05:00" });
+    const held = await operator.tool("submit_event", without(message));
+    expect(held).toMatchObject({
+      ...{ code: "HELD", data: { disposition: "held", reason: "order_unknown", resend: "with_received_at" } },
+      readback: { tool: "get_receipt" },
+    });
+    const { data: waits } = await operator.tool("get_event", { event_id: held.data.event_id });
+    expect(waits.comparison[0].waiting).toEqual([
+      expect.objectContaining({ amount: "110.00", choices: ["use", "keep"] }),
+    ]);
+    const again = { ...message, request_key: randomUUID(), source: { ...message.source, revision: "2" } };
+    expect(await operator.tool("submit_event", again)).toMatchObject({
+      ...{ code: "COMMITTED", data: { disposition: "revised", event_id: held.data.event_id, row_version: 2 } },
+    });
+    const { data } = await operator.tool("get_event", { event_id: held.data.event_id });
+    expect(data.comparison[0]).toMatchObject({ waiting: [] });
+    expect(await count("ops.exception where kind = 'held_message' and state = 'open'")).toBe(0);
+  });
+  it("asks for nothing when the time would not help", async () => {
+    const at = { received_at: "2027-02-11T09:00:00-05:00" };
+    await operator.tool("submit_event", quote("policy-same-time", "100.00", at));
+    const held = await operator.tool("submit_event", quote("policy-same-time", "110.00", at));
+    expect(held).toMatchObject({ code: "HELD", data: { reason: "order_unknown", resend: null } });
+  });
+  it("is answered by a person only: no credential of a client opens the route", async () => {
+    const { rows } = await stack.admin.query(
+      `select e.event_id, w.evidence_id from life.event e join life.event_evidence w using (event_id)
+       where e.instance_ref = 'policy-same-time' and w.role = 'waiting'`,
+    );
+    const receipts = await count("ops.receipt");
+    for (const value of Object.values(tokens)) {
+      const response = await stack.worker.fetch(`/api/v1/events/${rows[0].event_id}/waiting-amounts`, {
+        ...{
+          method: "POST",
+          body: JSON.stringify({ evidence: rows[0].evidence_id, answer: "use", expected_version: 1 }),
+        },
+        headers: {
+          ...{ authorization: `Bearer ${value}`, "content-type": "application/json" },
+          ...{ "idempotency-key": randomUUID() },
+        },
+      });
+      expect(response.status).toBe(401);
+    }
+    expect(await count("ops.receipt")).toBe(receipts);
+  });
+});
+
 describe("a refusal", () => {
   it("meets a token without the scope, and leaves an audit line", async () => {
     const reader = await connect(tokens.reader);

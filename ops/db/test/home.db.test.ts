@@ -357,7 +357,7 @@ describe("what enters and leaves a bucket", () => {
     await db.admin.query("update source.connection set state = 'removed' where connection_id = $1", [id("SRC-A-CAL2")]);
     expect(await verified()).toBe("2027-04-12T12:30:00+00:00");
   });
-  it("names an overlap of the next appointment in minutes", async () => {
+  it("names the appointment that overlaps the next one, with the part that overlaps", async () => {
     const at = (event: string, start: string, end: string): [string, unknown[]] => [
       "update life.event_version set starts_at = $2, ends_at = $3 where event_id = $1",
       [id(event), `2027-04-12T${start}-04:00`, `2027-04-12T${end}-04:00`],
@@ -365,7 +365,10 @@ describe("what enters and leaves a bucket", () => {
     await having(
       [at("EV-2", "11:30:00", "12:30:00"), at("EV-3", "12:15:00", "13:00:00")],
       async () =>
-        expect((await home()).data.next_appointment?.conflict).toEqual({ record_id: id("EV-3"), overlap_minutes: 15 }),
+        expect((await home()).data.next_appointment?.conflict).toEqual({
+          ...{ record_id: id("EV-3"), title: { text: expect.any(String) }, overlap_minutes: 15 },
+          ...{ starts_at: "2027-04-12T16:15:00+00:00", ends_at: "2027-04-12T16:30:00+00:00" },
+        }),
       [
         [
           "update life.event_version set starts_at = '2027-04-12T11:30-04', ends_at = null where event_id = $1",

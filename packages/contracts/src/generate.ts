@@ -10,10 +10,14 @@ import { type Code, isErrorCode, OUTCOMES } from "./outcomes.ts";
 import { PENDING } from "./pending.ts";
 import { type Operation, type Param, REST } from "./rest.ts";
 import {
+  ActivityGroup,
   acceptedBody,
   CONTRACT,
+  DeviceClass,
   Id,
   ListBucket,
+  LocalDate,
+  LogKind,
   Provider,
   RequestKey,
   readBody,
@@ -57,6 +61,10 @@ const paramSchemas = {
   WriterFunction,
   Provider,
   Cursor: z.string().min(1).max(2000),
+  LocalDate,
+  LogKind,
+  ActivityGroup,
+  DeviceClass,
 } satisfies Record<Param["schema"], z.ZodType>;
 
 const header = (name: string, schema: Json, description: string) => ({

@@ -12,7 +12,7 @@ export const PENDING = {
     .map((name) => ({ name, reason: "Added by the step that builds it, with the other routes of its section" })),
   fields: [
     {
-      name: "GET /home: changes, brief, work, health_counts, inbox_counts, knowledge_counts, log_summary, monitors, services",
+      name: "GET /home: changes.since_brief, brief, work, health_counts, inbox_counts, knowledge_counts, monitors, services",
       reason: "Added by the step that builds the group",
     },
     {

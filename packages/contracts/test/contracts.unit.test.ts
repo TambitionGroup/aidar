@@ -299,7 +299,13 @@ describe("Home and Attention", () => {
     expect(validate("Home", { ...home, next_items: [row] })).toBe(true);
     const next_appointment = {
       ...{ record_id: "r1", starts_at: row.starts_at, ends_at: row.ends_at, title: row.title },
-      ...{ source_alias: "Calendar A", conflict: { record_id: "r2", overlap_minutes: 15 } },
+      ...{
+        source_alias: "Calendar A",
+        conflict: {
+          ...{ record_id: "r2", title: { text: "Call" }, overlap_minutes: 15 },
+          ...{ starts_at: "2027-04-12T11:45:00-04:00", ends_at: "2027-04-12T12:00:00-04:00" },
+        },
+      },
       ...{ meeting_brief_available: false, verified_at: "2027-04-12T08:00:00-04:00" },
     };
     expect(validate("Home", { ...home, next_appointment })).toBe(true);

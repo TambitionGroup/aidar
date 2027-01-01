@@ -244,14 +244,18 @@ describe("a later submission of the same renewal", () => {
     const { data } = await submit({ instance, quote: "1495.00", received: MIDDLE });
     expect((await quotes(data.event_id)).current).toEqual(["1460.00"]);
   });
-  it("orders a message and a file by the time that their sources give", async () => {
+  it("orders a message and a file by the moment at which Aidar saw the file, and not by the time of the file", async () => {
     const file = { instance: "policy-mixed", binding: id("SRC-A-GD1"), message: "DOC-QUOTE", revision: "2" };
-    await submit({ ...file, quote: "1460.00" }); // modified on 12 February at 06:40
-    const older = await submit({ instance: file.instance, quote: "1495.00", received: LATE });
-    expect(older.data).toMatchObject({ disposition: "unchanged" });
-    const newer = await submit({ instance: file.instance, quote: "1440.00", received: "2027-02-12T06:41:00-05:00" });
-    expect(newer.data).toMatchObject({ disposition: "revised" });
-    expect((await quotes(newer.data.event_id)).current).toEqual(["1440.00"]);
+    // The provider says that it was saved on 12 February at 06:40.
+    const seen = "update source.evidence set observed_at = '2027-02-12T06:42:00-05:00' where evidence_id = $1";
+    await db.admin.query(seen, [id("evidence/DOC-QUOTE/2")]);
+    await submit({ ...file, quote: "1460.00" });
+    const before = await submit({ instance: file.instance, quote: "1495.00", received: "2027-02-12T06:41:00-05:00" });
+    expect(before.data).toMatchObject({ disposition: "held", reason: "order_unknown" });
+    expect((await quotes(before.data.event_id as string)).current).toEqual(["1460.00"]);
+    const after = await submit({ instance: file.instance, quote: "1440.00", received: "2027-02-12T06:43:00-05:00" });
+    expect(after.data).toMatchObject({ disposition: "revised" });
+    expect((await quotes(after.data.event_id as string)).current).toEqual(["1440.00"]);
   });
   it.each([
     ["the new message gives no time", LATE, null],
@@ -311,11 +315,12 @@ describe("a later submission of the same renewal", () => {
 });
 
 describe("a held submission", () => {
+  const CORRECTED = "update life.event_version set change_key = 'event.corrected' where event_id = $1";
   it.each([
-    ["two renewals fit", "insert"],
-    ["the renewal is decided", "update life.event set state = 'confirmed' where event_id = $1"],
-    ["a person corrected it", "update life.event_version set change_key = 'event.corrected' where event_id = $1"],
-  ])("changes nothing when %s", async (name, change) => {
+    ["two renewals fit", "insert", "several_matches"],
+    ["the renewal is decided", "update life.event set state = 'confirmed' where event_id = $1", "decided"],
+    ["a person corrected it", CORRECTED, "corrected_by_person"],
+  ])("changes nothing but the list of what waits when %s", async (name, change, reason) => {
     const instance = `policy-held-${name.replaceAll(" ", "-")}`;
     const { data } = await submit({ instance, quote: "400.00" });
     if (change === "insert")
@@ -333,11 +338,21 @@ describe("a held submission", () => {
     const before = await facts();
     const args = submission({ instance, quote: "410.00", state: "awaiting_decision" });
     const held = await send(args);
-    expect(held).toMatchObject({ outcome: "held", data: { disposition: "held" } });
+    expect(held).toMatchObject({ outcome: "held", data: { disposition: "held", reason } });
     expect(await send(args)).toEqual({ outcome: "replay", data: held.data });
-    expect(await facts()).toEqual(before);
-    const lines = (await refusals()).filter((r) => r.source_ref === args.request_key);
-    expect(lines).toEqual([expect.objectContaining({ state: "open", next_action: "review.held" })]);
+    // An amount waits at the renewal that it belongs to. With two renewals Aidar does not know which one.
+    const waits = reason === "several_matches" ? 0 : 1;
+    expect(await facts()).toEqual({
+      ...before,
+      "life.event_evidence": (before["life.event_evidence"] ?? 0) + waits,
+    });
+    // The line belongs to the message, and not to the attempt.
+    expect((await refusals()).filter((r) => r.source_ref === args.request_key)).toEqual([]);
+    const { rows } = await db.admin.query(
+      "select object_kind, reason, state from ops.exception where kind = 'held_message' and source_ref = $1",
+      [args.input.source.message_ref],
+    );
+    expect(rows).toEqual([{ object_kind: waits === 1 ? "event" : "message", reason, state: "open" }]);
   });
   it("holds the same message with another amount", async () => {
     const same = { instance: "policy-two-amounts", message: "m-two-amounts" };
