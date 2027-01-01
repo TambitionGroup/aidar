@@ -1109,7 +1109,21 @@
             "user": []
           }
         ],
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "device_class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "phone",
+                "tablet",
+                "desktop"
+              ]
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -4380,6 +4394,7 @@
                   "event.awaiting_decision",
                   "event.corrected",
                   "event.created",
+                  "event.moved",
                   "event.proposed",
                   "event.quote_added",
                   "event.quote_revised",
@@ -4444,7 +4459,11 @@
                   "issue.upload_ended",
                   "issue.withdrawn",
                   "issue.wrong_type",
+                  "item.done",
                   "item.recorded",
+                  "knowledge.changed",
+                  "knowledge.corrected",
+                  "knowledge.recorded",
                   "log_kind.case",
                   "log_kind.decision",
                   "log_kind.event",
@@ -7235,7 +7254,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 9007199254740991,
-            "description": "Entries of the day that count. A withdrawn one is listed and not counted"
+            "description": "Entries of the whole day that count, whatever kind was asked for. A withdrawn one is listed and not counted"
           },
           "entries": {
             "maxItems": 50,
@@ -7347,6 +7366,10 @@
                     "client",
                     "job"
                   ]
+                },
+                "self": {
+                  "type": "boolean",
+                  "description": "The signed-in person, or a client of theirs"
                 },
                 "origin": {
                   "type": "object",
@@ -7496,6 +7519,7 @@
                 "title",
                 "change",
                 "actor",
+                "self",
                 "origin",
                 "certainty",
                 "withdrawn",
@@ -7506,7 +7530,7 @@
               ],
               "additionalProperties": false
             },
-            "description": "The newest first"
+            "description": "The newest first, of the kind that was asked for"
           },
           "outcomes": {
             "anyOf": [
@@ -7621,7 +7645,7 @@
                 "type": "null"
               }
             ],
-            "description": "What is unfinished now and what was finished today. Null for another day: it is not known what was open then"
+            "description": "What is unfinished now and what was finished today, whatever kind was asked for. Null for another day: it is not known what was open then"
           },
           "counts": {
             "maxItems": 50,
@@ -9107,9 +9131,17 @@
                           ]
                         },
                         "record_id": {
-                          "type": "string",
-                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                          "description": "Opaque reference"
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                              "description": "Opaque reference"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "What GET /events/{id} opens. Null when there is nothing to open"
                         },
                         "source_alias": {
                           "anyOf": [

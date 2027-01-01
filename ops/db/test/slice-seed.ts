@@ -366,6 +366,7 @@ export async function seedRenewal(admin: pg.ClientBase, places: Places): Promise
       zone: "America/Toronto",
       actor: place.account,
       provenance: "operator",
+      certainty: "evidenced",
     });
   }
 }

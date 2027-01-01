@@ -321,7 +321,7 @@ describe("rules that the tables hold themselves", () => {
       expect(await errorOf(db.app, version, [actor.tenant, event, actor.account, "client"])).toBe("42501");
       expect(await errorOf(db.app, version, [actor.tenant, event, actor.account, "user"])).toBe("no error");
       const log = `insert into report.daily_log (tenant_id, object_kind, object_id, material_revision, change_type, occurred_at,
-          business_date, zone, actor, provenance) values ($1, 'event', $2, 90, 'event.created', now(), now(), 'UTC', $3, 'user')`;
+          business_date, zone, actor, provenance, certainty) values ($1, 'event', $2, 90, 'event.created', now(), now(), 'UTC', $3, 'user', 'stated')`;
       expect(await errorOf(db.app, log, [actor.tenant, event, other.account])).toBe("42501");
       expect(await errorOf(db.app, log, [actor.tenant, event, actor.account])).toBe("no error");
     });

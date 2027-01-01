@@ -233,6 +233,7 @@ export const examples: Example[] = [
           title: { text: "Home insurance renewal" },
           change: { key: "event.quote_revised" },
           actor: "client",
+          self: true,
           origin: { kind: "source", name: "Drive A" },
           certainty: "evidenced",
           withdrawn: null,

@@ -127,14 +127,26 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     return json({ redirect_to: decided.redirectTo });
   },
 
-  async getHome({ app, request, person }) {
-    const { result, context } = await app.data.call(person, OPERATIONS.getHome, {});
+  async getHome({ app, request, person, query }) {
+    const { device_class = null } = query;
+    const { result, context } = await app.data.call(person, OPERATIONS.getHome, { device_class });
     const sign_in_notice = signInNotice(context.first_listed, app.secretExpires);
     const frame = { ...result, data: { ...result.data, ...(sign_in_notice && { sign_in_notice }) } };
     // The change number alone would hide what only time has changed, such as an item that is overdue since a minute.
     const { change_seq, valid_until, coverage, data } = frame;
     const version = await sha256(JSON.stringify([change_seq, valid_until, coverage, data]));
     return versioned(request, toHex(version).slice(0, 32), envelope(frame));
+  },
+  async changeSettings({ app, person, body, repeatable }) {
+    const seen = body as { device_class: string; last_seen: string };
+    const { result } = await app.data.call(person, OPERATIONS.changeSettings, { ...repeatable, ...seen });
+    return written(result, () => "/api/v1/home");
+  },
+  async getDailyLog({ app, person, query }) {
+    const { date = null, kind = null, cursor = null } = query;
+    const { result } = await app.data.call(person, OPERATIONS.getDailyLog, { date, kind, cursor });
+    if (result.outcome) throw refused(result);
+    return answer(result);
   },
   async listAttention({ app, person, query }) {
     const { snapshot = "", bucket = "", cursor = null } = query;

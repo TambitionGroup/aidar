@@ -28,7 +28,7 @@ import { SCOPES } from "../tools.ts";
 import { Activity, Changes, DailyLog, LogSummary, PatchSettingsInput, SettingsReceipt } from "./log.ts";
 import { Action, BUCKETS, counts, Service, Title } from "./parts.ts";
 
-export { ActivityGroup, LogKind } from "./log.ts";
+export { Activity, ActivityGroup, DailyLog, DeviceClass, LogKind } from "./log.ts";
 export { BUCKETS } from "./parts.ts";
 
 // Session and identity

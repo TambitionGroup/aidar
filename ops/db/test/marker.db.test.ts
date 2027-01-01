@@ -305,6 +305,7 @@ describe("an unmarked row behind health content", () => {
         business_date: "2027-02-12",
         zone: "America/Toronto",
         provenance: "operator",
+        certainty: "evidenced",
       },
     ],
   ])("is refused: %s", async (_name, table, values) => {

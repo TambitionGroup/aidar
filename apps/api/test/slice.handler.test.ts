@@ -24,7 +24,10 @@ type Body = any;
 const keys = new Set<string>();
 /** Every localization key in a body, wherever it stands. */
 function collect(value: unknown): void {
-  if (typeof value === "string" && /^(title|why|action|fact|event|item|proposal|scope|unfiled)\.[a-z_]+$/.test(value))
+  if (
+    typeof value === "string" &&
+    /^(title|why|action|fact|event|item|proposal|claim|knowledge|next|scope|unfiled)\.[a-z_]+$/.test(value)
+  )
     keys.add(value);
   else if (value && typeof value === "object") for (const inner of Object.values(value)) collect(inner);
 }
@@ -285,6 +288,50 @@ describe("POST /events/{id}/waiting-amounts", () => {
   });
 });
 
+describe("GET /daily-log and PATCH /settings", () => {
+  const settings = (body: object, browser = a, key: string = randomUUID()) =>
+    browser.fetch("/api/v1/settings", { method: "PATCH", body, headers: { "idempotency-key": key } });
+  it("shows the day page by page, with the entry of a message that was just recorded", async () => {
+    const sent = await submit(event(randomUUID(), { instance_ref: "policy-logged" }));
+    const day = await read("DailyLog", "/api/v1/daily-log");
+    const entry = day.data.entries.find((e: Body) => e.record_id === sent.body.data.event_id);
+    expect(entry).toMatchObject({ actor: "user", self: true, change: { key: "event.created" } });
+    expect(day.data).toMatchObject({ date: "2027-04-12", later: null });
+    expect(day.data.outcomes).toHaveLength(6);
+    const other = await read("DailyLog", "/api/v1/daily-log?date=2027-04-11&kind=decision");
+    expect(other.data).toMatchObject({ date: "2027-04-11", entries: [], outcomes: null, later: "2027-04-12" });
+    expect((await read("DailyLog", "/api/v1/daily-log", b)).data).toMatchObject({ total: 0, entries: [] });
+  });
+  it("refuses a wrong day, a wrong kind and a cursor of another list", async () => {
+    for (const [query, issue] of [
+      ["date=2027-02-30", { path: ["date"], reason: "issue.bad_format" }],
+      ["kind=mail", { path: ["kind"], reason: "issue.not_allowed" }],
+    ] as const)
+      expect((await refused(a, `/api/v1/daily-log?${query}`)).body).toMatchObject({ code: "INVALID", issues: [issue] });
+    expect(await refused(a, "/api/v1/daily-log?cursor=x")).toMatchObject({ status: 409, code: "STALE_CURSOR" });
+  });
+  it("moves the last visit to the Home that was shown, and lists what changed since then", async () => {
+    const shown = await read("Home", "/api/v1/home?device_class=phone");
+    expect(shown.data.changes).toEqual({ last_visit_at: null, since_last_visit: { total: 0, rows: [] } });
+    expect(shown.data.log_summary.date).toBe("2027-04-12");
+    const body = { device_class: "phone", last_seen: shown.snapshot };
+    const key = randomUUID();
+    const response = await settings(body, a, key);
+    const answer: Body = await response.json();
+    expect(writeBody("SettingsReceipt").safeParse(answer).error).toBeUndefined();
+    expect([response.status, answer.readback.href]).toEqual([201, "/api/v1/home"]);
+    expect(await (await settings(body, a, key)).json()).toEqual({ ...answer, code: "REPLAY" });
+    const { changes } = (await read("Home", "/api/v1/home?device_class=phone")).data;
+    expect(Date.parse(changes.last_visit_at)).toBe(Date.parse(shown.as_of));
+    expect((await read("Home", "/api/v1/home?device_class=desktop")).data.changes.last_visit_at).toBeNull();
+    expect((await read("DailyLog", "/api/v1/daily-log")).data.counts).toEqual([
+      { at: expect.any(String), counts: shown.data.counts, coverage_complete: shown.coverage.complete },
+    ]);
+    const wrong = await refused(a, "/api/v1/settings", { method: "PATCH", body: { ...body, last_seen: "x" } });
+    expect(wrong).toMatchObject({ status: 422, body: { issues: [{ path: ["last_seen"] }] } });
+  });
+});
+
 describe("POST /exceptions/{id}/closure", () => {
   it("closes a line, names what stands there to a late caller, and takes another reason from one who saw it", async () => {
     const exception = randomUUID();
@@ -345,7 +392,7 @@ describe("the other household", () => {
 it("reaches the database once for each request (ARC-11)", async () => {
   const { snapshot } = await read("Home", "/api/v1/home");
   for (const path of [
-    ...["/api/v1/home", `/api/v1/attention?snapshot=${snapshot}&bucket=needs_attention`],
+    ...["/api/v1/home", "/api/v1/daily-log", `/api/v1/attention?snapshot=${snapshot}&bucket=needs_attention`],
     ...[`/api/v1/events/${id("B")}`, `/api/v1/evidence/${id("evidence/DOC-QUOTE/2")}/open`],
     `/api/v1/health/${self}/examinations/${id("EX-A1")}`,
   ])

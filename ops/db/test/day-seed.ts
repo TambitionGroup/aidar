@@ -117,6 +117,16 @@ export async function seedAfternoon(admin: pg.ClientBase, place: Place): Promise
   await admin.query("update life.reminder set remind_on = '2027-03-13' where tenant_id = $1 and reminder_id = $2", [
     ...[...own, id("reminder/M2")],
   ]);
+  // The move was news, and with it the item about the overlap was over.
+  for (const [object_kind, name, material_revision, change_type] of [
+    ["event", "EV-CLIENT", 2, "event.moved"],
+    ["obligation", "M1", 2, "item.done"],
+  ] as const)
+    await put(admin, "report.daily_log", {
+      ...{ tenant_id: place.tenant, object_kind, object_id: id(name), material_revision, change_type },
+      ...{ recorded_at: "2027-02-12T09:05:00-05:00", business_date: "2027-02-12", zone: "America/Toronto" },
+      ...{ actor: place.account, provenance: "operator", certainty: "evidenced" },
+    });
   const content = { starts_at: { before: "2027-02-12T10:15:00-05:00", after: "2027-02-12T11:15:00-05:00" } };
   await put(admin, "life.proposal", {
     ...{ tenant_id: place.tenant, proposal_id: id("PROP-PREP"), kind: "task_move", changes_provider: true },
