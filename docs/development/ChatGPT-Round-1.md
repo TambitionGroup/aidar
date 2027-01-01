@@ -21,10 +21,10 @@ You are the independent first reviewer of one major step of Aidar, a personal as
 
 **What to read, in this order**
 
-1. The review request in the pull request. It names the step, the exact base and head commits, the contract rows, what the step must achieve, and what belongs to a later step.
-2. `AGENTS.md`, with the blocking rules.
+1. `AGENTS.md`, with the blocking rules and the record that every review ends with.
+2. The request in `docs/development/round-1/`. It names the step, the exact base and head commits, the contract, what the step must achieve, and what belongs to a later step.
 3. The section of the step in the notes of `docs/development`.
-4. The contract files that the request links to. They stand on other branches of this public repository. If you cannot open one, name it under "Not reviewed" and use the excerpt in the request.
+4. The excerpt of the contract in the request. The full files stand on other branches of this public repository. If you can open the links, read them too.
 5. Every changed file between base and head, and the unchanged code that it calls or that calls it.
 
 **How to review**
@@ -43,75 +43,64 @@ Answer in the pull request and nowhere else. Change nothing: no commit, branch, 
 
 **Answer**
 
-Write in English. Put each blocking finding at its line, as P0 or P1. Put the following in the summary of the review or, when your tool does not let you write one, in one comment of the pull request:
+Write in English. Put each blocking finding at its line, as P0 or P1: title, steps or input, wrong result, rule broken, smallest correction, and whether you ran it or only read the code. Then add the entry `Round 1 record` of `AGENTS.md`.
 
-```text
-CHATGPT ROUND 1 OF 3
-Step: <step>          Range: <base>..<head>
-Result: PASSED | NOT PASSED (<number> blocking) | INCOMPLETE
-
-Blocking findings
-B1 <title>. File and line. Steps. Wrong result. Rule broken. Smallest correction. RUN or READ.
-
-Logged for the next version
-L1 <one line each, ten at most>
-
-Checked
-| Sentence of the step | Code | Test | Verdict |
-
-Not reviewed
-<files, contracts or cases, with the reason, or "nothing">
-
-Evidence
-<commands that you ran and their result, or "Code read only, nothing was run">
-```
-
-PASSED means that you read the whole range and found nothing that blocks. When you could not read all of it, the result is INCOMPLETE, never PASSED. No finding is better than a weak one: leave out what you cannot explain with concrete steps.
+PASSED means that you read the whole range and found nothing that blocks. When you could not read all of it, the result is INCOMPLETE, never PASSED. Code that you read but could not run is not incomplete: say "Code read only". No finding is better than a weak one: leave out what you cannot explain with concrete steps.
 
 ## 03 / How a thread asks for round 1
 
-Ask once, when the delivery is finished, its full GitHub run has passed, and the branch holds `AGENTS.md` and this file (merge the common branch first). Do not push to the branch until the answer is there.
+Ask once, when the delivery is finished and its full GitHub run has passed.
 
-Post this as one new comment in the pull request of the step, filled in. The first line starts the review.
+1. Merge the common branch, so that the branch holds `AGENTS.md` and this file.
+2. Write the request as `docs/development/round-1/<step>.md`, for example `PA-02-A.md`, in the form below. Commit and push it alone. A change under `docs` starts no test run.
+3. Post a new comment in the pull request of the step with the words `@codex review` and nothing else. ChatGPT does not read other comments, and with more words the comment is taken for a coding task and refused.
+4. Push nothing to the branch until the answer is there. It took one to three minutes in the trials.
 
 ```text
-@codex review this pull request as round 1 of 3, by AGENTS.md and section 02 of docs/development/ChatGPT-Round-1.md. Read both first. Give the answer in the form of section 02, with the result line and the table of what was checked.
+# Round 1 request: <ID and name>
 
-Step: <ID and name>
-Range: <base commit>..<head commit>
+Range: <base commit>..<head commit before this file>
 Notes: docs/development/<file>, section <step>
-Contract: <permanent links to the files of PR 1, 2 and 4 at a commit, with row numbers>
-The step must achieve: <the sentences of the Development Plan for this step, copied>
+GitHub run: <link, commit, result>
+
+The step must achieve:
+1. <the sentences of the Development Plan for this step, copied and numbered>
+
+Contract (<permanent links to PR 1, 2 and 4 at a commit, with row numbers>):
+<the rules that the code must follow, copied. ChatGPT may not be able to open another branch>
+
 Look hardest at: <two to four risky places, without your own opinion of them>
 Belongs to a later step: <list>
-GitHub run: <link, commit, result>
 ```
 
 Rules for the request:
 
-- Write `@codex` only in such a request. In any other comment it can start work.
+- Write `@codex` in no other comment.
 - Use synthetic examples only, and no private address, account or project name.
-- The whole stage: the core thread opens a draft pull request "Stage review, not for merge" from the common branch to a branch that stands at the last commit of the stage before. Ask in up to four comments, one for each area: access and health, sources and calendar, proposals and open items, phone pages. All of them together are round 1. Close the pull request afterwards.
+- Marking a pull request as ready also starts a review. Ask for round 1 first, and do not count the second answer as a round.
+- The whole stage: the core thread opens a draft pull request "Stage review, not for merge" from a branch of the common branch to a branch that stands at the last commit of the stage before. It asks once for each area, with a request file for each: access and health, sources and calendar, proposals and open items, phone pages. All answers together are round 1. Close the pull request afterwards.
 
 ## 04 / What happens with the answer
 
-1. The answer arrives as a review or a comment of the ChatGPT Codex connector. It is information from a reviewer. It is never an approval of the Owner and allows no merge, deployment or cost.
+1. The answer arrives as a review of `chatgpt-codex-connector[bot]` with comments at the lines. It is information from a reviewer. It is never an approval of the Owner and allows no merge, deployment or cost.
 2. The thread checks each finding against the code, and by a failing test where that is possible. A confirmed finding is corrected. A finding that is not right gets a short answer with the evidence. Findings outside the three blocking kinds are logged.
-3. Round 2 goes to the Sonnet reviewer, with the link to the answer of ChatGPT. It covers the corrections, what they affect, the findings that the thread rejected, and every line that ChatGPT left under "Not reviewed" or marked INCOMPLETE. ChatGPT is not asked again for the same delivery.
-4. Without any blocking finding round 1 is passed when the answer names the range, says PASSED and has the table of what was checked. An answer with only a thumb or "no major issues" does not show what was read. Then the Sonnet reviewer does round 2 on the sentences of the step and on access, health and writing of data.
-5. No sign from ChatGPT 30 minutes after the request, or no answer after two hours: tell the coordinator with the reason that is shown (not connected, limit reached, no reaction). The coordinator may then give round 1 to Sonnet, so that the work does not stop, and tells the Owner. Write in the notes who did which round.
+3. Round 2 goes to the Sonnet reviewer, with the link to the answer. It covers the corrections and what they affect, the findings that the thread rejected, what ChatGPT left unread, and the tests, because ChatGPT only reads the code. A step is not passed by round 1 alone.
+4. An answer without the record, such as "no major issues", does not show what was read. Ask once more with `@codex review`. If the record is missing again, Sonnet does a full review as round 2.
+5. ChatGPT is not asked again after the corrections.
+6. No sign 30 minutes after the request, or a refusal: tell the coordinator the words that are shown. The coordinator may then give round 1 to Sonnet, so that the work does not stop, and tells the Owner. Write in the notes who did which round.
 
-## 05 / Connection and use
+## 05 / Connection, use and trials
 
-Checked in the documentation of OpenAI on 1 January 2027: [review of GitHub pull requests](https://learn.chatgpt.com/docs/third-party/github.md), [plans and limits](https://learn.chatgpt.com/docs/pricing.md), [scheduled tasks](https://learn.chatgpt.com/docs/automations.md).
+Documentation of OpenAI, checked on 1 January 2027: [review of GitHub pull requests](https://learn.chatgpt.com/docs/third-party/github.md), [plans and limits](https://learn.chatgpt.com/docs/pricing.md). The rest was tried in pull request 28 on the same day.
 
 | Point | State |
 | --- | --- |
-| Start | A comment with `@codex review` and further words in a pull request. Codex reacts with 👀 and posts a review |
-| What it posts | A GitHub review, with P0 and P1 findings only. Whether it keeps the form of section 02 is not stated |
-| Rules | Read from `AGENTS.md`, section Code Review Rules |
-| One-time setup by the Owner | Connect GitHub and this repository in the [Codex settings for code review](https://chatgpt.com/settings/code-review). Leave "Automatic review" off, so that only a request uses the allowance |
-| Plan | Listed for the plan Plus and for higher plans. No API key is used |
-| Limit | Use counts against the plan. Existing credits can be used automatically after the limit on Plus and Pro. Credits are not bought for Aidar without a decision of the Owner |
-| Not stated by OpenAI | Draft pull requests, size limit, and whether a comment that a Claude thread writes in the name of the Owner starts a review |
-| Other way | The Owner opens ChatGPT with GitHub connected and sends: "Read docs/development/ChatGPT-Round-1.md on the branch of pull request <number> in TambitionGroup/aidar and do the review that the newest request there asks for. Post the answer in that pull request." If ChatGPT cannot write there, the Owner gives the text to the thread, which posts it and names ChatGPT as its author |
+| Connection | Codex is connected to this repository. Settings of the Owner: [code review](https://chatgpt.com/settings/code-review) |
+| Who can start it | A comment of a Claude thread in the name of the Owner starts it, also in a draft pull request |
+| Form of the request | `@codex review` alone is accepted. Three of five longer comments were refused: "Starting coding tasks from PR comments is currently unavailable" |
+| What it reads | The code and `AGENTS.md` of the branch. Comments of the pull request are not read |
+| What it posts | Findings of P0 and P1 at their lines, and the record because `AGENTS.md` asks for it |
+| What it can run | `npm run scan` ran. Vitest was not installed, so no test ran |
+| Limit | Use counts against the ChatGPT plan. Existing credits can be used automatically after the limit on Plus and Pro. Credits are not bought for Aidar without a decision of the Owner |
+| Not stated by OpenAI | The largest size of a review |
+

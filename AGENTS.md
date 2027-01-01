@@ -8,7 +8,7 @@ ChatGPT works here as a reviewer only. It does the first review round of each ma
 
 ## Code Review Rules
 
-Check the whole range of the pull request, not a sample. Read the notes of the step in `docs/development` and the contract that the review request names before you judge the code.
+First read the request: the file in `docs/development/round-1/` that this pull request adds or changes last. It names the step, the range, what the step must achieve, the contract and what belongs to a later step. Then read the notes of the step in `docs/development`. Check the whole range, not a sample. Files under `packages/contracts/generated/` are made by a program and checked by `npm run contracts:check`: you need not read them line by line.
 
 Report as P0 or P1 only what blocks the step:
 
@@ -27,4 +27,4 @@ Rules of this code that are easy to miss:
 
 For each finding give: file and line, the exact steps or input that lead to the fault, the wrong result, the rule it breaks, and the smallest correction. Say whether you ran it or only read the code. Do not report style, naming, wording, speed without a broken limit, or missing features that the request lists as part of a later step.
 
-**The round 1 record.** In every review add one entry with the title `Round 1 record` and priority P1, at the first changed line of the first changed file, also when nothing blocks the step. It is the proof of what was reviewed and no fault. It holds: the range; `PASSED`, `NOT PASSED` or `INCOMPLETE`; one line for each sentence that the request lists under "The step must achieve", with the code file and the test file that you read for it; the changed files that you did not read; and the commands that you ran, or "Code read only". Without this entry the review counts as INCOMPLETE.
+**The round 1 record.** In every review add one entry with the title `Round 1 record` and priority P1, at the first changed line of the first changed file, also when nothing blocks the step. It is the proof of what was reviewed and no fault. It holds: the step and the range; `PASSED`, `NOT PASSED` or `INCOMPLETE`; for each numbered sentence under "The step must achieve" the code file and the test file that you read for it and your verdict; the changed files that you did not read; the commands that you ran, or "Code read only"; and at most ten points for the next version, one line each. Without a request file, or without this entry, the review counts as INCOMPLETE.
