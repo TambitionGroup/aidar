@@ -182,6 +182,12 @@ describe("PA-02 approve a list", () => {
     await refuses(randomUUID(), [["approve", {}, notFound]]);
     await refuses("no-such-id", [["approve", {}, notFound]]);
     await refuses(other, [["approve", {}, notFound]], { as: db.seed.actors["U-B1"] as Actor });
+    const { evidence_id } = await made.rows.make("source.evidence", { availability: "revoked" });
+    const gone = await made.proposal({ kind: "appointment", evidence: evidence_id as string });
+    await refuses(gone, [
+      ["approve", {}, notFound],
+      ["reject", {}, notFound],
+    ]);
   });
 });
 
@@ -691,13 +697,28 @@ describe("PA-02 check, retry, withdraw and close", () => {
       id,
       external_target_id,
     ]);
-    await decide(id, "withdraw");
-    expect(
-      await rowsOf(
+    const checksOf = (proposal: string) =>
+      rowsOf(
         "select k.check_no, k.checked_at from life.effect_check k join life.effect f using (tenant_id, effect_id) where f.proposal_id = $1",
-        id,
-      ),
-    ).toEqual([{ check_no: 1, checked_at: null }]);
+        proposal,
+      );
+    await decide(id, "withdraw");
+    expect(await checksOf(id)).toEqual([{ check_no: 1, checked_at: null }]);
+    // What failed or was held was reported, so nobody has to look.
+    for (const [state, decision] of [
+      ["failed", "close"],
+      ["hold", "withdraw"],
+    ] as const) {
+      const other = await made.proposal({
+        ...{ kind: "calendar_change", state: "approved", approved: 1, attempts: [{ state }] },
+      });
+      await db.admin.query("update life.effect set external_target_id = $2 where proposal_id = $1", [
+        other,
+        external_target_id,
+      ]);
+      expect((await decide(other, decision)).outcome).toBe("committed");
+      expect(await checksOf(other)).toEqual([]);
+    }
   });
 
   it("closes one that was written after it was withdrawn", async () => {
@@ -729,6 +750,7 @@ describe("PA-02 a record that a person corrects or withdraws", () => {
       { state: "hold" },
       { state: "verified" },
       { state: "failed" },
+      { state: "uncertain" },
     );
     const all = await over(id, undefined, { state: "prepared" });
     const other = await over(id, ["priority"], { state: "prepared" });
@@ -755,6 +777,7 @@ describe("PA-02 a record that a person corrects or withdraws", () => {
       "1.2.1 hold withdrawn by 2",
       "1.3.1 verified",
       "1.4.1 failed",
+      "1.5.1 uncertain",
     ]);
     expect([
       await proposalOf(due),
@@ -808,5 +831,21 @@ describe("PA-02 a record that a person corrects or withdraws", () => {
     ).toMatchObject({ outcome: "committed" });
     expect(await calls.actions(id)).toEqual(["1 entered", "2 classified"]);
     expect(await attemptsOf(waits)).toEqual(["1.1.1 prepared"]);
+    const { event_id } = await made.rows.make("life.event", { kind: "invoice", state: "confirmed" });
+    const version = { event_id, version_no: 1, title: "A sample invoice", state: "confirmed", fields: "{}" };
+    await made.rows.make("life.event_version", version);
+    const event = await made.proposal({
+      ...list({ state: "prepared" }),
+      items: [{ object_kind: "event", object_id: event_id, record_version: 1, content: '{"title": "Invoice"}' }],
+    });
+    expect(
+      await write("rest:setHealthMarker", "api.set_health_marker", {
+        ...{ kind: "event", id: event_id, expected_version: 1, action: "set", subject: owner.self },
+      }),
+    ).toMatchObject({ outcome: "committed" });
+    expect(
+      await rowsOf("select change_key from life.event_version where event_id = $1 and version_no = 2", event_id),
+    ).toEqual([{ change_key: "event.classified" }]);
+    expect(await attemptsOf(event)).toEqual(["1.1.1 prepared"]);
   });
 });

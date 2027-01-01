@@ -215,6 +215,7 @@ describe("the original", () => {
       ...["no_permission", "source.evidence set availability = 'revoked'", "availability = 'available'"],
       ...["evidence_id", "evidence/DOC-QUOTE/2"],
     ],
+    ["no_permission", "source.connection set state = 'suspended'", "state = 'active'", "connection_id", "SRC-A-GD1"],
   ] as [string, string, string, string, string][])("says %s", async (outcome, change, back, column, name) => {
     await having(
       `update ${change} where ${column} = $1`,

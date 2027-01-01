@@ -270,6 +270,14 @@ describe("records", () => {
       { who: null, items: 1 },
       { who: owner.self, items: 2 },
     ]);
+    // What a later run finds goes into the waiting list of its own marker.
+    const later = await build([file("y", { persons: [owner.self] }), file("z")]);
+    expect(later.lists.map(({ proposal }) => proposal).sort()).toEqual(
+      built.lists.map(({ proposal }) => proposal).sort(),
+    );
+    const [open, hidden] = built.lists.map(({ proposal }) => proposal) as [string, string];
+    expect((await itemsOf(open)).at(-1)).toBe("2 z");
+    expect((await itemsOf(hidden)).at(-1)).toBe("3 y");
     const other = await calls.make({ title: "D" }, { ...as(owner), marker: [owner.self] });
     expect(await build([record(other)], as(member))).toEqual({
       lists: [],

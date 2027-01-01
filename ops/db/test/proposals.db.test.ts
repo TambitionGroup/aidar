@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { newWorkspace } from "./closing.ts";
 import { type Given, proposalRows } from "./proposal-calls.ts";
 import type { Row } from "./rows.ts";
-import type { Actor } from "./seed.ts";
+import { type Actor, seedMember } from "./seed.ts";
 import { asPrincipal, connectClient, keepSessions, useDatabase } from "./suite.ts";
 
 const db = useDatabase("proposals");
@@ -138,6 +138,9 @@ describe("PA-02 the stage of a proposal, and its count on Home", () => {
       ...["needs_approval", "withdrawn", "written_late"],
     ]);
     expect(items.map(({ outcome }) => outcome)).toEqual([null, null, null, null, null, "absent", null, null, null]);
+    // What was written or ended is open no more, also while the provider may hold it.
+    const open = await read("select item_no from life.open_change where proposal_id = $1 order by 1", [id]);
+    expect(open.map(({ item_no }) => item_no)).toEqual([1, 4, 5, 6]);
   });
 });
 
@@ -159,6 +162,26 @@ describe("PA-02 who would write it", () => {
     expect(await held()).toEqual([null, "approved"]);
     const marked = await made.proposal({ kind: "calendar_change", health_subject_id: owner.self });
     expect(await stateOf(marked)).toMatchObject({ held_by: "no_health_right", private: true, private_entry: false });
+    const grant = (read: boolean, write: boolean, effects = true) =>
+      db.admin.query(
+        "update access.client_grant set scopes = $2, health_read_subject_ids = $3, health_write_subject_ids = $4 where client_grant_id = $1",
+        [
+          client_grant_id,
+          [
+            ...["aidar.events.read", ...(effects ? ["aidar.effects"] : [])],
+            ...[...(read ? ["aidar.health.read"] : []), ...(write ? ["aidar.health.write"] : [])],
+          ],
+          ...[read ? [owner.self] : [], write ? [owner.self] : []],
+        ],
+      );
+    await grant(true, false);
+    expect(await stateOf(marked)).toMatchObject({ held_by: "no_health_right" });
+    await grant(true, true);
+    expect(await stateOf(marked)).toMatchObject({ held_by: null });
+    await grant(false, false, false);
+    expect(await held()).toEqual(["client_paused", "cannot_be_written"]);
+    await grant(false, false);
+    expect(await held()).toEqual([null, "approved"]);
     await db.admin.query("update access.client_grant set revoked_at = now() where client_grant_id = $1", [
       client_grant_id,
     ]);
@@ -182,6 +205,11 @@ describe("PA-02 whose proposal it is", () => {
     const said = await made.proposal({ kind: "entry", evidence: await made.told(client_grant_id) });
     const own = await made.proposal({ kind: "task", evidence: await made.told(null) });
     expect([(await stateOf(said))?.said, (await stateOf(own))?.said]).toEqual([true, false]);
+    // Another member sees a task that was said, but it is nothing that they said themselves.
+    const task = await made.proposal({ kind: "task", evidence: await made.told(client_grant_id) });
+    const member = (await seedMember(db.admin, owner, {})) as Actor;
+    await keepSessions(db.admin);
+    expect([(await stateOf(task))?.said, (await stateOf(task, member))?.said]).toEqual([true, false]);
     await db.admin.query("update life.proposal set owner_account_id = $2 where proposal_id = $1", [
       said,
       (db.seed.actors["U-B1"] as Actor).account,

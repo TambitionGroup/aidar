@@ -246,6 +246,24 @@ describe("what a person says in a client", () => {
     expect(await say(next, replaces, { client: other })).toEqual({ outcome: "not_found" });
     expect(await say(next, replaces, { entry: "expense" })).toEqual({ outcome: "not_found" });
     expect(await say(next, { replaces: randomUUID() })).toEqual({ outcome: "not_found" });
+    // After the person marked it, unmarked words do not go into it.
+    const marked = (subject: string | null) =>
+      db.admin.query("update life.proposal set health_subject_id = $2 where proposal_id = $1", [
+        first.proposal,
+        subject,
+      ]);
+    await marked(owner.self);
+    expect(await say(next, replaces)).toEqual({ outcome: "not_found" });
+    // Also not from a client that may see it.
+    const scopes = [...SCOPES, "aidar.health.read", "aidar.health.write"];
+    const trusted = await connect(owner, scopes, { read: [owner.self], add: [owner.self] });
+    const seen = await say({ what: "Renew the locker", due: "2027-07-01" }, {}, { client: trusted });
+    await db.admin.query("update life.proposal set health_subject_id = $2 where proposal_id = $1", [
+      ...[seen.proposal, owner.self],
+    ]);
+    const unmarked = { what: "Renew the locker", due: "2027-08-01" };
+    expect(await say(unmarked, { replaces: seen.proposal }, { client: trusted })).toEqual({ outcome: "not_found" });
+    await marked(null);
     await db.admin.query("update life.proposal set state = 'rejected' where proposal_id = $1", [first.proposal]);
     expect(await say(next, replaces)).toEqual({ outcome: "not_found" });
   });
@@ -290,6 +308,7 @@ describe("what a person says in a client", () => {
 describe("with the switches on", () => {
   const date = (what: string, more: Row = {}) => ({ what, due: "2027-09-01", ...more });
   const word = (name: string) => ({ words: { ...PLAIN.words, [name]: true } });
+  const without = (name: string) => ({ words: { ...PLAIN.words, [name]: undefined } });
   it.each([
     ["a case", date("Order spare hinges", { case: randomUUID() }), {}, "changes_record"],
     ["health", date("Book the yearly visit"), { about_health: "yes" }, "health"],
@@ -310,6 +329,13 @@ describe("with the switches on", () => {
     ["a field that the sheet refuses", { what: "Collect the old parcel", due: "1999-01-01" }, {}, "missing_field"],
     ["another type", date("Answer the tax office", { type: "tax" }), {}, "not_covered"],
     ["lists that nobody asked", date("Collect the third parcel"), { words: undefined }, "health"],
+    ["a list of amounts that nobody asked", date("Collect the fourth parcel"), without("amount"), "amount"],
+    [
+      "a list of completion that nobody asked",
+      date("Collect the fifth parcel"),
+      without("completion_rule_or_calendar"),
+      "completion_rule_or_calendar",
+    ],
   ] as [string, Row, Row, string][])("waits for %s", async (_, fields, more, because) => {
     const before = await items();
     expect(await waits(fields, more)).toBe(because);

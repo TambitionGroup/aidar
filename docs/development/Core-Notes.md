@@ -517,7 +517,8 @@ Migrations 0078 to 0082 until the part joins. Built from PR 2 at b43e0a1. It hol
 | Type check, lint, scan, contracts, fixtures, build | PASSED |
 | Upgrade of a database with rows, from 0063 to 0082 | PASSED, 375 rows in 35 tables. The only difference is a new empty column. A proposal of the release before knows for whom its words were written (upgrade.db.test.ts) |
 | Time on the local database with 205 open proposals, and 15 approved lists of 50 changes each | GET /proposals in 90 to 220 ms, one list in 32 to 39 ms, GET /home in 313 to 368 ms, GET /tasks in 10 to 15 ms |
-| Full GitHub run | NOT_RUN |
+| Deliberate errors in the migrations of part C | 45 made one at a time. The related tests found 29. One more was found by the right test file, and new cases find 13 more. The last 2 change nothing that anybody could see: a person has no entry switch, and the role of a revoked client is already empty |
+| Full GitHub run | FAILED at 1a92a7b, 22:58 UTC on 1 January 2027: 1 of 3,812 tests, "switches every part or none" of generations.db.test.ts. The test, which is older than part C, read three rows of one generation in no fixed order. Its query has one now. The next full run is at the commit of this line |
 | Independent review | NOT_RUN |
 | Neon test project | NOT_RUN |
 | Real providers, unattended runs, physical devices | NOT_RUN |
