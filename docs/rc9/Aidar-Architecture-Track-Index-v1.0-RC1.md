@@ -700,6 +700,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N291 | Review of FA-03. An item that a person finished in Aidar while its task is open can be the earlier item of rule 4. | A done item could be shown as cancelled | It stays done (rule 5) and is not ended as cancelled. The code of XO-05 builds it so, and its review checks it |
 | N292 | Phone development track. Row A-97 named Activity as the way to all changes, and GET /activity has no list of changes. | A way that leads nowhere | Settled in API 05B: the way is the Daily Log, GET /daily-log, which has held the material changes from the start. No field changes |
 | N293 | Phone development track. The form for a routine in Claude may ask for a repository, and a repository turns the routine into a task for code. | A mail task of the wrong kind | The setup steps tell the person to choose none, CP-14 |
+| N294 | Review of the screens (L65). The switch for dates also covers a deadline without a type, so a renewal sent without one would count at once. | An entry counts that the person might have wanted to see first | Kept. Most things to do have no type, and without them the switch would be of little use. An amount, a word of money or health, and something similar still make it wait, and it stays marked and listed and can be withdrawn. The screen says it |
 
 ### Where this track stopped
 
