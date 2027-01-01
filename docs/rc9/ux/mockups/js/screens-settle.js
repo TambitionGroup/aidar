@@ -39,12 +39,11 @@
           [U.st('pending', 'On the way', P1), 'An approved change carries exactly this value and has not ended: “Not yet at the provider”.'], [U.st('partial', 'Open', P1), 'Every other case. Both values and the question.'], [U.st('info', 'Answered', P1), '“You kept Fri 19 Mar on 13 Mar.” On this page only, in no count.']
         ]) + two('Cases of a difference', 'Case', 'Shown', [
           ['Nothing was read there yet, or the entry is not there', '“Value before the change, Wed 10 Mar” in the place of the value of the calendar. Never as read.'],
-          ['The entry was deleted in the calendar', '“No longer in the calendar, read 10:05.” Keep the calendar cancels the appointment in Aidar only where the last value says so. Otherwise the value before the change comes back.'],
+          ['The entry was deleted in the calendar', '“No longer in the calendar, read 10:05.” The first button then reads “Use the value before the change, Wed 10 Mar”. The appointment itself is not cancelled by that.'],
           ['You had Aidar make the entry, and it is not there', 'Keep the calendar withdraws the appointment with its reminder and its item.'],
           ['You changed nothing, and the calendar moved it', 'No question. Aidar follows, and the change stands in What changed.'],
           ['A repeating entry went on to a later date', '“It is not known what became of 12 Mar.” Only Aidar’s value can be kept.'],
-          ['Written late, after you ended it', 'The calendar reports Fri 19 Mar after all. This question opens with the values changed over.'],
-          ['You may not see one of two entries', 'No difference, no note, no number.']
+          ['Written late, after you ended it', 'The calendar reports Fri 19 Mar after all. This question opens with the values changed over.']
         ]))
     };
   };
@@ -77,7 +76,7 @@
      One row per kind: key, name, on, since, what it covers. The list and its number come from A.atOnce. */
   A.entrySwitches = [
     ['fact', 'Facts', false, '', 'A note, or a value of something that has none yet: “The spare key is with the neighbour on the left.”'],
-    ['date', 'Dates', true, 'since Wed 10 Mar', 'A new deadline with its day: an identity document, warranty, return, birthday or contact'],
+    ['date', 'Dates', true, 'since Wed 10 Mar', 'A new deadline with its day: an identity document, warranty, return, birthday or contact, or one without a type'],
     ['open_item', 'Open items', false, '', 'A new open item without a day']
   ];
   A.atOnce = [
@@ -103,7 +102,7 @@
           tiny('This client may not search your records. Aidar then cannot say whether an entry is new, so all of them wait.')) +
         U.sec('When you turn one on or off', ref, two('Effect of a switch', 'You', 'Then', [
           ['Turn it on', 'It holds for what you say from now on. What waits goes on waiting.'], ['Turn it off', 'From the next entry. What has counted stays as it is.'], ['Allow the client again', 'All three are off again.'], ['Another member', 'Has switches of their own. Yours say nothing for them.'], ['A restored copy', 'A switch that you turned off stays off.']
-        ]) + U.asof('Only you change a switch, signed in to Aidar. No assistant can change one or sees that it exists.'))
+        ]) + U.asof('Only you change a switch, signed in to Aidar. No assistant can read or change one.'))
     };
   };
 })(typeof window !== 'undefined' ? (window.AidarMock = window.AidarMock || {}) : (globalThis.AidarMock = globalThis.AidarMock || {}));

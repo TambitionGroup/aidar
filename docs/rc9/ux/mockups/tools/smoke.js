@@ -246,7 +246,7 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
         'said-change': ['Now and proposed', 'Not yet at the provider', 'Aidar puts nothing back.', 'issuer-b.example/terms', 'The one of Fri 12 Mar', 'Keep Thu 18 Mar', 'Keep Fri 19 Mar', 'not write to this calendar'],
         differs: ['Keep Thu 18 Mar, the calendar', 'Keep Fri 19 Mar, Aidar', 'Send Fri 19 Mar to the calendar', 'The earlier day holds', 'They put nothing back', 'It is not known what became of'],
         'case-close': ['Closing ends none of them', 'Only you close it', 'no verified fact and no evidence'],
-        'at-once': ['Off at the start, for every client and every kind', 'Every change of something that Aidar holds', 'every member of the workspace sees them', 'English and Chinese', 'No assistant can change one', 'Not available without the right to search'],
+        'at-once': ['Off at the start, for every client and every kind', 'Every change of something that Aidar holds', 'every member of the workspace sees them', 'English and Chinese', 'No assistant can read or change one', 'or one without a type', 'Not available without the right to search'],
         said: ['Why it waits although a switch is on'],
         agenda: ['Day not verified', 'Aidar cancels nothing and asks once.'],
         tasks: ['Aidar does not guess which one is newer.'],

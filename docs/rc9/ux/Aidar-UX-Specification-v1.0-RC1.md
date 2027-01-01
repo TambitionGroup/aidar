@@ -4,7 +4,7 @@
 | --- | --- |
 | Document ID | AIDAR-UX-1.0-RC1 |
 | Date | 2027-01-01 |
-| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The closing of L20 to L28, the rules that follow the contracts at `060fa6c` and the four screens drawn last passed at `877028f`. The surface keys and fixtures of the requirements track, Health expenses with the values of the fixture, L29, L30, L33 and L35, and the answers to A27 to A30 passed at `c5e3bcc`. A statement made in an AI client (A31), the client that does the daily work, the states of a claim, of a link and of an interaction check, and L36 to L39 passed at `fd33731`. The entries, rules and health statements that start in an AI client and wait for the person, the page that records something urgent, a new rule, and L42 passed at `1310a2f`. What a person states, changes and asks for without a document (rows A-49 to A-58 of the architecture track) passed at `8e1eb5a`. The mail buttons and their setup, the page for an account that is not on the access list, the notice on the end of Microsoft sign-in and rule N4 on the Health tab passed at `0cf1e37`. The changes after it are not reviewed yet: how the end of a calendar or task change is settled (section 16.6), closing a case (section 16.7), what counts at once (section 21.11), and the parts of sections 03, 04, 05, 14 to 16 and 21 that follow rows A-65, A-68, A-73, A-75, A-77, A-78 and A-91 to A-106. Builder checks only. No acceptance case has been run. |
+| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The closing of L20 to L28, the rules that follow the contracts at `060fa6c` and the four screens drawn last passed at `877028f`. The surface keys and fixtures of the requirements track, Health expenses with the values of the fixture, L29, L30, L33 and L35, and the answers to A27 to A30 passed at `c5e3bcc`. A statement made in an AI client (A31), the client that does the daily work, the states of a claim, of a link and of an interaction check, and L36 to L39 passed at `fd33731`. The entries, rules and health statements that start in an AI client and wait for the person, the page that records something urgent, a new rule, and L42 passed at `1310a2f`. What a person states, changes and asks for without a document (rows A-49 to A-58 of the architecture track) passed at `8e1eb5a`. The mail buttons and their setup, the page for an account that is not on the access list, the notice on the end of Microsoft sign-in and rule N4 on the Health tab passed at `0cf1e37`. The changes up to `c1e68e8` passed in round 1. The small changes after it, for L63 to L69, were checked by the builder only. Builder checks only. No acceptance case has been run. |
 | Track | iPhone-first UX and functional design |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4`, verified 2026-12-30 |
 | Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `6af9165`, which passed its review (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9). For the access list, the Microsoft registration and the mail buttons also ID-07, ID-08 and MAIL-07 at `9f5d811`, which is in review. |
@@ -199,7 +199,7 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 
 | Order | Section | Form | Requirement |
 | --- | --- | --- | --- |
-| 7 | What changed | Table: when, change, next action. Two views: since the brief cutoff, since the last visit. The first view shows the first five with the number of all and the way to Activity. When the brief of the day is missing, the block says so. | HOME-03, HOME-06 |
+| 7 | What changed | Table: when, change, next action. Two views: since the brief cutoff, since the last visit. The first view shows the first five with the number of all: "5 of 23. Open the Daily Log". A visit ends after more than 30 minutes away, and the second view stays as it is during a visit. When the brief of the day is missing, the block says so. | HOME-03, HOME-06 |
 | 8 | Morning Brief | Status of the frozen 06:00 edition and its one-paragraph lead. Opens SCR-BRIEF. | BRIEF-01, BRIEF-02 |
 | 9 | Agenda | Today's events as a day strip, then a bar chart of confirmed events for the next seven days with its table | HOME-03 |
 | 10 | Tasks and deadlines | Progress as a stacked bar, then deadlines in the next 30 days on a banded timeline with its table | HOME-03, DATE-01 |
@@ -837,7 +837,7 @@ The state of one limit is found in this order. The first rule that applies decid
 | Not seen | An entry that the last complete reading did not hold keeps its place and says "Not seen 08:10", until the calendar says that it is gone. | ACT-03 |
 | Not answered, tentative | In the agenda with that word. An overlap counts all the same. A declined or cancelled entry is in no agenda and no conflict. | ACT-03 |
 | Whole day | Stands above the hours with its first and last day. | ACT-03 |
-| Same appointment twice | An entry with the title and times of another event asks "Is this the same?". Yes joins the two, No keeps both. Nothing is joined by itself. | BOX-04 |
+| Same appointment twice | An entry with the title and times of another event asks "Is this the same?". Yes joins the two, No keeps both. Nothing is joined by itself. Yes is refused when a person wrote the entry of the calendar, when an open item, a case or a meeting names it, when only one of the two is about health, or when both stand in one calendar: "These two cannot be joined. Withdraw the one that you do not need." | BOX-04 |
 | A series | Its listed occurrences. The entry of the whole series stands only while no occurrence of it was listed. | ACT-03 |
 | Aidar and the calendar differ | Both values, and the earlier one holds. Opens section 16.6. | ACT-06 |
 | Overlap | The row and the next-appointment note on Today name the other entry. An entry that the person may not see makes no overlap and no note. | ACT-03, PUB-03 |
@@ -870,7 +870,7 @@ Above Approve stand the text, the times and the zone that the provider would get
 | target_not_allowed | "Aidar may not write to this calendar." | Allow it in Sources, after its name was read once |
 | text_needed | "This became private after the text was written." | Look at the text again. The neutral word stands in its place. After an uncertain attempt Correct is not possible: Close, and a new proposal. |
 
-The person can approve all the same, except in the last case, and the change waits.
+With the first three reasons the person can approve all the same, and the change waits. With the last two Approve is not possible: the button is off, the sentence says what to do first, and a refusal saves nothing. The proposal stays.
 
 | State | Text | What the person can do |
 | --- | --- | --- |
@@ -932,7 +932,7 @@ Filters: All dates, Due in 30 days, Overdue, Waiting, Closed. Fixture FX-DATES o
 | A recurring row is done | It rolls forward once, and its history stays | DATE-01 |
 | Who says that it repeats | "Every 12 months, by the document", or "by you" with the day. A repetition that nobody confirmed says "Says it repeats" with "Confirm the repetition", and until then no next item is made. | DATE-01 |
 | A later document names the next date | It joins the waiting next item when issuer, kind and instance are the same. Without a readable number both stay, and the new one says "This may be the same as" with the name of the other. The page says that the waiting one holds the repetition and the new one the amount, so the person knows which to end. | BOX-04, DATE-01 |
-| An amount that waits | Two messages name an amount and the time of one is not known. Both amounts with their messages, and a button that names each amount. Aidar does not guess. The due date and the reminder stay as they are. In Needs attention as "Choose the amount". | NUM-03, DATE-03 |
+| An amount that waits | Two messages name an amount and the order of the two is not known. Table with amount, source and time received: the waiting one first, then every other message that names one. Above it one sentence with the reason. Two buttons that name their amount: "Use 112.90 CAD" and "Keep 118.40 CAD". When the renewal was decided meanwhile, only Keep is left, and without a present amount it reads "Put 112.90 CAD aside". Until the answer the waiting amount is in no total, difference or reminder, and no AI client can choose. The same block stands on the page of any event, above a comparison. Aidar does not guess. The due date and the reminder stay as they are. In Needs attention as "Choose the amount". | NUM-03, DATE-03 |
 | A task list | Read at 08:00 and 22:00. What is completed there is done here with the next reading, with the time of the provider. A repeating task that was moved keeps its item and its reminder. Where it is not known what became of an occurrence, the item says so and stays open. | ACT-03, ACT-05 |
 | Change at the task provider | A title, a date or a completion that changed there is taken over and stands in What changed. Where the person had set another value, the two differ (section 16.6). The time of the last reading stands under the table. | ACT-03, ACT-05 |
 | A due date without a time | Passes at the end of that local day | ACT-02 |
@@ -1042,12 +1042,11 @@ Aidar never decides by itself which of two values holds. When an event or an ope
 | Case | Rule |
 | --- | --- |
 | Nothing was read at the provider yet, or the entry is not there | "Value before the change" with its day stands in the place of the value of the calendar. It is never called read. |
-| The entry was deleted there | "No longer in the calendar", with the time of the reading. Keeping the calendar cancels the appointment only where the reading says that there is no entry. Otherwise the value before the change comes back. |
+| The entry was deleted there | "No longer in the calendar", with the time of the reading. There is no value of the calendar to keep, so the first button reads "Use the value before the change, Wed 10 Mar". The appointment is cancelled by it only when that value is a cancellation. Who wants it cancelled says so on the page of the record. |
 | Aidar was asked to make the entry, and it is not there | Keeping the calendar withdraws the appointment with its reminder and its item. |
 | The person changed nothing and the calendar moved it | No question. Aidar follows, and What changed has a line. |
 | A repeating entry or task went on to a later date | "It is not known what became of 12 Mar." Only the value of Aidar can be kept. |
 | Written late | The same question with the values changed over. |
-| The person may not see one of two entries | No difference, no note and no number. |
 | The values changed since the page was opened | Nothing is saved, and the present difference is shown. |
 
 1. An answer covers every field that differs on the page.
@@ -2227,7 +2226,7 @@ The Owner decided on 1 January 2027 (CON-009, option B): what a person says in a
 | Block | Content | Requirement |
 | --- | --- | --- |
 | First line | "Off at the start, for every client and every kind." | KNOW-08 |
-| One table per client | Kind, what it covers, switch. Facts: a note, or a value of something that has none yet. Dates: a new deadline with its day. Open items: a new one without a day. Since when a switch is on. | KNOW-08 |
+| One table per client | Kind, what it covers, switch. Facts: a note, or a value of something that has none yet. Dates: a new deadline with its day, of the type identity document, warranty, return, birthday or contact, or without a type. Open items: the same without a day. Since when a switch is on. | KNOW-08 |
 | What on means | "Entries of this kind count without your confirmation. They are marked as said through this assistant and not verified, and every member of the workspace sees them." | DETAIL-02, PUB-03 |
 | Always waits | Table with the reason: health, money, that something is done, rules, calendar and tasks, something similar, something that repeats, every other kind, and **every change, correction, cancellation or withdrawal of something that Aidar holds, also of an entry that counted at once**. | KNOW-08, ACT-11, MED-04 |
 | The limit of the word lists | "The words by which Aidar knows health, money, done, rules and the calendar are English and Chinese. In another language only the kind of the entry holds it back, and what the assistant says about health." | KNOW-08 |
@@ -2238,7 +2237,7 @@ The Owner decided on 1 January 2027 (CON-009, option B): what a person says in a
 2. A client that is allowed again starts with all three off, and the page that allows it says so (section 21.8). A restored copy never turns on a switch that was off.
 3. The switches of one member say nothing for another.
 4. Confirm changes no value. It makes the entry the person's own, and the mark of the assistant goes.
-5. Only the person changes a switch, signed in to Aidar. No assistant can change one, and none learns that it exists or why an entry waits.
+5. Only the person changes a switch, signed in to Aidar. No assistant can read or change one. It gets only the answer whether an entry was recorded or waits, and never why.
 
 ## 22 / UX-derived values and open points
 
@@ -2411,7 +2410,7 @@ L29 to L35 come from the review of `877028f`, which passed in round 1, and L36 t
 | L45 | The page that allows a client left out task changes, and that Read includes the rules about health | Section 21.8. Both are named. |
 | L46 | The Health home named what waits without the safety text | Section 20.1. The text stands first in the block while something of section 03.7 waits. |
 
-The review of `8e1eb5a`, which passed in round 1, logged L47 to L50. L51 to L58 come from the review of `0cf1e37`, which passed in round 1, and L59 to L62 from the phone development track (draft pull request 12).
+The review of `8e1eb5a`, which passed in round 1, logged L47 to L50. L51 to L58 come from the review of `0cf1e37`, which passed in round 1, L59 to L62 from the phone development track (draft pull request 12), and L63 to L69 from the review of `c1e68e8`, which passed in round 1.
 
 | No. | Settled point | Answer |
 | --- | --- | --- |
@@ -2423,6 +2422,12 @@ The review of `8e1eb5a`, which passed in round 1, logged L47 to L50. L51 to L58 
 | L57 | Nothing saved about the try | Section 21.3 |
 | L58 | The note of the next appointment did not name the other event | Section 16.1, and Today |
 | L60, L61 | The browser refuses the copy; the page without a number | Section 21.3 |
+| L63 | Approving although the change would not be written | Section 16.2. Possible for three reasons, refused for two. |
+| L64, L68 | The entry was deleted at the provider; a rule of an overlap stood among the differences | Section 16.6 |
+| L65 | What the switch for dates covers | Section 21.11. Also a deadline without a type, kept so in PR 2 (N294). |
+| L66 | Yes to "Is this the same?" can be refused | Section 16.1 |
+| L67 | An example on a general page named a health visit | Screen 69 |
+| L69 | Which kinds have a switch, and what an assistant can know | Sections 16.4 and 21.11 |
 
 The phone development track found that rule N4 contradicts rules S7 and S8 on the Health tab (point U3 of its review in draft pull request 9). Settled in section 02.3: the tab is absent for an account without any health right.
 

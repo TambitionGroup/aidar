@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Track | iPhone-first UX and functional design, one of three parallel design tracks |
-| Status | The versions at `72a5137` and `03007bc` passed their independent review, each in round 2, the changes up to `46421f0` and then `877028f` in round 1, and those up to `c5e3bcc` and then `fd33731` in round 2, and those up to `1310a2f` and then `8e1eb5a` in round 1. The mail buttons, the page for an account that is not listed and the notice on the end of Microsoft sign-in passed at `0cf1e37` in round 1. The changes after it are not reviewed yet: two values and their answer, closing a case, what counts at once, and the parts that follow rows A-65, A-68, A-73, A-75, A-77, A-78 and A-91 to A-106. |
+| Status | The versions at `72a5137` and `03007bc` passed their independent review, each in round 2, the changes up to `46421f0` and then `877028f` in round 1, and those up to `c5e3bcc` and then `fd33731` in round 2, and those up to `1310a2f` and then `8e1eb5a` in round 1. The mail buttons, the page for an account that is not listed and the notice on the end of Microsoft sign-in passed at `0cf1e37` in round 1. The changes up to `c1e68e8` passed in round 1. The small changes after it, for L63 to L69, were checked by the builder only. Nothing here is acceptance evidence. All acceptance cases stay NOT_RUN. |
 | Date | 2027-01-01 |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4` |
 | Requirements read | Draft PR 1, branch `claude/project-thread-ja0v5k` at `6af9165039227f19f5cf4c341f48bf4ae0268441`, which passed its review: BRD RC9 (247 requirements), Acceptance Register RC9 (141 rows), Shared IDs and Fixtures RC9 (27 fixtures), Service Catalogue RC9 (13 services). For rows A-80 to A-83 also ID-07, ID-08 and MAIL-07 at `9f5d811`, which is in review. |
@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | `Aidar-UX-Specification-v1.0-RC1.md` | The design: principles, navigation, Today at 390 x 844, states, themes, densities, tables and charts, two languages, accessibility, iPad and desktop, widget, notifications, the 13 services, brief, log and product monitors, agenda, proposals and tasks, meetings, knowledge, search, Health, Inbox, Sources, Activity, Statistics, Rules and Settings. Section 00.1 gives the build order. | Every rule with its requirement |
 | `Aidar-UX-Screen-Catalogue-v1.0-RC1.md` | The screen IDs (`SCR-*`), their mock routes, and the mapping to all 56 surface keys (`SUR-*`) of the Shared IDs, section 08. Closes gap GAP-016. | Which screen serves which surface, and which are drawn |
-| `Aidar-UX-Screen-Data-Contract-v1.0-RC1.csv` | 207 rows: per screen and block, the surface keys, requirements, the route of the architecture draft, the fields the screen needs, the fixture, and what the contract does not yet name | Matching screens to data and API |
+| `Aidar-UX-Screen-Data-Contract-v1.0-RC1.csv` | 208 rows: per screen and block, the surface keys, requirements, the route of the architecture draft, the fields the screen needs, the fixture, and what the contract does not yet name | Matching screens to data and API |
 | `Aidar-UX-Owner-Day-Walkthrough-v1.0-RC1.md` | The seven scenes of fixture FX-DAY-0212 and the trip step DAY-T1, from Friday morning to Saturday morning, with path, taps, what is read, the fixture answer and the journeys PWA-01 to PWA-09 | The Owner's day, and the script for the day simulation |
 | `Aidar-UX-Research-Notes-2026-12-30.md` | Platform facts R1 to R4 with source, date and what was read word for word | Why a rule about install, push, badge, widget or accessibility is what it is |
 | `mockups/` | Viewable mockups in plain HTML, CSS and JavaScript, with 83 screenshots | Seeing the design |
@@ -54,8 +54,8 @@ Open `mockups/index.html` in a browser. There is no build step, no server and no
 | Wishes for the requirements track | 0 | Specification 22.2. Q1 to Q11 are answered. |
 | Points for the architecture track | 3 | Specification 22.3, A32 and A34 before CP-05, A33 before KD-09. A1 to A31 and A35 are answered. |
 | Review points still open, each with the step it is due before | 7 | Specification 22.4: L31, L32, L34, L48, L49, L56, L59. L11 to L19 are logged in the review record of PR 4. |
-| Data blocks the contracts name only in part | 3 of 207 | Data Contract, column `In_Arch_Contract` = PARTLY |
-| Data blocks the contracts do not name | 0 of 207 | Data Contract, column `In_Arch_Contract` = NO |
+| Data blocks the contracts name only in part | 3 of 208 | Data Contract, column `In_Arch_Contract` = PARTLY |
+| Data blocks the contracts do not name | 0 of 208 | Data Contract, column `In_Arch_Contract` = NO |
 | Screens specified and not drawn | 0 of 47 | Screen Catalogue 03. Parts that are not drawn: Specification 22.5. |
 | The close band of each real product | Owner setting | Until it is set the screen shows the distance and says that the close check is not set |
 | Tests that need the Owner's devices | 5 | Research Notes 05 |
