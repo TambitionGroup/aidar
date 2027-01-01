@@ -375,6 +375,31 @@ Two runs before this one failed because of the test script, not because of the c
 
 Not covered on Neon: the other functions of 0040 to 0044. The run applies them and does not call them. The database tests of PR 10 cover them on a local database.
 
+### Repeat with the daily log of PA-04 and the mail reading of XO-08
+
+Run on GitHub at commit 75d2dda, 1 January 2027 UTC, workflow run 53166511154. Code under test: commit 1343487 of PR 10, with the new migrations 0045 to 0050. A later fix commit needs a repeat.
+
+| Part | Upgrade from c053d13 | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0044 with the old version, then 0045 to 0050 with the new one | PASSED, 0002 to 0050 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 26 of 26 before and after | PASSED, 26 of 26 |
+| Rows of the old version | PASSED, 270 rows in 53 tables, unchanged except for one intended change | Not applicable |
+| Cases with many rows, 5 tests | Not run | PASSED, 5 of 5 |
+
+Changes of the upgrade:
+
+| Place | Change |
+| --- | --- |
+| report.daily_log.certainty | 3 rows changed from verified to stated or evidenced, as 0045 intends. The comparison computes the new value from the old row and accepts no other |
+| life.event_evidence | New columns reason, decided_at and decided_by, empty in all 4 rows |
+| source.coverage | New columns slot_outcome and slot_outcome_at of 0050, filled in 4 of 12 rows from the last outcome. The comparison counts the filled rows and does not check the values |
+
+api.expire_rows for 50,000 rows took 387, 419, 417 and 428 ms in four runs, with a limit of 8,000 ms.
+
+Not covered on Neon: the functions of 0045 to 0050. The run applies them and does not call them. The database tests of PR 10 cover them on a local database. Nothing of XO-08 was deployed, and no real mailbox was read.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
