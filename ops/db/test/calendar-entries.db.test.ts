@@ -113,6 +113,13 @@ beforeEach(async () => {
   await useClient(operator);
 });
 
+/** A reminder so many days before the date that it belongs to. */
+const remind = (owner: "event_id" | "obligation_id", id: string, on: string, lead: number) =>
+  sql(
+    `insert into life.reminder (tenant_id, ${owner}, remind_on, lead_days, for_date) values ($1, $2, $3::date, $4, $3::date + $4::integer)`,
+    [a.tenant, id, on, lead],
+  );
+
 describe("an event follows its calendar", () => {
   it("with its reminders and the open item that was due on its day", async () => {
     await list("2027-04-01", [entry("e-1", "2027-04-22")]);
@@ -122,34 +129,53 @@ describe("an event follows its calendar", () => {
       ["2027-04-15", 7],
       ["2027-04-21", 1],
     ])
-      await sql("insert into life.reminder (tenant_id, event_id, remind_on, lead_days) values ($1, $2, $3, $4)", [
-        a.tenant,
-        only.event_id,
-        day,
-        lead,
-      ]);
-    await sql(
-      "insert into life.reminder (tenant_id, obligation_id, remind_on, lead_days) values ($1, $2, '2027-04-20', 2)",
-      [a.tenant, item],
-    );
+      await remind("event_id", only.event_id, day as string, lead as number);
+    await remind("obligation_id", item, "2027-04-20", 2);
+    // The event has a date of its own beside its time, and a reminder of that date.
+    await remind("event_id", only.event_id, "2027-04-22", 8);
     await list("2027-04-02", [entry("e-1", "2027-04-23")]);
-    expect(await sql("select remind_on::text, lead_days, state from life.reminder order by state, remind_on")).toEqual([
+    expect(
+      await sql("select remind_on::text, lead_days, state from life.reminder order by state, remind_on, lead_days"),
+    ).toEqual([
       { remind_on: "2027-04-16", lead_days: 7, state: "active" },
       { remind_on: "2027-04-21", lead_days: 2, state: "active" },
       { remind_on: "2027-04-22", lead_days: 1, state: "active" },
+      { remind_on: "2027-04-22", lead_days: 8, state: "active" },
       { remind_on: "2027-04-15", lead_days: 7, state: "cancelled" },
       { remind_on: "2027-04-20", lead_days: 2, state: "cancelled" },
       { remind_on: "2027-04-21", lead_days: 1, state: "cancelled" },
     ]);
     expect(await sql("select due_on::text from life.obligation")).toEqual([{ due_on: "2027-04-23" }]);
+    // The item keeps its earlier date in its history, and the log of the day has the line of the event only.
+    expect(
+      await sql(
+        "select version_no, action, fields ->> 'due_on' as due_on from life.record_version order by version_no",
+      ),
+    ).toEqual([
+      { version_no: 1, action: "found", due_on: "2027-04-22" },
+      { version_no: 2, action: "corrected", due_on: "2027-04-23" },
+    ]);
+    expect(await sql("select distinct object_kind from report.daily_log")).toEqual([{ object_kind: "event" }]);
+  });
+  it.each([
+    ["an entry of its own, which is the new beginning", (day: string) => entry("e-1", day), "2027-04-23"],
+    ["one occurrence of a series, and stays", (day: string) => occurrence("s-1", "2027-04-22", day), "2027-04-22"],
+  ])("with an item that repeats, when it is %s", async (_, one, due) => {
+    await list("2027-04-01", [one("2027-04-22")]);
+    const item = await openItem((await held(db.admin))[0].event_id, "2027-04-22");
+    await sql(
+      "update life.obligation set repeat_every = 1, repeat_unit = 'month', repeat_from = 'due', repeat_anchor = due_on, repeat_evidence_id = (select min(evidence_id::text)::uuid from source.evidence where tenant_id = obligation.tenant_id) where obligation_id = $1",
+      [item],
+    );
+    await list("2027-04-02", [one("2027-04-23")]);
+    expect(await sql("select due_on::text, repeat_anchor::text from life.obligation")).toEqual([
+      { due_on: due, repeat_anchor: due },
+    ]);
   });
   it("and makes no reminder for a day that is past", async () => {
     await list("2027-04-01", [entry("e-1", "2027-04-22")]);
     const [only] = await held(db.admin);
-    await sql(
-      "insert into life.reminder (tenant_id, event_id, remind_on, lead_days) values ($1, $2, '2027-04-15', 7)",
-      [a.tenant, only.event_id],
-    );
+    await remind("event_id", only.event_id, "2027-04-15", 7);
     await list("2027-04-10", [entry("e-1", "2027-04-16")]);
     expect(await sql("select state from life.reminder")).toEqual([{ state: "cancelled" }]);
   });
@@ -390,11 +416,7 @@ describe("an entry that is missing", () => {
   it("ends its reminder, and both come back when it is listed again", async () => {
     await list(DAY, entries);
     const [first] = await held(db.admin);
-    await sql("insert into life.reminder (tenant_id, event_id, remind_on, lead_days) values ($1, $2, $3, 0)", [
-      a.tenant,
-      first.event_id,
-      NEXT,
-    ]);
+    await remind("event_id", first.event_id, NEXT, 0);
     await gone(await list(DAY, entries.slice(1), near("10")), "10");
     expect(await sql("select state from life.reminder")).toEqual([{ state: "cancelled" }]);
     await list(DAY, entries, near("11"));
