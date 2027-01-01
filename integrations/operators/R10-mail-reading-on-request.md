@@ -41,12 +41,14 @@ Further reasons to stop:
 7. A reference holds only letters, digits and _ . : ~ -. Write ~ for = in the reference of a message, and = again when you look for the message.
 8. Send source.received_at with every event: the time at which the provider received the message, as the provider states it.
 9. When an answer is HELD with resend with_received_at, read that time at the provider and send the same event once more with it, under the next revision. After any other HELD do nothing more.
-10. Report each folder class in mode range, with the read request as event_ref of the trigger. Give the position at which you started, or null when you read by time, and the new position, or null when the provider gave none. A message that could not be read makes its folder partial.
-11. When more is left in a folder, its range ends at the time of the last message that you read, with more_left and without an end position.
-12. A message that you have read again on its own is not read a second time for the range, and is not in its numbers.
-13. Send, delete, move and mark nothing.
-14. Close the run with kind mail_request, the local date in the zone of get_context and no local time.
-15. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
+10. Write no full account, card, policy, member or government number into a text. Leave it out or write its last three characters. When an answer names masked fields, Aidar has masked such a number. That is no failed readback, and nothing is sent again for it.
+11. Before you read the first message of a folder, take the position, or the time, that the provider has then. Report exactly that one as the end of the range, and as read_started_at the time at which you took it. A message that comes in while you read belongs to the next range.
+12. Report each folder class in mode range, with the read request as event_ref of the trigger. Give the position at which you started, or null when you read by time, and the new position, or null when the provider gave none. A message that could not be read makes its folder partial.
+13. When more is left in a folder, its range ends at the time of the newest message that you read in any folder, never a later one, with more_left and without an end position.
+14. A message that you have read again on its own is not read a second time for the range, and is not in its numbers.
+15. Send, delete, move and mark nothing.
+16. Close the run with kind mail_request, the local date in the zone of get_context and no local time.
+17. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
 
 ## Request keys
 

@@ -40,12 +40,13 @@ Further reasons to stop:
 6. A reference holds only letters, digits and _ . : ~ -. Write ~ for = in the reference of a message, and = again when you look for the message.
 7. Send source.received_at with every event: the time at which the provider received the message, as the provider states it.
 8. When an answer is HELD with resend with_received_at, read that time at the provider and send the same event once more with it, under the next revision. After any other HELD do nothing more.
-9. Report each message in mode message, also when reading it failed. Report mode range only when the provider gave a range of changes that starts at the stored position.
-10. When Aidar answers a report with INVALID, it has stored nothing and keeps no line for that message. Correct the field that it names and send the report again. Do not close the run before the report of every message is stored.
-11. Sent and junk mail is read only when the person asks, in the accounts, folders and dates that the person names.
-12. Close the run with kind mail_event, the local date in the zone of get_context and no local time. The messages of one day are one run, and every closing judges the day again.
-13. Silence proves nothing. Never say that the whole mailbox was read.
-14. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
+9. Write no full account, card, policy, member or government number into a text. Leave it out or write its last three characters. When an answer names masked fields, Aidar has masked such a number. That is no failed readback, and nothing is sent again for it.
+10. Report each message in mode message, also when reading it failed. Report mode range only when the provider gave a range of changes that starts at the stored position.
+11. When Aidar answers a report with INVALID, it has stored nothing and keeps no line for that message. Correct the field that it names and send the report again. Do not close the run before the report of every message is stored.
+12. Sent and junk mail is read only when the person asks, in the accounts, folders and dates that the person names.
+13. Close the run with kind mail_event, the local date in the zone of get_context and no local time. The messages of one day are one run, and every closing judges the day again.
+14. Silence proves nothing. Never say that the whole mailbox was read.
+15. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
 
 ## Request keys
 

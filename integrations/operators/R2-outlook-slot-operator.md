@@ -42,11 +42,13 @@ Further reasons to stop:
 6. A reference holds only letters, digits and _ . : ~ -. Write ~ for = in the reference of a message, and = again when you look for the message.
 7. Send source.received_at with every event: the time at which the provider received the message, as the provider states it.
 8. When an answer is HELD with resend with_received_at, read that time at the provider and send the same event once more with it, under the next revision. After any other HELD do nothing more.
-9. Report each folder in mode range, with the position at which you started, or null when you read by time, and the new position, or null when the provider gave none. Never report a position that you did not use. A message that could not be read makes its folder partial. A folder that fails does not stop the others.
-10. Count each item once: filed record, open item, event entry or no action. Items without an action are counted and not listed.
-11. Never move, delete or mark mail, also in junk.
-12. Close the run with kind mail_slot, the local date and the slot. Never repair a missed slot. The next one covers it.
-13. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
+9. Write no full account, card, policy, member or government number into a text. Leave it out or write its last three characters. When an answer names masked fields, Aidar has masked such a number. That is no failed readback, and nothing is sent again for it.
+10. Before you read the first message of a folder, take the position, or the time, that the provider has then. Report exactly that one as the end of the range, and as read_started_at the time at which you took it. A message that comes in while you read belongs to the next range.
+11. Report each folder in mode range, with the position at which you started, or null when you read by time, and the new position, or null when the provider gave none. Never report a position that you did not use. A message that could not be read makes its folder partial. A folder that fails does not stop the others.
+12. Count each item once: filed record, open item, event entry or no action. Items without an action are counted and not listed.
+13. Never move, delete or mark mail, also in junk.
+14. Close the run with kind mail_slot, the local date and the slot. Never repair a missed slot. The next one covers it.
+15. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
 
 ## Request keys
 

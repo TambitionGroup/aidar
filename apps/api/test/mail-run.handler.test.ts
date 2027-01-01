@@ -299,7 +299,11 @@ describe("a run that cannot read everything", () => {
     const calls = home.calls.length;
     expect(await reading(home)).toMatchObject({ state: "closed" });
     const report = home.calls.slice(calls).find((x) => x.name === "report_coverage" && x.args.folder_class === "inbox");
-    expect(report?.args.report).toMatchObject({ mode: "range", start_position: null, end_position: expect.any(String) });
+    expect(report?.args.report).toMatchObject({
+      mode: "range",
+      start_position: null,
+      end_position: expect.any(String),
+    });
     expect((await button(home)).last.result).toMatchObject({ entries: 1 });
   });
 });

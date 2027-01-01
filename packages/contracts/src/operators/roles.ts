@@ -37,6 +37,10 @@ const REFERENCE =
   "A reference holds only letters, digits and _ . : ~ -. Write ~ for = in the reference of a message, and = again when you look for the message.";
 const HELD =
   "When an answer is HELD with resend with_received_at, read that time at the provider and send the same event once more with it, under the next revision. After any other HELD do nothing more.";
+const END_FIRST =
+  "Before you read the first message of a folder, take the position, or the time, that the provider has then. Report exactly that one as the end of the range, and as read_started_at the time at which you took it. A message that comes in while you read belongs to the next range.";
+const MASKED =
+  "Write no full account, card, policy, member or government number into a text. Leave it out or write its last three characters. When an answer names masked fields, Aidar has masked such a number. That is no failed readback, and nothing is sent again for it.";
 const URGENT =
   "When the source itself marks a result as critical or an instruction as urgent, copy that mark with its words and its place. Never derive a mark from a value, a range or your own reading.";
 
@@ -65,6 +69,7 @@ export const ROLES: readonly Role[] = [
       REFERENCE,
       RECEIVED,
       HELD,
+      MASKED,
       "Report each message in mode message, also when reading it failed. Report mode range only when the provider gave a range of changes that starts at the stored position.",
       "When Aidar answers a report with INVALID, it has stored nothing and keeps no line for that message. Correct the field that it names and send the report again. Do not close the run before the report of every message is stored.",
       "Sent and junk mail is read only when the person asks, in the accounts, folders and dates that the person names.",
@@ -103,6 +108,8 @@ export const ROLES: readonly Role[] = [
       REFERENCE,
       RECEIVED,
       HELD,
+      MASKED,
+      END_FIRST,
       "Report each folder in mode range, with the position at which you started, or null when you read by time, and the new position, or null when the provider gave none. Never report a position that you did not use. A message that could not be read makes its folder partial. A folder that fails does not stop the others.",
       "Count each item once: filed record, open item, event entry or no action. Items without an action are counted and not listed.",
       "Never move, delete or mark mail, also in junk.",
@@ -326,8 +333,10 @@ export const ROLES: readonly Role[] = [
       REFERENCE,
       RECEIVED,
       HELD,
+      MASKED,
+      END_FIRST,
       "Report each folder class in mode range, with the read request as event_ref of the trigger. Give the position at which you started, or null when you read by time, and the new position, or null when the provider gave none. A message that could not be read makes its folder partial.",
-      "When more is left in a folder, its range ends at the time of the last message that you read, with more_left and without an end position.",
+      "When more is left in a folder, its range ends at the time of the newest message that you read in any folder, never a later one, with more_left and without an end position.",
       "A message that you have read again on its own is not read a second time for the range, and is not in its numbers.",
       "Send, delete, move and mark nothing.",
       "Close the run with kind mail_request, the local date in the zone of get_context and no local time.",
