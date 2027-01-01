@@ -229,7 +229,7 @@ Choices in the code, approved changes:
 7. A question with the effect ID of a change that was handed out less than two minutes ago gets an empty answer (N283). So two runs of one client do not write the same change.
 8. After the function went to another client the new one gets only checks for ten minutes, because a change can still be on its way in the old one.
 9. `verified` needs a reading from after the approval that shows the intended state. It is final. In every other state a later reading counts, and one that shows the intended state counts also when it is earlier than the reading that failed.
-10. A report writes into `last_reading` only the values of this change, the time values together. Data Design 08 says that every report replaces the reading. The next list takes the rest, because only a list moves the event after something that somebody else changed. Given to the design thread.
+10. A report and a check write into `last_reading` only the values of their own change, the time values together, and for a create all of them. So a value that the operator found instead of the intended one shows at once. The next list takes the rest, because only a list moves the event after something that somebody else changed. The whole reading stays in `provider_readback`. Settled with the design thread: log N312, pull request 2 at 755b38a.
 11. "Gone" in the report of a failed change stands in the attempt. The record follows at the next list, with the limits that protect from a wrong reading.
 12. Of a whole series the record takes the times of an occurrence only when it is its own one, or when the intended state stands there.
 13. A new entry is bound by the report or by the list, whichever comes first. A list that the client may not join with a marked event leaves the entry for the report. When the entry belongs to another event already, nothing is joined, and a person joins them (`life.join_target`).
@@ -243,6 +243,8 @@ Logged for the next version, none blocking as far as this thread can judge:
 1. A list that was read shortly before a report can be partial when the entry was only written after it. The next list settles it.
 2. Choice 2: a person who opens a completed task again at the provider does not see it in Aidar.
 3. The pack R4 finds a create that was written before a run broke by its title and time. Two equal entries that a person made by hand look the same.
+4. N313: an entry that is gone and lies behind the window of 30 days is not found missing by a list until its day comes near. Until then only the attempt says it.
+5. A list makes an event of its own for an entry that an ended change wrote without a report. A person joins the two (choice 13).
 
 For other threads:
 

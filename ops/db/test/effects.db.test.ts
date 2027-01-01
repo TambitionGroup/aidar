@@ -376,6 +376,35 @@ describe("the report of an attempt", () => {
     expect((await attempt(effect, "written", at("10:07"), { readback }, blind)).data.state).toBe("verified");
   });
 
+  it("belongs to the account of the source, and no other member gets or reports it", async () => {
+    const { effect } = await moveIt();
+    const member = db.seed.actors["U-A2"] as Actor;
+    const owner = (id: string) =>
+      sql("update source.connection set owner_account_id = $2 where connection_id = $1", [
+        idOf(a.tenant, CALENDAR),
+        id,
+      ]);
+    await owner(member.account);
+    try {
+      expect((await waiting(at("10:05"))).data.actions).toEqual([]);
+      const readback = read("10:06", after());
+      expect(await attempt(effect, "written", at("10:07"), { readback })).toEqual({ outcome: "not_found" });
+    } finally {
+      await owner(a.account);
+    }
+    expect(await row(effect)).toMatchObject({ state: "prepared", provider_readback: null });
+  });
+
+  it.each(["written", "no_answer"])("is not judged by what stood there before a write: %s", async (did) => {
+    const { effect, target: id } = await moveIt();
+    await attempt(effect, did, at("10:07"), { before: read("10:06", entry("a", WED, "15:00")) });
+    expect(await row(effect)).toMatchObject({
+      ...{ state: "uncertain", error_class: did === "written" ? "not_confirmed" : "no_answer" },
+      ...{ provider_readback: null, read_at: null, before_state: { start: hour(WED, "15:00").start } },
+    });
+    expect((await target(id)).last_reading.start).toBe(hour(WED, "10:00").start);
+  });
+
   it("stores nothing that lies in another calendar, or that is about another entry", async () => {
     const { effect } = await moveIt();
     const readback = read("10:06", after());
@@ -414,6 +443,54 @@ describe("what a report changes at the entry", () => {
     await attempt(effect, "written", at("10:07"), { readback: read("10:06", after({ place: "Room 4" })) });
     await list([after({ place: "Room 4" })], "21");
     expect((await event("a")).fields.place).toBe("Room 4");
+  });
+
+  it("shows at once what the provider has instead of the value of the change, for an attempt and for a check", async () => {
+    const other = entry("a", WED, "15:00", { place: "Room 4" });
+    const shown = { start: hour(WED, "15:00").start, end: hour(WED, "15:00").end, place: null };
+    const one = await moveIt();
+    await attempt(one.effect, "different", at("10:07"), { before: read("10:06", other) });
+    expect((await row(one.effect)).provider_readback).toMatchObject({ place: "Room 4" });
+    expect((await target(one.target)).last_reading).toMatchObject(shown);
+    await run.empty();
+    await list([before()], "11");
+    const two = await moveIt({ at: at("12:00") });
+    await attempt(two.effect, "no_answer", at("12:07"));
+    await ask(two.effect, at("13:00"));
+    await checked(two.effect, 1, "different", at("13:05"), read("13:04", other));
+    expect(await row(two.effect)).toMatchObject({ state: "failed", error_class: "target_changed" });
+    expect((await target(two.target)).last_reading).toMatchObject(shown);
+  });
+
+  it("does not put an older reading over that of a later list", async () => {
+    const { effect, target: id } = await moveIt();
+    await list([entry("a", WED, "16:00")], "21");
+    await attempt(effect, "written", at("21:30"), { readback: read("10:06", after()) });
+    expect((await row(effect)).state).toBe("verified");
+    const t = await target(id);
+    expect(t.last_reading.start).toBe(hour(WED, "16:00").start);
+    same(t.last_read_at.toISOString(), at("21:05"));
+  });
+
+  it("binds no entry that differs from the new one, and no entry to a change that was ended", async () => {
+    const set = { title: "Dentist", ...hour(THU, "09:00") };
+    const one = await approve({ source: CALENDAR, action: "create", set, at: at("10:00") });
+    const similar = entry("n", THU, "15:00", { title: "Dentist" });
+    await attempt(one.effect, "different", at("10:07"), { before: read("10:06", similar) });
+    expect((await row(one.effect)).state).toBe("failed");
+    expect(await target(one.target)).toMatchObject({ provider_object_ref: null, entry_ref: null });
+    const two = await approve({ source: CALENDAR, action: "create", set, at: at("10:10") });
+    await end(two.effect, "withdrawn", at("10:20"));
+    await list([before(), entry("m", THU, "09:00", { title: "Dentist" })], "21");
+    expect(await target(two.target)).toMatchObject({ provider_object_ref: null, entry_ref: null });
+    expect((await event("m")).title).toBe("Dentist");
+    // A late report says that the change was written. The entry stays with the event that the list gave it to.
+    const made = entry("m", THU, "09:00", { title: "Dentist" });
+    const late = await attempt(two.effect, "written", at("21:30"), { readback: read("21:20", made) });
+    expect(late).toMatchObject({ outcome: "committed", data: { state: "verified", ended: true } });
+    expect(await row(two.effect)).toMatchObject({ late_open: true });
+    expect(await target(two.target)).toMatchObject({ provider_object_ref: null, entry_ref: null });
+    expect((await held(db.admin)).filter((x) => x.entry_ref === "m")).toHaveLength(1);
   });
 
   it("binds a new entry to its event, so that the next list finds it there and does not double it", async () => {

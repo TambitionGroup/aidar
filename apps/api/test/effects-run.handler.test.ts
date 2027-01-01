@@ -139,6 +139,22 @@ describe("a run of the operator of approved changes", () => {
     expect(await events(home)).toEqual(["Entry e-1: confirmed 10:00", "Plumber: confirmed 15:00"]);
   });
 
+  it("writes a change once when the AI client waited for an approval of its own and the run ended there", async () => {
+    await home.open([entry("e-1")]);
+    const { effect } = await home.move();
+    const waits: Tools = async (name, args) => {
+      const answer = await home.tools(name, args);
+      if (name === "list_pending_actions" && (args as Any).effect_id) throw new Error("waits for an approval");
+      return answer;
+    };
+    await expect(home.run("08:25", waits)).rejects.toThrow("waits for an approval");
+    expect(home.calendar.writes).toBe(0);
+    expect(await home.sql.row(effect)).toMatchObject({ state: "prepared", wrote: null });
+    expect((await home.run("08:26")).done).toEqual([]);
+    expect((await home.run("08:28")).done).toEqual([[effect, "written", "verified"]]);
+    expect([home.calendar.writes, starts(home)]).toEqual([1, ["16:00"]]);
+  });
+
   it("makes one event of a new entry that a list finds before the report", async () => {
     await home.open([entry("e-1")]);
     const { effect } = await home.move({
