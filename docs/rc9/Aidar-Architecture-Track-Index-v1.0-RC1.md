@@ -159,6 +159,8 @@ Round 3, the last, at 0d5687b passed A-66 with BB-02, so A-59 to A-64 and A-66 a
 
 The Owner decided on 1 January 2027 on B5: the correction is made and gets one extra check, limited to it and what it affects. That is a single exception to the three rounds. BB-03 is the correction. The author ran a model of one field with up to three changes through every order of 8 steps: 24,281 states without a first reading and 62,366 with one. In none did a change that had ended stay without a sign, and no value was offered that had never stood. Without the part about cancellations the same model kept a cancellation silently. The fields beside each other, entries that repeat and the text were reasoned, not run. When the check does not pass, the row goes back to the Owner, and nothing more is changed.
 
+The check on baf3f11..95040d4 passed. B5 is closed, and A-65 with BB-01 and BB-03 can be built. The reviewer ran a model of their own with two fields. It found no violation in the four cases, and one gap after the answer `aidar` (N245). The items L199 to L201 are N245 to N247. Nothing was changed after the check.
+
 Rows A-68 and A-69 are a new scope with its own count of rounds, at most three. It starts from 22c7b09 and answers Y2 and Y3 of the review of the requirements track at 5079387. It does not touch A-65 or BB-01. Its review is an entry condition in the Development Plan: A-68 before cases in PA-02 and before KD-09, A-69 before OP-07. The rules were reasoned and not run.
 
 Round 1 of that scope at 019a4fd ended as not passed with one blocking point in each row: B6 in A-68 and B7 in A-69. Rows BC-01 and BC-02 fix them. The items L116 to L121 are N171 to N176. N168 to N170 need not block.
@@ -187,7 +189,11 @@ Round 1 on 1559c87..3ae4aef passed A-84, A-86, A-87 and A-89. F-05, DD-02 and XO
 
 Round 2 on 3ae4aef..9a84743 passed A-88 with EA-01. B19 in A-85 came back for an amount that waits: EA-02 kept the proposals of a file that is still in scope and ended everything else that waited on it. EB-01 replaces EA-02 by one rule for every table. It was written after going through each table that names an evidence row, and was run on a model. Round 3, the last, reviews it. L184 to L187 are N233 to N236. L187 and L188 are settled with EB-01.
 
+Round 3 on 9a84743..695d4c2 passed A-85 with EB-01, so A-84 to A-89 are all reviewed and can be built. The items L195 to L198 are N241 to N244.
+
 Rows A-90 and A-91 are a scope of their own with its own count of rounds. Development thread B found that the two steps KD-02 and KD-03 had no contract for these points. They start from 695d4c2 and do not touch rule 9, 14 or 16 of the folder section. Reasoned, not run.
+
+Round 1 on 695d4c2..baf3f11 passed both rows without a blocker. KD-02, and the fields and the daily check in KD-03, can be built from baf3f11. The items L202 to L205 are N248 to N251.
 
 The answers to the questions of step KD-01, all in Data Design 08 (Folders, exclusions and what a sweep may read) and API 05C (Sources and folders):
 
@@ -617,32 +623,44 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N238 | F05-2 of pull request 12. The page for an account that is not on the list gets the identifier of that account in its address, and the history of the browser keeps it. | The own identifier of the person, in their own browser. It is no password and gives no access. | Accepted for V1.0 on proposal of the coordinator. Before public registration: take it out of the address. |
 | N239 | XO-01 (pull request 14). A reference in an operator submission allows no equals sign, and message IDs of Outlook contain it. The packs write a tilde for it. | The original could not be opened when only one side maps it | XO-03: one function maps both ways, with a case for an ID that ends in two equals signs |
 | N240 | Row A-90. The pages of Google read on 1 January 2027 do not say that a browser on another address may send to an upload session, and name no call that ends one. | The path in the browser could be refused. An address that was given out could be used until the provider ends it, for one new file in the folder of the person. | CP-07: to be shown at the real provider. Until then the capability stays UNPROVEN. |
+| N241 | L195. No rule makes the evidence of a mail or a note available again after its account is connected again. Folder rule 9 is about files, but rule 16 and the test row of KD-03 expect the same for all. | Proposals and amounts from that account stay hidden. Nothing is deleted. | Before a real mailbox is connected: the event that brings it back, and only for what the disconnection revoked, so that a note that was taken out of use does not return. Until then that part of the KD-03 test row stays NOT_RUN. |
+| N242 | L196. life.obligation names evidence for its closure and its repetition, and is not in the table of folder rule 16. | Read by the letter, a repeating deadline would leave Home when the document behind its repetition leaves its folder | KD-03, and PA-02: an open item is never on hold |
+| N243 | L197. The three states of rule 16 leave out a row that names no source, and a row whose sources are all unverified in a reading that does not accept them. | Two implementations could differ | KD-03: a row without a source is in force. The second case is hidden as today. |
+| N244 | L198. The seven days of a proposed appointment run on while it is on hold, and its drop writes a log entry. | Words of a source that is out of scope could stand in the entry | PA-02: the entry carries none of them |
+| N245 | L199. After the answer aidar, a later approval that is taken back offers the value from before both approvals. | The reminder can fall after the date that the person had kept. The question is asked and counted. | PA-02, calendar and task changes: an approval that changes a field whose value the person kept with aidar first writes that value into base_value |
+| N246 | L200. A second target of the same event takes its base_value from the event, which can be a value that only an approval wrote. | The question offers a value that never stood | PA-02, calendar and task changes: take it from the target that exists |
+| N247 | L201. An event that an approval makes for an open item that exists could be read as made by a create. | The answer provider with no entry would withdraw the deadline itself | PA-02, calendar and task changes: it counts as held before |
+| N248 | L202. The place of the daily chain read of a stopped folder in a run is not named, nor from when the longest wait counts. | Two implementations could differ | KD-03: after the Inbox folders, and from the last page that was read |
+| N249 | L203. not_listed is 0 before any sweep has ended. | It reads as if every folder had been listed | KD-03: null until a sweep has ended |
+| N250 | L204. An upload that expires gets no ended_at, so the removal 30 days after the end does not apply to it. | The small row stays. Its encrypted address can stay up to a day longer than its expiry. | KD-02: its end is expires_at |
+| N251 | L205. The host for uploads in connect-src also serves other interfaces of the provider. | The page could reach more than it needs | KD-02: name the path of the upload. CP-07: show that an upload into the chosen folder works under drive.file, together with N240. |
 
 ### Where this track stopped
 
-The pause of 30 December 2026 ended on 31 December 2026 with a new way of working: seven stages, each with an Owner gate (Plan 02A). This track's part of stage 1 is the design of rows A-80 to A-83 and its independent review. The Owner approved stage 2 on 1 January 2027. This track's part of it is rows A-84 to A-89, and one extra check of the correction of B5, which the Owner allowed as a single exception to the three rounds. After that it stops again until the gate of stage 2.
+The pause of 30 December 2026 ended on 31 December 2026 with a new way of working: seven stages, each with an Owner gate (Plan 02A). This track's part of stage 1 is the design of rows A-80 to A-83 and its independent review. The Owner approved stage 2 on 1 January 2027. This track's part of it is rows A-84 to A-89, and one extra check of the correction of B5, which the Owner allowed as a single exception to the three rounds. Rows A-90 and A-91 were added for development thread B. All of it has passed, no scope is open, and this track has stopped until the gate of stage 2.
 
 | State | Rows |
 | --- | --- |
 | Reviewed and passed | All rows of section 08 up to A-79 with the fixes that belong to them, except the two below. A-67 is a question to the Owner and not a rule to review. |
-| Not passed, with the Owner: B5 | A-65 with BB-01. The end of a calendar or task change is not built from it (PA-02, XO-05). The Owner decided on 1 January 2027: one extra check of the correction. BB-03 is the correction, and the check is open. |
+| A-65 with BB-01 and BB-03 | Not passed in three rounds (B5). Passed at 95040d4 in the one extra check that the Owner allowed. The end of a calendar or task change can be built (PA-02, XO-05). |
 | Not passed in review, closed by decision of the Owner: B14 | A-78, only rule 13 on items in the trash, with CD-01. It was not reviewed again. The acceptance case of KD-03 checks it, status NOT_RUN. |
 | Stage 1, rows A-80 to A-83 | Reviewed and passed. A-80, A-81 and A-83 in round 1 at a0be3d9. A-82 in round 2 at 7c15192, with DA-01. |
 | Stage 2, rows A-84, A-86, A-87 and A-89 | Reviewed and passed in round 1 at 3ae4aef. |
 | Stage 2, row A-88 with EA-01 | Reviewed and passed in round 2 at 9a84743. The closure and removal parts of DD-04 can be built. |
-| Stage 2, rows A-90 and A-91 | In review, round 1. KD-02, and in KD-03 the fields and the daily check, are built on them. |
-| Stage 2, row A-85 with EB-01 | In review, round 3 of 3. Rules 14 and 16 of the folder section wait for it, and with them KD-03. |
+| Stage 2, row A-85 with EB-01 | Reviewed and passed in round 3 at 695d4c2. |
+| Stage 2, rows A-90 and A-91 | Reviewed and passed in round 1 at baf3f11. |
 
-The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. All other items of this section wait for the step in their last column.
+The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. N242, N243 and N248 to N251 are the exception: they come from the last reviews, block nothing, and name the answer that the reviewer or this track gives. The step builds that answer, and its own review checks it. All other items of this section wait for the step in their last column.
 
 | Before | Items |
 | --- | --- |
 | F-05 | N213 to N215, N217, N232 |
 | DD-02 | N231 |
 | DD-04 | N233, N234, N235 |
-| KD-03 | N236 |
+| KD-02 | N250, N251 |
+| KD-03 | N236, N242, N243, N248, N249 |
 | XO-08, CP-14 | N218, N219, N220 |
-| PA-02 | N199, N200, N202, N209, N224. For calendar and task changes also BB-03, N125, N145, N147, N164, N165, N196 |
+| PA-02 | N199, N200, N202, N209, N224, N242, N244. For calendar and task changes also N245 to N247, N125, N145, N147, N164, N165, N196 |
 | PA-01 | N64, N141, N194, N201 |
 | XO-02 | N13, N22, N31, N34, N48, N230 |
 | XO-03 | N22, N196, N208 for a calendar |
@@ -659,4 +677,4 @@ The logged items that are due next, by the step that needs them. A step does not
 | XO-05 | N42, N61, N66, N140, N144, N166, N180 |
 | Migration loader | N212 |
 | Stage 3, design | N225 |
-| Live data | N8, N13, N29, N115, N190, N228 |
+| Live data | N8, N13, N29, N115, N190, N228, N241 |
