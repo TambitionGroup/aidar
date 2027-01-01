@@ -9,6 +9,7 @@ const ZONE = "America/Toronto";
 const draft = (now: Values, typed: Values): Draft => ({
   form: { ...now, ...typed },
   put: () => () => {},
+  clash: [],
   typed: (first) => Object.keys(typed).some((name) => name.split(".")[0] === first),
 });
 
@@ -65,6 +66,28 @@ describe("the form of a record", () => {
   ] as [FormKind, Values, object][])("names the field that cannot be sent: %s %j", (kind, typed, problem) => {
     const { now, typed: read } = recordForm(kind, [], ZONE);
     expect(read(draft(now, typed))).toEqual({ problem });
+  });
+  it("keeps the lines of a newer version that the person did not touch, and adds and removes what the person did", () => {
+    const list = (...rows: [string, string][]) => JSON.stringify(rows.map(([amount, on]) => ({ amount, on })));
+    const known = list(["1200", "2027-12-31"], ["300", "2027-06-30"]);
+    const typed = JSON.stringify([
+      { amount: "1200", on: "2027-12-31" },
+      { on: "2028-01-31", amount: "50" }, // typed in the other order; the line of 300 was taken away
+    ]);
+    const newer = list(["1200", "2027-12-31"], ["300", "2027-06-30"], ["75", "2027-09-30"]);
+    const { settle } = recordForm("points_balance", [], ZONE);
+    const values = (expiries: string) => ({ balance: "1", expiries });
+    const merge = (form: string, later: string) =>
+      JSON.parse(settle(values(form), values(form), values(known), values(later)).expiries ?? "[]");
+    expect(merge(typed, newer)).toEqual([
+      ...[
+        { amount: "1200", on: "2027-12-31" },
+        { amount: "75", on: "2027-09-30" },
+        { on: "2028-01-31", amount: "50" },
+      ],
+    ]);
+    expect(merge(known, newer)).toEqual(JSON.parse(newer));
+    expect(merge(typed, typed)).toEqual(JSON.parse(typed));
   });
   it("holds the present values, and for a change only the fields that it names", () => {
     const given = [

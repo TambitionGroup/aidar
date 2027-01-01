@@ -332,7 +332,7 @@ describe("a change of a calendar or a task list", () => {
       near("item-8", "Tire storage", at("2027-03-26"), "deadline"),
     ];
     const { page, open, decisions } = await opened({
-      one: () => proposal(moved({ missing: ["target"] }), { change: change({ event: null, sends: null, pick_from }) }),
+      one: () => proposal(moved({ missing: ["record"] }), { change: change({ event: null, sends: null, pick_from }) }),
     });
     await open("/proposals/p-1");
     expect((await lines(page, "Which one is it?")).map(([name, when]) => [name, when])).toEqual([
@@ -346,6 +346,21 @@ describe("a change of a calendar or a task list", () => {
     await expect
       .poll(() => decisions)
       .toEqual([{ decision: "approve", revision: 1, target: { kind: "deadline", id: "item-8", version: 7 } }]);
+  });
+
+  it("asks for the calendar too when both are missing, and the record alone does not open the approval", async () => {
+    const near = { kind: "event" as const, id: "event-7", row_version: 7, title: { text: "Garage visit" } };
+    const pick_from = [{ ...near, times: at("2027-03-19"), state: "confirmed" }];
+    const { page, open } = await opened({
+      one: () =>
+        proposal(moved({ missing: ["record", "target"] }), {
+          change: change({ event: null, sends: null, target: null, pick_from }),
+        }),
+    });
+    await open("/proposals/p-1");
+    await button(page, "This one: Garage visit").tap();
+    expect(await isOff(page, "Approve revision 1")).toBe(true);
+    expect(await textOf(page)).toContain("Needs: calendar or list. Aidar never fills it in.");
   });
 
   it("corrects the day, the time and the calendar in the zone of the change", async () => {
@@ -389,6 +404,83 @@ describe("a change of a calendar or a task list", () => {
         },
       },
     ]);
+  });
+
+  /** A change that gets another revision when the first correction is sent. */
+  const overtaken = (first: Partial<Change>, newer: Partial<Change>) => {
+    let revision = 1;
+    return opened({
+      one: () =>
+        proposal(moved({ revision }), { change: change({ sends: null, ...(revision === 1 ? first : newer) }) }),
+      sent: (body) => {
+        if (body.revision === 2) return committed({ decision: "correct", stage: "awaits_you", revision: 3 });
+        revision = 2;
+        return stale({ because: "revision", revision: 2, items: [], similar: [] });
+      },
+    });
+  };
+  const SATURDAY = at("2027-03-20T09:00:00-04:00", "2027-03-20T10:00:00-04:00");
+  it.each([
+    {
+      ...{ name: "a new time, and the day that came meanwhile", label: "From", typed: "09:30", newer: SATURDAY },
+      sends: { start: "2027-03-20T13:30:00.000Z", end: "2027-03-20T14:00:00.000Z" },
+    },
+    {
+      ...{ name: "a new day, and the time that came meanwhile", label: "Day", typed: "2027-03-22" },
+      newer: at("2027-03-19T14:00:00-04:00", "2027-03-19T15:00:00-04:00"),
+      sends: { start: "2027-03-22T18:00:00.000Z", end: "2027-03-22T19:00:00.000Z" },
+    },
+  ])("sends $name", async ({ label, typed, newer, sends }) => {
+    const { page, open, decisions } = await overtaken({}, { after: newer });
+    await open("/proposals/p-1");
+    await button(page, "Correct").tap();
+    await sheet(page).getByLabel(label, { exact: true }).fill(typed);
+    await button(page, "Make revision 2").tap();
+    await sheet(page).getByText("Look again at what you typed here: when.", { exact: false }).waitFor();
+    await button(page, "Make revision 3").tap();
+    await expect.poll(() => decisions[1]).toMatchObject({ revision: 2, changes: { change: sends } });
+  });
+
+  it("moves the last day with the first one on the sheet, and sends the day that stands there", async () => {
+    const days = (start: string, end: string) => ({ after: at(start, end, { zone: null }) });
+    const { page, open, decisions } = await overtaken(
+      days("2027-03-18", "2027-03-20"),
+      days("2027-03-18", "2027-03-23"),
+    );
+    await open("/proposals/p-1");
+    await button(page, "Correct").tap();
+    const [first, last] = ["Day", "Last day"].map((label) => sheet(page).getByLabel(label, { exact: true }));
+    if (!first || !last) throw new Error("no fields");
+    await first.fill("2027-03-19");
+    expect(await last.inputValue()).toBe("2027-03-21");
+    await first.fill("");
+    await first.fill("2027-03-25");
+    expect(await last.inputValue()).toBe("2027-03-27");
+    await button(page, "Make revision 2").tap();
+    await expect.poll(() => decisions.length).toBe(1);
+    expect(decisions[0].changes.change).toMatchObject({ start: "2027-03-25", end: "2027-03-27" });
+    // The newer revision lasts five days longer, and the day that was typed is still the first one.
+    await button(page, "Make revision 3").waitFor();
+    expect([await first.inputValue(), await last.inputValue()]).toEqual(["2027-03-25", "2027-03-30"]);
+    // A last day that the person chose stays where it is.
+    await last.fill("2027-03-28");
+    await first.fill("2027-03-26");
+    expect(await last.inputValue()).toBe("2027-03-28");
+    await button(page, "Make revision 3").tap();
+    await expect.poll(() => decisions.length).toBe(2);
+    expect(decisions[1].changes.change).toMatchObject({ start: "2027-03-26", end: "2027-03-28" });
+  });
+
+  it("closes the sheet of a rejection when another revision came, and says so on the page", async () => {
+    const { page, open, decisions } = await overtaken({}, { after: SATURDAY });
+    await open("/proposals/p-1");
+    await button(page, "Reject").tap();
+    await sheet(page).getByRole("button", { name: "Reject", exact: true }).tap();
+    const alert = page.getByRole("alert");
+    await alert.waitFor();
+    expect(await wordsOf(alert)).toContain("Revision 2 is the newest one. Look at it and decide again.");
+    expect(await sheet(page).count()).toBe(0);
+    expect(decisions).toHaveLength(1);
   });
 
   it("completes one occurrence of a task and says what stays open", async () => {
@@ -514,6 +606,37 @@ describe("what was said in an AI client", () => {
         },
       ]);
     await expect.poll(() => isOff(page, "Confirm")).toBe(false);
+  });
+
+  it("names a service, and offers each record for the field that it belongs to", async () => {
+    const choose_from = [
+      { field: "vehicle", id: "vehicle-1", title: { text: "Family car" } },
+      { field: "case", id: "case-1", title: { text: "Winter tires" } },
+      { field: "case", id: "case-2", title: { text: "Garage dispute" } },
+    ];
+    const { page, open, decisions } = await opened({
+      one: () =>
+        proposal(entry("Wiper blades", "expense"), {
+          fields: [
+            field("service", { service: "SVC-06" }),
+            field("case", { record: { kind: "case", id: "case-1", title: { text: "Winter tires" } } }),
+          ],
+          choose_from,
+        }),
+      sent: () => committed({ decision: "correct", stage: "awaits_you", revision: 2 }),
+    });
+    await open("/proposals/p-1");
+    expect((await lines(page, "What you said"))[0]).toEqual(["Service", "Vehicle"]);
+    await button(page, "Correct").tap();
+    expect(await sheet(page).getByLabel("Service", { exact: true }).inputValue()).toBe("SVC-06");
+    const cases = sheet(page).getByLabel("Case", { exact: true });
+    const offered = await cases.locator("option").allInnerTexts();
+    expect(offered.filter((name) => name === "Winter tires")).toHaveLength(1);
+    expect(offered).toContain("Garage dispute");
+    expect(offered).not.toContain("Family car");
+    await cases.selectOption("case-2");
+    await button(page, "Make revision 2").tap();
+    await expect.poll(() => decisions[0]?.changes).toEqual({ entry: { type: "expense", fields: { case: "case-2" } } });
   });
 
   it("shows a similar record beside it, and links to it or saves a second one", async () => {
@@ -680,6 +803,29 @@ describe("what was said in an AI client", () => {
     await alert.waitFor();
     expect(await wordsOf(alert)).toBe("Not saved. Revision 2 is the newest one. Look at it and decide again.");
     expect(await textOf(page)).toContain("Revision 2");
+  });
+
+  it("sends the typed currency with the amount that came meanwhile, and asks to look at it again", async () => {
+    let revision = 1;
+    const amount = () => ({ amount: revision === 1 ? "38.50" : "83.50", currency: "CAD" });
+    const { page, open, decisions } = await opened({
+      one: () => proposal(entry("Wiper blades", "expense", { revision }), { fields: [field("amount", amount())] }),
+      sent: (body) => {
+        if (body.revision === 2) return committed({ decision: "correct", stage: "awaits_you", revision: 3 });
+        revision = 2;
+        return stale({ because: "revision", revision: 2, items: [], similar: [] });
+      },
+    });
+    await open("/proposals/p-1");
+    await button(page, "Correct").tap();
+    await sheet(page).getByLabel("Currency").fill("USD");
+    await button(page, "Make revision 2").tap();
+    await sheet(page).getByText("Look again at what you typed here: amount.", { exact: false }).waitFor();
+    expect(await sheet(page).getByLabel("Amount", { exact: true }).inputValue()).toBe("83.50");
+    await button(page, "Make revision 3").tap();
+    await expect
+      .poll(() => decisions[1]?.changes)
+      .toEqual({ entry: { type: "expense", fields: { amount: { amount: "83.50", currency: "USD" } } } });
   });
 
   it("gives the reason of a refusal in words, with the field", async () => {

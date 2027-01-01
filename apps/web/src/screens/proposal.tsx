@@ -5,7 +5,7 @@ import { formatDate, formatNear } from "../format.ts";
 import { Choice, Link, Note, Panel, Switch, Table, useAnswer, useApp, Waiting } from "../parts.tsx";
 import { useProposalWords } from "../proposal-words.ts";
 import { itemPath, proposalsPath, taskPath } from "../route.ts";
-import { Field, Refusal, type Refused, Said } from "../sheet.tsx";
+import { Field, Problem, Refusal, type Refused, Said } from "../sheet.tsx";
 import type { DecideProposalInput, DecisionReceipt, Detail, Proposal } from "../types.ts";
 import { useValues } from "../values.ts";
 import { Answered } from "./answered.tsx";
@@ -28,7 +28,7 @@ type Data = Proposal["data"];
 type Open =
   | { sheet: "correct" | "reject" | "decline" }
   | { sheet: "end"; end: { decision: "withdraw" | "close"; items?: number[] } };
-type Result = { receipt: DecisionReceipt; before: Data } | { refused: Refused };
+type Result = { receipt: DecisionReceipt; before: Data } | { refused: Refused } | { newest: number };
 
 export function ProposalScreen({ id }: { id: string }) {
   const { store, text } = useApp();
@@ -36,9 +36,16 @@ export function ProposalScreen({ id }: { id: string }) {
   const words = useProposalWords();
   const answer = useAnswer<Proposal>({ path: `/api/v1/proposals/${encodeURIComponent(id)}` });
   const [busy, setBusy] = useState(false);
-  const [open, setOpen] = useState<Open | null>(null);
+  const [open, setOpen] = useState<(Open & { revision: number }) | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const before = answer.value?.data;
+  // Only a correction goes on with a newer revision, because its form takes the newer values. Any other sheet answers
+  // what the person saw when it was opened, and the numbers of the items belong to that revision.
+  const goes_on = open?.sheet === "correct" && !before?.list;
+  if (open && before && open.revision !== before.row.revision && !goes_on) {
+    setOpen(null);
+    if (!result) setResult({ newest: before.row.revision });
+  }
   async function act(step: Step): Promise<void> {
     if (busy || !store.get().online || !before) return;
     setBusy(true);
@@ -67,13 +74,18 @@ export function ProposalScreen({ id }: { id: string }) {
           setResult(null);
         };
         const form = { data, act, busy, refusal, close };
+        const show = (one: Open) => {
+          setOpen({ ...one, revision: data.row.revision });
+          setResult(null);
+        };
         return (
           <>
             {result && "receipt" in result && <Done {...result} />}
             {!open && refusal}
+            {result && "newest" in result && <Problem>{t("pro_no_revision", { revision: result.newest })}</Problem>}
             <Head data={data} />
             {/* What was picked or switched on belongs to the revision that showed it. */}
-            <Body key={data.row.revision} {...{ data, act, busy }} show={setOpen} />
+            <Body key={data.row.revision} {...{ data, act, busy, show }} />
             <Revisions data={data} />
             {open?.sheet === "correct" && <CorrectSheet {...form} />}
             {(open?.sheet === "reject" || open?.sheet === "decline") && <ReasonSheet {...form} decision={open.sheet} />}
@@ -217,20 +229,20 @@ function Body({ data, act, busy, show }: BodyProps) {
       ...more,
     });
   // What an approval still needs. The record that was picked here fills the gap of a request that named none.
-  const missing = row.missing.filter((field) => !(field === "target" && near.length > 0));
+  const missing = row.missing.filter((field) => !(field === "record" && near.length > 0));
   // The closing of a case. What is open in it stands on the page, and the approval names exactly these items.
   const closes = waits && data.record?.kind === "case" && fields.some(({ field }) => field === "closed_on");
   const held = useAnswer<Detail>(
     closes && data.record ? { path: `/api/v1/events/${encodeURIComponent(data.record.id)}` } : null,
   );
   const items = closes ? held.value?.data.case?.open_items : undefined;
-  const unpicked = near.length > 0 && row.missing.includes("target") && !pick;
+  const unpicked = near.length > 0 && row.missing.includes("record") && !pick;
   const ask = (item: ListItem) => <ItemSteps {...{ item, off, act, show }} />;
   return (
     <>
       {approved && <p className="line tone-approval">{t("pro_stays_in_force", { revision: approved.revision })}</p>}
       {change ? <Change data={data} change={change} /> : fields.length > 0 && <Fields data={data} />}
-      {near.length > 0 && <PickFrom near={near} needed={row.missing.includes("target")} {...{ picked, setPicked }} />}
+      {near.length > 0 && <PickFrom near={near} needed={row.missing.includes("record")} {...{ picked, setPicked }} />}
       {waits && change && <Sends change={change} />}
       {waits && similar.length > 0 && (
         <SimilarRecords similar={similar} off={off || missing.length > 0} link={(link_to) => approve({ link_to })} />

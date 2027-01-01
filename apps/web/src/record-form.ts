@@ -1,6 +1,6 @@
 // The fields of a record that a person enters or corrects, one list for each kind (UX 14.1, 16.4). The pages that enter a
 // record and the correction of a proposal draw the same form, with record-fields.tsx.
-import type { Draft, Part, Values } from "./draft.ts";
+import type { Draft, Part, Settle, Values } from "./draft.ts";
 import { dayOf, formatTime, instantOf } from "./format.ts";
 import type { TextKey } from "./text.ts";
 import type { FieldValue, ProposedField as Given } from "./types.ts";
@@ -162,6 +162,15 @@ const partOf = ([name, shape]: Line): Part => [name, ...(MORE[shape] ?? []).map(
 
 export type Row = { words?: string; amount?: string; on: string };
 export const rowsOf = (packed: string | undefined): Row[] => (packed ? JSON.parse(packed) : []);
+const sameRow = (one: Row, other: Row) =>
+  (["words", "amount", "on"] as const).every((name) => (one[name] ?? "").trim() === (other[name] ?? "").trim());
+/** The lines of a newer version, without those that the person took away and with those that the person added. */
+function mergeRows(form?: string, known?: string, newer?: string): string {
+  const [mine, old, late] = [rowsOf(form), rowsOf(known), rowsOf(newer)];
+  const without = (rows: Row[], others: Row[]) => rows.filter((row) => !others.some((other) => sameRow(row, other)));
+  const gone = without(old, mine);
+  return packed([...without(late, gone), ...without(without(mine, old), late)]);
+}
 export const packed = (rows: Row[]) => (rows.length > 0 ? JSON.stringify(rows) : "");
 
 /** What the form holds for the value of a field. */
@@ -170,6 +179,7 @@ function held(name: string, shape: Shape, value: FieldValue | null, zone: string
   if (value === null) return shape === "repeats" ? { ...first(""), ...UNSAID(name) } : first("");
   if ("text" in value) return first(value.text);
   if ("word" in value) return first(value.word);
+  if ("service" in value) return first(value.service);
   if ("on" in value) return first(value.on);
   if ("at" in value) return { ...first(dayOf(value.at, zone)), [more(name, "time")]: formatTime(value.at, zone, "en") };
   if ("amount" in value) return { ...first(value.amount), [more(name, "currency")]: value.currency ?? "" };
@@ -252,8 +262,13 @@ function read(name: string, shape: Shape, form: Values, zone: string): Read {
 export function recordForm(kind: FormKind, given: readonly Given[], zone: string, only = false) {
   const named = new Map(given.map(({ field, value }) => [field, value]));
   const lines = (FORMS[kind] as readonly Line[]).filter(([name]) => !only || named.has(name));
+  const lists = lines.filter(([, shape]) => shape === "triggers" || shape === "expiries").map(([name]) => name);
+  const settle: Settle = (next, form, known, newer) => ({
+    ...next,
+    ...Object.fromEntries(lists.map((name) => [name, mergeRows(form[name], known[name], newer[name])])),
+  });
   return {
-    lines,
+    ...{ lines, settle },
     parts: lines.map(partOf),
     now: Object.assign({}, ...lines.map(([name, shape]) => held(name, shape, named.get(name) ?? null, zone))) as Values,
     typed({ form, typed }: Draft): { fields: Record<string, unknown> } | { problem: Problem } {

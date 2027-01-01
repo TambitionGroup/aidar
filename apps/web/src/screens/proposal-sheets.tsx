@@ -42,13 +42,15 @@ export function CorrectSheet(props: Props) {
   return kind && <EntrySheet {...props} kind={kind} />;
 }
 
-type SendProps = { problem: string | null } & Pick_<Props, "data" | "busy" | "refusal">;
+type SendProps = { problem: string | null; clash?: readonly string[] } & Pick_<Props, "data" | "busy" | "refusal">;
 type Pick_<From, Key extends keyof From> = { [Name in Key]: From[Name] };
-function Send({ problem, refusal, busy, data }: SendProps) {
+/** `clash` names what the person typed while another revision changed it. */
+function Send({ problem, refusal, busy, data, clash = [] }: SendProps) {
   const { state, text } = useApp();
   return (
     <>
       {problem ? <Problem>{problem}</Problem> : refusal}
+      {clash.length > 0 && <Problem>{text.t("draft_clash", { fields: clash.join(", ") })}</Problem>}
       <div className="actions">
         <button type="submit" className="button primary" aria-disabled={busy || !state.online || undefined}>
           {text.t("pro_a_make", { revision: data.row.revision + 1 })}
@@ -63,7 +65,7 @@ function EntrySheet({ data, kind, act, close, busy, refusal }: Props & { kind: F
   const { t } = text;
   const words = useProposalWords();
   const form = recordForm(kind, data.fields, place.zone, data.row.type === "change");
-  const draft = useDraft(data.row.revision, form.now, form.parts);
+  const draft = useDraft(data.row.revision, form.now, form.parts, form.settle);
   const [problem, setProblem] = useState<string | null>(null);
   const save = () => {
     const found = form.typed(draft);
@@ -73,19 +75,17 @@ function EntrySheet({ data, kind, act, close, busy, refusal }: Props & { kind: F
     const changes = { entry: { type: kind, fields: found.fields } } as Correct["changes"];
     void act({ decision: "correct", changes });
   };
-  // Only a name was given: the records stand for the field that is missing.
-  const open = form.lines.find(([name, shape]) => shape === "record" && !form.now[name])?.[0];
+  /** What a field holds, and what the service offers for it when only a name was given. */
   const records = (name: string) => {
     const own = data.fields.find(({ field }) => field === name)?.value;
-    return [
-      ...(own && "record" in own ? [{ id: own.record.id, title: text.title(own.record.title) }] : []),
-      ...(name === open ? data.choose_from.map(({ id, title }) => ({ id, title: text.title(title) })) : []),
-    ];
+    const held = own && "record" in own ? [own.record] : [];
+    const offered = data.choose_from.filter(({ field, id }) => field === name && id !== held[0]?.id);
+    return [...held, ...offered].map(({ id, title }) => ({ id, title: text.title(title) }));
   };
   return (
     <Sheet title={t("pro_a_correct")} onSubmit={save} onClose={close}>
       <RecordFields {...{ lines: form.lines, draft, records }} />
-      <Send {...{ problem, refusal, busy, data }} />
+      <Send {...{ problem, refusal, busy, data }} clash={draft.clash.map(words.field)} />
       <Note>{t("pro_correct_note")}</Note>
     </Sheet>
   );
@@ -93,6 +93,14 @@ function EntrySheet({ data, kind, act, close, busy, refusal }: Props & { kind: F
 
 const TIMES: Part = ["day", "from", "until", "last"];
 const ONCE: Part = ["on", "at"];
+const NAMES = {
+  text: "f_text",
+  day: "f_when",
+  scope: "f_scope",
+  target: "f_target",
+  notice: "f_notice_to_others",
+  on: "f_occurrence",
+} as const;
 const HERE = "here"; // the choice of no calendar: the entry stays in Aidar
 function ChangeSheet({ data, change, act, close, busy, refusal }: Props & { change: ProposedChange }) {
   const { text, place } = useApp();
@@ -113,9 +121,22 @@ function ChangeSheet({ data, change, act, close, busy, refusal }: Props & { chan
     notice: notice_to_others === null ? "" : notice_to_others ? "yes" : "no",
     ...{ on: occurrence?.on ?? "", at: occurrence?.time ?? "" },
   };
-  const { form, put, typed } = useDraft(data.row.revision, now, [
-    ...([["text"], TIMES, ["scope"], ["target"], ["notice"], ONCE] as const),
-  ]);
+  // The last day follows the first one until the person gives it a day of its own.
+  const [own_last, setOwnLast] = useState(false);
+  const { form, put, typed, clash } = useDraft(
+    data.row.revision,
+    now,
+    [...([["text"], TIMES, ["scope"], ["target"], ["notice"], ONCE] as const)],
+    (next, _form, _known, newer) => (own_last || !next.day ? next : { ...next, last: addSpan(next.day, newer) }),
+  );
+  const putDay = (value: string) => {
+    put("day")(value);
+    if (value && !own_last) put("last")(addSpan(value, now));
+  };
+  const putLast = (value: string) => {
+    put("last")(value);
+    setOwnLast(value !== "");
+  };
   const [problem, setProblem] = useState<string | null>(null);
   const get = (name: string) => form[name] ?? "";
 
@@ -123,8 +144,7 @@ function ChangeSheet({ data, change, act, close, busy, refusal }: Props & { chan
   function times(): Fields | string {
     const [day, from, until] = [get("day"), get("from"), get("until")];
     if (!day) return t("pro_give", { field: t("f_on") });
-    // The last day follows the first one unless the person moved it.
-    const last = get("last") && get("last") !== now.last ? get("last") : addSpan(day, now);
+    const last = get("last") || day;
     if (!from) {
       if (until) return t("pro_give_until");
       if (last < day) return t("pro_give_end");
@@ -166,8 +186,8 @@ function ChangeSheet({ data, change, act, close, busy, refusal }: Props & { chan
         <>
           <Field label={t("pro_text")} value={get("text")} onChange={put("text")} />
           <div className="field-pair">
-            <Field label={t("pro_day")} type="date" value={get("day")} onChange={put("day")} />
-            {!task && <Field label={t("pro_last_day")} type="date" value={get("last")} onChange={put("last")} />}
+            <Field label={t("pro_day")} type="date" value={get("day")} onChange={putDay} />
+            {!task && <Field label={t("pro_last_day")} type="date" value={get("last")} onChange={putLast} />}
           </div>
           <div className="field-pair">
             <Field label={t("pro_from_time")} type="time" value={get("from")} onChange={put("from")} />
@@ -221,7 +241,7 @@ function ChangeSheet({ data, change, act, close, busy, refusal }: Props & { chan
           onChange={put("notice")}
         />
       )}
-      <Send {...{ problem, refusal, busy, data }} />
+      <Send {...{ problem, refusal, busy, data }} clash={clash.map((name) => t(NAMES[name as keyof typeof NAMES]))} />
       <Note>{t("pro_correct_note")}</Note>
     </Sheet>
   );

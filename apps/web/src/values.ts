@@ -20,7 +20,6 @@ export function useValues() {
   const known = (key: string): string | null => (isKey(key) ? t(key) : null);
 
   function word(field: string, value: string): string {
-    if (/^SVC-\d\d$/.test(value)) return text.service(value);
     const found = known(`${WORDS[field] ?? "state_"}${value}`) ?? (field === "state" ? known(`task_${value}`) : null);
     return found ?? t("pro_unnameable");
   }
@@ -32,6 +31,7 @@ export function useValues() {
   function value(field: string, given: FieldValue): string {
     if ("text" in given) return given.text;
     if ("word" in given) return word(field, given.word);
+    if ("service" in given) return text.service(given.service);
     if ("on" in given) return day(given.on);
     if ("at" in given) return `${day(given.at)} ${formatTime(given.at, place.zone, place.locale)}`;
     if ("birthday" in given) return birthday(given.birthday);
