@@ -14,8 +14,8 @@ Thread A: DD-01, DD-02, PA-04, PA-02, PA-01, DD-03, DD-04. Baseline: PR 2 at d78
 | DD-02 | 0035 | Done. Review passed in round 2 of 3, full GitHub run passed, joined at 747ec67. Neon passed on 1 January 2027 at 04:44 UTC: upgrade from 0497a1e and fresh install, 26 conformance tests each |
 | DD-03 | 0037 | Done. Review passed in round 2 of 3, full GitHub run passed, joined at d93466c. Neon passed on 1 January 2027 at 05:07 UTC: upgrade from 747ec67 and fresh install, 26 conformance tests each |
 | KD-03 and KD-04 (thread B) | 0038 | Joined at 4ce0e65. Neon passed on 1 January 2027 at 05:37 UTC: upgrade from d93466c and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
-| KD-02 (thread B) | 0039 | Joined at f9bbe61 after review round 1 of 3 and a full GitHub run, both passed. Neon run asked for. Notes: Sources-Notes.md |
-| DD-04 | 0040 to 0044, and the change set 0002_DD-04_eraser.sql of the project default owner | Built. Review round 1 of 3 follows. See the section DD-04 |
+| KD-02 (thread B) | 0039 | Joined at f9bbe61 after review round 1 of 3 and a full GitHub run, both passed. Neon passed on 1 January 2027 at 06:20 UTC: upgrade from 4ce0e65 and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
+| DD-04 | 0040 to 0044, and the change set 0002_DD-04_eraser.sql of the project default owner | Done. Review passed in round 1 of 3, full GitHub run passed, joined at c053d13. Neon passed on 1 January 2027 at 06:51 UTC: upgrade from f9bbe61 and fresh install, 26 conformance tests each |
 
 ## DD-01
 
@@ -237,6 +237,11 @@ Upgrade: the project default owner runs `add-eraser` of ops/db/src/cli.ts before
 | DD04-5 | ops.outbox has one consumer, the rebuild job. A row about a person whom the owner may not write stays pending | PA-05 |
 | DD04-6 | The notice of a closure on every page, and the page that asks for it | DD-05, thread C |
 | DD04-7 | The restore drill does the closures. The cross-check with the journal and the kit itself are not built | DD-06 |
+| DD04-8 | Review L1: a closure that was requested before the copy and cancelled after it comes back as requested, and the workspace is deleted when its new waiting time has passed without another cancellation. resumeClosures of drill.ts has to cancel what the capture shows as cancelled, and keep the new waiting time for the case without a capture | DD-06, before any restore kit exists. Data loss if it is carried over |
+| DD04-9 | Review L2: a claim takes the two rebuild jobs that have waited longest. A workspace whose rights changed can stand behind idle ones, and shows nothing of the projection until then | Before a route reads report.event_index_live, and before there are many workspaces |
+| DD04-10 | Review L3: a build that stopped is removed after six hours. Data Design 07 said one day until row A-93 took the six hours over | Settled |
+| DD04-11 | Review L4: access.leave_families counts an access as ended when its valid_to has passed. Nothing writes valid_to yet | OP-07 |
+| DD04-12 | One of 20 local runs of api.expire_rows over 50,000 rows took 4,888 ms, the others 0.4 to 1 second. Nobody could repeat it, and the cause is unknown. A run that meets the limit of 8 seconds removes nothing and is tried again in the next day's run | If it is seen again |
 
 | Check of DD-04 | Result |
 | --- | --- |
@@ -245,8 +250,11 @@ Upgrade: the project default owner runs `add-eraser` of ops/db/src/cli.ts before
 | Mutation checks: 100 changes of 0040 to 0044, the schedule and the restore, one at a time | 99 found, 17 of them after tests were added. One changes nothing: erasing_tenant asks for a job, and a person gets no route of a job in the first place |
 | Upgrade of a database with rows, from 0039 to 0044 | PASSED, 370 rows in 35 tables. The differences are the new column of the register of tables and one rebuild job for each workspace |
 | Type check, lint, scan, contracts, fixtures, build | PASSED |
-| Review, full GitHub run, Neon | NOT_RUN at the time of this commit |
+| Independent review, round 1 of 3 | PASSED at c053d13, 1 January 2027, no blocker. L1 to L4 are DD04-8 to DD04-11 |
+| Full GitHub run | PASSED at c053d13, 06:25 UTC on 1 January 2027 |
+| Neon test project | PASSED at c053d13, run 53102752820, 06:51 UTC on 1 January 2027. Upgrade from f9bbe61 with add-eraser first: 265 rows unchanged, one rebuild job for each of 5 workspaces. Fresh install. api.expire_rows took 372 to 430 ms for 50,000 rows, the limit is 8,000 ms. The other functions of 0040 to 0044 were applied there and not called |
+| Real providers, unattended runs, physical devices | NOT_RUN |
 
 ## Next action
 
-Review of DD-04, then the common branch and the Neon run. Then the end of stage 2: stop and report. Stage 3 starts only after the Owner has approved it.
+Stage 2 is complete for thread A. Stage 3 starts only after the Owner has approved it. Its first steps here are PA-04, PA-02 without the calendar and task changes, and PA-01. The points that each of them has to settle first stand in the tables "Logged, not built" above.
