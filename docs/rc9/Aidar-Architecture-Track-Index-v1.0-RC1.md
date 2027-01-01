@@ -394,6 +394,8 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | A-99 | N254 | A record of two persons had no part in a projection | Before projections with two persons | A part belongs to one exact set of persons | Data Design 07, 17 |
 | A-100 | N64, N141, N194, and the question of development thread C for an ID to upload to | Files of a general Inbox could reach a client without a health scope with their names. Cases of a named original were missing. Two open items for one date. No reading gave folder_binding_id. | Before PA-01 | An unsorted file is for the owner of the source, and a client without a health scope gets what it needs to open it and no name. Five new cases. A later document joins the next date. The fields of a binding. | Data Design 05 rule 4, 08, 17. API 05B, 05C, 07 |
 | A-101 | N13, N22, N31, N34, N48, N201, N230 | Open points of the mail routes | Before XO-02 | Long numbers are masked before anything is stored. The number of failures is counted anew. A notification without a message has a line of its own. The end of a range is taken before the reading. Limits for urgent marks in mails. The received day in an evidence row. | Data Design 08 rules 4 and 6, 09, 17. API 05B, 07. Operator Contracts 03, R1, 10 |
+| A-102 | N196, N208, N22 and N230 for a calendar, BRD ACT-03, RULE-05 | No contract for reading a calendar. A reading by position, as for mail, needs a change feed that the calendar tools of the AI clients do not offer (checked on 1 January 2027: Google Calendar list_events takes a time window and a page and no sync token, https://developers.google.com/workspace/calendar/api/v3/reference/mcp/tools_list/list_events). | Before XO-03 | A calendar is listed completely for a window, near or full, and compared. New tool report_calendar, so that a slot needs one call and not one per entry. An entry and its event are in step or differ, and a missing entry is looked up before anything ends. Joining two entries of one appointment. | Data Design 08 Reading a calendar, 09, 17. API 05B, 06, 07, 09. Operator Contracts 02, 03, R2, 10. Plan |
+| A-103 | N239, XO-01 | Outlook references with equals signs were written with a tilde | Before XO-03 | References are stored as they are. One function for the stored form and one for the form in a key. | Data Design 08, 17. Operator Contracts 03 |
 
 ## 09 / Logged for the next version
 
@@ -420,7 +422,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N19 | Review round 3. family.shared_space has a state but is not in the restricting list of Data Design 14 | After a restore a closed or suspended family space could be open again | Step DD-06, before live data |
 | N20 | Review round 3. Setting the application role to no login does not end sessions that are already open | A connection that is still open could write between the freeze and the capture | Step DD-06: end those sessions after recovery step 1 and before step 2 |
 | N21 | Review round 3. The design does not say what the restore kit does with an added exclusion or family record whose parent is missing in the restored copy, or with a journal entry for a suppression whose row was destroyed | The kit could stop, or skip a restriction without a report | Step DD-06, with a case in drill D1 |
-| N22 | L2. get_context returns no stored position per folder class, no rule sets the first position, and the comparison with range_marker is not written | A new account never gets verified coverage, or a missed comparison advances over a hole | Settled with row A-87 (start_from, the first position and the comparison) for mail. For a calendar it belongs to XO-03. |
+| N22 | L2. get_context returns no stored position per folder class, no rule sets the first position, and the comparison with range_marker is not written | A new account never gets verified coverage, or a missed comparison advances over a hole | Settled with row A-87 for mail and with row A-102 for a calendar |
 | N23 | L4. How an update of zero rows is classified, and what current holds for claim review and Wiki sections | A wrong outcome code on some routes | Settled with row A-89 |
 | N24 | L5. report.period_summary is unique without the health marker | One row could mix health and other content | Settled by CA-01 |
 | N25 | L6. After a restore the source number counter is at its restore point | A number that is already used in an archive name could be issued again | Step DD-06, before live data |
@@ -594,7 +596,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N193 | L134. A correction of the due date or of the repetition does not set repeat_anchor anew, and a next item that reopen withdrew still counts as the one next item. | A next date on the old day of the month, or a series that stops | Settled in A-79 |
 | N194 | L135. A later document for the next period does not join the next item of a repeating one. | Two open items for one date | Settled with row A-100 |
 | N195 | L136. Health said at the approval of a change to an existing record marks the proposal and not the record. | The record stays visible without health access | Settled in A-79 |
-| N196 | The operator reads calendars (A-76), but no tool input is written for an appointment, its series, a moved occurrence and a removal. | The agenda stays unverified until it is built | Before XO-03, and before calendar changes in PA-02: the event kind calendar_entry of submit_event with series, occurrence, provider time and removal |
+| N196 | The operator reads calendars (A-76), but no tool input is written for an appointment, its series, a moved occurrence and a removal. | The agenda stays unverified until it is built | Settled with row A-102 |
 | N197 | Slice note 37. The row of a run is shared by all sources, so a source with a health marker is not in it, and its slot closes with gaps. | A run with a health mailbox or calendar never closes as complete | Next version: one run per account with the marker of its connection |
 | N198 | Whether the chain of parents up to the root of the drive can be read with the narrow permission drive.file is not proven. | A folder may stay refused for a public user | CP-07 |
 | N199 | Slice review, note on the button for a decision that waits: its label does not say what it opens | Wording | Settled with row A-97 |
@@ -606,7 +608,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N205 | Slice review: the wording of a list shown offline | Wording | UX-02 |
 | N206 | Slice notes 115 and 116: what drill D1 does already and what is still NOT_RUN | The plan names both, the notes are more exact | DD-05 and DD-06 read these notes first |
 | N207 | Several messages about one renewal can each have an open line of the kind held_message, and each is answered alone. | Several lines on one page, one object on Home | Next version: choose one amount for all of them at once |
-| N208 | L143. No rule replaces a stored position that the provider no longer accepts. | The source stays not verified for good | Settled for mail with row A-87. For a calendar before XO-03, with N196: a new full reading from a time that is known, with the hole shown |
+| N208 | L143. No rule replaces a stored position that the provider no longer accepts. | The source stays not verified for good | Settled for mail with row A-87 and for a calendar with row A-102 |
 | N209 | L149. An open item that was written without its event, because a hidden one stands there, does not name that event any more. | When the event is marked for health later, the words of that item stay visible | Settled with row A-97 |
 | N210 | L151. The question about what a sweep did not see also takes items that are already marked as removed. | Every deleted file is asked about in every sweep, and the sweeps grow | Settled with row A-85 |
 | N211 | L152. The question waits until every folder of the root is listed. One folder that keeps failing holds back every withdrawal by a sweep in that root. | The source reads as not verified, so it is visible | Settled with row A-86 |
@@ -628,7 +630,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N227 | Row A-88. A closure deletes the credential of a provider in Aidar and does not withdraw the authorization at the provider. | The entry for Aidar stays visible in the account at the provider, without a token that Aidar could use | Before CP-07: the revoke call of each provider in the first part, or a line on the page of the closure |
 | N228 | Row A-88. No period exists for receipts and audit rows (DD-O2, GAP-018). When one is set, a request that comes again after it is no longer recognised as a repetition. | The two tables grow. Nothing is lost. | The Owner sets the period before live data. The text that is then written keeps the key of a receipt longer than any client can repeat a request. |
 | N229 | Row EA-02. A selected folder that a person moved into an excluded folder goes out of scope at once, without the questions of rule 14. A file that was moved out of it shortly before loses its waiting proposal. | A proposal ends although its file is in scope. It happens only when both moves fall between two sweeps. | Settled with row EB-01 |
-| N230 | L181. The end position has to be taken before a reading starts. And a reading by time after an expired position does not see an older message that was moved into the folder meanwhile. | A message that came in during the reading, or was moved, could be missed | Settled with row A-101. The same for a calendar belongs to XO-03. |
+| N230 | L181. The end position has to be taken before a reading starts. And a reading by time after an expired position does not see an older message that was moved into the folder meanwhile. | A message that came in during the reading, or was moved, could be missed | Settled with row A-101 for mail and with row A-102 for a calendar |
 | N231 | L182. A row that the caller may read and may not change is in none of the three answers to an update of no row. | A wrong reason in the answer. Nothing is written. | DD-02: DENIED |
 | N232 | L183. A cookie with the prefix __Host- also needs Path=/. | The browser refuses the cookie, and the page shows no entry | F-05: set it with Path=/ |
 | N233 | L184. The first part of a closure does not say that it ends the open join links of a family space that goes with the closed workspace. | A link could be used in the days until the rows are deleted, and the join would meet a closed space | DD-04: access.begin_closure ends them with the other credentials |
@@ -637,7 +639,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N236 | L187, second part. removed_at of a subfolder that was not found is set with its folder and not before. | None | KD-03: a case for it |
 | N237 | Row EB-01. Nobody sees how much is on hold, and a row whose file never comes back stays on hold without end. | A person who deselects a folder is not told that proposals wait there. The rows are hidden and small. | After KD-03: a number on the page of the source, and a period after which such rows end |
 | N238 | F05-2 of pull request 12. The page for an account that is not on the list gets the identifier of that account in its address, and the history of the browser keeps it. | The own identifier of the person, in their own browser. It is no password and gives no access. | Accepted for V1.0 on proposal of the coordinator. Before public registration: take it out of the address. |
-| N239 | XO-01 (pull request 14). A reference in an operator submission allows no equals sign, and message IDs of Outlook contain it. The packs write a tilde for it. | The original could not be opened when only one side maps it | XO-03: one function maps both ways, with a case for an ID that ends in two equals signs |
+| N239 | XO-01 (pull request 14). A reference in an operator submission allows no equals sign, and message IDs of Outlook contain it. The packs write a tilde for it. | The original could not be opened when only one side maps it | Settled with row A-103 |
 | N240 | Row A-90. The pages of Google read on 1 January 2027 do not say that a browser on another address may send to an upload session, and name no call that ends one. | The path in the browser could be refused. An address that was given out could be used until the provider ends it, for one new file in the folder of the person. | CP-07: to be shown at the real provider. Until then the capability stays UNPROVEN. |
 | N241 | L195. No rule makes the evidence of a mail or a note available again after its account is connected again. Folder rule 9 is about files, but rule 16 and the test row of KD-03 expect the same for all. | Proposals and amounts from that account stay hidden. Nothing is deleted. | Before a real mailbox is connected: the event that brings it back, and only for what the disconnection revoked, so that a note that was taken out of use does not return. Until then that part of the KD-03 test row stays NOT_RUN. |
 | N242 | L196. life.obligation names evidence for its closure and its repetition, and is not in the table of folder rule 16. | Read by the letter, a repeating deadline would leave Home when the document behind its repetition leaves its folder | Settled with row A-97 |
@@ -658,6 +660,9 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N257 | L215. A build that runs at the same moment as the forgetting of a record can still write its row. | None: that part is refused, is never shown, and leaves with the next run | Next version |
 | N258 | DD-04. The tombstone of a deleted access.identity keeps the issuer and the subject, because they are its key. | After a closure the identifier of the person at the sign-in provider stays in the database, without a name or a mail address | Before public registration: the page of the closure says it, or the tombstone holds a digest in its place |
 | N259 | DD-04. A family space with ended_with set goes with a closure that is running. | Somebody who joined in that moment would lose what they contribute | OP-07: joining is refused for such a space |
+| N260 | A-102. An entry that is moved from one calendar of the person to another ends in the first and is new in the second. What a person had attached to it stays with the first. | The person sees an open difference and joins the two by hand | Next version |
+| N261 | A-102. An entry that the provider marks as private is visible to every member with the life purpose, like every other one. | None while a workspace has one person. The page that connects a calendar says it. | Before a second member with a calendar: entries for their owner only |
+| N262 | A-102. A task list has no folder class and no reading of its own. Aidar sees a task only when a change of it is approved, checked or reported. | A task that is completed or moved at the provider alone is not seen | Before XO-05 |
 
 ### Where this track stopped
 
@@ -676,6 +681,7 @@ The pause of 30 December 2026 ended on 31 December 2026 with a new way of workin
 | Stage 2, row A-92 | Reviewed and passed in round 1 at ea673b0. |
 | Stage 2, row A-93 | Follows the code of DD-04, which is in its code review (pull request 19). |
 | Stage 3, rows A-94 to A-101 | Written on 1 January 2027. In review round 1. |
+| Stage 3, rows A-102 and A-103 | Written on 1 January 2027. In review round 1. |
 
 The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. N243 and N248 to N251 are the exception: they come from the last reviews, block nothing, and name the answer that the reviewer or this track gives. The step builds that answer, and its own review checks it. All other items of this section wait for the step in their last column.
 
@@ -688,7 +694,6 @@ The logged items that are due next, by the step that needs them. A step does not
 | KD-02 | N250, N251 |
 | KD-03 | N236, N243, N248, N249 |
 | XO-08, CP-14 | N218, N219, N220 |
-| XO-03 | N22 and N230 for a calendar, N196, N208 for a calendar, N239 |
 | XO-06 | N5, N57, N112 |
 | KD-07 | N101, N116, N117, N119 |
 | OP-01 | N46, N135 |
@@ -698,6 +703,6 @@ The logged items that are due next, by the step that needs them. A step does not
 | DD-05, DD-06 | N19, N20, N21, N25, N169, N204, N206 |
 | UX-02 | N45, N205 |
 | CP-03, CP-05, CP-07 | N12, N63, N98, N103, N107, N109, N110, N111, N120, N127, N198, N227 |
-| XO-05 | N42, N61, N66, N140, N144, N166, N180 |
+| XO-05 | N42, N61, N66, N140, N144, N166, N180, N262 |
 | Migration loader | N212 |
 | Live data | N8, N29, N115, N190, N228, N241 |

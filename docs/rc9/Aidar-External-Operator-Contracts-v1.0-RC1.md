@@ -25,7 +25,7 @@ A role is a function, not a product. External setup assigns each role to one cli
 | Role | Function | Tools | Scopes | Trigger |
 | --- | --- | --- | --- | --- |
 | R1 Gmail event operator | Turn one notified Gmail message into typed events | get_context, submit_event, report_coverage, close_run, get_receipt, get_event | aidar.context, aidar.events.write | Provider event only |
-| R2 Outlook slot operator | Read permitted Outlook folders at 15 local slots | Same as R1 | Same as R1 | One hourly task, 08:00 to 22:00 local |
+| R2 Outlook slot operator | Read permitted Outlook folders at 15 local slots | Same as R1, and report_calendar | Same as R1, and aidar.health.read and aidar.health.write for the person of the account when the calendar holds entries about health | One hourly task, 08:00 to 22:00 local |
 | R3 Brief author | Compose and publish the 06:00 Morning Brief, then close the Watch | get_context, search_records, get_history, publish_brief, close_run | aidar.context, aidar.search, aidar.brief.write | One daily task at 06:00 local |
 | R4 Effect operator | Perform approved calendar and task changes and report the readback | list_pending_actions, report_effect | aidar.effects | Inside R2 and R3 runs, and on request |
 | R5 Intake processor | Read one claimed Inbox file and return typed findings | claim_intake, submit_findings | aidar.intake | Interactive, or inside a scheduled run once proven |
@@ -63,6 +63,7 @@ Request keys are deterministic so that a second delivery of the same thing repla
 | --- | --- |
 | Event from mail | role, binding, provider message reference, attachment reference if any, extraction revision. The revision rises by one when the same message is read again, and for the one repeated submission with received_at (API 05, submit_event). |
 | Slot coverage | role, binding, folder class, policy version, local date, slot hour |
+| Calendar list | role, binding, policy version, local date, slot hour, list or check, number of the part |
 | Coverage of a reading on request | role, read request ID, connection, folder class |
 | Event coverage | role, binding, provider event or message reference, number of the attempt. The first attempt is 1. The number of a later one comes from open_messages of get_context. |
 | Closing of a run | role, kind of run, local date, and the slot hour, the edition, the reference of the notification or the read request ID |
@@ -75,6 +76,8 @@ Request keys are deterministic so that a second delivery of the same thing repla
 The binding is the connection ID from get_context. An alias can be changed and can hold characters that a key does not allow. Of a reference with more than 120 characters the last 120 go into the key. The payload holds the whole reference, so two messages with the same key would give CONFLICT_KEY and never a silent REPLAY.
 
 A second run of the same slot has another reading time, so its reports would conflict with the first ones. Therefore the operator of a slot asks get_receipt for the key of the closing before it reads, and ends when it is known. Before it reads a folder class it asks for the key of its coverage report, and leaves the class out when it is known, whatever the outcome was. What the first report did not cover stays a gap, and the next slot starts there.
+
+A reference of a provider is sent as the provider gives it, with its equals signs. Only in a request_key a character that is not allowed there becomes a tilde.
 
 No free text holds a full account, card, policy, member or government number. The operator leaves it out or sends the last three characters. Aidar masks what comes through and names the field as masked. That is no failed readback, and nothing is sent again for it.
 
@@ -106,7 +109,12 @@ On a timeout the operator calls get_receipt with the same key before anything el
 6. The report counts items per disposition: filed record, open item, event entry, no action. Items that need no action are counted and not listed. Junk is never moved, deleted or marked.
 7. A missed slot is not repaired by Aidar. Aidar derives the gap at read time from the expected slots and the coverage receipts (TA JOB-07), and the next slot covers the interval.
 8. The operator sends source.received_at and handles a held answer as in R1, point 7.
-9. The operator also reads the calendars that get_context names for its accounts, of any provider, in the same slots and with the same key, folder class calendar. It reads changes since the boundary from its own connector and reports them as their own class. A calendar that cannot be read does not hold up the mail. Until the first completed report the agenda is shown as not verified, and the mail count is judged without it. How one appointment, its series and a removal are submitted is fixed in the contract of step XO-03 (item N196 of the index).
+9. The operator also reads the calendars that get_context names for its accounts, of any provider, in the same slots and with the same key, folder class calendar. It reads each one as a state and not as changes (Data Design 08, Reading a calendar):
+   - It lists the whole window that get_context names, with every page, each occurrence of a repeating entry by itself, and sends it with report_calendar, 100 entries in a part. A tool that gives only a series and not its occurrences cannot be used for it, and the operator then reports failed.
+   - With the answer it looks up each missing reference by itself and reports what it found with mode check. gone is said only when the provider says that this entry does not exist or is cancelled. An error, a time limit or a refusal is cannot_read.
+   - It does not write a title of its own, does not leave out an entry, and says about_health by the title and the place alone. It sends no description, guest or dial-in data.
+   - A calendar that cannot be read does not hold up the mail. Until the first complete list the agenda is shown as not verified, and the mail count is judged without it.
+   - In the slot of a complete list nothing else is needed for the class calendar. report_coverage is not called for it, except with the outcome failed when nothing could be listed.
 10. The Aidar sweep runs at minute 4 of the hour so that the slot and the sweep share one database wake (TA JOB-05).
 
 ### R10 Mail reading on request
@@ -276,6 +284,7 @@ All rows are NOT_RUN. Simulated operators are test programs that follow section 
 | A press: one request, one start, one run, for a source in mode slot and one in mode event. A press by another person, for another person's source or without a named reader. Two presses at once. A replay with the same key. A start that is refused, limited or not answered. Two runs for one request. A run without a request. A message that a slot or an event has already brought. More than 50 messages, with two of the same time at the cut. A first reading of a source that was connected seven days ago and never read, for both modes. A run that stops halfway, followed by a slot. | FX-MAIL, generated | XO-08 |
 | Fifteen slots, early and late firings, clock change, missed slot shown as a gap, one failing folder | FX-MAIL | XO-03 |
 | Gmail coverage stays event only. The message that was never notified is not claimed as covered, and no zero is shown. | FX-MAIL | XO-02 |
+| A calendar is listed in one and in three parts, with a failing second page, with a missing entry that was moved and one that is gone, and with a look-up that fails. Nothing is ended without the word of the provider. | FX-DATES, generated | XO-03 |
 | A message that arrives during the reading is read once, by the next range. A moved older message after a lost position is not claimed as covered. A notification without a message stays a gap until the range that covers it. A masked field does not make a run fail. | FX-MAIL, generated | XO-02 |
 | One brief per date, frozen content, one Watch closure | FX-MORNING-SEED | XO-04 |
 | Effect with and without readback | FX-NORTHWIND proposal PROP-NW-SERIES | XO-05 |
