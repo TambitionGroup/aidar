@@ -730,6 +730,7 @@ describe("an entry about health", () => {
     expect(row).toEqual({ health_subject_id: a.self, row_version: 2 });
     expect((await held(db.admin))[0].health_subject_id).toBe(a.self);
     expect(await sql("select action from life.record_version where record_id = $1", [item])).toEqual([
+      { action: "found" }, // the words of the item before it had a version
       { action: "classified" },
     ]);
   });
