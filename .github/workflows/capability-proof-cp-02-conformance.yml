@@ -32,7 +32,7 @@ jobs:
       - name: Database base under test, pinned to one commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: adf3b12212560e7b42810cd4dff226baa812a458
+          ref: 7484d31b4a69ee4b6ef3219a1e08b307791c8209
           path: base
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

@@ -92,12 +92,15 @@ async function lift(c) {
 
 /** Since 0031 a trigger of the folders calls a function that only aidar_app may run. The seed gets it inside its transaction only. */
 async function mayWithdraw(c, yes) {
-  const { rows } = await c.query("select to_regprocedure('source.withdraw(uuid,uuid)') is not null as known");
-  if (!rows[0].known) return;
+  // aidar_ctx owns it, and aidar_closer since 0059.
+  const { rows } = await c.query(
+    "select pg_get_userbyid(proowner) as owner from pg_proc where oid = to_regprocedure('source.withdraw(uuid,uuid)')",
+  );
+  if (rows.length === 0) return;
   const change = yes
     ? "grant execute on function source.withdraw(uuid, uuid) to"
     : "revoke execute on function source.withdraw(uuid, uuid) from";
-  await c.query(`set local role aidar_ctx; ${change} aidar_ddl; set local role aidar_ddl`);
+  await c.query(`set local role ${rows[0].owner}; ${change} aidar_ddl; set local role aidar_ddl`);
 }
 
 async function contents(c, tables) {

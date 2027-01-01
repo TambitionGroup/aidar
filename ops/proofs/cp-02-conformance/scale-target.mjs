@@ -51,7 +51,12 @@ export async function cloneDatabase() {
     await migrator.query(
       `grant maintain on source.drive_item, source.item_revision, source.evidence, report.event_index to ${me}`,
     );
-    for (const role of ["aidar_ddl", "aidar_ctx"]) {
+    // aidar_marker and aidar_closer own functions since 0057 and 0059.
+    const owners = await migrator.query(
+      `select distinct pg_get_userbyid(proowner) as role from pg_proc
+       where proowner in (select oid from pg_roles where rolname in ('aidar_ddl', 'aidar_ctx', 'aidar_marker', 'aidar_closer'))`,
+    );
+    for (const { role } of owners.rows) {
       await migrator.query(`set local role ${role}`);
       // Triggers and column defaults call functions in the name of the one who writes.
       const { rows } = await migrator.query(
