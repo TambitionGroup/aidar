@@ -61,7 +61,7 @@
     return '<header class="hdr' + (flat ? ' hdr-flat' : '') + '">' + U.art(ctx.theme) +
       '<div class="hdr-row"><a class="mark" href="#/services" aria-label="' + e(T(ctx, 'Menu and all services')) + '">' + U.mark(34) + '</a>' +
       '<div class="hdr-when"><div class="hdr-date">' + e(T(ctx, sc.date)) + '</div>' + whenSub(ctx, sc) + '</div>' +
-      '<button type="button" class="scope" aria-label="' + e(sc.person) + ', ' + sc.scope + ' scope. Change person or household scope."><span class="scope-chip"><span>' + e(first) + '<small>' + e(T(ctx, sc.scope)) + '</small></span>' + U.ico('chevd', 14) + '</span></button></div>' +
+      '<a class="scope" role="button" href="#/account" style="display: block; text-decoration: none" aria-haspopup="dialog" aria-label="' + e(sc.person) + ', ' + sc.scope + ' scope. Account, scope and sign out."><span class="scope-chip"><span>' + e(first) + '<small>' + e(T(ctx, sc.scope)) + '</small></span>' + U.ico('chevd', 14) + '</span></a></div>' +
       '<div class="hdr-row"><a class="search" href="#/search" role="search">' + U.ico('search', 18) + '<span>' + e(T(ctx, 'Search all records')) + '</span></a>' +
       '<a class="ai" href="#/home" aria-label="Open ChatGPT (Dot). Opens the app only; nothing from Aidar is sent.">Dot</a>' +
       '<a class="ai" href="#/home" aria-label="Open Claude (Duet). Opens the app only; nothing from Aidar is sent.">Duet</a></div></header>';
@@ -310,6 +310,26 @@
     }
     return { hdr: 'home', tab: 'home', body: top + rest };
   };
+  /* The account block: the same on the account sheet, All of Aidar and Settings (section 21.12). */
+  A.accountBlock = function (ctx) {
+    var sc = scen(ctx), zh = ctx.lang === 'zh', L = function (en, cn) { return zh ? cn : en; }, off = sc.offline;
+    return '<dl class="kv"><dt>' + L('Name', '姓名') + '</dt><dd><b>' + e(sc.person) + '</b></dd><dt>' + L('You sign in with', '登录方式') + '</dt><dd>Google</dd></dl>' +
+      '<div class="rowx wrap" style="margin-top: 10px">' + U.btn(L('Sign out', '退出登录'), { disabled: off }) + U.btn(L('Use another account', '使用其他账号'), { disabled: off }) + '</div>' +
+      '<p class="tiny muted" style="margin-top: 8px">' + (off ? L('Signing out needs a connection. You stay signed in on this device until then.', '退出登录需要网络连接。在此之前，此设备仍保持登录。') :
+        L('Signing out clears every private view on this device and ends a Home Screen widget that was connected from here. Your records stay. Other devices and AI clients keep their access.', '退出登录会清除此设备上的所有私人内容，并停用从这里连接的主屏幕小组件。您的记录会保留。其他设备和 AI 客户端的访问不变。')) + '</p>';
+  };
+
+  /* ---------- account sheet over Today ---------- */
+  S.account = function (ctx) {
+    var base = S.home(ctx), zh = ctx.lang === 'zh', L = function (en, cn) { return zh ? cn : en; };
+    base.sheetLabel = L('Your account', '您的账号');
+    base.sheet = '<div class="rowx"><h2 class="ph2 grow">' + L('Your account', '您的账号') + '</h2><a class="hbtn" href="#/home" style="color: var(--ink)" aria-label="' + L('Close', '关闭') + '">' + U.ico('chevd', 20) + '</a></div>' +
+      '<div>' + A.accountBlock(ctx) + '</div>' +
+      (scen(ctx).first ? '' : '<div><h3 class="small" style="margin-bottom: 6px"><b>' + L('Show', '显示') + '</b></h3>' + U.seg([L('Personal', '个人'), L('Household', '家庭')], 0) + '</div>') +
+      U.list([{ href: 'settings', icon: 'people', t: L('Settings, appearance and privacy', '设置、外观与隐私'), center: true }]);
+    return base;
+  };
+
   /* Section builders are reused by the tablet and desktop layouts. */
   A.homeParts = { coverage: coverage, attention: attention, decision: decision, nextAppt: nextAppt, nextActions: nextActions, changed: changed, brief: briefSec, agenda: agendaSec, tasks: tasksSec, mail: mailSec, health: healthSec, inbox: inboxSec, knowledge: knowledgeSec, services: servicesSec, log: logSec, monitors: monitorsSec, homeHdr: homeHdr, subHdr: subHdr, tabbar: tabbar, svcRow: svcRow, firstSteps: firstSteps };
 
@@ -560,9 +580,8 @@
     if (sc.first || sc.quiet) sc = D.scenarios.seeded;
     return {
       hdr: { title: 'All of Aidar', sub: '13 services · Personal scope' }, tab: 'home',
-      body: '<section class="panel" style="padding-top: 2px; padding-bottom: 2px">' + D.services.map(function (s, i) { return svcRow(ctx, sc, s, i, true); }).join('') + '</section>' +
-        U.list(other.map(function (o) { return { href: o[2], icon: o[0], t: o[1], center: true }; })) +
-        '<div class="rowx">' + U.btn('Sign out', { small: true }) + '<span class="tiny muted">Signing out clears private views on this device.</span></div>'
+      body: U.sec(ctx.lang === 'zh' ? '您的账号' : 'Your account', '', A.accountBlock(ctx)) + '<section class="panel" style="padding-top: 2px; padding-bottom: 2px">' + D.services.map(function (s, i) { return svcRow(ctx, sc, s, i, true); }).join('') + '</section>' +
+        U.list(other.map(function (o) { return { href: o[2], icon: o[0], t: o[1], center: true }; }))
     };
   };
 

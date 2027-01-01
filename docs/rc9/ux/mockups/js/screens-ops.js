@@ -316,7 +316,7 @@
     var iSel = { classical: 0, grace: 1, winter: 2 }[ctx.theme] || 0, dSel = { compact: 0, standard: 1, comfortable: 2 }[ctx.density];
     return {
       hdr: { title: 'Settings', sub: 'Your account · this iPhone', back: 'services' }, tab: 'home',
-      body:
+      body: U.sec(ctx.lang === 'zh' ? '您的账号' : 'Your account', '', A.accountBlock(ctx)) +
         U.sec('Appearance and language', '', opt('Language', '', ['English', '简体中文'], ctx.lang === 'zh' ? 1 : 0) + opt('Theme', '', ['Heritage', 'Grace', 'Winter'], iSel) + opt('Density', '', ['Compact', 'Standard', 'Comfort'], dSel == null ? 1 : dSel) + opt('Time zone', 'America/Toronto') +
           U.asof('Saved at once for this kind of device. A new time zone never makes a second brief and never moves an all-day date.')) +
         U.sec('Cards on Today', U.btn('Reset', { small: true, kind: 'quiet' }), U.tbl({ cls: 'tbl-last', caption: 'Order and visibility of the cards on Today', cols: [{ h: 'Card', w: 46 }, { h: 'Shown', w: 26 }, { h: 'Move', w: 28, a: 'r' }], rows: [['What changed', 1], ['Morning Brief', 1], ['Agenda', 1], ['Tasks and deadlines', 1], ['News, FX and monitors', 0]].map(function (r) { return [r[0], U.st(r[1] ? 'ok' : 'unavailable', r[1] ? 'Shown' : 'Hidden', P1), U.btn('Move', { small: true, kind: 'quiet', aria: 'Move up, move down or hide: ' + r[0] })]; }) }) +
@@ -329,8 +329,7 @@
         U.sec('Your data', '', U.tbl({ cls: 'tbl-last', caption: 'Export, retention, notes and closing the account', cols: [{ h: 'Action', w: 30 }, { h: 'What happens', w: 44 }, { h: 'State', w: 26 }], rows: [
           ['Export', 'A file with your records, links and history, made on this device. Aidar keeps no copy.', 'Not requested'], ['Notes for reading', 'Linked notes, a derived copy', first ? 'Off' : 'Built today 06:10' + sub('8 kinds')], ['Correct', 'Open the record and choose Correct. The earlier version stays in its history.', 'Any time'], ['Retention', 'Look at what is kept and for how long', 'Review 1 Feb 2028'], ['Close account', 'Aidar deletes what it holds, after 14 days in which you can cancel. Originals, mail and calendars stay with their providers.', 'Asks twice']
         ] }) + '<div class="rowx wrap" style="margin-top: 8px">' + U.btn('Export', { small: true }) + U.btn('Retention', { small: true }) + U.btn('Close account', { small: true, kind: 'quiet' }) + '</div>' +
-          U.asof('Closing your account never deletes a shared record of another member. Aidar lists what it will remove before you confirm.')) +
-        '<div class="rowx">' + U.btn('Sign out') + '<span class="tiny muted grow">Clears every private view on this device.</span></div>'
+          U.asof('Closing your account never deletes a shared record of another member. Aidar lists what it will remove before you confirm.')) 
     };
   };
 })(typeof window !== 'undefined' ? (window.AidarMock = window.AidarMock || {}) : (globalThis.AidarMock = globalThis.AidarMock || {}));

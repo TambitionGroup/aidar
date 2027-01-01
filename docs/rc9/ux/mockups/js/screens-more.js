@@ -489,10 +489,10 @@
   /* The screen to draw for this context. Every viewport goes through here. */
   A.screenFor = function (ctx) {
     var sc = A.scen(ctx), f = S[ctx.screen] || S.home, d;
-    if (!sc.first || ['signin', 'signin-refused', 'allow', 'allow-more', 'client', 'urgent-entry'].indexOf(ctx.screen) >= 0 || ctx.screen === 'home' || ctx.screen === 'states' || ctx.screen === 'settings') return f(ctx);
+    if (!sc.first || ['signin', 'signin-refused', 'allow', 'allow-more', 'client', 'urgent-entry'].indexOf(ctx.screen) >= 0 || ctx.screen === 'home' || ctx.screen === 'account' || ctx.screen === 'states' || ctx.screen === 'settings') return f(ctx);
     if (ctx.screen === 'services') {
       return { hdr: { title: 'All of Aidar', sub: '13 services · nothing set up yet' }, tab: 'home',
-        body: '<section class="panel" style="padding-top: 2px; padding-bottom: 2px">' + D.services.map(function (s, i) {
+        body: U.sec('Your account', '', A.accountBlock(ctx)) + '<section class="panel" style="padding-top: 2px; padding-bottom: 2px">' + D.services.map(function (s, i) {
           return U.li({ first: i === 0, href: 'sources', n: '<span style="font-size: 13px">' + s.no + '</span>', icon: s.icon, t: '<span style="font-size: 14px">' + U.esc(s.name) + '</span>', s: 'Not set up. Add a record or connect a source.', r: U.st('unknown', 'No data', { plain: true }) });
         }).join('') + '</section><p class="tiny muted">Every service works with records you add by hand. No connection is required to start.</p>' };
     }

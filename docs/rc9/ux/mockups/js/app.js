@@ -7,7 +7,7 @@
   var NAV2 = [['brief', 'Morning Brief', 'sunrise'], ['services', 'All 13 services', 'list'], ['log', 'Daily Log', 'ledger'], ['sources', 'Sources', 'cloud'], ['widget', 'Widget', 'dot']];
 
   A.screenList = [
-    ['home', 'Today (Home)'], ['attention', 'Attention list'], ['item', 'Item detail'], ['evidence', 'Evidence sheet'], ['renewal', 'Renewal case, 12 Feb'], ['trip', 'Trip, 12 Feb'],
+    ['home', 'Today (Home)'], ['account', 'Account sheet'], ['attention', 'Attention list'], ['item', 'Item detail'], ['evidence', 'Evidence sheet'], ['renewal', 'Renewal case, 12 Feb'], ['trip', 'Trip, 12 Feb'],
     ['agenda', 'Agenda'], ['meeting', 'Meeting Brief'], ['review', 'Meeting claim review'], ['knowledge', 'Knowledge'], ['wiki', 'Wiki page'], ['graph', 'Cross-drive graph'], ['history', 'Two-clock history'],
     ['health', 'Health'], ['exam', 'One examination'], ['trend', 'Result history'], ['timeline', 'Health timeline'], ['expenses', 'Health expenses'], ['visit', 'Visit Brief'], ['notice', 'Urgent notice'], ['inbox', 'Inbox'],
     ['services', 'All of Aidar'], ['service', 'Service workspace'], ['brief', 'Morning Brief'], ['log', 'Daily Log'], ['search', 'Search'], ['sources', 'Sources'], ['states', 'State designs'], ['widget', 'Widget'],
@@ -30,12 +30,17 @@
     return '<div class="app' + (cls ? ' ' + cls : '') + '" data-theme="' + ctx.theme + '" data-density="' + ctx.density + '" lang="' + (ctx.lang === 'zh' ? 'zh-Hans' : 'en') + '" style="' + A.styleVars(ctx) + '">';
   }
 
+  /* On a wide screen the account sheet is a panel below its button. */
+  function accountPop(scr) {
+    return '<div class="scrim"></div><div class="sheet" role="dialog" aria-label="' + e(scr.sheetLabel) + '" style="top: 64px; right: 16px; bottom: auto; left: auto; width: 380px; padding-bottom: 14px; border-radius: 16px">' + scr.sheet + '</div>';
+  }
+
   /* Tablet, 820 x 1180: the phone's header and tab bar, with Home in two columns and details in one readable column. */
   A.tabletShell = function (ctx) {
     var sc = A.scen(ctx), scr = A.screenFor(ctx), home = scr.hdr === 'home';
     var body = home ? homeColumns(ctx, sc, 2) : '<div class="col readable">' + scr.body + '</div>';
     return appOpen(ctx, 'tablet') + (home ? P.homeHdr(ctx, true) : P.subHdr(ctx, scr.hdr, true)) + '<main class="main">' + body + '</main>' +
-      (scr.sheet ? '<div class="scrim"></div><div class="sheet sheet-wide" role="dialog" aria-label="' + e(scr.sheetLabel || 'Evidence') + '"><div class="grab"></div>' + scr.sheet + '</div>' : '') +
+      (scr.sheet && home ? accountPop(scr) : scr.sheet ? '<div class="scrim"></div><div class="sheet sheet-wide" role="dialog" aria-label="' + e(scr.sheetLabel || 'Evidence') + '"><div class="grab"></div>' + scr.sheet + '</div>' : '') +
       P.tabbar(ctx, scr.tab || 'home', true) + '</div>';
   };
 
@@ -50,7 +55,7 @@
     var top = '<div class="topbar"><div class="hdr-when topbar-when"><div class="hdr-date">' + e(T(ctx, sc.date)) + '</div>' + A.whenSub(ctx, sc) + '</div>' +
       '<a class="search" href="#/search" role="search">' + U.ico('search', 18) + '<span>' + e(T(ctx, 'Search records and sources')) + '</span></a>' +
       '<a class="ai" href="#/home" aria-label="Open ChatGPT (Dot). Opens the app only; nothing from Aidar is sent.">Dot</a><a class="ai" href="#/home" aria-label="Open Claude (Duet). Opens the app only; nothing from Aidar is sent.">Duet</a>' +
-      '<button type="button" class="scope" aria-label="' + e(sc.person) + ', ' + sc.scope + ' scope. Change person or household scope."><span class="scope-chip"><span>' + e(first) + '<small>' + e(T(ctx, sc.scope)) + '</small></span>' + U.ico('chevd', 14) + '</span></button></div>';
+      '<a class="scope" role="button" href="#/account" style="display: block; text-decoration: none" aria-haspopup="dialog" aria-label="' + e(sc.person) + ', ' + sc.scope + ' scope. Account, scope and sign out."><span class="scope-chip"><span>' + e(first) + '<small>' + e(T(ctx, sc.scope)) + '</small></span>' + U.ico('chevd', 14) + '</span></a></div>';
     var body;
     if (home) body = homeColumns(ctx, sc, 3);
     else {
@@ -58,7 +63,7 @@
       body = '<div class="cols-detail"><div class="col"><div class="rowx" style="gap: 10px"><a class="btn btn-s" href="#/' + (scr.hdr.back || 'home') + '">' + U.ico('back', 16) + '<span>Back</span></a>' +
         '<div class="grow"><h1 class="ph2" style="font-size: 20px">' + e(scr.hdr.title) + '</h1>' + (scr.hdr.sub ? '<div class="small muted">' + e(scr.hdr.sub) + '</div>' : '') + '</div></div>' + scr.body + '</div><div class="col">' + rail + '</div></div>';
     }
-    return appOpen(ctx, 'wide') + side + '<div class="wide-main">' + top + '<main class="main">' + body + '</main></div></div>';
+    return appOpen(ctx, 'wide') + side + '<div class="wide-main">' + top + '<main class="main">' + body + '</main></div>' + (scr.sheet && home ? accountPop(scr) : '') + '</div>';
   };
 
   /* Pages without a session or beside it (sign-in, allow an AI client): no tab bar, no search, no person switch, one column. */

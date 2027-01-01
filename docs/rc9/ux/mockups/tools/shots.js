@@ -65,7 +65,7 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
   jobs = [];
 
   /* 2. Every screen: no horizontal overflow, no text under 12px, no undersized targets, at 390px. */
-  const screens = ['home', 'attention', 'item', 'evidence', 'renewal', 'trip', 'agenda', 'meeting', 'review', 'knowledge', 'wiki', 'history', 'health', 'exam', 'trend', 'visit', 'notice', 'inbox', 'services', 'service', 'brief', 'log', 'search', 'sources', 'states', 'widget', 'monitors', 'tasks', 'proposals', 'activity', 'stats', 'rules', 'settings', 'profile', 'intake', 'meds', 'due', 'ami', 'card', 'summaries', 'sync', 'family', 'signin', 'allow', 'allow-more', 'graph', 'timeline', 'expenses', 'client', 'said', 'said-health', 'urgent-entry', 'said-change', 'differs', 'case-close', 'at-once', 'stated', 'task-item', 'own-health', 'topic', 'report', 'family-change', 'signin-refused', 'signin-end', 'mail-read', 'mail-setup'];
+  const screens = ['home', 'account', 'attention', 'item', 'evidence', 'renewal', 'trip', 'agenda', 'meeting', 'review', 'knowledge', 'wiki', 'history', 'health', 'exam', 'trend', 'visit', 'notice', 'inbox', 'services', 'service', 'brief', 'log', 'search', 'sources', 'states', 'widget', 'monitors', 'tasks', 'proposals', 'activity', 'stats', 'rules', 'settings', 'profile', 'intake', 'meds', 'due', 'ami', 'card', 'summaries', 'sync', 'family', 'signin', 'allow', 'allow-more', 'graph', 'timeline', 'expenses', 'client', 'said', 'said-health', 'urgent-entry', 'said-change', 'differs', 'case-close', 'at-once', 'stated', 'task-item', 'own-health', 'topic', 'report', 'family-change', 'signin-refused', 'signin-end', 'mail-read', 'mail-setup'];
   for (const screen of screens) for (const density of ['compact', 'comfortable']) jobs.push(async () => {
     const o = { screen, density, view: 'full', theme: density === 'compact' ? 'grace' : 'winter' };
     const { ctx, page } = await open(o);
@@ -128,7 +128,7 @@ const SIZE = { phone: [390, 844], tablet: [820, 1180], desktop: [1440, 900], ful
       ['69-changes-you-asked-for', { screen: 'said-change', view: 'full' }], ['70-said-by-you', { screen: 'stated', view: 'full' }], ['71-one-open-item', { screen: 'task-item', view: 'full' }], ['72-reported-by-you', { screen: 'own-health', view: 'full' }],
       ['73-health-topic', { screen: 'topic', view: 'full' }], ['74-kept-health-reports', { screen: 'report', view: 'full' }], ['75-change-the-family-record', { screen: 'family-change', view: 'full' }],
       ['76-mail-read-on-request', { screen: 'mail-read', scenario: 'day02', view: 'full' }], ['77-mail-buttons-setup', { screen: 'mail-setup', view: 'full' }], ['78-account-not-listed', { screen: 'signin-refused', view: 'full' }], ['79-account-not-listed-zh', { screen: 'signin-refused', lang: 'zh' }], ['80-microsoft-sign-in-ends', { screen: 'signin-end', scenario: 'next', view: 'full' }],
-      ['81-aidar-and-the-calendar-differ', { screen: 'differs', view: 'full' }], ['82-closing-a-case', { screen: 'case-close', view: 'full' }], ['83-what-counts-at-once', { screen: 'at-once', view: 'full' }]
+      ['81-aidar-and-the-calendar-differ', { screen: 'differs', view: 'full' }], ['82-closing-a-case', { screen: 'case-close', view: 'full' }], ['83-what-counts-at-once', { screen: 'at-once', view: 'full' }], ['84-account-sheet', { screen: 'account' }]
     ];
     await pool(list.map(([name, o]) => async () => {
       const { ctx, page } = await open(o, 2);

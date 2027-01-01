@@ -48,7 +48,7 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
     /* every chart needs an accessible name */
     (html.match(/<svg class="chart"[^>]*>/g) || []).forEach((s) => { if (!/aria-label="[^"]{20,}"/.test(s)) note(where, 'chart without a description'); });
     /* privacy: Home, the widget and the attention list never show a health value, a clinic or a laboratory name */
-    if (['home', 'widget', 'attention', 'proposals', 'said', 'said-change', 'differs', 'case-close', 'at-once', 'stated', 'tasks', 'task-item', 'inbox', 'rules'].includes(screen) && /Maple Diagnostics|Lakeside Clinic|mmol|mg\/dL|cholesterol|atorvastatin/i.test(html)) note(where, 'health detail outside Health');
+    if (['home', 'account', 'widget', 'attention', 'proposals', 'said', 'said-change', 'differs', 'case-close', 'at-once', 'stated', 'tasks', 'task-item', 'inbox', 'rules'].includes(screen) && /Maple Diagnostics|Lakeside Clinic|mmol|mg\/dL|cholesterol|atorvastatin/i.test(html)) note(where, 'health detail outside Health');
     /* offline: the copy keeps its own coverage gap and never claims full coverage */
     if (screen === 'home' && scenario === 'offline') {
       const missing = lang === 'zh' ? ['您处于离线状态', '自周三 21:00 起断开', '9 个来源中的 8 个'] : ['You are offline', 'off since Wed 21:00', '8 of 9 sources'];
@@ -118,6 +118,14 @@ for (const screen of screens) for (const scenario of scenarios) for (const view 
       if (scenario === 'first' ? row : (row.match(/class="mb"/g) || []).length !== 2) note(where, 'mail buttons are missing, or stand without a mail account');
       if (['day02', 'urgent'].includes(scenario) && !/<a class="mb" href="#\/mail-read"/.test(row)) note(where, 'a busy mail button could start a second run');
       if (scenario === 'offline' && (row.match(/disabled/g) || []).length !== 2) note(where, 'a mail button works offline');
+    }
+    /* the way to sign out: one tap from Today, first on All of Aidar and in Settings */
+    if (screen === 'home' && !/<a class="scope"[^>]*href="#\/account"/.test(html)) note(where, 'Today has no way to the account sheet');
+    if (['account', 'services', 'settings'].includes(screen)) {
+      const main = screen === 'account' ? html.slice(html.indexOf('role="dialog"')) : html.slice(html.indexOf('<main'));
+      const out = main.search(/<span>(Sign out|退出登录)<\/span>/), next = main.search(screen === 'services' ? /href="#\/service/ : screen === 'settings' ? /Appearance and language/ : /href="#\/settings"/);
+      if (out < 0 || (next >= 0 && out > next)) note(where, 'Sign out is missing or not first');
+      if (scenario === 'offline' && !/<button[^>]* disabled[^>]*><span>(Sign out|退出登录)<\/span>/.test(main)) note(where, 'offers to sign out without a connection');
     }
     if (screen === 'mail-setup' && scenario !== 'first') ['paid extra usage', 'an instruction and no lock', 'Saving starts nothing', 'The token itself ends only when you delete it in Claude'].forEach((t) => { if (!html.includes(t)) note(where, 'the setup does not say "' + t + '"'); });
     if (screen === 'signin-refused' && (/@|Avery|Morgan|Riley|Assistant [A-Z]/.test(html) || !html.includes('class="acct"'))) note(where, 'the refused page names a person or lacks the number');

@@ -4,7 +4,7 @@
 | --- | --- |
 | Document ID | AIDAR-UX-SCR-1.0-RC1 |
 | Date | 2027-01-01 |
-| Status | The versions at `72a5137`, `03007bc`, `46421f0`, `877028f`, `c5e3bcc`, `fd33731`, `1310a2f` and `8e1eb5a` passed their independent review. This revision adds four views and the mail buttons on Today and is not reviewed yet. |
+| Status | The versions at `72a5137`, `03007bc`, `46421f0`, `877028f`, `c5e3bcc`, `fd33731`, `1310a2f`, `8e1eb5a`, `0cf1e37` and `c1e68e8` passed their independent review. The small changes after it, with the account sheet as the newest view, were checked by the builder only. |
 | Purpose | Publishes the screen IDs of the UX track and maps each one to the surface keys of Shared IDs section 08. Closes GAP-016. |
 | Read with | UX Specification V1.0 RC1, Screen Data Contract V1.0 RC1 (CSV), the mockups in `mockups/` |
 | Surface keys from | `Aidar-Shared-IDs-and-Fixtures-v1.0-RC9.md` at `6af9165`, draft pull request 1, which passed its review |
@@ -67,6 +67,7 @@ Routes are the routes of the mockup (`mockups/index.html#/route`). They are not 
 | SCR-DETAIL/differs | Aidar and the calendar differ: both values and the answer | `#/differs` | SUR-DETAIL, SUR-PROPOSALS | 16.6 | 81 |
 | SCR-DETAIL/case | One case: close, correct, reopen | `#/case-close` | SUR-DETAIL, SUR-LOG | 16.7 | 82 |
 | SCR-SOURCES/at-once | What counts at once, per AI client | `#/at-once` | SUR-SOURCES | 21.11 | 83 |
+| SCR-HOME/account | Your account: sign out, another account, scope | `#/account` | SUR-HOME, SUR-SETTINGS | 21.12 | 84 |
 | SCR-MONITORS | Product and market monitors | `#/monitors` | SUR-MONITORS | 15.3 | 42 |
 | SCR-ACTIVITY | Activity and Run Log | `#/activity` | SUR-ACTIVITY | 21.4 | 45 |
 | SCR-STATS | Statistics and periodic summaries | `#/stats` | SUR-STATS | 21.5 | 46 |
@@ -164,7 +165,7 @@ Every surface key of Shared IDs section 08 appears once in this table.
 | SUR-SOURCES | SCR-SOURCES, SCR-SOURCES/mail-read, SCR-SOURCES/mail-setup; a new AI client is allowed on SCR-ALLOW | DRAWN |
 | SUR-RULES | SCR-RULES | DRAWN |
 | SUR-ACTIVITY | SCR-ACTIVITY | DRAWN |
-| SUR-SETTINGS | SCR-SETTINGS; appearance controls on SCR-STATES | DRAWN |
+| SUR-SETTINGS | SCR-SETTINGS, SCR-HOME/account; appearance controls on SCR-STATES | DRAWN |
 | SUR-WIDGET | SCR-WIDGET | DRAWN |
 | SUR-CLIENT | SCR-CLIENT; access is given on SCR-ALLOW | DRAWN |
 | SUR-ALLOW-CLIENT | SCR-ALLOW, SCR-ALLOW/more | DRAWN |
@@ -203,6 +204,7 @@ Count: 56 surface keys (43 single keys and the 13 service keys). 46 are drawn in
 | SCR-DETAIL/differs | Open, with a value read at the provider; the three states and seven cases as a reference | Answered; no entry at the provider; value before the change |
 | SCR-DETAIL/case | Open, before closing; cases as a reference | Closed; corrected; reopened |
 | SCR-SOURCES/at-once | One of three on; two entries that counted, one with a similar record; a client without the right to search | All off |
+| SCR-HOME/account | Signed in, offline with both buttons off, first use without a scope choice | Sign-out did not arrive; the question about text that was not sent |
 | SCR-MONITORS | Clear, close, reached, no limit, several limits on one product, market closed, derived rate | Value missing or not verified; limit not verified; close check switched off. The words are fixed in Specification 15.3 and the 16 fixture cases are checked in code. |
 | SCR-ACTIVITY | Complete, partial, blocked, failed; verified, uncertain and prepared effects; open exceptions; refused request; two log entries of an AI client | No runs yet; filter by effect, receipt |
 | SCR-STATS | Total with its rows; rows not counted; not comparable; summary schedule | Partial refresh with the last verified snapshot; period without data |
@@ -332,3 +334,4 @@ Files are in `mockups/screenshots/`. They are produced by `mockups/tools/shots.j
 | 81-aidar-and-the-calendar-differ | SCR-DETAIL/differs | Sat 13 Mar 2027, UX-derived (U28) |
 | 82-closing-a-case | SCR-DETAIL/case | Sat 13 Mar 2027, UX-derived (U28) |
 | 83-what-counts-at-once | SCR-SOURCES/at-once | Sat 13 Mar 2027, UX-derived (U28) |
+| 84-account-sheet | SCR-HOME/account | seeded |

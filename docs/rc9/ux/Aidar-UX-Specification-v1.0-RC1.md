@@ -4,7 +4,7 @@
 | --- | --- |
 | Document ID | AIDAR-UX-1.0-RC1 |
 | Date | 2027-01-01 |
-| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The closing of L20 to L28, the rules that follow the contracts at `060fa6c` and the four screens drawn last passed at `877028f`. The surface keys and fixtures of the requirements track, Health expenses with the values of the fixture, L29, L30, L33 and L35, and the answers to A27 to A30 passed at `c5e3bcc`. A statement made in an AI client (A31), the client that does the daily work, the states of a claim, of a link and of an interaction check, and L36 to L39 passed at `fd33731`. The entries, rules and health statements that start in an AI client and wait for the person, the page that records something urgent, a new rule, and L42 passed at `1310a2f`. What a person states, changes and asks for without a document (rows A-49 to A-58 of the architecture track) passed at `8e1eb5a`. The mail buttons and their setup, the page for an account that is not on the access list, the notice on the end of Microsoft sign-in and rule N4 on the Health tab passed at `0cf1e37`. The changes up to `c1e68e8` passed in round 1. The small changes after it, for L63 to L69, were checked by the builder only. Builder checks only. No acceptance case has been run. |
+| Status | Draft. The design passed its independent review at `72a5137`, and the monitors and the screens written in full after it at `03007bc`. The answers to A13 to A25, Sign-in, the list of AI clients and the page that allows one passed at `46421f0`. The closing of L20 to L28, the rules that follow the contracts at `060fa6c` and the four screens drawn last passed at `877028f`. The surface keys and fixtures of the requirements track, Health expenses with the values of the fixture, L29, L30, L33 and L35, and the answers to A27 to A30 passed at `c5e3bcc`. A statement made in an AI client (A31), the client that does the daily work, the states of a claim, of a link and of an interaction check, and L36 to L39 passed at `fd33731`. The entries, rules and health statements that start in an AI client and wait for the person, the page that records something urgent, a new rule, and L42 passed at `1310a2f`. What a person states, changes and asks for without a document (rows A-49 to A-58 of the architecture track) passed at `8e1eb5a`. The mail buttons and their setup, the page for an account that is not on the access list, the notice on the end of Microsoft sign-in and rule N4 on the Health tab passed at `0cf1e37`. The changes up to `c1e68e8` passed in round 1. The small changes after it, for L63 to L70, were checked by the builder only. Builder checks only. No acceptance case has been run. |
 | Track | iPhone-first UX and functional design |
 | Design baseline | Branch `docs/rc7-health-meetings-photos-wiki` at `ede85bf8f26d721188772ea8c5f21d46859f93b4`, verified 2026-12-30 |
 | Requirements read | Business Requirements V1.0 RC8 (`docs/rc8`) and the RC9 working set of the requirements track, draft pull request 1 at `6af9165`, which passed its review (Business Requirements RC9, Shared IDs and Fixtures RC9, Acceptance Register RC9, Service Catalogue RC9). For the access list, the Microsoft registration and the mail buttons also ID-07, ID-08 and MAIL-07 at `9f5d811`, which is in review. |
@@ -83,7 +83,8 @@ A block that the mockup titles "design reference" explains states to a reviewer 
 | Level | Element | Content |
 | --- | --- | --- |
 | 1 | Bottom tab bar, five tabs | Today · Agenda · Knowledge · Health · Inbox |
-| 1 | All of Aidar, behind the A mark in the header | The 13 services, Morning Brief, Daily Log, Tasks and dates, Proposals, Product and market monitors, Statistics, Sources and coverage, Rules and approvals, Activity and Run Log, Settings, Home Screen widget, Sign out |
+| 1 | All of Aidar, behind the A mark in the header | Your account with Sign out (section 21.12), the 13 services, Morning Brief, Daily Log, Tasks and dates, Proposals, Product and market monitors, Statistics, Sources and coverage, Rules and approvals, Activity and Run Log, Settings, Home Screen widget |
+| 1 | Your account, behind the name at the top right of Today | Name, provider, Sign out, Use another account, the choice of scope, Settings (section 21.12) |
 | 1 | Search, in every header | Opens the workspace around the strongest verified match (LAUNCH-02) |
 | 1 | Dot and Duet links, beside search on Today | Open ChatGPT or Claude. Nothing is attached to the link (LAUNCH-03). |
 | 2 | List | The exact set behind one count, with filters and a sort |
@@ -133,7 +134,7 @@ HUB-01 asks for Home, search, Morning Brief, Daily Log, tasks, agenda, knowledge
 
 | Screen | Header content |
 | --- | --- |
-| Today | A mark (opens All of Aidar), local date, line 1 "time, zone · Verified hh:mm", line 2 "n of N sources · coverage note", scope chip, search field, Dot and Duet links |
+| Today | A mark (opens All of Aidar), local date, line 1 "time, zone · Verified hh:mm", line 2 "n of N sources · coverage note", the name with the scope as a button (section 21.12), search field, Dot and Duet links |
 | Any other tab root | Title, one sub-line with scope and as-of time, search icon |
 | List, detail | Back, title, one or two sub-lines that wrap, search icon |
 
@@ -147,7 +148,7 @@ The order below is fixed. It follows HOME-01 and HOME-02 and the first-viewport 
 
 | Order | Block | Content | Measured height, px |
 | --- | --- | --- | --- |
-| 1 | Header band | A mark, date, time and zone, last verified refresh, source coverage, scope chip, search, Dot, Duet | 164 |
+| 1 | Header band | A mark, date, time and zone, last verified refresh, source coverage, the name with the scope (opens section 21.12), search, Dot, Duet | 164 |
 | 2 | Notices | Only when one applies, in this order: an urgent notice (03.7), the offline notice (03.5), the coverage line. The coverage line names the source and says "unknown, not zero". It opens Sources. | 50 |
 | 3 | Attention block | Union count as the large figure, then eight counters in a 4 x 2 grid: Overdue, Due today, Waiting, Approvals, Reminders, Agenda, Write-back, Failures | 167 |
 | 4 | Lead card | Item 1 of the ordered list: status, Evidence link with its count, title and tag, Why now, Next, one primary and one secondary action | 219 |
@@ -1888,6 +1889,7 @@ Sign-in has no tab bar, no search and no link into Aidar. It names no person, al
 | --- | --- | --- |
 | Stopped at the provider | "Sign-in was not finished. Nothing was created." | The same page |
 | Provider does not answer | "Microsoft does not answer now. Try again in a few minutes." It does not advise the other provider, because that opens another workspace. | The same page |
+| Signed out by the person | "You are signed out of Aidar. Your Google account may still be signed in in this browser. On a shared device, sign out there too." | Their own Today, or that of the account chosen |
 | Session ended | "You were signed out. Sign in to go on." | The page that was open returns. When another person signs in, their own Today opens and nothing of the earlier page. |
 | Sent by an AI client | "An AI client asks for access to your Aidar. Sign in first. You decide on the next page." A client is named here only when Aidar itself has registered it. Any other name is the client's own word, and here nothing stands beside it that says so. | SCR-ALLOW |
 | A link was opened | "Sign in to open this link." Nothing says what it leads to. | The record, or SCR-NOT-FOUND |
@@ -2047,13 +2049,13 @@ A rule says how the person wants the work done. It gives an assistant no right, 
 
 | Order | Block | Content and controls | Requirement |
 | --- | --- | --- | --- |
+| 0 | Your account | Name, provider, Sign out, Use another account (section 21.12) | PUB-03 |
 | 1 | Appearance and language | Language, theme, density as segments, time zone as a list. Saved at once for this kind of device; language and zone for the account. | PUB-01, VIS-01 |
 | 2 | Cards on Today | Table: card, shown or hidden, Move. Move opens Up, Down, Hide, so it works without dragging. Reset. The five blocks that cannot be hidden are named. | VIS-01, HOME-05 |
 | 3 | Connections and privacy | Table: connection, used for, last update. Links to Sources, External AI clients, Who opened what. | PUB-02 |
 | 4 | Home Screen widget | What it may show, whether a health count is included, since when, Stop. Before the first grant it says that the phone may keep the last image after access ends. | WID-02 |
 | 5 | Without a connection | One paragraph: the copy lives only in the open app (section 03.5) | PUB-03 |
 | 6 | Your data | Table: action, what happens, state. Export, Notes for reading, Correct, Retention, Close account. | PUB-02 |
-| 7 | Sign out | Clears every private view on this device | PUB-03 |
 
 | Action | Steps | States |
 | --- | --- | --- |
@@ -2239,6 +2241,27 @@ The Owner decided on 1 January 2027 (CON-009, option B): what a person says in a
 4. Confirm changes no value. It makes the entry the person's own, and the mark of the assistant goes.
 5. Only the person changes a switch, signed in to Aidar. No assistant can read or change one. It gets only the answer whether an entry was recorded or waits, and never why.
 
+### 21.12 Your account and signing out (SCR-HOME/account)
+
+The name at the top right of Today is a button of 44 px. It opens a sheet over Today, and on a wide screen, where the button stands on every page, a panel below it. Signing out takes two taps from Today. PUB-03, ID-01.
+
+| Order | Block | Content |
+| --- | --- | --- |
+| 1 | Your account | The name, and "You sign in with Google" or "Microsoft". No mail address, because Aidar keeps none. Without the field sign_in_with the second line is left out. |
+| 2 | Sign out, Use another account | Two buttons, and the sentence "Signing out clears every private view on this device and ends a Home Screen widget that was connected from here. Your records stay. Other devices and AI clients keep their access." |
+| 3 | Show | Personal or Household. Only when the account may see more than one scope. |
+| 4 | Settings, appearance and privacy | Opens Settings |
+
+Block 1 and block 2 stand also as the first block of All of Aidar and of Settings, in the same words. They are there from the first use on.
+
+1. Sign out asks nothing back, because no record is lost. There is one exception: the page below holds a form with text that was not sent. Then it asks once: "What you typed here was not sent. Sign out and lose it?" with Stay and Sign out.
+2. Afterwards the Sign-in page opens, also in every other open tab of this browser. It says "You are signed out of Aidar. Your Google account may still be signed in in this browser. On a shared device, sign out there too." The provider that was used is named.
+3. When the answer does not arrive, the page says "Sign-out did not arrive. You are still signed in. Try again." The private views stay, and nothing says that the person is signed out. When the answer was lost after the session had ended, the next request shows the Sign-in page.
+4. Without a connection both buttons are off: "Signing out needs a connection. You stay signed in on this device until then." Clearing the page alone would look like signing out while the session lives on.
+5. Use another account signs out in the same way and then lets the provider offer the choice of accounts. A person who stops there is signed out. Another account opens its own workspace.
+6. Signing out does not take back the consent at Google or Microsoft, and ends no access of an AI client. The first is done at the provider, the second in Sources.
+7. The sheet shows nothing about health and no count.
+
 ## 22 / UX-derived values and open points
 
 ### 22.1 Values this track invented for the mockups
@@ -2410,7 +2433,7 @@ L29 to L35 come from the review of `877028f`, which passed in round 1, and L36 t
 | L45 | The page that allows a client left out task changes, and that Read includes the rules about health | Section 21.8. Both are named. |
 | L46 | The Health home named what waits without the safety text | Section 20.1. The text stands first in the block while something of section 03.7 waits. |
 
-The review of `8e1eb5a`, which passed in round 1, logged L47 to L50. L51 to L58 come from the review of `0cf1e37`, which passed in round 1, L59 to L62 from the phone development track (draft pull request 12), and L63 to L69 from the review of `c1e68e8`, which passed in round 1.
+The review of `8e1eb5a`, which passed in round 1, logged L47 to L50. L51 to L58 come from the review of `0cf1e37`, which passed in round 1, L59 to L62 from the phone development track (draft pull request 12), and L63 to L69 from the review of `c1e68e8`, which passed in round 1. L70 comes from the phone development track, after the first real sign-in on the test deployment.
 
 | No. | Settled point | Answer |
 | --- | --- | --- |
@@ -2428,6 +2451,7 @@ The review of `8e1eb5a`, which passed in round 1, logged L47 to L50. L51 to L58 
 | L66 | Yes to "Is this the same?" can be refused | Section 16.1 |
 | L67 | An example on a general page named a health visit | Screen 69 |
 | L69 | Which kinds have a switch, and what an assistant can know | Sections 16.4 and 21.11 |
+| L70 | Sign out stood at the bottom of two long pages and was not found | Section 21.12. Two taps from Today, and first on All of Aidar and in Settings. |
 
 The phone development track found that rule N4 contradicts rules S7 and S8 on the Health tab (point U3 of its review in draft pull request 9). Settled in section 02.3: the tab is absent for an account without any health right.
 
@@ -2455,7 +2479,7 @@ These are checks by the builder of the mockups. They are not an independent revi
 
 | Check | Tool | Result on 2027-01-01 |
 | --- | --- | --- |
-| Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 6336 renders | All checks pass |
+| Every screen renders in every scenario, viewport, theme, density and language without an exception or a broken value | `mockups/tools/smoke.js`, 6432 renders | All checks pass |
 | Allow an AI client: health starts off and stands apart, the answer repeats the switches, the receiving address and both buttons are shown, no person without a right is named. The mark of a client stands at its address and never at its name. A client that asks for more meets the same notice, the whole access and the end of the request, and only the health right that it asked for. Sign-in names no client. These pages have no tab bar and no link into Aidar. | Same | All checks pass |
 | Graph: map and list hold the same links. Timeline: the numbers per year and in the filter equal the rows. Expenses: every sum, every state of a claim and every "left" of a benefit is calculated and equals the expected answers of FX-HEALTH-CALC, and two currencies are never added. AI client: no approval is offered, nothing hints at health, a statement of the person reads as reported and changes nothing else, a new date is saved for review, and every empty answer has the neutral line. A disputed link is listed and counted as disputed. The seven states of a claim are those of the contract, and a payment without a claim is assigned to none. | Same | All checks pass |
 | Entries that wait: the severe symptom stands first, Confirm waits while a field is missing, the general list has no health word, the guidance stands first on both health pages, a condition that may be felt now stands with the symptoms and cannot be confirmed without the answer, the urgent entry chooses nobody, shows nothing that waits and cannot record before a person is chosen or without a connection, and no AI client offers a confirmation | Same | All checks pass |
@@ -2468,9 +2492,9 @@ These are checks by the builder of the mockups. They are not an independent revi
 | Intake never prints an unconditional "no urgent finding" while a file is not fully read, and its two numbers match the file list. The card and the profile show a gap beside a recorded entry. | Same | All checks pass |
 | Privacy: no health value, meeting text or household B name on Today, the widget or the attention list; no household A name in the first-use scenario | Same | All checks pass |
 | First viewport of Today: the next-appointment row ends above the tab bar | `mockups/tools/shots.js`, Chromium at 390 x 844, 8 scenarios x 3 themes x 3 densities x 2 languages; one exception for the urgent notice, section 03.1. The mail buttons end above it in compact and standard density, with the exceptions of section 03.1. | All checks pass |
-| Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 66 screens x 2 densities | All checks pass, 276 checks |
+| Tap targets of 44 px or more; no horizontal overflow at 390 px; no text under 12 px; no word cut in a table cell | Same, 67 screens x 2 densities | All checks pass, 278 checks |
 | Contrast | Computed from `tokens.js` | Section 07.2 |
 | Chart palette, colour-vision separation | Palette validator of the chart method | Pass on bg and panel |
-| Visual review of the 83 screenshots | By eye | Faults found and fixed are listed in `mockups/README.md` |
+| Visual review of the 84 screenshots | By eye | Faults found and fixed are listed in `mockups/README.md` |
 
 Not checked: a real iPhone or iPad, Safari, VoiceOver, 200 percent zoom, landscape, the Scriptable widget on a device.
