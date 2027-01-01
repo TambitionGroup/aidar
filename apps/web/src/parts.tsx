@@ -46,6 +46,12 @@ export function useAnswer<Value>(question: Question | null): Asked<Value> {
   useEffect(() => {
     if (question) store.open(question);
   }, [store, key]);
+  // A change elsewhere on the page drops every answer that may rest on it. The open question is then asked again.
+  const dropped = key !== null && state.answers[key] === undefined;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the key stands for the question.
+  useEffect(() => {
+    if (question && dropped && !store.get().answers[keyOf(question)]) store.open(question);
+  }, [dropped]);
   const slot = (key === null ? {} : state.answers[key]) as Slot<Value> | undefined;
   return { ...slot, question: question ?? { path: "" }, again: () => question && store.open(question) };
 }

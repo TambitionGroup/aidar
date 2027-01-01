@@ -105,7 +105,8 @@ describe("the counts on the screen", () => {
     expect(await textOf(page)).toMatch(/unknown since .*, not zero\./);
     await tap(page, "a.line[href='/sources']");
     const { coverage } = await json(browser, "/api/v1/home");
-    expect(await page.locator("main table tbody tr").count()).toBe(coverage.gaps.length + coverage.event_only.length);
+    const gaps = page.getByRole("table", { name: "Sources that are not verified" }).locator("tbody tr");
+    expect(await gaps.count()).toBe(coverage.gaps.length + coverage.event_only.length);
   });
   it("say that sources were verified only when every source was", async () => {
     const { browser, place } = await person();

@@ -314,7 +314,9 @@ describe("the claims after the meeting", () => {
     await context.unroute(reads);
     await press(page, act, "Undo");
     const text = await card(page, act).innerText();
-    expect(text).toContain("Your answer was not recorded. This claim changed in the meantime and is shown as it stands.");
+    expect(text).toContain(
+      "Your answer was not recorded. This claim changed in the meantime and is shown as it stands.",
+    );
     expect(await card(page, act).getByRole("button", { name: "Undo" }).count()).toBe(0);
   });
   it("offer no answer without a connection", async () => {
