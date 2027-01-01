@@ -702,7 +702,10 @@
                       "exception.refused_write",
                       "exception.unknown_location",
                       "fact.after",
+                      "fact.amount",
                       "fact.before",
+                      "fact.case",
+                      "fact.done_on",
                       "fact.due",
                       "fact.ends_at",
                       "fact.instance_ref",
@@ -710,11 +713,17 @@
                       "fact.next_review",
                       "fact.payment",
                       "fact.premium_difference",
+                      "fact.priority",
                       "fact.quote",
                       "fact.relation",
+                      "fact.reminder",
+                      "fact.repeats",
                       "fact.starts_at",
+                      "fact.state",
                       "fact.term_end",
                       "fact.term_premium",
+                      "fact.title",
+                      "fact.type",
                       "fact.waiting_on",
                       "fact.waiting_since",
                       "fact.weekly_review_day",
@@ -733,10 +742,15 @@
                       "held.several_matches",
                       "held.source_unavailable",
                       "issue.bad_format",
+                      "issue.belongs_to_event",
                       "issue.cancel_ended",
+                      "issue.date_in_future",
                       "issue.document_linked",
+                      "issue.due_needed",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.item_closed",
+                      "issue.item_open",
                       "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
@@ -745,6 +759,7 @@
                       "issue.not_in_folder",
                       "issue.not_json",
                       "issue.not_waiting",
+                      "issue.other_evidence_needed",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.reconnect_needed",
@@ -752,16 +767,26 @@
                       "issue.request_ended",
                       "issue.request_not_trusted",
                       "issue.scope_missing",
+                      "issue.scope_needed",
                       "issue.size_differs",
                       "issue.source_unavailable",
                       "issue.too_many_open",
                       "issue.type_not_allowed",
                       "issue.unknown_property",
                       "issue.upload_ended",
+                      "issue.use_health",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.cancelled",
+                      "item.corrected",
                       "item.done",
+                      "item.entered",
+                      "item.not_waiting",
+                      "item.priority_changed",
                       "item.recorded",
+                      "item.reopened",
+                      "item.waiting",
+                      "item.withdrawn",
                       "knowledge.changed",
                       "knowledge.corrected",
                       "knowledge.recorded",
@@ -924,6 +949,10 @@
                       "why.due_today",
                       "why.due_today_approval",
                       "why.message_waits",
+                      "why.needs_decision",
+                      "why.needs_pending_writeback",
+                      "why.needs_settlement",
+                      "why.needs_vehicle_care",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -962,10 +991,15 @@
                           "type": "string",
                           "enum": [
                             "issue.bad_format",
+                            "issue.belongs_to_event",
                             "issue.cancel_ended",
+                            "issue.date_in_future",
                             "issue.document_linked",
+                            "issue.due_needed",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.item_closed",
+                            "issue.item_open",
                             "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
@@ -974,6 +1008,7 @@
                             "issue.not_in_folder",
                             "issue.not_json",
                             "issue.not_waiting",
+                            "issue.other_evidence_needed",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.reconnect_needed",
@@ -981,12 +1016,14 @@
                             "issue.request_ended",
                             "issue.request_not_trusted",
                             "issue.scope_missing",
+                            "issue.scope_needed",
                             "issue.size_differs",
                             "issue.source_unavailable",
                             "issue.too_many_open",
                             "issue.type_not_allowed",
                             "issue.unknown_property",
                             "issue.upload_ended",
+                            "issue.use_health",
                             "issue.withdrawn",
                             "issue.wrong_type"
                           ]
@@ -1084,6 +1121,16 @@
                                 "enum": [
                                   "open",
                                   "resolved"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "open",
+                                  "waiting",
+                                  "done",
+                                  "cancelled",
+                                  "withdrawn"
                                 ]
                               }
                             ]
@@ -1221,6 +1268,158 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "similar": {
+                            "description": "Records that may be the same and that the screen did not name. Nothing was saved",
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "pattern": "^[a-z_]{1,64}$"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                  "description": "Opaque reference"
+                                },
+                                "title": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "text": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 500
+                                        }
+                                      },
+                                      "required": [
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "neutral_key": {
+                                          "type": "string",
+                                          "pattern": "^[a-z_.]{1,100}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "neutral_key"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "date": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                          "description": "Decimal number as text"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "evidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "document",
+                                    "statement",
+                                    "none"
+                                  ],
+                                  "description": "What supports it"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id",
+                                "title",
+                                "date",
+                                "amount",
+                                "evidence"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "open_item": {
+                            "description": "Another item of this event is open, so the closed one cannot be opened again",
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opaque reference"
+                              },
+                              "title": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "text"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "neutral_key": {
+                                        "type": "string",
+                                        "pattern": "^[a-z_.]{1,100}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "neutral_key"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "additionalProperties": false
@@ -1800,7 +1999,10 @@
                       "exception.refused_write",
                       "exception.unknown_location",
                       "fact.after",
+                      "fact.amount",
                       "fact.before",
+                      "fact.case",
+                      "fact.done_on",
                       "fact.due",
                       "fact.ends_at",
                       "fact.instance_ref",
@@ -1808,11 +2010,17 @@
                       "fact.next_review",
                       "fact.payment",
                       "fact.premium_difference",
+                      "fact.priority",
                       "fact.quote",
                       "fact.relation",
+                      "fact.reminder",
+                      "fact.repeats",
                       "fact.starts_at",
+                      "fact.state",
                       "fact.term_end",
                       "fact.term_premium",
+                      "fact.title",
+                      "fact.type",
                       "fact.waiting_on",
                       "fact.waiting_since",
                       "fact.weekly_review_day",
@@ -1831,10 +2039,15 @@
                       "held.several_matches",
                       "held.source_unavailable",
                       "issue.bad_format",
+                      "issue.belongs_to_event",
                       "issue.cancel_ended",
+                      "issue.date_in_future",
                       "issue.document_linked",
+                      "issue.due_needed",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.item_closed",
+                      "issue.item_open",
                       "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
@@ -1843,6 +2056,7 @@
                       "issue.not_in_folder",
                       "issue.not_json",
                       "issue.not_waiting",
+                      "issue.other_evidence_needed",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.reconnect_needed",
@@ -1850,16 +2064,26 @@
                       "issue.request_ended",
                       "issue.request_not_trusted",
                       "issue.scope_missing",
+                      "issue.scope_needed",
                       "issue.size_differs",
                       "issue.source_unavailable",
                       "issue.too_many_open",
                       "issue.type_not_allowed",
                       "issue.unknown_property",
                       "issue.upload_ended",
+                      "issue.use_health",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.cancelled",
+                      "item.corrected",
                       "item.done",
+                      "item.entered",
+                      "item.not_waiting",
+                      "item.priority_changed",
                       "item.recorded",
+                      "item.reopened",
+                      "item.waiting",
+                      "item.withdrawn",
                       "knowledge.changed",
                       "knowledge.corrected",
                       "knowledge.recorded",
@@ -2022,6 +2246,10 @@
                       "why.due_today",
                       "why.due_today_approval",
                       "why.message_waits",
+                      "why.needs_decision",
+                      "why.needs_pending_writeback",
+                      "why.needs_settlement",
+                      "why.needs_vehicle_care",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -2060,10 +2288,15 @@
                           "type": "string",
                           "enum": [
                             "issue.bad_format",
+                            "issue.belongs_to_event",
                             "issue.cancel_ended",
+                            "issue.date_in_future",
                             "issue.document_linked",
+                            "issue.due_needed",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.item_closed",
+                            "issue.item_open",
                             "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
@@ -2072,6 +2305,7 @@
                             "issue.not_in_folder",
                             "issue.not_json",
                             "issue.not_waiting",
+                            "issue.other_evidence_needed",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.reconnect_needed",
@@ -2079,12 +2313,14 @@
                             "issue.request_ended",
                             "issue.request_not_trusted",
                             "issue.scope_missing",
+                            "issue.scope_needed",
                             "issue.size_differs",
                             "issue.source_unavailable",
                             "issue.too_many_open",
                             "issue.type_not_allowed",
                             "issue.unknown_property",
                             "issue.upload_ended",
+                            "issue.use_health",
                             "issue.withdrawn",
                             "issue.wrong_type"
                           ]
@@ -2182,6 +2418,16 @@
                                 "enum": [
                                   "open",
                                   "resolved"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "open",
+                                  "waiting",
+                                  "done",
+                                  "cancelled",
+                                  "withdrawn"
                                 ]
                               }
                             ]
@@ -2319,6 +2565,158 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "similar": {
+                            "description": "Records that may be the same and that the screen did not name. Nothing was saved",
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "pattern": "^[a-z_]{1,64}$"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                  "description": "Opaque reference"
+                                },
+                                "title": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "text": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 500
+                                        }
+                                      },
+                                      "required": [
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "neutral_key": {
+                                          "type": "string",
+                                          "pattern": "^[a-z_.]{1,100}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "neutral_key"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "date": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                          "description": "Decimal number as text"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "evidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "document",
+                                    "statement",
+                                    "none"
+                                  ],
+                                  "description": "What supports it"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id",
+                                "title",
+                                "date",
+                                "amount",
+                                "evidence"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "open_item": {
+                            "description": "Another item of this event is open, so the closed one cannot be opened again",
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opaque reference"
+                              },
+                              "title": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "text"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "neutral_key": {
+                                        "type": "string",
+                                        "pattern": "^[a-z_.]{1,100}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "neutral_key"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "additionalProperties": false
@@ -3353,7 +3751,10 @@
                       "exception.refused_write",
                       "exception.unknown_location",
                       "fact.after",
+                      "fact.amount",
                       "fact.before",
+                      "fact.case",
+                      "fact.done_on",
                       "fact.due",
                       "fact.ends_at",
                       "fact.instance_ref",
@@ -3361,11 +3762,17 @@
                       "fact.next_review",
                       "fact.payment",
                       "fact.premium_difference",
+                      "fact.priority",
                       "fact.quote",
                       "fact.relation",
+                      "fact.reminder",
+                      "fact.repeats",
                       "fact.starts_at",
+                      "fact.state",
                       "fact.term_end",
                       "fact.term_premium",
+                      "fact.title",
+                      "fact.type",
                       "fact.waiting_on",
                       "fact.waiting_since",
                       "fact.weekly_review_day",
@@ -3384,10 +3791,15 @@
                       "held.several_matches",
                       "held.source_unavailable",
                       "issue.bad_format",
+                      "issue.belongs_to_event",
                       "issue.cancel_ended",
+                      "issue.date_in_future",
                       "issue.document_linked",
+                      "issue.due_needed",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.item_closed",
+                      "issue.item_open",
                       "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
@@ -3396,6 +3808,7 @@
                       "issue.not_in_folder",
                       "issue.not_json",
                       "issue.not_waiting",
+                      "issue.other_evidence_needed",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.reconnect_needed",
@@ -3403,16 +3816,26 @@
                       "issue.request_ended",
                       "issue.request_not_trusted",
                       "issue.scope_missing",
+                      "issue.scope_needed",
                       "issue.size_differs",
                       "issue.source_unavailable",
                       "issue.too_many_open",
                       "issue.type_not_allowed",
                       "issue.unknown_property",
                       "issue.upload_ended",
+                      "issue.use_health",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.cancelled",
+                      "item.corrected",
                       "item.done",
+                      "item.entered",
+                      "item.not_waiting",
+                      "item.priority_changed",
                       "item.recorded",
+                      "item.reopened",
+                      "item.waiting",
+                      "item.withdrawn",
                       "knowledge.changed",
                       "knowledge.corrected",
                       "knowledge.recorded",
@@ -3575,6 +3998,10 @@
                       "why.due_today",
                       "why.due_today_approval",
                       "why.message_waits",
+                      "why.needs_decision",
+                      "why.needs_pending_writeback",
+                      "why.needs_settlement",
+                      "why.needs_vehicle_care",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -3613,10 +4040,15 @@
                           "type": "string",
                           "enum": [
                             "issue.bad_format",
+                            "issue.belongs_to_event",
                             "issue.cancel_ended",
+                            "issue.date_in_future",
                             "issue.document_linked",
+                            "issue.due_needed",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.item_closed",
+                            "issue.item_open",
                             "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
@@ -3625,6 +4057,7 @@
                             "issue.not_in_folder",
                             "issue.not_json",
                             "issue.not_waiting",
+                            "issue.other_evidence_needed",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.reconnect_needed",
@@ -3632,12 +4065,14 @@
                             "issue.request_ended",
                             "issue.request_not_trusted",
                             "issue.scope_missing",
+                            "issue.scope_needed",
                             "issue.size_differs",
                             "issue.source_unavailable",
                             "issue.too_many_open",
                             "issue.type_not_allowed",
                             "issue.unknown_property",
                             "issue.upload_ended",
+                            "issue.use_health",
                             "issue.withdrawn",
                             "issue.wrong_type"
                           ]
@@ -3735,6 +4170,16 @@
                                 "enum": [
                                   "open",
                                   "resolved"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "open",
+                                  "waiting",
+                                  "done",
+                                  "cancelled",
+                                  "withdrawn"
                                 ]
                               }
                             ]
@@ -3872,6 +4317,158 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "similar": {
+                            "description": "Records that may be the same and that the screen did not name. Nothing was saved",
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "pattern": "^[a-z_]{1,64}$"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                  "description": "Opaque reference"
+                                },
+                                "title": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "text": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 500
+                                        }
+                                      },
+                                      "required": [
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "neutral_key": {
+                                          "type": "string",
+                                          "pattern": "^[a-z_.]{1,100}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "neutral_key"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "date": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                          "description": "Decimal number as text"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "evidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "document",
+                                    "statement",
+                                    "none"
+                                  ],
+                                  "description": "What supports it"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id",
+                                "title",
+                                "date",
+                                "amount",
+                                "evidence"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "open_item": {
+                            "description": "Another item of this event is open, so the closed one cannot be opened again",
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opaque reference"
+                              },
+                              "title": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "text"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "neutral_key": {
+                                        "type": "string",
+                                        "pattern": "^[a-z_.]{1,100}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "neutral_key"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "additionalProperties": false
@@ -4324,7 +4921,10 @@
                       "exception.refused_write",
                       "exception.unknown_location",
                       "fact.after",
+                      "fact.amount",
                       "fact.before",
+                      "fact.case",
+                      "fact.done_on",
                       "fact.due",
                       "fact.ends_at",
                       "fact.instance_ref",
@@ -4332,11 +4932,17 @@
                       "fact.next_review",
                       "fact.payment",
                       "fact.premium_difference",
+                      "fact.priority",
                       "fact.quote",
                       "fact.relation",
+                      "fact.reminder",
+                      "fact.repeats",
                       "fact.starts_at",
+                      "fact.state",
                       "fact.term_end",
                       "fact.term_premium",
+                      "fact.title",
+                      "fact.type",
                       "fact.waiting_on",
                       "fact.waiting_since",
                       "fact.weekly_review_day",
@@ -4355,10 +4961,15 @@
                       "held.several_matches",
                       "held.source_unavailable",
                       "issue.bad_format",
+                      "issue.belongs_to_event",
                       "issue.cancel_ended",
+                      "issue.date_in_future",
                       "issue.document_linked",
+                      "issue.due_needed",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.item_closed",
+                      "issue.item_open",
                       "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
@@ -4367,6 +4978,7 @@
                       "issue.not_in_folder",
                       "issue.not_json",
                       "issue.not_waiting",
+                      "issue.other_evidence_needed",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.reconnect_needed",
@@ -4374,16 +4986,26 @@
                       "issue.request_ended",
                       "issue.request_not_trusted",
                       "issue.scope_missing",
+                      "issue.scope_needed",
                       "issue.size_differs",
                       "issue.source_unavailable",
                       "issue.too_many_open",
                       "issue.type_not_allowed",
                       "issue.unknown_property",
                       "issue.upload_ended",
+                      "issue.use_health",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.cancelled",
+                      "item.corrected",
                       "item.done",
+                      "item.entered",
+                      "item.not_waiting",
+                      "item.priority_changed",
                       "item.recorded",
+                      "item.reopened",
+                      "item.waiting",
+                      "item.withdrawn",
                       "knowledge.changed",
                       "knowledge.corrected",
                       "knowledge.recorded",
@@ -4546,6 +5168,10 @@
                       "why.due_today",
                       "why.due_today_approval",
                       "why.message_waits",
+                      "why.needs_decision",
+                      "why.needs_pending_writeback",
+                      "why.needs_settlement",
+                      "why.needs_vehicle_care",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -4584,10 +5210,15 @@
                           "type": "string",
                           "enum": [
                             "issue.bad_format",
+                            "issue.belongs_to_event",
                             "issue.cancel_ended",
+                            "issue.date_in_future",
                             "issue.document_linked",
+                            "issue.due_needed",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.item_closed",
+                            "issue.item_open",
                             "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
@@ -4596,6 +5227,7 @@
                             "issue.not_in_folder",
                             "issue.not_json",
                             "issue.not_waiting",
+                            "issue.other_evidence_needed",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.reconnect_needed",
@@ -4603,12 +5235,14 @@
                             "issue.request_ended",
                             "issue.request_not_trusted",
                             "issue.scope_missing",
+                            "issue.scope_needed",
                             "issue.size_differs",
                             "issue.source_unavailable",
                             "issue.too_many_open",
                             "issue.type_not_allowed",
                             "issue.unknown_property",
                             "issue.upload_ended",
+                            "issue.use_health",
                             "issue.withdrawn",
                             "issue.wrong_type"
                           ]
@@ -4706,6 +5340,16 @@
                                 "enum": [
                                   "open",
                                   "resolved"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "open",
+                                  "waiting",
+                                  "done",
+                                  "cancelled",
+                                  "withdrawn"
                                 ]
                               }
                             ]
@@ -4843,6 +5487,158 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "similar": {
+                            "description": "Records that may be the same and that the screen did not name. Nothing was saved",
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "pattern": "^[a-z_]{1,64}$"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                  "description": "Opaque reference"
+                                },
+                                "title": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "text": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 500
+                                        }
+                                      },
+                                      "required": [
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "neutral_key": {
+                                          "type": "string",
+                                          "pattern": "^[a-z_.]{1,100}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "neutral_key"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "date": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                          "description": "Decimal number as text"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "evidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "document",
+                                    "statement",
+                                    "none"
+                                  ],
+                                  "description": "What supports it"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id",
+                                "title",
+                                "date",
+                                "amount",
+                                "evidence"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "open_item": {
+                            "description": "Another item of this event is open, so the closed one cannot be opened again",
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opaque reference"
+                              },
+                              "title": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "text"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "neutral_key": {
+                                        "type": "string",
+                                        "pattern": "^[a-z_.]{1,100}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "neutral_key"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "additionalProperties": false
@@ -5409,7 +6205,10 @@
                       "exception.refused_write",
                       "exception.unknown_location",
                       "fact.after",
+                      "fact.amount",
                       "fact.before",
+                      "fact.case",
+                      "fact.done_on",
                       "fact.due",
                       "fact.ends_at",
                       "fact.instance_ref",
@@ -5417,11 +6216,17 @@
                       "fact.next_review",
                       "fact.payment",
                       "fact.premium_difference",
+                      "fact.priority",
                       "fact.quote",
                       "fact.relation",
+                      "fact.reminder",
+                      "fact.repeats",
                       "fact.starts_at",
+                      "fact.state",
                       "fact.term_end",
                       "fact.term_premium",
+                      "fact.title",
+                      "fact.type",
                       "fact.waiting_on",
                       "fact.waiting_since",
                       "fact.weekly_review_day",
@@ -5440,10 +6245,15 @@
                       "held.several_matches",
                       "held.source_unavailable",
                       "issue.bad_format",
+                      "issue.belongs_to_event",
                       "issue.cancel_ended",
+                      "issue.date_in_future",
                       "issue.document_linked",
+                      "issue.due_needed",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.item_closed",
+                      "issue.item_open",
                       "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
@@ -5452,6 +6262,7 @@
                       "issue.not_in_folder",
                       "issue.not_json",
                       "issue.not_waiting",
+                      "issue.other_evidence_needed",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.reconnect_needed",
@@ -5459,16 +6270,26 @@
                       "issue.request_ended",
                       "issue.request_not_trusted",
                       "issue.scope_missing",
+                      "issue.scope_needed",
                       "issue.size_differs",
                       "issue.source_unavailable",
                       "issue.too_many_open",
                       "issue.type_not_allowed",
                       "issue.unknown_property",
                       "issue.upload_ended",
+                      "issue.use_health",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.cancelled",
+                      "item.corrected",
                       "item.done",
+                      "item.entered",
+                      "item.not_waiting",
+                      "item.priority_changed",
                       "item.recorded",
+                      "item.reopened",
+                      "item.waiting",
+                      "item.withdrawn",
                       "knowledge.changed",
                       "knowledge.corrected",
                       "knowledge.recorded",
@@ -5631,6 +6452,10 @@
                       "why.due_today",
                       "why.due_today_approval",
                       "why.message_waits",
+                      "why.needs_decision",
+                      "why.needs_pending_writeback",
+                      "why.needs_settlement",
+                      "why.needs_vehicle_care",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -5669,10 +6494,15 @@
                           "type": "string",
                           "enum": [
                             "issue.bad_format",
+                            "issue.belongs_to_event",
                             "issue.cancel_ended",
+                            "issue.date_in_future",
                             "issue.document_linked",
+                            "issue.due_needed",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.item_closed",
+                            "issue.item_open",
                             "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
@@ -5681,6 +6511,7 @@
                             "issue.not_in_folder",
                             "issue.not_json",
                             "issue.not_waiting",
+                            "issue.other_evidence_needed",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.reconnect_needed",
@@ -5688,12 +6519,14 @@
                             "issue.request_ended",
                             "issue.request_not_trusted",
                             "issue.scope_missing",
+                            "issue.scope_needed",
                             "issue.size_differs",
                             "issue.source_unavailable",
                             "issue.too_many_open",
                             "issue.type_not_allowed",
                             "issue.unknown_property",
                             "issue.upload_ended",
+                            "issue.use_health",
                             "issue.withdrawn",
                             "issue.wrong_type"
                           ]
@@ -5791,6 +6624,16 @@
                                 "enum": [
                                   "open",
                                   "resolved"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "open",
+                                  "waiting",
+                                  "done",
+                                  "cancelled",
+                                  "withdrawn"
                                 ]
                               }
                             ]
@@ -5928,6 +6771,158 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "similar": {
+                            "description": "Records that may be the same and that the screen did not name. Nothing was saved",
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "pattern": "^[a-z_]{1,64}$"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                  "description": "Opaque reference"
+                                },
+                                "title": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "text": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 500
+                                        }
+                                      },
+                                      "required": [
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "neutral_key": {
+                                          "type": "string",
+                                          "pattern": "^[a-z_.]{1,100}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "neutral_key"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "date": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                          "description": "Decimal number as text"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "evidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "document",
+                                    "statement",
+                                    "none"
+                                  ],
+                                  "description": "What supports it"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id",
+                                "title",
+                                "date",
+                                "amount",
+                                "evidence"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "open_item": {
+                            "description": "Another item of this event is open, so the closed one cannot be opened again",
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opaque reference"
+                              },
+                              "title": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "text"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "neutral_key": {
+                                        "type": "string",
+                                        "pattern": "^[a-z_.]{1,100}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "neutral_key"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "additionalProperties": false
@@ -6397,7 +7392,10 @@
                       "exception.refused_write",
                       "exception.unknown_location",
                       "fact.after",
+                      "fact.amount",
                       "fact.before",
+                      "fact.case",
+                      "fact.done_on",
                       "fact.due",
                       "fact.ends_at",
                       "fact.instance_ref",
@@ -6405,11 +7403,17 @@
                       "fact.next_review",
                       "fact.payment",
                       "fact.premium_difference",
+                      "fact.priority",
                       "fact.quote",
                       "fact.relation",
+                      "fact.reminder",
+                      "fact.repeats",
                       "fact.starts_at",
+                      "fact.state",
                       "fact.term_end",
                       "fact.term_premium",
+                      "fact.title",
+                      "fact.type",
                       "fact.waiting_on",
                       "fact.waiting_since",
                       "fact.weekly_review_day",
@@ -6428,10 +7432,15 @@
                       "held.several_matches",
                       "held.source_unavailable",
                       "issue.bad_format",
+                      "issue.belongs_to_event",
                       "issue.cancel_ended",
+                      "issue.date_in_future",
                       "issue.document_linked",
+                      "issue.due_needed",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.item_closed",
+                      "issue.item_open",
                       "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
@@ -6440,6 +7449,7 @@
                       "issue.not_in_folder",
                       "issue.not_json",
                       "issue.not_waiting",
+                      "issue.other_evidence_needed",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.reconnect_needed",
@@ -6447,16 +7457,26 @@
                       "issue.request_ended",
                       "issue.request_not_trusted",
                       "issue.scope_missing",
+                      "issue.scope_needed",
                       "issue.size_differs",
                       "issue.source_unavailable",
                       "issue.too_many_open",
                       "issue.type_not_allowed",
                       "issue.unknown_property",
                       "issue.upload_ended",
+                      "issue.use_health",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.cancelled",
+                      "item.corrected",
                       "item.done",
+                      "item.entered",
+                      "item.not_waiting",
+                      "item.priority_changed",
                       "item.recorded",
+                      "item.reopened",
+                      "item.waiting",
+                      "item.withdrawn",
                       "knowledge.changed",
                       "knowledge.corrected",
                       "knowledge.recorded",
@@ -6619,6 +7639,10 @@
                       "why.due_today",
                       "why.due_today_approval",
                       "why.message_waits",
+                      "why.needs_decision",
+                      "why.needs_pending_writeback",
+                      "why.needs_settlement",
+                      "why.needs_vehicle_care",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -6657,10 +7681,15 @@
                           "type": "string",
                           "enum": [
                             "issue.bad_format",
+                            "issue.belongs_to_event",
                             "issue.cancel_ended",
+                            "issue.date_in_future",
                             "issue.document_linked",
+                            "issue.due_needed",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.item_closed",
+                            "issue.item_open",
                             "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
@@ -6669,6 +7698,7 @@
                             "issue.not_in_folder",
                             "issue.not_json",
                             "issue.not_waiting",
+                            "issue.other_evidence_needed",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.reconnect_needed",
@@ -6676,12 +7706,14 @@
                             "issue.request_ended",
                             "issue.request_not_trusted",
                             "issue.scope_missing",
+                            "issue.scope_needed",
                             "issue.size_differs",
                             "issue.source_unavailable",
                             "issue.too_many_open",
                             "issue.type_not_allowed",
                             "issue.unknown_property",
                             "issue.upload_ended",
+                            "issue.use_health",
                             "issue.withdrawn",
                             "issue.wrong_type"
                           ]
@@ -6779,6 +7811,16 @@
                                 "enum": [
                                   "open",
                                   "resolved"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "open",
+                                  "waiting",
+                                  "done",
+                                  "cancelled",
+                                  "withdrawn"
                                 ]
                               }
                             ]
@@ -6916,6 +7958,158 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "similar": {
+                            "description": "Records that may be the same and that the screen did not name. Nothing was saved",
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "pattern": "^[a-z_]{1,64}$"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                  "description": "Opaque reference"
+                                },
+                                "title": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "text": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 500
+                                        }
+                                      },
+                                      "required": [
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "neutral_key": {
+                                          "type": "string",
+                                          "pattern": "^[a-z_.]{1,100}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "neutral_key"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "date": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                          "description": "Decimal number as text"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "evidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "document",
+                                    "statement",
+                                    "none"
+                                  ],
+                                  "description": "What supports it"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id",
+                                "title",
+                                "date",
+                                "amount",
+                                "evidence"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "open_item": {
+                            "description": "Another item of this event is open, so the closed one cannot be opened again",
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opaque reference"
+                              },
+                              "title": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "text"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "neutral_key": {
+                                        "type": "string",
+                                        "pattern": "^[a-z_.]{1,100}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "neutral_key"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "additionalProperties": false
@@ -8124,7 +9318,10 @@
                       "exception.refused_write",
                       "exception.unknown_location",
                       "fact.after",
+                      "fact.amount",
                       "fact.before",
+                      "fact.case",
+                      "fact.done_on",
                       "fact.due",
                       "fact.ends_at",
                       "fact.instance_ref",
@@ -8132,11 +9329,17 @@
                       "fact.next_review",
                       "fact.payment",
                       "fact.premium_difference",
+                      "fact.priority",
                       "fact.quote",
                       "fact.relation",
+                      "fact.reminder",
+                      "fact.repeats",
                       "fact.starts_at",
+                      "fact.state",
                       "fact.term_end",
                       "fact.term_premium",
+                      "fact.title",
+                      "fact.type",
                       "fact.waiting_on",
                       "fact.waiting_since",
                       "fact.weekly_review_day",
@@ -8155,10 +9358,15 @@
                       "held.several_matches",
                       "held.source_unavailable",
                       "issue.bad_format",
+                      "issue.belongs_to_event",
                       "issue.cancel_ended",
+                      "issue.date_in_future",
                       "issue.document_linked",
+                      "issue.due_needed",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.item_closed",
+                      "issue.item_open",
                       "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
@@ -8167,6 +9375,7 @@
                       "issue.not_in_folder",
                       "issue.not_json",
                       "issue.not_waiting",
+                      "issue.other_evidence_needed",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.reconnect_needed",
@@ -8174,16 +9383,26 @@
                       "issue.request_ended",
                       "issue.request_not_trusted",
                       "issue.scope_missing",
+                      "issue.scope_needed",
                       "issue.size_differs",
                       "issue.source_unavailable",
                       "issue.too_many_open",
                       "issue.type_not_allowed",
                       "issue.unknown_property",
                       "issue.upload_ended",
+                      "issue.use_health",
                       "issue.withdrawn",
                       "issue.wrong_type",
+                      "item.cancelled",
+                      "item.corrected",
                       "item.done",
+                      "item.entered",
+                      "item.not_waiting",
+                      "item.priority_changed",
                       "item.recorded",
+                      "item.reopened",
+                      "item.waiting",
+                      "item.withdrawn",
                       "knowledge.changed",
                       "knowledge.corrected",
                       "knowledge.recorded",
@@ -8346,6 +9565,10 @@
                       "why.due_today",
                       "why.due_today_approval",
                       "why.message_waits",
+                      "why.needs_decision",
+                      "why.needs_pending_writeback",
+                      "why.needs_settlement",
+                      "why.needs_vehicle_care",
                       "why.overdue",
                       "why.overdue_waiting",
                       "why.processing_failure",
@@ -8384,10 +9607,15 @@
                           "type": "string",
                           "enum": [
                             "issue.bad_format",
+                            "issue.belongs_to_event",
                             "issue.cancel_ended",
+                            "issue.date_in_future",
                             "issue.document_linked",
+                            "issue.due_needed",
                             "issue.folder_not_ready",
                             "issue.folder_refused",
+                            "issue.item_closed",
+                            "issue.item_open",
                             "issue.keep_only",
                             "issue.mandatory",
                             "issue.missing",
@@ -8396,6 +9624,7 @@
                             "issue.not_in_folder",
                             "issue.not_json",
                             "issue.not_waiting",
+                            "issue.other_evidence_needed",
                             "issue.other_way",
                             "issue.out_of_range",
                             "issue.reconnect_needed",
@@ -8403,12 +9632,14 @@
                             "issue.request_ended",
                             "issue.request_not_trusted",
                             "issue.scope_missing",
+                            "issue.scope_needed",
                             "issue.size_differs",
                             "issue.source_unavailable",
                             "issue.too_many_open",
                             "issue.type_not_allowed",
                             "issue.unknown_property",
                             "issue.upload_ended",
+                            "issue.use_health",
                             "issue.withdrawn",
                             "issue.wrong_type"
                           ]
@@ -8506,6 +9737,16 @@
                                 "enum": [
                                   "open",
                                   "resolved"
+                                ]
+                              },
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "open",
+                                  "waiting",
+                                  "done",
+                                  "cancelled",
+                                  "withdrawn"
                                 ]
                               }
                             ]
@@ -8643,6 +9884,158 @@
                               ],
                               "additionalProperties": false
                             }
+                          },
+                          "similar": {
+                            "description": "Records that may be the same and that the screen did not name. Nothing was saved",
+                            "maxItems": 5,
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "kind": {
+                                  "type": "string",
+                                  "pattern": "^[a-z_]{1,64}$"
+                                },
+                                "id": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                  "description": "Opaque reference"
+                                },
+                                "title": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "text": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 500
+                                        }
+                                      },
+                                      "required": [
+                                        "text"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "neutral_key": {
+                                          "type": "string",
+                                          "pattern": "^[a-z_.]{1,100}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "neutral_key"
+                                      ],
+                                      "additionalProperties": false
+                                    }
+                                  ]
+                                },
+                                "date": {
+                                  "anyOf": [
+                                    {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "amount": {
+                                  "anyOf": [
+                                    {
+                                      "type": "object",
+                                      "properties": {
+                                        "amount": {
+                                          "type": "string",
+                                          "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                          "description": "Decimal number as text"
+                                        },
+                                        "currency": {
+                                          "type": "string",
+                                          "pattern": "^[A-Z]{3}$"
+                                        }
+                                      },
+                                      "required": [
+                                        "amount",
+                                        "currency"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    {
+                                      "type": "null"
+                                    }
+                                  ]
+                                },
+                                "evidence": {
+                                  "type": "string",
+                                  "enum": [
+                                    "document",
+                                    "statement",
+                                    "none"
+                                  ],
+                                  "description": "What supports it"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "id",
+                                "title",
+                                "date",
+                                "amount",
+                                "evidence"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "open_item": {
+                            "description": "Another item of this event is open, so the closed one cannot be opened again",
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                                "description": "Opaque reference"
+                              },
+                              "title": {
+                                "anyOf": [
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "text": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 500
+                                      }
+                                    },
+                                    "required": [
+                                      "text"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  {
+                                    "type": "object",
+                                    "properties": {
+                                      "neutral_key": {
+                                        "type": "string",
+                                        "pattern": "^[a-z_.]{1,100}$"
+                                      }
+                                    },
+                                    "required": [
+                                      "neutral_key"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title"
+                            ],
+                            "additionalProperties": false
                           }
                         },
                         "additionalProperties": false

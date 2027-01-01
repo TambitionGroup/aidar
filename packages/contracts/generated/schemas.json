@@ -480,7 +480,10 @@
                 "exception.refused_write",
                 "exception.unknown_location",
                 "fact.after",
+                "fact.amount",
                 "fact.before",
+                "fact.case",
+                "fact.done_on",
                 "fact.due",
                 "fact.ends_at",
                 "fact.instance_ref",
@@ -488,11 +491,17 @@
                 "fact.next_review",
                 "fact.payment",
                 "fact.premium_difference",
+                "fact.priority",
                 "fact.quote",
                 "fact.relation",
+                "fact.reminder",
+                "fact.repeats",
                 "fact.starts_at",
+                "fact.state",
                 "fact.term_end",
                 "fact.term_premium",
+                "fact.title",
+                "fact.type",
                 "fact.waiting_on",
                 "fact.waiting_since",
                 "fact.weekly_review_day",
@@ -511,10 +520,15 @@
                 "held.several_matches",
                 "held.source_unavailable",
                 "issue.bad_format",
+                "issue.belongs_to_event",
                 "issue.cancel_ended",
+                "issue.date_in_future",
                 "issue.document_linked",
+                "issue.due_needed",
                 "issue.folder_not_ready",
                 "issue.folder_refused",
+                "issue.item_closed",
+                "issue.item_open",
                 "issue.keep_only",
                 "issue.mandatory",
                 "issue.missing",
@@ -523,6 +537,7 @@
                 "issue.not_in_folder",
                 "issue.not_json",
                 "issue.not_waiting",
+                "issue.other_evidence_needed",
                 "issue.other_way",
                 "issue.out_of_range",
                 "issue.reconnect_needed",
@@ -530,16 +545,26 @@
                 "issue.request_ended",
                 "issue.request_not_trusted",
                 "issue.scope_missing",
+                "issue.scope_needed",
                 "issue.size_differs",
                 "issue.source_unavailable",
                 "issue.too_many_open",
                 "issue.type_not_allowed",
                 "issue.unknown_property",
                 "issue.upload_ended",
+                "issue.use_health",
                 "issue.withdrawn",
                 "issue.wrong_type",
+                "item.cancelled",
+                "item.corrected",
                 "item.done",
+                "item.entered",
+                "item.not_waiting",
+                "item.priority_changed",
                 "item.recorded",
+                "item.reopened",
+                "item.waiting",
+                "item.withdrawn",
                 "knowledge.changed",
                 "knowledge.corrected",
                 "knowledge.recorded",
@@ -702,6 +727,10 @@
                 "why.due_today",
                 "why.due_today_approval",
                 "why.message_waits",
+                "why.needs_decision",
+                "why.needs_pending_writeback",
+                "why.needs_settlement",
+                "why.needs_vehicle_care",
                 "why.overdue",
                 "why.overdue_waiting",
                 "why.processing_failure",
@@ -740,10 +769,15 @@
                     "type": "string",
                     "enum": [
                       "issue.bad_format",
+                      "issue.belongs_to_event",
                       "issue.cancel_ended",
+                      "issue.date_in_future",
                       "issue.document_linked",
+                      "issue.due_needed",
                       "issue.folder_not_ready",
                       "issue.folder_refused",
+                      "issue.item_closed",
+                      "issue.item_open",
                       "issue.keep_only",
                       "issue.mandatory",
                       "issue.missing",
@@ -752,6 +786,7 @@
                       "issue.not_in_folder",
                       "issue.not_json",
                       "issue.not_waiting",
+                      "issue.other_evidence_needed",
                       "issue.other_way",
                       "issue.out_of_range",
                       "issue.reconnect_needed",
@@ -759,12 +794,14 @@
                       "issue.request_ended",
                       "issue.request_not_trusted",
                       "issue.scope_missing",
+                      "issue.scope_needed",
                       "issue.size_differs",
                       "issue.source_unavailable",
                       "issue.too_many_open",
                       "issue.type_not_allowed",
                       "issue.unknown_property",
                       "issue.upload_ended",
+                      "issue.use_health",
                       "issue.withdrawn",
                       "issue.wrong_type"
                     ]
@@ -862,6 +899,16 @@
                           "enum": [
                             "open",
                             "resolved"
+                          ]
+                        },
+                        {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "waiting",
+                            "done",
+                            "cancelled",
+                            "withdrawn"
                           ]
                         }
                       ]
@@ -999,6 +1046,158 @@
                         ],
                         "additionalProperties": false
                       }
+                    },
+                    "similar": {
+                      "description": "Records that may be the same and that the screen did not name. Nothing was saved",
+                      "maxItems": 5,
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "pattern": "^[a-z_]{1,64}$"
+                          },
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                            "description": "Opaque reference"
+                          },
+                          "title": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 500
+                                  }
+                                },
+                                "required": [
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "neutral_key": {
+                                    "type": "string",
+                                    "pattern": "^[a-z_.]{1,100}$"
+                                  }
+                                },
+                                "required": [
+                                  "neutral_key"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
+                          "date": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "amount": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "amount": {
+                                    "type": "string",
+                                    "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                                    "description": "Decimal number as text"
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  }
+                                },
+                                "required": [
+                                  "amount",
+                                  "currency"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "evidence": {
+                            "type": "string",
+                            "enum": [
+                              "document",
+                              "statement",
+                              "none"
+                            ],
+                            "description": "What supports it"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id",
+                          "title",
+                          "date",
+                          "amount",
+                          "evidence"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "open_item": {
+                      "description": "Another item of this event is open, so the closed one cannot be opened again",
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                          "description": "Opaque reference"
+                        },
+                        "title": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "text": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 500
+                                }
+                              },
+                              "required": [
+                                "text"
+                              ],
+                              "additionalProperties": false
+                            },
+                            {
+                              "type": "object",
+                              "properties": {
+                                "neutral_key": {
+                                  "type": "string",
+                                  "pattern": "^[a-z_.]{1,100}$"
+                                }
+                              },
+                              "required": [
+                                "neutral_key"
+                              ],
+                              "additionalProperties": false
+                            }
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "title"
+                      ],
+                      "additionalProperties": false
                     }
                   },
                   "additionalProperties": false
@@ -2089,6 +2288,38 @@
                   }
                 ]
               },
+              "opens": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "proposal",
+                      "claim",
+                      "renewal",
+                      "amount",
+                      "appointment",
+                      "difference",
+                      "item",
+                      "file",
+                      "link",
+                      "line",
+                      "source"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "The proposal, the statement, the event (renewal, amount, appointment, difference), the open item, the item of the Inbox, the link, the exception line or the source"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false,
+                "description": "Left out when the row leads nowhere"
+              },
               "secondary_action": {
                 "anyOf": [
                   {
@@ -2198,6 +2429,342 @@
         "rows"
       ],
       "additionalProperties": false
+    },
+    "ChangeItemInput": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "correct"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "The version that the screen showed"
+            },
+            "changes": {
+              "type": "object",
+              "properties": {
+                "what": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                },
+                "type": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "compliance",
+                        "identity_document",
+                        "warranty",
+                        "return",
+                        "bill",
+                        "contract",
+                        "health",
+                        "appointment",
+                        "birthday",
+                        "contact",
+                        "points"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "due": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "remind_on": {
+                  "description": "Moving it never moves the due date, nor the other way round",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "amount": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "amount": {
+                          "type": "string",
+                          "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                          "description": "Decimal number as text"
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        }
+                      },
+                      "required": [
+                        "amount",
+                        "currency"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "priority": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "high",
+                        "medium",
+                        "low"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "waiting": {
+                  "description": "Null: it waits for nobody any more and is open",
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "on": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        "since": {
+                          "description": "Without it today",
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "next_review_on": {
+                          "description": "Without it seven days ahead",
+                          "type": "string",
+                          "format": "date"
+                        }
+                      },
+                      "required": [
+                        "on"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "repeats": {
+                  "description": "The word of the person confirms it. Needs a due date",
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "every": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 99
+                        },
+                        "unit": {
+                          "type": "string",
+                          "enum": [
+                            "day",
+                            "week",
+                            "month",
+                            "year"
+                          ]
+                        },
+                        "from": {
+                          "type": "string",
+                          "enum": [
+                            "due",
+                            "done"
+                          ],
+                          "description": "The next date is one step after the due date, or after the day it was done"
+                        }
+                      },
+                      "required": [
+                        "every",
+                        "unit",
+                        "from"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "case": {
+                  "description": "Null takes it out of its case",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                      "description": "Opaque reference"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "minProperties": 1
+            },
+            "similar_seen": {
+              "description": "The similar items that the screen showed after STALE_VERSION. It saves beside them",
+              "maxItems": 5,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              }
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "action",
+            "expected_version",
+            "changes"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "done"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "The version that the screen showed"
+            },
+            "done_on": {
+              "type": "string",
+              "format": "date",
+              "description": "Not in the future"
+            },
+            "note": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "action",
+            "expected_version",
+            "done_on"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "cancel"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "The version that the screen showed"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "scope": {
+              "description": "Needed for an item that repeats, and only there",
+              "type": "string",
+              "enum": [
+                "this",
+                "all"
+              ]
+            }
+          },
+          "required": [
+            "action",
+            "expected_version",
+            "reason"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "reopen"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "The version that the screen showed"
+            }
+          },
+          "required": [
+            "action",
+            "expected_version"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "withdraw"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "The version that the screen showed"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "required": [
+            "action",
+            "expected_version",
+            "reason"
+          ],
+          "additionalProperties": false
+        }
+      ]
     },
     "ChooseAmountInput": {
       "type": "object",
@@ -5012,6 +5579,38 @@
                   }
                 ]
               },
+              "opens": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "proposal",
+                      "claim",
+                      "renewal",
+                      "amount",
+                      "appointment",
+                      "difference",
+                      "item",
+                      "file",
+                      "link",
+                      "line",
+                      "source"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "The proposal, the statement, the event (renewal, amount, appointment, difference), the open item, the item of the Inbox, the link, the exception line or the source"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false,
+                "description": "Left out when the row leads nowhere"
+              },
               "secondary_action": {
                 "anyOf": [
                   {
@@ -5586,6 +6185,240 @@
       "required": [
         "counts",
         "attention_rule"
+      ],
+      "additionalProperties": false
+    },
+    "ItemReceipt": {
+      "type": "object",
+      "properties": {
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "row_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "disposition": {
+          "type": "string",
+          "enum": [
+            "corrected",
+            "done",
+            "cancelled",
+            "reopened",
+            "withdrawn"
+          ]
+        },
+        "next_item": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "Opaque reference"
+                },
+                "due": {
+                  "type": "string",
+                  "format": "date"
+                }
+              },
+              "required": [
+                "id",
+                "due"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The next date of an item that repeats, made by this step"
+        },
+        "no_next_item": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "does_not_repeat",
+                "already_there"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why done or cancel made none. Null when one was made, and for the other steps"
+        },
+        "next_item_kept": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "Opaque reference"
+                },
+                "due": {
+                  "type": "string",
+                  "format": "date"
+                }
+              },
+              "required": [
+                "id",
+                "due"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For reopen: the next item stays, because somebody changed it"
+        },
+        "ended_changes": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "proposal": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              "item": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The number of the item when the change is part of a list"
+              },
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "neutral_key": {
+                        "type": "string",
+                        "pattern": "^[a-z_.]{1,100}$"
+                      }
+                    },
+                    "required": [
+                      "neutral_key"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            },
+            "required": [
+              "proposal",
+              "item",
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "provider_task": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "source_alias": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "title": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        }
+                      },
+                      "required": [
+                        "text"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "neutral_key": {
+                          "type": "string",
+                          "pattern": "^[a-z_.]{1,100}$"
+                        }
+                      },
+                      "required": [
+                        "neutral_key"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "source_alias",
+                "title"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The task that stays open at its provider. Aidar changed nothing there"
+        },
+        "committed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "receipt_id",
+        "id",
+        "row_version",
+        "disposition",
+        "next_item",
+        "no_next_item",
+        "next_item_kept",
+        "ended_changes",
+        "provider_task",
+        "committed_at"
       ],
       "additionalProperties": false
     },
@@ -6492,6 +7325,1843 @@
       ],
       "additionalProperties": false,
       "description": "Typed fields only. Mail text, document text and attachments are refused."
+    },
+    "Task": {
+      "type": "object",
+      "properties": {
+        "row": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "The open item, or the dated row itself when it has no open item"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "item",
+                "date"
+              ],
+              "description": "date: a dated row without an open item. It takes none of the steps"
+            },
+            "record_id": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "Opaque reference"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "What GET /events/{id} opens. Null when there is nothing to open"
+            },
+            "row_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "title": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "neutral_key": {
+                      "type": "string",
+                      "pattern": "^[a-z_.]{1,100}$"
+                    }
+                  },
+                  "required": [
+                    "neutral_key"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "type": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "compliance",
+                    "identity_document",
+                    "warranty",
+                    "return",
+                    "bill",
+                    "contract",
+                    "health",
+                    "appointment",
+                    "birthday",
+                    "contact",
+                    "points"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "service": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^SVC-(0[1-9]|1[0-3])$"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "person": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "store": {
+              "type": "string",
+              "enum": [
+                "log_entry",
+                "record",
+                "open_item",
+                "date",
+                "points",
+                "case",
+                "experience"
+              ],
+              "description": "Where the item belongs"
+            },
+            "state": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "open",
+                    "waiting",
+                    "done",
+                    "cancelled"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Null for a dated row without an open item"
+            },
+            "date_state": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "watching",
+                    "reminder",
+                    "done",
+                    "lapsed",
+                    "retired"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Null without a date. A date that passed is never done by itself"
+            },
+            "priority": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "high",
+                    "medium",
+                    "low"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "due": {
+              "anyOf": [
+                {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Null: no date, so it cannot be overdue"
+            },
+            "days_left": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Below zero once the day has passed"
+            },
+            "overdue": {
+              "type": "boolean"
+            },
+            "due_within_30_days": {
+              "type": "boolean"
+            },
+            "in_lead_window": {
+              "type": "boolean"
+            },
+            "remind_on": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The next active reminder"
+            },
+            "amount": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "amount": {
+                      "type": "string",
+                      "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                      "description": "Decimal number as text"
+                    },
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    }
+                  },
+                  "required": [
+                    "amount",
+                    "currency"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "amount_waits": {
+              "type": "boolean",
+              "description": "Another amount was named and waits for the person. It is not amount"
+            },
+            "waiting": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "on": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null when it may not be said here"
+                    },
+                    "since": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "next_review_on": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "last_check_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "on",
+                    "since",
+                    "next_review_on",
+                    "last_check_at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "repeats": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "every": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 99
+                    },
+                    "unit": {
+                      "type": "string",
+                      "enum": [
+                        "day",
+                        "week",
+                        "month",
+                        "year"
+                      ]
+                    },
+                    "from": {
+                      "type": "string",
+                      "enum": [
+                        "due",
+                        "done"
+                      ],
+                      "description": "The next date is one step after the due date, or after the day it was done"
+                    },
+                    "stated": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "by": {
+                              "type": "string",
+                              "enum": [
+                                "document",
+                                "person"
+                              ]
+                            },
+                            "on": {
+                              "type": "string",
+                              "format": "date"
+                            }
+                          },
+                          "required": [
+                            "by",
+                            "on"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Null: nobody confirmed it, and no next item is made"
+                    }
+                  },
+                  "required": [
+                    "every",
+                    "unit",
+                    "from",
+                    "stated"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "case": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                      "description": "Opaque reference"
+                    },
+                    "title": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "text"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "neutral_key": {
+                              "type": "string",
+                              "pattern": "^[a-z_.]{1,100}$"
+                            }
+                          },
+                          "required": [
+                            "neutral_key"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "provider": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "source_alias": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    "task_open": {
+                      "type": "boolean",
+                      "description": "The task stays open there until a change of it is approved and written"
+                    },
+                    "last_read_at": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "source_alias",
+                    "task_open",
+                    "last_read_at"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The task that a provider holds for the item"
+            },
+            "difference_open": {
+              "type": "boolean",
+              "description": "Aidar and the provider hold two values. The earlier date holds until then"
+            },
+            "possibly_same": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                      "description": "Opaque reference"
+                    },
+                    "title": {
+                      "anyOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "text": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 500
+                            }
+                          },
+                          "required": [
+                            "text"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "neutral_key": {
+                              "type": "string",
+                              "pattern": "^[a-z_.]{1,100}$"
+                            }
+                          },
+                          "required": [
+                            "neutral_key"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Another open item for the same period. Nothing proves that the two are one, so both stay"
+            },
+            "closed": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "on": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "by": {
+                      "type": "string",
+                      "enum": [
+                        "user",
+                        "client",
+                        "job"
+                      ]
+                    },
+                    "self": {
+                      "type": "boolean",
+                      "description": "The signed-in person, or a client of theirs"
+                    },
+                    "reason": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Why it was cancelled, or the note of who did it"
+                    },
+                    "evidence": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                          "description": "Opaque reference"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "Opens what shows that it is done. Null for a statement of the person"
+                    }
+                  },
+                  "required": [
+                    "on",
+                    "by",
+                    "self",
+                    "reason",
+                    "evidence"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only for an item that is done or cancelled, as state says"
+            },
+            "next_action": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "label_key": {
+                      "type": "string",
+                      "pattern": "^[a-z_.]{1,100}$"
+                    },
+                    "kind": {
+                      "type": "string",
+                      "pattern": "^[a-z_]{1,64}$"
+                    }
+                  },
+                  "required": [
+                    "label_key",
+                    "kind"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "opens": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "proposal",
+                    "claim",
+                    "renewal",
+                    "amount",
+                    "appointment",
+                    "difference",
+                    "item",
+                    "file",
+                    "link",
+                    "line",
+                    "source"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "The proposal, the statement, the event (renewal, amount, appointment, difference), the open item, the item of the Inbox, the link, the exception line or the source"
+                }
+              },
+              "required": [
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false,
+              "description": "Left out when the row leads nowhere"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "record_id",
+            "row_version",
+            "title",
+            "type",
+            "service",
+            "person",
+            "store",
+            "state",
+            "date_state",
+            "priority",
+            "due",
+            "days_left",
+            "overdue",
+            "due_within_30_days",
+            "in_lead_window",
+            "remind_on",
+            "amount",
+            "amount_waits",
+            "waiting",
+            "repeats",
+            "case",
+            "provider",
+            "difference_open",
+            "possibly_same",
+            "closed",
+            "next_action"
+          ],
+          "additionalProperties": false
+        },
+        "steps": {
+          "type": "object",
+          "properties": {
+            "correct": {
+              "type": "object",
+              "properties": {
+                "allowed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "allowed"
+              ],
+              "additionalProperties": false,
+              "description": "The text, the type, the date, the amount, the repetition and the case. Without it the record corrects them"
+            },
+            "priority": {
+              "type": "object",
+              "properties": {
+                "allowed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "allowed"
+              ],
+              "additionalProperties": false
+            },
+            "waiting": {
+              "type": "object",
+              "properties": {
+                "allowed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "allowed"
+              ],
+              "additionalProperties": false
+            },
+            "done": {
+              "type": "object",
+              "properties": {
+                "allowed": {
+                  "type": "boolean"
+                },
+                "needs": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "vehicle_care",
+                        "settlement",
+                        "pending_writeback",
+                        "decision"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "What is missing when the word of the person is not enough"
+                }
+              },
+              "required": [
+                "allowed",
+                "needs"
+              ],
+              "additionalProperties": false
+            },
+            "cancel": {
+              "type": "object",
+              "properties": {
+                "allowed": {
+                  "type": "boolean"
+                },
+                "scope_needed": {
+                  "type": "boolean",
+                  "description": "Ask for this date or the whole series"
+                }
+              },
+              "required": [
+                "allowed",
+                "scope_needed"
+              ],
+              "additionalProperties": false
+            },
+            "reopen": {
+              "type": "object",
+              "properties": {
+                "allowed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "allowed"
+              ],
+              "additionalProperties": false
+            },
+            "withdraw": {
+              "type": "object",
+              "properties": {
+                "allowed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "allowed"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "correct",
+            "priority",
+            "waiting",
+            "done",
+            "cancel",
+            "reopen",
+            "withdraw"
+          ],
+          "additionalProperties": false
+        },
+        "versions": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "row_version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "recorded_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "actor": {
+                "type": "string",
+                "enum": [
+                  "user",
+                  "client",
+                  "job"
+                ]
+              },
+              "self": {
+                "type": "boolean"
+              },
+              "change": {
+                "type": "object",
+                "properties": {
+                  "key": {
+                    "type": "string",
+                    "pattern": "^[a-z_.]{1,100}$"
+                  },
+                  "params": {
+                    "type": "object",
+                    "propertyNames": {
+                      "type": "string"
+                    },
+                    "additionalProperties": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "required": [
+                  "key"
+                ],
+                "additionalProperties": false
+              },
+              "fields": {
+                "maxItems": 20,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label_key": {
+                      "type": "string",
+                      "pattern": "^[a-z_.]{1,100}$"
+                    },
+                    "before": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "after": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "label_key",
+                    "before",
+                    "after"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "row_version",
+              "recorded_at",
+              "actor",
+              "self",
+              "change",
+              "fields",
+              "reason"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The newest first"
+        },
+        "earlier": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "Opaque reference"
+                },
+                "due": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "due"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The item before it, for one that repeats"
+        },
+        "next": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "Opaque reference"
+                },
+                "due": {
+                  "anyOf": [
+                    {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "due"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "row",
+        "steps",
+        "versions",
+        "earlier",
+        "next"
+      ],
+      "additionalProperties": false
+    },
+    "Tasks": {
+      "type": "object",
+      "properties": {
+        "group": {
+          "type": "string",
+          "enum": [
+            "all",
+            "due_30",
+            "overdue",
+            "waiting",
+            "closed"
+          ]
+        },
+        "numbers": {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "due_30": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "overdue": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "waiting": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "closed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "all",
+            "due_30",
+            "overdue",
+            "waiting",
+            "closed"
+          ],
+          "additionalProperties": false,
+          "description": "The rows of every group"
+        },
+        "writeback": {
+          "anyOf": [
+            {
+              "type": "object",
+              "properties": {
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "oldest_on": {
+                  "type": "string",
+                  "format": "date"
+                },
+                "priority": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "high",
+                        "medium",
+                        "low"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "count",
+                "oldest_on",
+                "priority"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "All changes that wait to be written at a provider, as one row. Null when there is none"
+        },
+        "rows": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "The open item, or the dated row itself when it has no open item"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "item",
+                  "date"
+                ],
+                "description": "date: a dated row without an open item. It takes none of the steps"
+              },
+              "record_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "Opaque reference"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What GET /events/{id} opens. Null when there is nothing to open"
+              },
+              "row_version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "title": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 500
+                      }
+                    },
+                    "required": [
+                      "text"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "neutral_key": {
+                        "type": "string",
+                        "pattern": "^[a-z_.]{1,100}$"
+                      }
+                    },
+                    "required": [
+                      "neutral_key"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "type": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "compliance",
+                      "identity_document",
+                      "warranty",
+                      "return",
+                      "bill",
+                      "contract",
+                      "health",
+                      "appointment",
+                      "birthday",
+                      "contact",
+                      "points"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "service": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^SVC-(0[1-9]|1[0-3])$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "person": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "store": {
+                "type": "string",
+                "enum": [
+                  "log_entry",
+                  "record",
+                  "open_item",
+                  "date",
+                  "points",
+                  "case",
+                  "experience"
+                ],
+                "description": "Where the item belongs"
+              },
+              "state": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "waiting",
+                      "done",
+                      "cancelled"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null for a dated row without an open item"
+              },
+              "date_state": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "watching",
+                      "reminder",
+                      "done",
+                      "lapsed",
+                      "retired"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null without a date. A date that passed is never done by itself"
+              },
+              "priority": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "high",
+                      "medium",
+                      "low"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "due": {
+                "anyOf": [
+                  {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null: no date, so it cannot be overdue"
+              },
+              "days_left": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Below zero once the day has passed"
+              },
+              "overdue": {
+                "type": "boolean"
+              },
+              "due_within_30_days": {
+                "type": "boolean"
+              },
+              "in_lead_window": {
+                "type": "boolean"
+              },
+              "remind_on": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The next active reminder"
+              },
+              "amount": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "amount": {
+                        "type": "string",
+                        "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                        "description": "Decimal number as text"
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      }
+                    },
+                    "required": [
+                      "amount",
+                      "currency"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "amount_waits": {
+                "type": "boolean",
+                "description": "Another amount was named and waits for the person. It is not amount"
+              },
+              "waiting": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "on": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Null when it may not be said here"
+                      },
+                      "since": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "next_review_on": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "last_check_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "on",
+                      "since",
+                      "next_review_on",
+                      "last_check_at"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "repeats": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "every": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 99
+                      },
+                      "unit": {
+                        "type": "string",
+                        "enum": [
+                          "day",
+                          "week",
+                          "month",
+                          "year"
+                        ]
+                      },
+                      "from": {
+                        "type": "string",
+                        "enum": [
+                          "due",
+                          "done"
+                        ],
+                        "description": "The next date is one step after the due date, or after the day it was done"
+                      },
+                      "stated": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "by": {
+                                "type": "string",
+                                "enum": [
+                                  "document",
+                                  "person"
+                                ]
+                              },
+                              "on": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "by",
+                              "on"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Null: nobody confirmed it, and no next item is made"
+                      }
+                    },
+                    "required": [
+                      "every",
+                      "unit",
+                      "from",
+                      "stated"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "case": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                        "description": "Opaque reference"
+                      },
+                      "title": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              }
+                            },
+                            "required": [
+                              "text"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "neutral_key": {
+                                "type": "string",
+                                "pattern": "^[a-z_.]{1,100}$"
+                              }
+                            },
+                            "required": [
+                              "neutral_key"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "provider": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "source_alias": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "task_open": {
+                        "type": "boolean",
+                        "description": "The task stays open there until a change of it is approved and written"
+                      },
+                      "last_read_at": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "source_alias",
+                      "task_open",
+                      "last_read_at"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The task that a provider holds for the item"
+              },
+              "difference_open": {
+                "type": "boolean",
+                "description": "Aidar and the provider hold two values. The earlier date holds until then"
+              },
+              "possibly_same": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                        "description": "Opaque reference"
+                      },
+                      "title": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "text": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 500
+                              }
+                            },
+                            "required": [
+                              "text"
+                            ],
+                            "additionalProperties": false
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "neutral_key": {
+                                "type": "string",
+                                "pattern": "^[a-z_.]{1,100}$"
+                              }
+                            },
+                            "required": [
+                              "neutral_key"
+                            ],
+                            "additionalProperties": false
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Another open item for the same period. Nothing proves that the two are one, so both stay"
+              },
+              "closed": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "on": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "by": {
+                        "type": "string",
+                        "enum": [
+                          "user",
+                          "client",
+                          "job"
+                        ]
+                      },
+                      "self": {
+                        "type": "boolean",
+                        "description": "The signed-in person, or a client of theirs"
+                      },
+                      "reason": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 500
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Why it was cancelled, or the note of who did it"
+                      },
+                      "evidence": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                            "description": "Opaque reference"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Opens what shows that it is done. Null for a statement of the person"
+                      }
+                    },
+                    "required": [
+                      "on",
+                      "by",
+                      "self",
+                      "reason",
+                      "evidence"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Only for an item that is done or cancelled, as state says"
+              },
+              "next_action": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "label_key": {
+                        "type": "string",
+                        "pattern": "^[a-z_.]{1,100}$"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "pattern": "^[a-z_]{1,64}$"
+                      }
+                    },
+                    "required": [
+                      "label_key",
+                      "kind"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "opens": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "proposal",
+                      "claim",
+                      "renewal",
+                      "amount",
+                      "appointment",
+                      "difference",
+                      "item",
+                      "file",
+                      "link",
+                      "line",
+                      "source"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "The proposal, the statement, the event (renewal, amount, appointment, difference), the open item, the item of the Inbox, the link, the exception line or the source"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false,
+                "description": "Left out when the row leads nowhere"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "record_id",
+              "row_version",
+              "title",
+              "type",
+              "service",
+              "person",
+              "store",
+              "state",
+              "date_state",
+              "priority",
+              "due",
+              "days_left",
+              "overdue",
+              "due_within_30_days",
+              "in_lead_window",
+              "remind_on",
+              "amount",
+              "amount_waits",
+              "waiting",
+              "repeats",
+              "case",
+              "provider",
+              "difference_open",
+              "possibly_same",
+              "closed",
+              "next_action"
+            ],
+            "additionalProperties": false
+          },
+          "description": "The nearest date first and those without one last. For closed the newest first"
+        }
+      },
+      "required": [
+        "group",
+        "numbers",
+        "writeback",
+        "rows"
+      ],
+      "additionalProperties": false
     },
     "ToolResult": {
       "type": "object",

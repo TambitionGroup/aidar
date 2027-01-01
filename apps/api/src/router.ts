@@ -12,6 +12,7 @@ import {
   RequestKey,
   type Schema,
   schemas,
+  TaskGroup,
   WriterFunction,
 } from "@aidar/contracts";
 import type { Principal } from "@aidar/data-access";
@@ -81,7 +82,7 @@ async function userRoute(call: Call): Promise<Response> {
 }
 
 const PARAMETER: Record<string, Schema<string>> = {
-  ...{ Id, Cursor, Bucket: ListBucket, WriterFunction, LocalDate, LogKind, ActivityGroup, DeviceClass },
+  ...{ Id, Cursor, Bucket: ListBucket, WriterFunction, LocalDate, LogKind, ActivityGroup, DeviceClass, TaskGroup },
 };
 /** Checks the parameters of the path and returns those of the query. An unknown or repeated one is refused. */
 function readParameters({ url, operation, params }: Call): Record<string, string> {

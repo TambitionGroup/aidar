@@ -1,7 +1,6 @@
 export const corePending = {
   tools: ["claim_intake", "submit_findings", "list_pending_actions", "report_effect", "publish_brief"],
   routes: [
-    "get /api/v1/tasks",
     "get /api/v1/agenda",
     "get /api/v1/services",
     "get /api/v1/inbox",

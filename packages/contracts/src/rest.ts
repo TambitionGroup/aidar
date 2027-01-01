@@ -20,7 +20,8 @@ export type Param = {
     | "LocalDate"
     | "LogKind"
     | "ActivityGroup"
-    | "DeviceClass";
+    | "DeviceClass"
+    | "TaskGroup";
 };
 export type Operation = {
   id: string;

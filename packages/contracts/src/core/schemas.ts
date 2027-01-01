@@ -26,10 +26,12 @@ import {
 } from "../base.ts";
 import { SCOPES } from "../tools.ts";
 import { Activity, Changes, DailyLog, LogSummary, PatchSettingsInput, SettingsReceipt } from "./log.ts";
-import { Action, BUCKETS, counts, Service, Title } from "./parts.ts";
+import { Action, BUCKETS, counts, Opens, Service, Title } from "./parts.ts";
+import { ChangeItemInput, ItemReceipt, Task, Tasks } from "./work.ts";
 
 export { Activity, ActivityGroup, DailyLog, DeviceClass, LogKind } from "./log.ts";
 export { BUCKETS } from "./parts.ts";
+export { TaskGroup } from "./work.ts";
 
 // Session and identity
 const Person = object({
@@ -203,6 +205,7 @@ const Item = object({
   remind_on: LocalDate.nullable().describe("Day of the next active reminder"),
   reason: Phrase,
   next_action: Action.nullable(),
+  opens: Opens.optional(),
   secondary_action: Action.nullable(),
   evidence_count: Total,
   waiting_party: Label.nullable(),
@@ -568,6 +571,7 @@ export const coreSchemas = {
   Activity,
   AmountReceipt,
   Attention,
+  ChangeItemInput,
   ChooseAmountInput,
   Clients,
   CloseExceptionInput,
@@ -586,6 +590,7 @@ export const coreSchemas = {
   GetReceiptInput,
   Home,
   HomeCounts,
+  ItemReceipt,
   NoInput,
   PatchEventInput,
   PatchSettingsInput,
@@ -597,6 +602,8 @@ export const coreSchemas = {
   SetWriterInput,
   SettingsReceipt,
   SubmitEventInput,
+  Task,
+  Tasks,
   ToolResult,
   WriterReceipt,
   CloseAccountInput,

@@ -67,10 +67,6 @@
   ],
   "routes": [
     {
-      "name": "get /api/v1/tasks",
-      "reason": "Added by the step that builds it, with the other routes of its section"
-    },
-    {
       "name": "get /api/v1/agenda",
       "reason": "Added by the step that builds it, with the other routes of its section"
     },

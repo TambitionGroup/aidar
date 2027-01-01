@@ -44,6 +44,18 @@ export const Money = object({ amount: Decimal, currency: z.string().regex(/^[A-Z
 export const Cursor = z.string().min(1).max(2000);
 export const Provider = z.enum(["google", "microsoft"]);
 
+/** The text of a record, or the neutral words in its place */
+export const Title = z.union([object({ text: Text }), object({ neutral_key: z.string().regex(/^[a-z_.]{1,100}$/) })]);
+/** A record that may be the same as the one that is entered or changed */
+export const Similar = object({
+  kind: z.string().regex(/^[a-z_]{1,64}$/),
+  id: Id,
+  title: Title,
+  date: LocalDate.nullable(),
+  amount: Money.nullable(),
+  evidence: z.enum(["document", "statement", "none"]).describe("What supports it"),
+});
+
 // Counts and coverage (section 05B, A2)
 export const gapRefs = z.array(Id);
 export const Count = z.union([
@@ -107,6 +119,7 @@ export const Issue = object({
 export const ClaimState = z.enum(["proposed", "confirmed", "disputed", "declined", "superseded"]);
 export const EventState = z.enum(["proposed", "awaiting_decision"]);
 export const ExceptionState = z.enum(["open", "resolved"]);
+export const ItemState = z.enum(["open", "waiting", "done", "cancelled", "withdrawn"]);
 export const Disposition = z.enum(["accept", "correct", "defer", "reject", "undo"]);
 export const editable = {
   due: LocalDate.nullable().optional(),
@@ -129,7 +142,7 @@ export const ErrorResult = z.union([
       row_version: Version,
       fields: object({
         ...editable,
-        state: z.union([EventState, ClaimState, ExceptionState]).optional(),
+        state: z.union([EventState, ClaimState, ExceptionState, ItemState]).optional(),
         reason: z
           .string()
           .regex(/^[a-z_]{1,64}$/)
@@ -154,6 +167,14 @@ export const ErrorResult = z.union([
           .max(50)
           .optional()
           .describe("The amounts of an event as they are now"),
+        similar: z
+          .array(Similar)
+          .max(5)
+          .optional()
+          .describe("Records that may be the same and that the screen did not name. Nothing was saved"),
+        open_item: object({ id: Id, title: Title })
+          .optional()
+          .describe("Another item of this event is open, so the closed one cannot be opened again"),
       }),
     }).describe("Present values of the refused fields, read under the caller's own rights"),
   }),

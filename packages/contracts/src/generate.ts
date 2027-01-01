@@ -23,6 +23,7 @@ import {
   readBody,
   type SchemaName,
   schemas,
+  TaskGroup,
   toolOutput,
   WriterFunction,
   writeBody,
@@ -65,6 +66,7 @@ const paramSchemas = {
   LogKind,
   ActivityGroup,
   DeviceClass,
+  TaskGroup,
 } satisfies Record<Param["schema"], z.ZodType>;
 
 const header = (name: string, schema: Json, description: string) => ({
