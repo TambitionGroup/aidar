@@ -50,10 +50,14 @@ declare
   s record;
   r record;
   v_health boolean;
+  v_lost   boolean;
 begin
   select * into s from report.record_state(p_kind, p_id);
   if not found or not s.current then return null; end if;
   v_health := s.person is not null;
+  -- The words of an open item go with its last source, unless a person wrote or approved them. Its type and its day stay.
+  v_lost := p_kind = 'obligation' and s.lost is not null and not exists (select 1 from life.obligation o join life.event_version v on v.event_id = o.event_id
+    where o.obligation_id = p_id and v.actor_kind = 'user');
   if p_kind = 'event' then
     select e.kind as type, e.service_code as service, e.state, v.title, to_jsonb(v.due_on) as due, v.starts_at, v.ends_at, null::text as waiting_on into strict r
     from life.event e join life.event_version v on v.event_id = e.event_id and v.version_no = e.row_version where e.event_id = p_id;
@@ -72,12 +76,12 @@ begin
   end if;
   return jsonb_build_object('record', jsonb_build_object('kind', p_kind, 'id', p_id, 'version', s.version),
     'title', case when p_kind = 'exception' then jsonb_build_object('neutral_key', case r.type when 'held_message' then 'title.message_waits' else 'title.processing_failure' end)
-      when not v_health then jsonb_build_object('text', r.title) when p_kind = 'event' then life.neutral_title(p_id)
+      when v_lost and not v_health then '{"neutral_key": "title.source_unavailable"}' when not v_health then jsonb_build_object('text', r.title) when p_kind = 'event' then life.neutral_title(p_id)
       when p_kind = 'proposal' then '{"neutral_key": "title.health_change"}' else '{"neutral_key": "title.health_follow_up"}' end,
     'type', r.type, 'service', r.service, 'state', r.state, 'buckets', to_jsonb(coalesce(p_buckets, '{}')), 'due', r.due, 'starts_at', r.starts_at, 'ends_at', r.ends_at,
     'remind_on', (select min(coalesce(m.remind_on, (m.remind_at at time zone p_zone)::date)) from life.reminder m
       where m.state = 'active' and case p_kind when 'event' then m.event_id = p_id when 'obligation' then m.obligation_id = p_id end),
-    'waiting_on', case when not v_health then r.waiting_on end,
+    'waiting_on', case when not v_health and not v_lost then r.waiting_on end,
     'facts', case when p_kind = 'event' then (select coalesce(jsonb_agg(f - 'state' - 'evidence' order by n), '[]')
       from jsonb_array_elements(life.event_detail(p_id, p_at, p_zone) -> 'facts') with ordinality x (f, n) where f ->> 'state' in ('current', 'missing')) else '[]' end,
     'changed_at', p_changed, 'people', to_jsonb(array_remove(array[s.person], null)),

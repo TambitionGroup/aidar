@@ -98,9 +98,10 @@ describe("Activity and the service", () => {
     ] as const) {
       await open(`/activity?group=${group}`);
       expect(await rows(page, table).count()).toBe((await given(group)).rows.length);
-      const first = (await rows(page, table).first().innerText()).replace(/\s+/g, " ");
-      expect(first).toContain(words);
-      expect(first).toContain("You");
+      // The clock stands still here, so the sign-in and the answer have one time and their order says nothing.
+      const line = rows(page, table).filter({ hasText: words });
+      expect(await line.count()).toBe(1);
+      expect(await line.innerText()).toContain("You");
       await sound(page);
     }
   });

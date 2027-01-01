@@ -183,6 +183,61 @@ describe("what changed since a moment", () => {
   });
 });
 
+describe("a record whose sources cannot be used any more", () => {
+  const availability = (name: string, value: string) =>
+    db.admin.query("update source.evidence set availability = $2 where evidence_id = $1", [
+      id(`evidence/${name}`),
+      value,
+    ]);
+  async function sourced(name: string) {
+    await put(db.admin, "source.evidence", {
+      ...{ tenant_id: a.tenant, evidence_id: id(`evidence/${name}`), kind: "mail_reference", message_ref: name },
+      ...{ connection_id: id("SRC-A-GMAIL"), message_revision: "1" },
+    });
+    await appointment(name, "2027-02-20T10:00:00-05:00");
+    await put(db.admin, "life.event_evidence", {
+      ...{ tenant_id: a.tenant, event_evidence_id: id(`link/${name}`), event_id: id(name), role: "support" },
+      evidence_id: id(`evidence/${name}`),
+    });
+    return id(name);
+  }
+  it.each(["revoked", "suppressed"])(
+    "is not given when they are %s, and comes back with one of them",
+    async (value) => {
+      const event = await sourced("EV-SOURCE");
+      expect(ids(await find())).toContain(event);
+      await availability("EV-SOURCE", value);
+      const rows = await find();
+      expect(ids(rows)).not.toContain(event);
+      expect(JSON.stringify(rows)).not.toContain("EV-SOURCE");
+      await availability("EV-SOURCE", "available");
+      expect(ids(await find())).toContain(event);
+    },
+  );
+  it("is an open item with its type and its day, and without its words unless a person wrote them", async () => {
+    const event = await sourced("EV-DUE");
+    const more = { event_id: event, state: "waiting", waiting_on: "Sample Insurance", due_on: "2027-02-20" };
+    const item = await openItem("ITEM-DUE", more);
+    await availability("EV-DUE", "revoked");
+    const row = async () => (await find({ kinds: ["obligation"] })).find((r) => r.record.id === item) as Row;
+    expect(await row()).toMatchObject({
+      ...{ title: { neutral_key: "title.source_unavailable" }, type: "follow_up", due: "2027-02-20", state: "waiting" },
+      ...{ waiting_on: null, evidence: [], sources: [] },
+    });
+    // The document behind a closing or a repetition is no source of the item.
+    await put(db.admin, "source.evidence", {
+      ...{ tenant_id: a.tenant, evidence_id: id("evidence/closing"), kind: "mail_reference", message_ref: "closing" },
+      ...{ connection_id: id("SRC-A-GMAIL"), message_revision: "1" },
+    });
+    await db.admin.query("update life.obligation set closure_evidence_id = $2 where obligation_id = $1", [
+      ...[item, id("evidence/closing")],
+    ]);
+    expect((await row()).title).toEqual({ neutral_key: "title.source_unavailable" });
+    await db.admin.query("update life.event_version set actor_kind = 'user' where event_id = $1", [event]);
+    expect(await row()).toMatchObject({ title: { text: "Sample item ITEM-DUE" }, waiting_on: "Sample Insurance" });
+  });
+});
+
 describe("a record about somebody's health", () => {
   it("has a neutral title and its person, and is given only with the right to read", async () => {
     const own = await openItem("H-OWN", { domain: "health", health_subject_id: a.self, waiting_on: "Dr. Sample" });

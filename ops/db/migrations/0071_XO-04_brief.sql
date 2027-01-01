@@ -113,7 +113,9 @@ language sql immutable set search_path = pg_catalog, report, pg_temp as $$
 $$;
 
 -- A record as the caller may read it now: its version, the person whose health it is about, and the evidence that stands.
--- lost is the last change of its evidence when none is left. current is false for what was withdrawn or replaced.
+-- lost is the last change of its evidence when none is left. current is false for what was withdrawn or replaced, and for
+-- what names sources of which none can be used (folder rule 16). Three stand without: an open item, because its day stays,
+-- a proposal that a person approved, and an urgent mark. What names no source stands.
 create function report.record_state(p_kind text, p_id uuid) returns table(version integer, person uuid, evidence uuid[], lost xid8, current boolean)
 language sql stable set search_path = pg_catalog, report, pg_temp as $$
   with r as (
@@ -122,7 +124,7 @@ language sql stable set search_path = pg_catalog, report, pg_temp as $$
     from life.event e where p_kind = 'event' and e.event_id = p_id
     union all
     select o.row_version, o.health_subject_id, true,
-      array(select x.evidence_id from life.event_evidence x where x.event_id = o.event_id union select o.closure_evidence_id where o.closure_evidence_id is not null)
+      array(select x.evidence_id from life.event_evidence x where x.event_id = o.event_id)
     from life.obligation o where p_kind = 'obligation' and o.obligation_id = p_id
     union all
     select x.row_version, x.health_subject_id, x.state <> 'withdrawn', life.proposal_sources(x.proposal_id)
@@ -130,7 +132,7 @@ language sql stable set search_path = pg_catalog, report, pg_temp as $$
     union all
     select c.row_version, c.health_subject_id, c.state <> 'superseded', array[c.evidence_id] from life.readable_claim c where p_kind = 'claim' and c.claim_id = p_id
     union all
-    select f.row_version, f.health_subject_id, true, '{}' from ops.exception f where p_kind = 'exception' and f.exception_id = p_id
+    select f.row_version, f.health_subject_id, true, case when f.kind <> 'marked_urgent_unplaced' then array_remove(array[f.evidence_id], null) else '{}' end from ops.exception f where p_kind = 'exception' and f.exception_id = p_id
     union all
     -- A fact that a person decided stands by that decision. Any other stands by its evidence.
     select null, e.health_subject_id, v.superseded_at is null and v.state in ('confirmed', 'disputed') and (v.written_by_decision is not null
@@ -138,10 +140,10 @@ language sql stable set search_path = pg_catalog, report, pg_temp as $$
       case when v.written_by_decision is null then array(select b.evidence_id from knowledge.edge_basis b where b.edge_version_id = v.edge_version_id and b.role = 'supports') else '{}' end
     from knowledge.edge_version v join knowledge.typed_edge e on e.edge_id = v.edge_id where p_kind = 'fact' and v.edge_version_id = p_id
   )
-  select r.version, r.person, array(select distinct s.evidence_id from source.evidence s where s.evidence_id = any (r.evidence) and report.is_usable(s, p_kind) order by 1),
-    case when not exists (select 1 from source.evidence s where s.evidence_id = any (r.evidence) and report.is_usable(s, p_kind))
-      then (select s.row_xid from source.evidence s where s.evidence_id = any (r.evidence) order by s.row_xid desc limit 1) end, r.current
-  from r
+  select r.version, r.person, u.evidence,
+    case when u.evidence = '{}' then (select s.row_xid from source.evidence s where s.evidence_id = any (r.evidence) order by s.row_xid desc limit 1) end,
+    r.current and (r.evidence = '{}' or u.evidence <> '{}' or p_kind in ('obligation', 'proposal'))
+  from r cross join lateral (select array(select distinct s.evidence_id from source.evidence s where s.evidence_id = any (r.evidence) and report.is_usable(s, p_kind) order by 1) as evidence) u
 $$;
 
 -- Every record that an edition names, with its place in the call and the person of its part. The lead comes first.
@@ -466,8 +468,8 @@ begin
 
   -- No rule changes from here to the end, so that the check and every line use one version of it.
   perform pg_advisory_xact_lock_shared(hashtextextended(jsonb_build_array('rules', access.ctx_tenant())::text, 0));
-  -- Every named record as it is now, in the transaction that stores the text. One that lost its evidence before the cutoff
-  -- was read without it. One that lost it since was read with it.
+  -- Every named record as it is now, in the transaction that stores the text. An open item that lost its
+  -- evidence before the cutoff was read without its words. One that lost it since was read with them.
   select coalesce(jsonb_object_agg(n.kind || ':' || n.id, jsonb_build_object('version', s.version, 'person', s.person, 'evidence', to_jsonb(s.evidence),
       'stands', s.current and coalesce(s.lost < v_xid, true))), '{}') into v_states
   from (select distinct x.kind, x.id from report.named_records(i) x) n, report.record_state(n.kind, n.id) s;

@@ -294,15 +294,47 @@ describe("the records that a text names", () => {
     const many = Array.from({ length: 30 }, () => item("x", ref("event", randomUUID())));
     expect((await publish({ "MB-02": { general: written(many, null) } })).issues).toHaveLength(20);
   });
-  it("refuses a record whose source was withdrawn since the author read it, and takes it when it gathers again", async () => {
+  it("refuses a record when none of its sources can be used any more, however often the author gathers", async () => {
     const { record, evidence } = await eventFrom("EV-LOST");
     const value = await cutoff();
-    await availability(evidence, "revoked");
     const part = { "MB-03": { general: written([item("Sample", record)], null) } };
-    expect(await send(editionOf(value, part))).toEqual({
+    const refused = {
       ...{ outcome: "invalid", issues: [gone(["sections", 2, "general", "items", 0, "records", 0, record.id])] },
-    });
-    // From now on the record is read without that source, so its text holds nothing of it.
+    };
+    await availability(evidence, "revoked");
+    expect(await send(editionOf(value, part))).toEqual(refused);
+    await settled();
+    expect(await send(editionOf(await cutoff(), part))).toEqual(refused);
+    await availability(evidence, "suppressed");
+    await settled();
+    expect(await send(editionOf(await cutoff(), part))).toEqual(refused);
+    await availability(evidence, "available");
+    expect((await send(editionOf(await cutoff(), part))).outcome).toBe("committed");
+  });
+  it("refuses the line of a message whose source is gone, but never the line of an urgent mark", async () => {
+    const { evidence } = await eventFrom("EV-LINE");
+    const line = async (name: string, kind: string) => {
+      await put(db.admin, "ops.exception", {
+        ...{ tenant_id: a.tenant, exception_id: id(name), kind, object_kind: "evidence", evidence_id: evidence },
+        ...{ connection_id: id("SRC-A-GMAIL"), source_ref: name, source_revision: "1" },
+      });
+      return ref("exception", id(name));
+    };
+    const [held, urgent] = [await line("line/held", "held_read"), await line("line/urgent", "marked_urgent_unplaced")];
+    await availability(evidence, "revoked");
+    await settled();
+    const answer = await publish({ "MB-10": { general: written([item("Both", held, urgent)], null) } });
+    expect(answer.issues).toEqual([gone(["sections", 9, "general", "items", 0, "records", 0, held.id])]);
+    const second = await publish({ "MB-10": { general: written([item("Urgent", urgent)], null) } });
+    expect(second.outcome).toBe("committed");
+  });
+  it("takes an open item whose source is gone, because its day stays, once the author read it without its words", async () => {
+    const { record, evidence } = await eventFrom("EV-ITEM");
+    const due = await openItem("ITEM-OF-EVENT", null, { event_id: record.id, due_on: "2027-02-20" });
+    const value = await cutoff();
+    await availability(evidence, "revoked");
+    const part = { "MB-05": { general: written([item("A follow-up is due on 20 February", due)], null) } };
+    expect((await send(editionOf(value, part))).outcome).toBe("invalid");
     await settled();
     expect((await send(editionOf(await cutoff(), part))).outcome).toBe("committed");
   });
