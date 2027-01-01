@@ -47,8 +47,8 @@ Nothing here is repaired. The full text stands in the review in pull request 12.
 
 | No. | Point | Due |
 | --- | --- | --- |
-| F05-1 | After a real refusal on a phone where somebody else is still signed in, "Use another account" opens Today of that person, without the sign-in page and the chooser. No access is gained. The button should end that session first, as "Change account" does. | **Before live use with a second listed person** |
-| F05-2 | The browser's own list of visited pages keeps the address with the number (seen in Chromium; Safari NOT_RUN). The number is no password. Either accept it, or let the service pass the number another way (A-84). The comment in `refusal.ts` still says "history": correct it with the next change of code. | Decision **before live use**, architecture |
+| F05-1 | After a real refusal on a phone where somebody else is still signed in, "Use another account" opens Today of that person, without the sign-in page and the chooser. No access is gained. The button ends that session first since UX-02, and stays on the page when it could not. | Done in UX-02 |
+| F05-2 | The browser's own list of visited pages keeps the address with the number (seen in Chromium; Safari NOT_RUN). The number is no password. Either accept it, or let the service pass the number another way (A-84). | Decision **before live use**, architecture |
 | F05-3 | After the end date the column "Now" says as a fact that Microsoft sign-in stops. It holds only if the secret was not renewed. | Next version |
 
 ## SCR-ALLOW and the lists in SCR-SOURCES

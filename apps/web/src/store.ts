@@ -299,7 +299,7 @@ export function createStore(onOtherPerson: () => void) {
     return "value" in sent && sent.value.data.state !== "not_started";
   }
 
-  const askForAnother = () => sessionStorage.setItem(ANOTHER, "1");
+  /** Ends the session of this browser, whoever holds it. With `another` the next sign-in asks which account. */
   async function signOut(another = false): Promise<boolean> {
     try {
       await write("/api/v1/session/logout");
@@ -307,7 +307,7 @@ export function createStore(onOtherPerson: () => void) {
       if (codeOf(error) !== "UNAUTHENTICATED") return false;
     }
     sessionStorage.removeItem(ACCOUNT);
-    if (another) askForAnother();
+    if (another) sessionStorage.setItem(ANOTHER, "1");
     clear(false);
     tabs?.postMessage(null);
     return true;
@@ -345,7 +345,7 @@ export function createStore(onOtherPerson: () => void) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    ...{ start, openList, open, change, send, readMail, see, signOut, askForAnother },
+    ...{ start, openList, open, change, send, readMail, see, signOut },
     wantsAnother: () => sessionStorage.getItem(ANOTHER) !== null,
     refresh: () => check(true),
     showNewer: () => state.newer && show(state.newer),

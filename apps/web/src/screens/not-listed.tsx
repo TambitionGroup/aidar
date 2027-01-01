@@ -69,6 +69,7 @@ function Refusal({ provider, entry, signIn }: Refused & { signIn: () => void }) 
   const { store, text } = useApp();
   const { t } = text;
   const [told, setTold] = useState<TextKey | null>(null);
+  const [failed, setFailed] = useState(false);
   const name = { provider: provider === "google" ? "Google" : "Microsoft" };
   const copy = async () => {
     try {
@@ -97,13 +98,19 @@ function Refusal({ provider, entry, signIn }: Refused & { signIn: () => void }) 
         <button
           type="button"
           className="button wide"
-          onClick={() => {
-            store.askForAnother();
-            signIn();
+          onClick={async () => {
+            // Somebody else may still be signed in on this phone. Their pages must not open for the one who was refused.
+            if (await store.signOut(true)) signIn();
+            else setFailed(true);
           }}
         >
           {t("use_another")}
         </button>
+        {failed && (
+          <p className="line tone-failed" role="alert">
+            {t("another_failed")}
+          </p>
+        )}
       </div>
     </>
   );
