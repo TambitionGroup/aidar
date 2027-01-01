@@ -160,6 +160,7 @@ export const changedFields = (kind: RecordKind): z.ZodType => {
 export const FieldValue = z.union([
   object({ text: Long }),
   object({ word: Word.describe("A fixed word, such as a type, a category or a state") }),
+  object({ service: Service }),
   object({ on: LocalDate }),
   object({ at: Instant }),
   object({ birthday: object({ month: z.int(), day: z.int(), year: z.int().nullable() }) }),

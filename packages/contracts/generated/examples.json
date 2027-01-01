@@ -439,6 +439,7 @@
           "difference_open": false,
           "possibly_same": null,
           "closed": null,
+          "said_through": null,
           "next_action": {
             "label_key": "action.open",
             "kind": "open"
@@ -475,7 +476,10 @@
         "first_proposed_at": "2027-02-12T09:20:00-05:00",
         "drops_at": null,
         "said": null,
-        "missing": [],
+        "missing": [
+          "record",
+          "target"
+        ],
         "similar": 0,
         "waits_because": null,
         "not_written_because": "no_writer",
