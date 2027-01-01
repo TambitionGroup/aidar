@@ -148,6 +148,12 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     if (result.outcome) throw refused(result);
     return answer(result);
   },
+  async getActivity({ app, person, query }) {
+    const { group = "", until = null, cursor = null } = query;
+    const { result } = await app.data.call(person, OPERATIONS.getActivity, { group, until, cursor });
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
   async listAttention({ app, person, query }) {
     const { snapshot = "", bucket = "", cursor = null } = query;
     const { result, context } = await app.data.call(person, OPERATIONS.listAttention, { snapshot, bucket, cursor });

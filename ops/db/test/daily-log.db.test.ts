@@ -27,7 +27,11 @@ type Entry = {
   next_action: { label_key: string; kind: string } | null;
   corrects: string | null;
 };
-type Group = { outcome: string; total: number; items: { record_id: string; title: object; next: Phrase }[] };
+type Group = {
+  outcome: string;
+  total: number;
+  items: { record_id: string; title: object; next: Phrase; next_action: { kind: string } | null }[];
+};
 type Log = {
   date: string;
   zone: string;
@@ -92,15 +96,15 @@ describe("the evening of 12 February", () => {
     const found = (outcomes ?? []).map((g) => [
       g.outcome,
       g.total,
-      g.items.map((i) => `${names.get(i.record_id)}: ${i.next.key}`).sort(),
+      g.items.map((i) => `${names.get(i.record_id)}: ${i.next.key}, ${i.next_action?.kind}`).sort(),
     ]);
     expect(found).toEqual([
-      ["completed", 1, ["M1: next.nothing"]],
-      ["waiting", 1, ["M4: next.look_again"]],
-      ["failed", 1, ["PROP-PREP: next.stays_open"]],
-      ["deferred", 1, ["M2: next.remind"]],
-      ["pending", 2, ["CLAIM-ACT-1: next.your_answer", "M3: next.stays_open"]],
-      ["approval", 1, ["PROP-NW-SERIES: next.your_decision"]],
+      ["completed", 1, ["M1: next.nothing, open"]],
+      ["waiting", 1, ["M4: next.look_again, check_response"]],
+      ["failed", 1, ["PROP-PREP: next.stays_open, open_failure"]],
+      ["deferred", 1, ["M2: next.remind, open"]],
+      ["pending", 2, ["CLAIM-ACT-1: next.your_answer, review_claim", "M3: next.stays_open, open"]],
+      ["approval", 1, ["PROP-NW-SERIES: next.your_decision, review_change"]],
     ]);
     const deferred = outcomes?.find((g) => g.outcome === "deferred")?.items[0];
     expect(deferred?.next).toEqual({ key: "next.remind", params: { date: "2027-03-13" } });
