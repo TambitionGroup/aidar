@@ -2,7 +2,9 @@
 
 Thread A: DD-01, DD-02, PA-04, PA-02, PA-01, DD-03, DD-04. Baseline: PR 2 at d78508b for DD-01. Synthetic data only.
 
-## State on 31 December 2026: DD-01 is built and goes to its independent review
+## State on 1 January 2027: DD-01 passed its independent review and stops at the Owner gate
+
+Review round 1 of 3 passed at 3a7fb5b without a blocker. The full GitHub run at the same commit passed with 1,482 tests. Nothing but these notes changed after it.
 
 | Part of DD-01 | Migration | State |
 | --- | --- | --- |
@@ -37,7 +39,7 @@ All of this is simulation in a local PostgreSQL 18 container.
 | Mutation checks: 21 changes of the migrations, one at a time (closing a run, health marker, version views, family roles, sections of a brief, rules, settings, journal, period summaries, source ledger) | 19 were found at once. The other two were both in access.run_is_whole. Two tests were added, and now all 21 are found. |
 | Upgrade of a database with rows of the slice, from 0019 to 0026 | PASSED, 234 rows in 44 tables, no row changed |
 | Type check, lint, scan, contracts, fixtures, build | PASSED |
-| Full run on GitHub, with the interface tests | See pull request 10 |
+| Full run on GitHub at 3a7fb5b, with the interface tests | PASSED, 1,482 tests |
 | Neon test project | NOT_RUN for this step |
 
 The tests of 0025 were written before its migration, but they ran for the first time after it. The mutation checks stand in for the missing first failure.
@@ -70,6 +72,18 @@ The test "an incremental census" in export.db.test.ts failed now and then on Git
 | 20 | Policies for the widget are not in ops.config | They come with UX-05 |
 | 21 | The restore drill compares restricting columns. Adding withdrawn versions of family rows and missing grants after a restore is not built | DD-05 and DD-06 |
 
+## Logged by the review of DD-01, none of them a blocker
+
+| No. | Point | Needed before |
+| --- | --- | --- |
+| L1 | Restore drill (drill.ts, restrict): a column whose restored and captured values are equal is skipped before its rule runs. With restored person X, captured person Y and health_also empty in both, X is lost from the marker. Skip health_also only when both marker columns are equal, and test it through restrict | DD-06 |
+| L2 | When verified_through is empty, a first completed range that starts after slots_from still moves it, so a run can be closed with earlier days unread (report_coverage, 0019) | XO-01, or a first real mailbox |
+| L3 | Only active sources count when a run is closed. An expired, paused or unverified source is ignored. The design must say which sources a run had to read | The first step that sets one of these states |
+| L4 | Event mode sees only failures that were reported. A notification that nobody reported does not stop closed | Design limit, noted |
+| L5 | Acts that only a person may do are not enforced by row policy: closing an urgent notice, turning a switch of ops.config on again, a decision on a proposal, rows of version and permission history. No route offers these writes to a client today | PA-02 and OP-02 |
+| L6 | An editor of a family space can name another workspace as contributor of a row. The write function must bind it to the writer | OP-07 |
+| L7 | Four rules are right but have no denial test: add_own_actor on ops.version_history, own_pin, the user-only condition on wiki_authored_section, and the owner_account_id filter in access.run_is_whole | The next step that changes one of them, DD-02 at the latest |
+
 ## Next action
 
-The independent review of DD-01, range 2a267c3 to the head of this branch. Then stop at the Owner gate. DD-02 belongs to the next stage. It starts with N177, N187, N188 and row A-77.
+Wait for the Owner gate of stage 1. DD-02 belongs to the next stage. It starts with N177, N187, N188, row A-77 and the four tests of L7.
