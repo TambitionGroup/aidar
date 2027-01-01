@@ -115,7 +115,12 @@ const Row = object({
   first_proposed_at: Instant,
   drops_at: Instant.nullable().describe("Only for an appointment that was never approved"),
   said: Said.nullable(),
-  missing: z.array(Word).max(20).describe("The fields that an approval still needs"),
+  missing: z
+    .array(Word)
+    .max(20)
+    .describe(
+      "The fields that an approval still needs, by their names in the decision correct. For a change target is the calendar or the list, and record is the entry or open item that the person picks at the approval",
+    ),
   similar: Total.describe("Records that may be the same"),
   waits_because: z.enum(WAITS_BECAUSE).nullable().describe("Only while a switch of its kind is on"),
   not_written_because: z
@@ -248,7 +253,13 @@ export const Proposal = object({
     .nullable()
     .describe("The record that an approval changes, and whether it has a newer version than the one that was named"),
   choose_from: z
-    .array(object({ id: Id, title: Title }))
+    .array(
+      object({
+        field: Word.describe("The field of the decision correct that takes the choice"),
+        id: Id,
+        title: Title,
+      }),
+    )
     .max(20)
     .describe("Records to choose from when only a name was given"),
   similar: z.array(Similar).max(5),

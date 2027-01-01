@@ -1789,7 +1789,7 @@
                       "row_version"
                     ],
                     "additionalProperties": false,
-                    "description": "What is confirmed, corrected or withdrawn"
+                    "description": "What is confirmed, corrected or withdrawn. edge for a fact and a note, by POST /edges/{id}/decisions"
                   },
                   "title": {
                     "anyOf": [
@@ -2850,6 +2850,27 @@
             "reason"
           ],
           "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "action": {
+              "type": "string",
+              "const": "confirm"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991,
+              "description": "The version that the screen showed"
+            }
+          },
+          "required": [
+            "action",
+            "expected_version"
+          ],
+          "additionalProperties": false,
+          "description": "Makes an item that was said in an AI client the own one of the person. It changes no value"
         }
       ]
     },
@@ -5753,6 +5774,19 @@
                                 {
                                   "type": "object",
                                   "properties": {
+                                    "service": {
+                                      "type": "string",
+                                      "pattern": "^SVC-(0[1-9]|1[0-3])$"
+                                    }
+                                  },
+                                  "required": [
+                                    "service"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
                                     "on": {
                                       "type": "string",
                                       "format": "date"
@@ -6118,6 +6152,19 @@
                                   },
                                   "required": [
                                     "word"
+                                  ],
+                                  "additionalProperties": false
+                                },
+                                {
+                                  "type": "object",
+                                  "properties": {
+                                    "service": {
+                                      "type": "string",
+                                      "pattern": "^SVC-(0[1-9]|1[0-3])$"
+                                    }
+                                  },
+                                  "required": [
+                                    "service"
                                   ],
                                   "additionalProperties": false
                                 },
@@ -16395,6 +16442,19 @@
                       {
                         "type": "object",
                         "properties": {
+                          "service": {
+                            "type": "string",
+                            "pattern": "^SVC-(0[1-9]|1[0-3])$"
+                          }
+                        },
+                        "required": [
+                          "service"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
                           "on": {
                             "type": "string",
                             "format": "date"
@@ -16740,6 +16800,19 @@
                         },
                         "required": [
                           "word"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "service": {
+                            "type": "string",
+                            "pattern": "^SVC-(0[1-9]|1[0-3])$"
+                          }
+                        },
+                        "required": [
+                          "service"
                         ],
                         "additionalProperties": false
                       },
@@ -17693,7 +17766,8 @@
             "done",
             "cancelled",
             "reopened",
-            "withdrawn"
+            "withdrawn",
+            "confirmed"
           ]
         },
         "next_item": {
@@ -18126,7 +18200,7 @@
                 "type": "string",
                 "pattern": "^[a-z_]{1,64}$"
               },
-              "description": "The fields that an approval still needs"
+              "description": "The fields that an approval still needs, by their names in the decision correct. For a change target is the calendar or the list, and record is the entry or open item that the person picks at the approval"
             },
             "similar": {
               "type": "integer",
@@ -18241,6 +18315,19 @@
                         },
                         "required": [
                           "word"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "service": {
+                            "type": "string",
+                            "pattern": "^SVC-(0[1-9]|1[0-3])$"
+                          }
+                        },
+                        "required": [
+                          "service"
                         ],
                         "additionalProperties": false
                       },
@@ -18582,6 +18669,19 @@
                       {
                         "type": "object",
                         "properties": {
+                          "service": {
+                            "type": "string",
+                            "pattern": "^SVC-(0[1-9]|1[0-3])$"
+                          }
+                        },
+                        "required": [
+                          "service"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
                           "on": {
                             "type": "string",
                             "format": "date"
@@ -18910,6 +19010,19 @@
                         },
                         "required": [
                           "word"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "object",
+                        "properties": {
+                          "service": {
+                            "type": "string",
+                            "pattern": "^SVC-(0[1-9]|1[0-3])$"
+                          }
+                        },
+                        "required": [
+                          "service"
                         ],
                         "additionalProperties": false
                       },
@@ -19297,6 +19410,11 @@
           "items": {
             "type": "object",
             "properties": {
+              "field": {
+                "type": "string",
+                "pattern": "^[a-z_]{1,64}$",
+                "description": "The field of the decision correct that takes the choice"
+              },
               "id": {
                 "type": "string",
                 "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
@@ -19335,6 +19453,7 @@
               }
             },
             "required": [
+              "field",
               "id",
               "title"
             ],
@@ -20480,6 +20599,19 @@
                               {
                                 "type": "object",
                                 "properties": {
+                                  "service": {
+                                    "type": "string",
+                                    "pattern": "^SVC-(0[1-9]|1[0-3])$"
+                                  }
+                                },
+                                "required": [
+                                  "service"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
                                   "on": {
                                     "type": "string",
                                     "format": "date"
@@ -20815,6 +20947,19 @@
                               {
                                 "type": "object",
                                 "properties": {
+                                  "service": {
+                                    "type": "string",
+                                    "pattern": "^SVC-(0[1-9]|1[0-3])$"
+                                  }
+                                },
+                                "required": [
+                                  "service"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
                                   "on": {
                                     "type": "string",
                                     "format": "date"
@@ -21143,6 +21288,19 @@
                                 },
                                 "required": [
                                   "word"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "service": {
+                                    "type": "string",
+                                    "pattern": "^SVC-(0[1-9]|1[0-3])$"
+                                  }
+                                },
+                                "required": [
+                                  "service"
                                 ],
                                 "additionalProperties": false
                               },
@@ -22310,7 +22468,7 @@
                   "type": "string",
                   "pattern": "^[a-z_]{1,64}$"
                 },
-                "description": "The fields that an approval still needs"
+                "description": "The fields that an approval still needs, by their names in the decision correct. For a change target is the calendar or the list, and record is the entry or open item that the person picks at the approval"
               },
               "similar": {
                 "type": "integer",
@@ -23936,6 +24094,19 @@
               ],
               "description": "Only for an item that is done or cancelled, as state says"
             },
+            "said_through": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The client through which it was said, until the person confirms it"
+            },
             "next_action": {
               "anyOf": [
                 {
@@ -24022,6 +24193,7 @@
             "difference_open",
             "possibly_same",
             "closed",
+            "said_through",
             "next_action"
           ],
           "additionalProperties": false
@@ -24136,6 +24308,19 @@
                 "allowed"
               ],
               "additionalProperties": false
+            },
+            "confirm": {
+              "type": "object",
+              "properties": {
+                "allowed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "allowed"
+              ],
+              "additionalProperties": false,
+              "description": "Only for an item that was said in an AI client and counted at once"
             }
           },
           "required": [
@@ -24145,7 +24330,8 @@
             "done",
             "cancel",
             "reopen",
-            "withdraw"
+            "withdraw",
+            "confirm"
           ],
           "additionalProperties": false
         },
@@ -25063,6 +25249,19 @@
                 ],
                 "description": "Only for an item that is done or cancelled, as state says"
               },
+              "said_through": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The client through which it was said, until the person confirms it"
+              },
               "next_action": {
                 "anyOf": [
                   {
@@ -25149,6 +25348,7 @@
               "difference_open",
               "possibly_same",
               "closed",
+              "said_through",
               "next_action"
             ],
             "additionalProperties": false

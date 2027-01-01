@@ -364,6 +364,11 @@ The contract of all parts comes first, in commits of its own, because the phone 
 | 10 | The page of a case, a difference and an urgent notice are optional parts of GET /events/{id}. The tool get_event does not have them | They stand on the page of the record, and only a person answers them. Left out means that there is none |
 | 11 | GET /agenda says for each day whether the readings cover it, and answers at most 31 days and 200 entries | A day without a reading is never called free. A longer range says that there is more |
 | 12 | GET /session names the providers of the account in sign_in_with, optional until the service fills it | Row N296 of PR 2. No identifier and no address |
+| 13 | A service is a value of its own in a list of fields: service with its code | A code such as SVC-06 is no fixed word and has a name in both languages |
+| 14 | A record to choose from names the field that takes it | An entry can have two fields that hold a record |
+| 15 | In missing, target is the calendar or the list and record is the entry or open item that an approval has to name | Data Design 09 calls both target. The page has to ask two different questions |
+| 16 | An open item says through which client it was said, and has the step confirm | A date and an open item can count at once (Data Design 09, rule 12), and every reader has to show it |
+| 17 | A fact and a note in counted_at_once carry the record kind edge. POST /edges/{id}/decisions of 05D confirms, corrects and withdraws them | 05C and 05D. No such row exists before memory_propose (KD-09) |
 
 ## Next action
 
