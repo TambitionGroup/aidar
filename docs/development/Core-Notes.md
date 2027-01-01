@@ -16,7 +16,8 @@ Thread A: DD-01, DD-02, DD-03, DD-04, PA-04, PA-02, PA-01. Baseline: PR 2, at th
 | KD-03 and KD-04 (thread B) | 0038 | Joined at 4ce0e65. Neon passed on 1 January 2027 at 05:37 UTC: upgrade from d93466c and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
 | KD-02 (thread B) | 0039 | Joined at f9bbe61 after review round 1 of 3 and a full GitHub run, both passed. Neon passed on 1 January 2027 at 06:20 UTC: upgrade from 4ce0e65 and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
 | DD-04 | 0040 to 0044, and the change set 0002_DD-04_eraser.sql of the project default owner | Done. Review passed in round 1 of 3, full GitHub run passed, joined at c053d13. Neon passed on 1 January 2027 at 06:51 UTC: upgrade from f9bbe61 and fresh install, 26 conformance tests each |
-| PA-04 | 0045 to 0049 | Built in PR 20, in review. Read section PA-04 below |
+| PA-04 | 0045 to 0049 | Done. Review passed in round 1 of 3 and full GitHub run passed, both at 522c30c. Neon: NOT_RUN. Read section PA-04 below |
+| XO-08 (thread B) and UX-02 (thread C) | 0050 | Joined with PA-04. Reviews passed in round 1 and round 2 of 3, full GitHub runs passed at 741a3ff and 88266c6. Neon: NOT_RUN. Notes: Sources-Notes.md and Phone-Health-Notes.md |
 
 ## DD-01
 
@@ -318,6 +319,9 @@ Built from PR 2 at ce305515: Data Design 09 (An amount that waits for a person),
 | PA04-6 | The group completed of the outcomes needs an entry of the log when an item is closed. Closing an item is PA-02 | PA-02 |
 | PA04-7 | Activity puts all receipts or audit rows of a workspace in order before it takes a page: 66 and 94 ms with 100,000 rows each. In the other form one plan took more than 8 seconds while the table had no statistics | When a workspace holds more than 500,000 rows |
 | PA04-8 | With 50,000 entries of the log and 144 a day Home takes 320 ms and the Daily Log 290 | If such days are seen in use |
+| PA04-9 | Review, L1: while the source of an amount is out of scope, another amount can stand without a question, and it still stands when the source returns. Data Design 09 rule 2 does not say what applies while a source is on hold | Before a real drive is connected |
+| PA04-10 | Review, L2: Activity shows every member of a workspace the receipts and audit rows of an account closure and the refused writes of another member's client | Before a second person uses a workspace, with PA04-2 |
+| PA04-11 | Review, L3: an entry written before a Home was read and committed after it is older than the visit which that Home sets, so since_last_visit never lists it. It stays in the Daily Log | Next version |
 
 | Check of PA-04 | Result |
 | --- | --- |
@@ -327,7 +331,9 @@ Built from PR 2 at ce305515: Data Design 09 (An amount that waits for a person),
 | Projects L1, L2 and L3, full local run | PASSED, 2,302 of 2,302, 16:08 UTC on 1 January 2027 |
 | Project L4, interface | PASSED, 199 tests |
 | Type check, lint, scan, contracts, fixtures, build | PASSED |
-| Independent review, full GitHub run, Neon test project | NOT_RUN |
+| Independent review | PASSED in round 1 of 3 at 522c30c, 16:24 UTC on 1 January 2027, no blocking finding. 900 random histories of amounts ran without a violation |
+| Full GitHub run | PASSED at 522c30c |
+| Neon test project | NOT_RUN |
 | Real providers, unattended runs, physical devices | NOT_RUN |
 
 ## Next action
