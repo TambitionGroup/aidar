@@ -217,3 +217,4 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L30 | "Corrected" on an urgent notice that rests on a mail does not ask about the sender, because closing a notice has no such field. | With PA-02 part D |
 | D-L31 | Two sentences of UX 03.7 are not built: that a later copy no longer shows the mark, and what each reason changes. | The first before OP-04, the second next version |
 | D-L32 | The question about an emptied calendar stands only in Activity. The agenda and the list of what needs attention lead to it when their readings name it. UX 16.1 also names the number before and the days ahead; the service gives only how many would end. | With PA-02 part D |
+| D-L33 | The sheet and its words speak of a calendar. With XO-05 the same question comes for a task list, with the same two answers. | With XO-05 |
