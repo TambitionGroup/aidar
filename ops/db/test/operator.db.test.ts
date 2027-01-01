@@ -2,6 +2,7 @@
 // coverage row", 09 "Refused writes"): context, submission, coverage, closing, and the receipt of each.
 import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { emptyList } from "./calendar-run.ts";
 import { type Actor, idOf } from "./seed.ts";
 import { type Places, seedSources } from "./slice-seed.ts";
 import { callApi, connectClient, everybody, keepSessions, useDatabase } from "./suite.ts";
@@ -363,14 +364,17 @@ describe("close_run", () => {
       ...{ folder_class, outcome, read_at: "2027-02-12T08:03:00-05:00" },
       trigger: { slot: { local_date: "2027-02-12", local_time: "08:00" } },
       interval: { start: "2027-02-11T22:00:00-05:00", end: "2027-02-12T08:03:00-05:00" },
-      // The changes of a calendar are complete only from its stored position on.
-      report: { mode: "range", start_position: folder_class === "calendar" ? "c-0" : null, end_position: "p-1" },
+      report: { mode: "range", start_position: null, end_position: "p-1" },
     });
+
+  const calendar0800 = (change: object = {}) => {
+    const input = emptyList(id("SRC-A-CAL"), "2027-02-12", "08");
+    return { ...input, report: { ...input.report, last: { ...input.report.last, ...change } } };
+  };
 
   it("closes a slot once, and only without gaps when every folder of the slot was read", async () => {
     for (const folder of ["inbox", "sent", "junk"]) await write(operator, "report_coverage", at0800(folder));
-    const calendar = { ...at0800("calendar"), source_alias: "Outlook calendar • Personal primary" };
-    await write(operator, "report_coverage", calendar);
+    await write(operator, "report_calendar", calendar0800());
     const input = run();
     const first = await write(operator, "close_run", input);
     expect([first.outcome, first.data.state]).toEqual(["committed", "closed"]);
@@ -421,15 +425,16 @@ describe("close_run", () => {
       await db.admin.query(
         `update source.coverage set verified_through = '2027-02-11T22:00:00-05:00', range_marker = case folder_class when 'calendar' then 'c-0' end,
            last_outcome = 'completed', last_outcome_at = '2027-02-11T22:00:00-05:00', slot_outcome = 'completed',
-           slot_outcome_at = '2027-02-11T22:00:00-05:00' where connection_id = any ($1)`,
+           slot_outcome_at = '2027-02-11T22:00:00-05:00', listing = null where connection_id = any ($1)`,
         [[id("SRC-A-OUTLOOK"), id("SRC-A-CAL")]],
       );
     }
     const mail = async (verifier: Buffer) => {
       for (const folder of ["inbox", "sent", "junk"]) await write(verifier, "report_coverage", at0800(folder));
     };
-    const calendar = (verifier: Buffer, change: Report = {}) =>
-      write(verifier, "report_coverage", { ...at0800("calendar"), source_alias: CALENDAR, ...change });
+    const calendar = (verifier: Buffer) => write(verifier, "report_calendar", calendar0800());
+    const unread = (verifier: Buffer) =>
+      write(verifier, "report_coverage", { ...at0800("calendar", "failed"), source_alias: CALENDAR, interval: null });
     const closing = async (verifier: Buffer) => (await write(verifier, "close_run", run())).data.state;
 
     it("never answers closed when that calendar was not read, also to a client that does not see it", async () => {
@@ -450,7 +455,7 @@ describe("close_run", () => {
     it("answers closed with gaps when the reading of that calendar failed", async () => {
       await fresh(nurse);
       await mail(nurse);
-      expect((await calendar(nurse, { outcome: "failed" })).outcome).toBe("committed");
+      expect((await unread(nurse)).outcome).toBe("committed");
       expect(await closing(nurse)).toBe("closed_with_gaps");
     });
     it("answers closed with gaps when a later reading of that calendar failed", async () => {
@@ -496,6 +501,7 @@ describe("close_run", () => {
   });
   it("asks nothing about a source that the same account has in another workspace", async () => {
     await db.admin.query("delete from ops.run where slot_local_time = '08:00'");
+    await db.admin.query("update source.coverage set listing = null where folder_class = 'calendar'");
     const b = db.seed.actors["U-B1"] as Actor;
     await db.admin.query("begin");
     await db.admin.query("set local session_replication_role = replica"); // the account is no member there
@@ -517,10 +523,7 @@ describe("close_run", () => {
     }
     await db.admin.query("commit");
     for (const folder of ["inbox", "sent", "junk"]) await write(operator, "report_coverage", at0800(folder));
-    await write(operator, "report_coverage", {
-      ...at0800("calendar"),
-      source_alias: "Outlook calendar • Personal primary",
-    });
+    await write(operator, "report_calendar", calendar0800());
     const { data } = await write(operator, "close_run", run());
     for (const table of ["source.coverage", "source.connection"])
       await db.admin.query(`delete from ${table} where connection_id = $1`, [idOf(b.tenant, "elsewhere")]);
@@ -528,11 +531,9 @@ describe("close_run", () => {
   });
   it("closes a slot with gaps when the last range left a hole before it", async () => {
     await db.admin.query("delete from ops.run where slot_local_time = '08:00'");
+    await db.admin.query("update source.coverage set listing = null where folder_class = 'calendar'");
     for (const folder of ["inbox", "sent", "junk"]) await write(operator, "report_coverage", at0800(folder));
-    await write(operator, "report_coverage", {
-      ...at0800("calendar"),
-      source_alias: "Outlook calendar • Personal primary",
-    });
+    await write(operator, "report_calendar", calendar0800());
     await db.admin.query(
       "update source.coverage set verified_through = '2027-02-12T07:00:00-05:00' where connection_id = $1 and folder_class = 'junk'",
       [id("SRC-A-OUTLOOK")],

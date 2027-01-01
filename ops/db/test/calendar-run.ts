@@ -97,6 +97,18 @@ export function calendarRun(db: Suite, person: () => Actor, verifier: () => Buff
   return { write, part, list, check, ask, context, boundary, binding, at };
 }
 
+/** The report of a calendar without an entry, for a test that only needs the slot to be read. */
+export const emptyList = (binding: string, day: string, hour: string, change: Record<string, unknown> = {}) => {
+  const last = { total: 0, outcome: "completed", until_day: null, ...change };
+  const window = { kind: "full", first_day: day, last_day: addDays(day, 30) };
+  return {
+    ...{ request_key: randomUUID(), binding, ...LIST, slot: { local_date: day, local_time: `${hour}:00` } },
+    report: { mode: "list", window, read_started_at: zoned(day, `${hour}:03`), part: 1, entries: [], last },
+  };
+};
+/** An instant of a wall-clock time in Toronto. */
+const zoned = (day: string, time: string) => `${day}T${time}:00${day < "2027-03-14" ? "-05:00" : "-04:00"}`;
+
 /** What Aidar holds of the calendar: each entry with the newest version of its event. */
 export const held = async (admin: pg.Client): Promise<Any[]> =>
   (

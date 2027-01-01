@@ -110,6 +110,12 @@ const ROOTS: Record<string, [label: string, knowledge: boolean][]> = {
   "SRC-B-OD1": [["Insurance", true]],
 };
 
+/** A calendar whose next 30 days were read in full at this instant. */
+const verifiedDays = (through: string) => {
+  const until = new Date(Date.parse(`${through.slice(0, 10)}T00:00:00Z`) + 30 * 86_400_000).toISOString().slice(0, 10);
+  return { near_until: until, full_until: until, full_verified_through: through };
+};
+
 /** Every source of FX-TENANTS. All of them are verified through the given instant. */
 export async function seedSources(admin: pg.ClientBase, places: Places, through: string): Promise<void> {
   for (const source of fixture<{ sources: Source[] }>("FX-TENANTS").sources) {
@@ -166,6 +172,7 @@ export async function seedSources(admin: pg.ClientBase, places: Places, through:
         last_outcome: read ? "completed" : null,
         last_outcome_at: read ? through : null,
         last_event_at: mode === "event" ? through : null,
+        ...(folderClass === "calendar" ? verifiedDays(through) : {}),
       });
     }
   }

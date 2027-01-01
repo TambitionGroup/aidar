@@ -432,6 +432,24 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
     'series_ref', m.series_ref, 'occurrence_on', m.occurrence_on, 'start', coalesce(m.last_reading ->> 'start', m.last_reading ->> 'first')) order by m.n) from m where m.n <= 50), '[]'))
 $$;
 
+/* An entry of this day was missing in the last complete list, and nobody knows yet where it is. */
+create function life.not_seen(p_connection uuid, p_through timestamptz, p_day date, p_zone text) returns boolean
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select exists (select 1 from life.external_target t where t.target_ref = p_connection::text and t.purpose = 'calendar' and t.state = 'active'
+    and t.last_reading -> 'present' = 'true' and t.last_read_at < p_through and life.in_days(t.last_reading, p_day, p_day, p_zone))
+$$;
+
+/* The calendar that an event was read from: the one read last that still holds it, otherwise the one that it was told from. */
+create function life.calendar_of(p_event uuid) returns text
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select coalesce(
+    (select c.account_alias from life.external_target t join source.connection c on c.connection_id::text = t.target_ref
+     where t.event_id = p_event and t.purpose = 'calendar' and t.state = 'active' and t.last_reading -> 'present' = 'true'
+     order by t.last_read_at desc, c.account_alias limit 1),
+    (select c.account_alias from source.source_event s join source.connection c on c.connection_id = s.connection_id
+     where s.event_id = p_event and c.kind = 'calendar' order by s.recorded_at desc limit 1))
+$$;
+
 /* Applies every reading of this calendar that says that an entry is gone, unless it is too much to be believed. True when a
    person has to be asked first. */
 create function life.settle_gone(v source.coverage, p_force boolean default false) returns boolean
@@ -815,6 +833,41 @@ begin
   perform ops.swap_text('api.get_context(jsonb)', $t$when 'claim_mail_read' then$t$, $t$when 'report_calendar' then 'mail_slot' = any (v_roles) when 'claim_mail_read' then$t$);
 end $$;
 
+-- What a calendar holds is said by its lists. This report only says that nothing could be listed.
+do $$
+begin
+  perform ops.swap_text('api.report_coverage(jsonb)', $t$  v_zone := access.ctx_zone();
+$t$, $t$  if v.folder_class = 'calendar' and v_outcome <> 'failed' then return ops.issue('["outcome"]', 'issue.not_allowed'); end if;
+
+  v_zone := access.ctx_zone();
+$t$);
+  -- A day of a calendar is verified by a complete list that holds it, and not while an entry of this day was missing in the last one.
+  perform ops.swap_text('source.expected_sources(timestamptz, text)', $t$           when v.mode = 'slot' and exists ($t$, $t$           when v.folder_class = 'calendar' and (source.day_verified(v, (p_at at time zone p_zone)::date) is null
+             or life.not_seen(v.connection_id, v.verified_through, (p_at at time zone p_zone)::date, p_zone)) then 'delayed'
+           when v.mode = 'slot' and exists ($t$);
+  perform ops.swap_text('life.record_buckets(timestamptz, text)', $t$  where e.state = 'confirmed' and v.starts_at < day.ends and (v.starts_at >= day.starts or v.ends_at > day.starts)$t$,
+    $t$  where e.state = 'confirmed' and v.fields ->> 'response' is distinct from 'declined'
+    and (v.starts_at < day.ends and (v.starts_at >= day.starts or v.ends_at > day.starts)
+      -- An entry of whole days has its days and no time.
+      or v.starts_at is null and e.kind = 'calendar_entry' and to_char(day.today, 'YYYY-MM-DD') collate "C" between v.fields ->> 'first' and v.fields ->> 'last')$t$);
+  perform ops.swap_text('life.record_buckets(timestamptz, text)', $t$'marked_urgent_unplaced', 'unknown_location') and$t$,
+    $t$'marked_urgent_unplaced', 'unknown_location', 'calendar_held', 'calendar_emptied') and$t$);
+  perform ops.swap_text('life.next_appointment(timestamptz, text, jsonb)', $t$'source_alias', (select c.account_alias from source.source_event s join source.connection c on c.connection_id = s.connection_id
+                     where s.event_id = t.event_id and c.kind = 'calendar' order by s.recorded_at desc limit 1),$t$,
+    $t$'source_alias', life.calendar_of(t.event_id),$t$);
+  -- The same appointment in two calendars is no conflict.
+  perform ops.swap_text('life.next_appointment(timestamptz, text, jsonb)', 'where o.event_id <> t.event_id and',
+    'where o.event_id <> t.event_id and (o.title, o.starts_at, o.ends_at) is distinct from (t.title, t.starts_at, t.ends_at) and');
+  perform ops.swap_text('source.describe_source(source.connection, timestamptz)', $t$'state_since', c.state_since,$t$, $t$'state_since', c.state_since, 'list_name', c.list_name,$t$);
+  perform ops.swap_text('source.describe_source(source.connection, timestamptz)', $t$'moved_mail_unknown', v.moved_mail_unknown,$t$,
+    $t$'moved_mail_unknown', v.moved_mail_unknown, 'near_until', v.near_until, 'full_until', v.full_until, 'full_verified_through', v.full_verified_through,$t$);
+  perform ops.swap_text('ops.exception_json(ops.exception)', $t$when x.kind = 'unknown_location' then 'location'$t$,
+    $t$when x.kind = 'unknown_location' then 'location' when x.kind = 'calendar_emptied' then 'emptied_calendar'$t$);
+  perform ops.swap_text('ops.exception_json(ops.exception)', $t$'reason', x.reason,$t$, $t$'reason', x.reason,
+    'entries', case when x.kind = 'calendar_emptied' and x.state = 'open' then (select count(*) from life.external_target t
+      where t.target_ref = x.connection_id::text and t.purpose = 'calendar' and t.state = 'active' and t.gone_at is not null) end,$t$);
+end $$;
+
 -- The question about an emptied calendar has two answers, and no other line takes them.
 do $$
 begin
@@ -853,6 +906,6 @@ grant execute on function source.calendar_window(source.coverage, timestamptz, t
   life.follow_dates(uuid, date, date, timestamptz, timestamptz), life.calendar_evidence(uuid, timestamptz, uuid),
   life.write_reading(life.event, jsonb, text, text, timestamptz, uuid, boolean, text), life.take_reading(uuid, jsonb, timestamptz, uuid),
   life.join_target(uuid, uuid), life.join_listed(uuid, timestamptz, timestamptz), life.held_entries(uuid, date, date, timestamptz),
-  life.missing_entries(source.coverage), life.settle_gone(source.coverage, boolean), life.answer_emptied(uuid, boolean), ops.health_words(text),
+  life.missing_entries(source.coverage), life.not_seen(uuid, timestamptz, date, text), life.calendar_of(uuid), life.settle_gone(source.coverage, boolean), life.answer_emptied(uuid, boolean), ops.health_words(text),
   life.entry_marker(source.connection, life.external_target, text, text, boolean), life.entry_issue(jsonb), life.occurrence_day(jsonb),
   life.take_entry(source.connection, jsonb, timestamptz, uuid), api.report_calendar(jsonb) to aidar_app;
