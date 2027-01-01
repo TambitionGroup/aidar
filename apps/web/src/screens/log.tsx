@@ -7,6 +7,7 @@ import { BeganAgain, type More, MoreButton, useMore } from "../more.tsx";
 import { Chip, Choice, Link, Note, Panel, Table, useAnswer, useApp } from "../parts.tsx";
 import { itemPath, LOG_KINDS, type LogKind, logPath } from "../route.ts";
 import { navigate } from "../router.ts";
+import { targetOf } from "../row.tsx";
 import type { DailyLog, LogEntry } from "../types.ts";
 import { Answered } from "./answered.tsx";
 
@@ -68,21 +69,21 @@ function Unfinished({ value: { as_of, coverage, data } }: { value: DailyLog }) {
     );
   const totals = Object.fromEntries(outcomes.map(({ outcome, total }) => [outcome, total]));
   const rows = outcomes.flatMap(({ outcome, total, items }) =>
-    items.map(({ record_id, title, next }, at) => ({
-      id: `${outcome} ${record_id}`,
+    items.map((item, at) => ({
+      id: `${outcome} ${item.record_id}`,
       cells: [
         <Chip key="outcome" tone={OUTCOME_TONE[outcome]} bare>
           {text.word(`outcome.${outcome}`)}
         </Chip>,
         <>
-          <Link className="more" to={itemPath(record_id)}>
-            {text.title(title)}
+          <Link className="more" to={targetOf(item)}>
+            {text.title(item.title)}
           </Link>{" "}
           {at === items.length - 1 && total > items.length && (
             <small>{t("log_and_more", { count: total - items.length })}</small>
           )}
         </>,
-        text.phrase(next),
+        text.phrase(item.next),
       ],
     })),
   );

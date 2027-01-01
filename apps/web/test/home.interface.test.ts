@@ -87,7 +87,8 @@ describe("the counts on the screen", () => {
     const { snapshot } = await json(a, "/api/v1/home");
     const list = await json(a, `/api/v1/attention?snapshot=${snapshot}&bucket=${bucket}`);
     expect(await page.locator(".shown").getAttribute("data-shown")).toBe(figure);
-    expect(await rowsOf(page)).toEqual(list.data.rows.map((row: Body) => `/item/${row.record_id}`));
+    const way = (row: Body) => (row.next_action?.kind === "review_change" ? "/proposals" : `/item/${row.record_id}`);
+    expect(await rowsOf(page)).toEqual(list.data.rows.map(way));
     expect(await page.locator(".filters a[aria-current=page] b").innerText()).toBe(figure);
   });
   it("show a dash and never a zero for what no source has verified", async () => {

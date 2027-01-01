@@ -42,10 +42,15 @@ const entry = (title: string, more: Partial<Entry> = {}): Entry => ({
 });
 const OUTCOMES = ["completed", "waiting", "failed", "deferred", "pending", "approval"] as const;
 type Group = NonNullable<Log["outcomes"]>[number];
+type Act = Group["items"][number]["next_action"];
 const outcomes = (more: Partial<Record<(typeof OUTCOMES)[number], [number, string, Group["items"][number]["next"]]>>) =>
   OUTCOMES.map((outcome) => {
     const [total = 0, title = "", next = { key: "next.nothing" }] = more[outcome] ?? [];
-    return { outcome, total, items: total ? [{ record_id: RECORD, title: { text: title }, next }] : [] };
+    return {
+      outcome,
+      total,
+      items: total ? [{ record_id: RECORD, title: { text: title }, next, next_action: null as Act }] : [],
+    };
   });
 const BUCKETS = [
   ...["needs_attention", "overdue", "due_today", "waiting_on_others", "approval_needed", "active_reminders"],
@@ -291,6 +296,27 @@ describe("the Daily Log", () => {
     expect(bar).toBe("Items by outcome: Completed 1, Deferred 1, Pending 3");
   });
 
+  it("leads from an item to what its next action names, and from a proposal to the place of the proposals", async () => {
+    const given = outcomes({
+      failed: [1, "Task", { key: "next.stays_open" }],
+      pending: [1, "Statement", { key: "next.your_answer" }],
+      approval: [1, "Move the appointment", { key: "next.your_decision" }],
+      waiting: [1, "Garage", { key: "next.look_again" }],
+    });
+    const kinds = { failed: "open_failure", pending: "review_claim", approval: "review_change", waiting: "open" };
+    for (const { outcome, items } of given)
+      for (const item of items) {
+        const kind = kinds[outcome as keyof typeof kinds];
+        item.next_action = { kind, label_key: `action.${kind}` };
+      }
+    const { page, open } = await opened({ log: () => ({ data: log({ outcomes: given }) }) });
+    await open("/log");
+    const way = (name: string) => page.getByRole("link", { name, exact: true }).getAttribute("href");
+    expect(await way("Task")).toBe("/sources");
+    expect(await way("Statement")).toBe(`/claim/${RECORD}`);
+    expect(await way("Move the appointment")).toBe("/proposals");
+    expect(await way("Garage")).toBe(`/item/${RECORD}`);
+  });
   it("keeps the time of the event apart from the recording, and says where each entry comes from", async () => {
     const entries = [
       entry("Insurance quote", { recorded_at: at("06:41"), evidence: [randomUUID(), randomUUID()] }),

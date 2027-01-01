@@ -3,16 +3,21 @@ import { formatDay, formatTime } from "./format.ts";
 import { Icon } from "./icons.tsx";
 import { Chip, iconOf, Link, Outside, toneOf, useApp } from "./parts.tsx";
 import { activityPath, type Bucket, itemPath, originalAddress, reviewPath } from "./route.ts";
+import { SURFACES } from "./surfaces.ts";
 import type { TextKey } from "./text.ts";
 import type { Item, Unfiled } from "./types.ts";
 
-/** A failure and a message that no record holds have no page of their own. */
-export const hasPage = ({ next_action }: Item): boolean =>
-  next_action?.kind !== "open_failure" && next_action?.kind !== "close_line";
-/** What is known about a failure stands with its source. The line of a message is closed in the list of exceptions. */
-export function targetOf({ next_action, record_id }: Item): string {
-  if (next_action?.kind === "open_failure") return "/sources";
-  if (next_action?.kind === "close_line") return activityPath("exceptions");
+type Target = Pick<Item, "next_action" | "record_id">;
+/** What these name is no record: a failure, a line of the exceptions and a proposal. */
+const ELSEWHERE: Record<string, string> = {
+  open_failure: "/sources", // what is known about a failure stands with its source
+  close_line: activityPath("exceptions"),
+  review_change: SURFACES.proposals.path,
+};
+export const hasPage = ({ next_action }: Target): boolean => !(next_action && next_action.kind in ELSEWHERE);
+export function targetOf({ next_action, record_id }: Target): string {
+  const elsewhere = next_action && ELSEWHERE[next_action.kind];
+  if (elsewhere) return elsewhere;
   return next_action?.kind === "review_claim" ? reviewPath("claim", record_id) : itemPath(record_id);
 }
 

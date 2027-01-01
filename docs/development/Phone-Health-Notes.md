@@ -129,11 +129,12 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D6 | A group that the service leaves out draws nothing. A day whose open items are not known any more says so. | An empty panel would read as "nothing". |
 | D7 | An amount that waits stands above the comparison, with every message that names an amount, and two answers that name their amount. | Data Design 09 rule 6. There was no drawing: the words went to the design thread for the specification. |
 | D8 | "Nothing here can be changed by mistake" is gone from the page of a record. | The choice of an amount changes it. |
-| D9 | In Activity a stored value without a word says "No word for this yet". Its key is never shown. | The words of kinds, states and reasons come from the service side (`core/messages.ts`) and are on their way. |
+| D9 | In Activity a stored value without a word says "No word for this yet". Its key is never shown. | Every value of today has its word (`core/words.ts`, with a test of thread A). This is for a value of a later release. |
 | D10 | On Today, a message that no record holds leads to its line in Activity. It has no page of its own and no evidence link. | Its ID is the one of the line. The page of a record would answer "not found". |
 | D11 | Activity has no tab Effects yet and says so below the runs. | The contract has no group for it. It comes with the writes at a provider (XO-05). |
 | D12 | Every request of Home names the kind of device (phone, tablet, desktop). | The last visit is kept for each kind (A-97). A tablet is a touch device whose shorter side has 600 points or more. |
 | D13 | In the log a client is named only when the entry was said through it. For what a client read from a source, the line says "An AI client from" and the source. | The origin of such an entry names the source and not the client. |
+| D14 | Until the page of the proposals is built (PA-02), a proposed change leads to the place of that page, from Today, from the log and from a page of knowledge. | The ID is the one of a proposal. The page of a record would answer "not found". The place says that it comes later. |
 
 ### Logged, not decided here
 

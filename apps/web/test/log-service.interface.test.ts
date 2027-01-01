@@ -47,6 +47,30 @@ describe("the log and the service", () => {
     await open("/log?date=2027-02-11");
     expect(await page.locator("header").innerText()).toContain("Thu 11 Feb 2027");
   });
+  it("leads from every unfinished item to a page that is there", async () => {
+    const { data } = await body<DailyLog>("/api/v1/daily-log");
+    const items = (data.outcomes ?? []).flatMap((group) => group.items);
+    expect(new Set(items.map((item) => item.next_action?.kind))).toEqual(
+      new Set(["open", "check_response", "open_failure", "review_claim"]),
+    );
+    const { page, open } = await phone(a);
+    await open("/log");
+    const ways = await rows(page, "What remains unfinished")
+      .locator("a")
+      .evaluateAll((all) => all.map((way) => way.getAttribute("href") as string));
+    expect(ways).toHaveLength(items.length);
+    const claims = items.filter((item) => item.next_action?.kind === "review_claim");
+    for (const { record_id } of claims) expect(ways).toContain(`/claim/${record_id}`);
+    for (const way of ways) {
+      const answers: number[] = [];
+      const heard = (response: { url(): string; status(): number }) =>
+        response.url().includes("/api/v1/") && answers.push(response.status());
+      page.on("response", heard);
+      await open(way);
+      page.off("response", heard);
+      expect([way, answers.filter((status) => status >= 400)]).toEqual([way, []]);
+    }
+  });
   it("counts on Today what the log holds, and tells the visit once", async () => {
     const { page, context, open } = await phone(a);
     const told: string[] = [];
