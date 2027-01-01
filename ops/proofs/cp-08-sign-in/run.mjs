@@ -43,6 +43,16 @@ function record(check, status, detail = "") {
   rows.push(row);
   console.log(`${status.padEnd(8)} ${check}${detail ? ` | ${row[2]}` : ""}`);
 }
+/** Only the holder of the private key can read it. Nothing in it is a secret, but it stays out of the public log. */
+function seal(what, text) {
+  const key = { key: readFileSync(here("address-reader.pub.pem")), padding: constants.RSA_PKCS1_OAEP_PADDING };
+  const part = (bytes) => publicEncrypt({ ...key, oaepHash: "sha256" }, bytes).toString("base64");
+  const bytes = Buffer.from(text);
+  const parts = Array.from({ length: Math.ceil(bytes.length / 300) }, (_, i) =>
+    part(bytes.subarray(i * 300, i * 300 + 300)),
+  );
+  console.log(`${what}, sealed: ${parts.join(",")}`);
+}
 function finish() {
   if (process.env.GITHUB_STEP_SUMMARY) {
     const lines = rows.map((r) => `| ${r.map((c) => c.replaceAll("|", "/").replaceAll("\n", " ")).join(" | ")} |`);
@@ -217,11 +227,7 @@ async function deploy(account, origin) {
   const address = await cfOk(`/accounts/${account}/workers/scripts/${SCRIPT}/subdomain`);
   const good = address.enabled === true && address.previews_enabled === false;
   record("one address, and none for a single version", good ? "PASSED" : "FAILED");
-  // Only the holder of the private key can read it. The address is no secret, but it stays out of the public log.
-  const key = { key: readFileSync(here("address-reader.pub.pem")), padding: constants.RSA_PKCS1_OAEP_PADDING };
-  console.log(
-    `address, sealed: ${publicEncrypt({ ...key, oaepHash: "sha256" }, Buffer.from(origin)).toString("base64")}`,
-  );
+  seal("address", origin);
 }
 
 async function answers(origin) {
@@ -250,6 +256,31 @@ const PROVIDERS = {
     form: /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/,
   },
 };
+/** Asks the provider for an answer without any page. Only a known client with a registered callback gets one. */
+async function registered(check, address, callback) {
+  const url = new URL(address);
+  url.searchParams.set("prompt", "none");
+  let r = await fetch(url, { redirect: "manual", headers: { accept: "text/html", "user-agent": "Mozilla/5.0" } });
+  const path = [];
+  for (let i = 0; i < 6 && r.headers.get("location"); i++) {
+    const next = new URL(r.headers.get("location"), url);
+    path.push(`${r.status} ${next.href.slice(0, 1500)}`);
+    if (`${next.origin}${next.pathname}` === callback) {
+      const error = next.searchParams.get("error") ?? "no error";
+      record(check, "PASSED", `the provider answers to the own callback: ${error}`);
+      return;
+    }
+    r = await fetch(next, { redirect: "manual", headers: { accept: "text/html", "user-agent": "Mozilla/5.0" } });
+  }
+  const page = await r.text();
+  const codes = [
+    ...new Set(page.match(/AADSTS\d+|redirect_uri_mismatch|invalid_client|deleted_client|invalid_request/g)),
+  ];
+  const said = page.match(/(AADSTS\d+:|redirect_uri|invalid_request)[^<]{0,300}/g)?.slice(0, 4) ?? [];
+  record(check, "FAILED", `HTTP ${r.status}, the provider says ${codes.join(", ") || "something else"}`);
+  seal("detail", JSON.stringify({ check, path, title: /<title>([^<]*)/.exec(page)?.[1], said }).slice(0, 6000));
+}
+
 /** What can be seen without an account of anybody. The code that is sent back is not real, so nobody is signed in. */
 async function provider(origin, id) {
   const { name, host, form } = PROVIDERS[id];
@@ -277,7 +308,13 @@ async function provider(origin, id) {
     return;
   }
   hide(q.get("client_id"));
+  seal("detail", `${id} client ID ${q.get("client_id")}`);
   record(`${name}: client ID is entered`, "PASSED");
+  await registered(`${name}: knows this client and this callback`, to, callback);
+  if (id === "microsoft") {
+    const personal = to.href.replace("/common/", "/consumers/");
+    await registered(`${name}: lets personal accounts use this client`, personal, callback);
+  }
   const login = started.headers.getSetCookie().find((one) => one.startsWith("__Host-aidar_login="));
   const made = new URLSearchParams({ code: "not-a-real-code", state: q.get("state") });
   const ended = await fetch(`${callback}?${made}`, {
@@ -292,6 +329,35 @@ async function provider(origin, id) {
     unavailable: "the provider refused the client, look at the client secret",
   };
   record(`${name}: a made-up code signs nobody in`, says, detail[result] ?? `HTTP ${ended.status}`);
+}
+
+/** When a setting was changed last, and whether each one is still a secret. Values are neither asked for nor printed. */
+async function settings(account) {
+  const { bindings = [] } = await cfOk(`/accounts/${account}/workers/scripts/${SCRIPT}/settings`);
+  const names = [
+    "AIDAR_ORIGIN",
+    "AIDAR_DATABASE_URL",
+    "AIDAR_CREDENTIAL_KEY",
+    "ALLOWED_USERS",
+    "MICROSOFT_SECRET_EXPIRES",
+  ];
+  for (const id of Object.keys(PROVIDERS))
+    names.push(`${id.toUpperCase()}_CLIENT_ID`, `${id.toUpperCase()}_CLIENT_SECRET`);
+  const kinds = bindings
+    .filter((b) => names.includes(b.name) && b.type !== "secret_text")
+    .map((b) => `${b.name} is ${b.type}`);
+  const other = bindings.filter((b) => !names.includes(b.name)).length;
+  const missing = names.filter((name) => !bindings.some((b) => b.name === name));
+  const good = kinds.length + other + missing.length === 0;
+  const detail = [
+    ...kinds,
+    missing.length ? `missing: ${missing.join(", ")}` : "",
+    other ? `${other} with another name` : "",
+  ];
+  record("settings: all there, all secret", good ? "PASSED" : "BLOCKED", detail.filter(Boolean).join("; "));
+  const { deployments = [] } = await cfOk(`/accounts/${account}/workers/scripts/${SCRIPT}/deployments`);
+  const last = deployments.slice(0, 5).map((d) => d.created_on.slice(0, 19));
+  record("last deployments", "PASSED", `${deployments.length}, newest ${last.join(", ")}`);
 }
 
 async function cpu(account) {
@@ -329,6 +395,7 @@ async function main() {
     await assertFree(account);
     await deploy(account, origin);
   }
+  await settings(account);
   await answers(origin);
   for (const id of Object.keys(PROVIDERS)) await provider(origin, id);
   const target = await database(false);
