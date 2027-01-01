@@ -1,6 +1,6 @@
 # Core steps: notes for the reviewer and for the next session
 
-Thread A: DD-01, DD-02, DD-03, DD-04, PA-04, PA-02, PA-01. Baseline: PR 2, at the commit that each section names. Synthetic data only.
+Thread A: DD-01, DD-02, DD-03, DD-04, PA-04, PA-02. Baseline: PR 2, at the commit that each section names. Synthetic data only.
 
 ## State
 
@@ -19,7 +19,8 @@ Thread A: DD-01, DD-02, DD-03, DD-04, PA-04, PA-02, PA-01. Baseline: PR 2, at th
 | PA-04 | 0045 to 0049 | Done. Review passed in round 1 of 3 and full GitHub run passed, both at 522c30c. Neon passed at 1343487 on 1 January 2027 at 16:35 UTC: upgrade from c053d13 and fresh install, 26 conformance tests each. Read section PA-04 below |
 | XO-08 (thread B) and UX-02 (thread C) | 0050 | Joined with PA-04. Reviews passed in round 1 and round 2 of 3, full GitHub runs passed at 741a3ff and 88266c6. Joined at 1343487, where the two GitHub runs FAILED on three tests that failed by chance (corrected after it, see section PA-04). Neon passed at 1343487 on 1 January 2027 at 16:35 UTC: upgrade from c053d13 and fresh install, 26 conformance tests each. Notes: Sources-Notes.md and Phone-Health-Notes.md |
 | XO-04 with PA-03 (thread B) | 0051 to 0053 | Joined after review round 3 of 3 and a full GitHub run, both passed at e400208. 4b841e7 adds the common branch only. At 916b5a0 the GitHub run tests FAILED with 1 of 2,768, a page test that waited for a request of a page that was left. 925665c corrects the test support, and the GitHub runs passed at 925665c and at 4b841e7. Neon passed at a12d2fc on 1 January 2027 at 17:41 UTC: upgrade from 1343487 and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
-| XO-02 (thread B) | 0054, 0055 | Joined after review round 2 of 3 and a full GitHub run, both passed at 47e0566. Neon test project: NOT_RUN. Notes: Sources-Notes.md |
+| XO-02 (thread B) | 0054, 0055 | Joined after review round 2 of 3 and a full GitHub run, both passed at 47e0566. Neon passed at b39f285 on 1 January 2027 at 18:01 UTC, run 53176805587: upgrade from a12d2fc and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
+| PA-02 part A | 0056 to 0061, and the roles aidar_marker and aidar_closer of the project default owner | Built, pull request 23. Not reviewed yet: round 1 of 3 goes to ChatGPT (ChatGPT-Round-1.md). Read section PA-02 below |
 
 ## DD-01
 
@@ -372,6 +373,77 @@ The contract of all parts comes first, in commits of its own, because the phone 
 | 16 | An open item says through which client it was said, and has the step confirm | A date and an open item can count at once (Data Design 09, rule 12), and every reader has to show it |
 | 17 | A fact and a note in counted_at_once carry the record kind edge. POST /edges/{id}/decisions of 05D confirms, corrects and withdraws them | 05C and 05D. No such row exists before memory_propose (KD-09) |
 
+### PA-02 part A
+
+| Migration | What it brings |
+| --- | --- |
+| 0056 | The columns of a marker that is set later: health_also for a second person, health_taken, the names of a revision. Every policy asks for the right to every person of the row |
+| 0057 | The register that says for each table how a marker reaches it. ops.take_marker for new rows, ops.mark_health and ops.clear_health for rows that exist, with the role aidar_marker, and the marker lock of a workspace |
+| 0058 | A record about two persons in the functions that exist |
+| 0059 | The end of a source: its three functions move to the role aidar_closer, and aidar_ctx loses the rights that it needed for them |
+| 0060 | The open item: reminders, versions, repetition, its end and its return, two items for one task, a later document that joins |
+| 0061 | The routes: the list and the page of an item, the change of an item, the health marker of a record, the providers of the account in its session |
+
+| No. | Decision or difference of PA-02 part A: marker and sources | Reason |
+| --- | --- | --- |
+| 18 | Setting or clearing a marker is a version of the record with the action classified, and no line in the Daily Log | It changes who reads the record and nothing that it says |
+| 19 | The step that sets a marker takes the lock of the workspace alone: POST health-marker, and POST versions of an item, which can put it into a marked case | Two steps that run at once could leave a row that names a marked one without the marker |
+| 20 | Setting a marker for another person than the one that stands replaces it when the person who asks has chosen it on the page (the route). A report or a job adds and never replaces | Data Design 05. Only a person can say that the first answer was wrong |
+| 21 | left names up to 50 rows that still carry the marker after a clearing, with their real words, and unwritten names approved changes whose text a provider does not have yet | Only somebody who holds the rights for that person gets this answer, and has to choose by the words. They are read for each answer and never kept in the receipt |
+| 22 | A clearing with rows is done for all of them or for none. A row that another of them still names waits for that one | A half cleared case would show a part of its words |
+| 23 | The standing item for changes that wait to be written cannot be marked | It is one row for the workspace and says nothing about anybody |
+| 24 | A revoked account ends nothing that it gave. Only a source that is suppressed is final | Row A-85 |
+
+| No. | Decision or difference of PA-02 part A: open items | Reason |
+| --- | --- | --- |
+| 25 | The next item comes one step after the due date, or after the day it was done. A month without that day takes its last one, and the first day holds again after it | State of an open item, rule 6 |
+| 26 | The next item is made at the same time as the done, and is taken back by the reopening as long as nobody has changed it | The same |
+| 27 | A cancellation of an item that repeats asks whether it is for this date or for all. For all neither next_item nor no_next_item is filled | There is no next one to explain |
+| 28 | The same repetition, said by the person, is a change as long as only a document said it | A repetition counts from the word of a person or a document, and the page says from which |
+| 29 | A change that says what stands already is answered with the present version and writes none | A second tap must not make a version |
+| 30 | All checks of a correction come before the first write | A refusal leaves nothing behind |
+| 31 | The text, the type, the date, the amount, the repetition and the case of an item with a record of its own are corrected on that record. Priority and waiting stay with the item | State of an open item, rule 3 |
+| 32 | health is no type that a person gives to an item or takes from it. The marker says it | The type would show what the marker hides |
+| 33 | A new text that is like the text of another open item is answered with that item once. similar_seen goes on | Records that a person enters, rule 2 |
+| 34 | The page of a withdrawn item stays readable, and the item is in no list, count, search or brief | A link in the Daily Log still opens something |
+| 35 | An appointment leaves the list with its end. Another date that has passed stays 30 days as lapsed | Nobody said that it is done |
+| 36 | Priority: high, medium, none, low. An item without a priority stands before a low one | Low was said by somebody, none was not |
+| 37 | The cursor names the last row of the page. When that row is gone the answer is STALE_CURSOR | A row that was closed in between moves no other one out of the pages |
+| 38 | The reasons and notes of a marked item are not on its page outside Health | They are words of the person about the health of somebody |
+| 39 | sign_in_with names google and microsoft. Another provider is left out | The contract has these two |
+
+| No. | Logged, not built | Needed by |
+| --- | --- | --- |
+| PA02-1 | A refusal with CONFLICT_KEY and a receipt without an object carry only the first person of a source about two | Next version |
+| PA02-2 | The four tables of ops that hold identifiers rely on their writer for the first person. record_state names the first person only, and a part of the brief for the second person that names such a record is refused | Before a second person uses a workspace |
+| PA02-3 | A part of a pair stays marked when no record needs it any more | Next version |
+| PA02-4 | A new fact between two ends with different markers is refused, although marking later can give both | KD-09 |
+| PA02-5 | report.projection has no reader. The first one has to compare built_from with marked_seq | KD-05 |
+| PA02-6 | The search document of an open item | KD-05 |
+| PA02-7 | replace_item leaves the case behind when the markers do not fit, and says so nowhere | Part D |
+| PA02-8 | The other date of a joined source beside the date of a person is not shown as a difference yet | Part D |
+| PA02-9 | The repetition of an item that belongs to a document cannot be stated by the person | Part B |
+| PA02-10 | record_event raises row_version of an item to pending_approval without a version of its own. The page shows it with the next one as found | Next version |
+| PA02-11 | Home and the Daily Log still show the words of an open item whose source is gone | Design question for PR 2 |
+| PA02-12 | INVALID with still_named cannot name the other record | Design question for PR 2 |
+| PA02-13 | Cancelling the whole series leaves an existing next item as it is | Next version |
+| PA02-14 | Another day for an item with a time takes the time away, because the form has a day only | Next version |
+| PA02-15 | unwritten names the changes of the record itself and not those of the entries of a marked case | Part D |
+| PA02-16 | A statement of a person can be left without a record in a rare race of two reopenings | Next version |
+| PA02-17 | Reminders on a case | Part B |
+| PA02-18 | access.job_listed reads two tables of all workspaces and is missing in the table of Data Design 04, rule 5 | Design question for PR 2 |
+
+| For parts B to D, agreed between the threads on 1 January 2027 | Part |
+| --- | --- |
+| One reading of what can be chosen for a field that names a record: POST /records/choices, open ones first, a closed case with its state | B |
+| re_verify_on before today is out_of_range | B |
+| The words that name a health matter come from one list, health-words.ts of thread C | C |
+| life.effect.attempted_action, one row for each item of a proposal: action, scope, set, expect, notice_to_others, occurrence. expect holds every value that was read before the approval | C, D |
+| Every function locks in this order: event, item, external target, proposal, effect | B, C, D |
+| A field on the difference says what "Use the value before the change" does | D |
+| life.event_not_same, the reading calendar_emptied, and POST calendar-proposals of a record | D |
+| source.mute_sender when an urgent notice is corrected and the marks of its sender shall not count | D |
+
 ## Next action
 
-Stage 3 was approved on 1 January 2027. Order here: PA-04, PA-02 with the calendar and task changes, PA-01. Then stop for the Owner gate. The points that each of them has to settle first stand in the tables "Logged, not built" above.
+Stage 3 was approved on 1 January 2027. Order here: PA-02 in its four parts. PA-01 went to thread C on the same day, with its contract, service and page, and migrations from 0086 until they join. This thread keeps the common branch and gives the final numbers. Then stop for the Owner gate. The points that each part has to settle first stand in the tables "Logged, not built" above.

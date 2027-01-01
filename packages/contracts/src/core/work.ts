@@ -53,9 +53,9 @@ const Row = object({
     .enum(["log_entry", "record", "open_item", "date", "points", "case", "experience"])
     .describe("Where the item belongs"),
   state: z
-    .enum(["open", "waiting", "done", "cancelled"])
+    .enum(["open", "waiting", "done", "cancelled", "withdrawn"])
     .nullable()
-    .describe("Null for a dated row without an open item"),
+    .describe("Null for a dated row without an open item. A withdrawn item is in no list, and its page stays readable"),
   date_state: z
     .enum(["watching", "reminder", "done", "lapsed", "retired"])
     .nullable()
@@ -97,11 +97,11 @@ const Row = object({
     on: LocalDate,
     by: z.enum(["user", "client", "job"]),
     self: z.boolean().describe("The signed-in person, or a client of theirs"),
-    reason: Text.nullable().describe("Why it was cancelled, or the note of who did it"),
+    reason: Text.nullable().describe("Why it was cancelled or withdrawn, or the note of who did it"),
     evidence: Id.nullable().describe("Opens what shows that it is done. Null for a statement of the person"),
   })
     .nullable()
-    .describe("Only for an item that is done or cancelled, as state says"),
+    .describe("Only for an item that is done, cancelled or withdrawn, as state says"),
   said_through: Label.nullable().describe("The client through which it was said, until the person confirms it"),
   next_action: Action.nullable(),
   opens: Opens.optional(),
@@ -178,7 +178,7 @@ const changes = object({
   priority: Priority.nullable().optional(),
   waiting: object({
     on: Label,
-    since: LocalDate.optional().describe("Without it today"),
+    since: LocalDate.optional().describe("Without it today, or the day that stands when it waits for the same one"),
     next_review_on: LocalDate.optional().describe("Without it seven days ahead"),
   })
     .nullable()

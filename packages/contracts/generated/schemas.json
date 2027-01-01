@@ -2683,7 +2683,7 @@
                           "maxLength": 200
                         },
                         "since": {
-                          "description": "Without it today",
+                          "description": "Without it today, or the day that stands when it waits for the same one",
                           "type": "string",
                           "format": "date"
                         },
@@ -24975,14 +24975,15 @@
                     "open",
                     "waiting",
                     "done",
-                    "cancelled"
+                    "cancelled",
+                    "withdrawn"
                   ]
                 },
                 {
                   "type": "null"
                 }
               ],
-              "description": "Null for a dated row without an open item"
+              "description": "Null for a dated row without an open item. A withdrawn item is in no list, and its page stays readable"
             },
             "date_state": {
               "anyOf": [
@@ -25418,7 +25419,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "Why it was cancelled, or the note of who did it"
+                      "description": "Why it was cancelled or withdrawn, or the note of who did it"
                     },
                     "evidence": {
                       "anyOf": [
@@ -25447,7 +25448,7 @@
                   "type": "null"
                 }
               ],
-              "description": "Only for an item that is done or cancelled, as state says"
+              "description": "Only for an item that is done, cancelled or withdrawn, as state says"
             },
             "said_through": {
               "anyOf": [
@@ -26130,14 +26131,15 @@
                       "open",
                       "waiting",
                       "done",
-                      "cancelled"
+                      "cancelled",
+                      "withdrawn"
                     ]
                   },
                   {
                     "type": "null"
                   }
                 ],
-                "description": "Null for a dated row without an open item"
+                "description": "Null for a dated row without an open item. A withdrawn item is in no list, and its page stays readable"
               },
               "date_state": {
                 "anyOf": [
@@ -26573,7 +26575,7 @@
                             "type": "null"
                           }
                         ],
-                        "description": "Why it was cancelled, or the note of who did it"
+                        "description": "Why it was cancelled or withdrawn, or the note of who did it"
                       },
                       "evidence": {
                         "anyOf": [
@@ -26602,7 +26604,7 @@
                     "type": "null"
                   }
                 ],
-                "description": "Only for an item that is done or cancelled, as state says"
+                "description": "Only for an item that is done, cancelled or withdrawn, as state says"
               },
               "said_through": {
                 "anyOf": [

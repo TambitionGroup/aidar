@@ -126,3 +126,25 @@ export async function grantHealth(
   );
   return rows[0].grant_id;
 }
+
+/** Another account with a place in the workspace of the owner, and with rights to the health of these persons. */
+export async function seedMember(
+  admin: pg.ClientBase,
+  owner: Actor,
+  rights: Partial<Record<"health.read" | "health.write", string[]>>,
+): Promise<Pick<Actor, "account" | "tenant" | "session">> {
+  const member = { account: randomUUID(), tenant: owner.tenant, session: verifierOf(randomBytes(32)) };
+  const account_id = member.account;
+  await put(admin, "access.account", { account_id });
+  await put(admin, "access.identity", { issuer: ISSUER, subject: account_id, account_id });
+  await put(admin, "access.membership", { tenant_id: owner.tenant, account_id, role: "owner" });
+  await admin.query(
+    `insert into access.session (tenant_id, account_id, verifier, idle_expires_at, absolute_expires_at)
+     values ($1, $2, $3, now() + interval '1 day', now() + interval '1 day')`,
+    [owner.tenant, account_id, member.session],
+  );
+  for (const [purpose, subjects] of Object.entries(rights))
+    for (const subject of subjects)
+      await grantHealth(admin, owner, member as Actor, subject, purpose as "health.read" | "health.write");
+  return member;
+}

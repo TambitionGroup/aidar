@@ -817,9 +817,16 @@ end $$;
 create policy ctx_report on life.external_target for update to aidar_ctx using (tenant_id = (select access.ctx_tenant())) with check (tenant_id = (select access.ctx_tenant()));
 grant select on life.external_target to aidar_ctx;
 grant update (provider_object_ref, entry_ref, series_ref, occurrence_on, occurrence_time, first_read_at, last_reading, last_read_at, row_version) on life.external_target to aidar_ctx;
-grant select (proposal_id, health_subject_id, health_also, current_revision_no) on life.proposal to aidar_ctx;
+grant select (proposal_id, health_subject_id, health_also, current_revision_no, state) on life.proposal to aidar_ctx;
 grant select (provider, health_also, list_ref, list_name, write_allowed) on source.connection to aidar_ctx;
 grant select on life.open_change to aidar_ctx;
+-- The view of 0061 with its columns named: who reads it then needs no right to the columns that only the migration fills.
+create or replace view life.open_change with (security_invoker = true, security_barrier = true) as
+  select c.tenant_id, c.proposal_id, c.revision_no, c.item_no, c.effect_id, c.external_target_id, c.attempt_no, c.writeback_kind, c.state, c.attempted_action, c.recorded_at, c.since
+  from (select f.tenant_id, f.proposal_id, f.revision_no, f.item_no, f.effect_id, f.external_target_id, f.attempt_no, f.writeback_kind, f.state, f.attempted_action, f.recorded_at, f.ended_at,
+      row_number() over w as newest, min(f.recorded_at) over (partition by f.tenant_id, coalesce(f.proposal_id, f.effect_id), f.revision_no, f.item_no) as since
+    from life.effect f window w as (partition by f.tenant_id, coalesce(f.proposal_id, f.effect_id), f.revision_no, f.item_no order by f.attempt_no desc, f.effect_id)) c
+  where c.newest = 1 and c.ended_at is null and c.state <> 'verified';
 grant execute on function life.values_stand(jsonb, jsonb), life.change_seen(jsonb, jsonb), life.found_reading(jsonb, text), life.found_issue(jsonb, text, timestamptz),
   life.found_here(life.external_target, jsonb, jsonb), life.known_words(life.external_target, jsonb, jsonb), life.clean_words(text, integer), life.entry_link(text, text), life.calendar_reading(jsonb, text), life.task_link(text, text), life.task_reading(jsonb, text),
   life.entry_issue(jsonb), life.task_issue(jsonb), life.occurrence_day(jsonb), life.place_text(date, time), life.reading_place(jsonb), life.lock_reference(uuid, text), ops.is_zone(text) to aidar_ctx;
@@ -861,7 +868,7 @@ begin
     join life.effect e on e.tenant_id = access.ctx_tenant() and e.effect_id = w.effect_id and e.writeback_kind is null and (w.check_no is null or e.state <> 'verified')
     cross join lateral (select e.attempted_action as a) a
     join life.external_target t on t.tenant_id = e.tenant_id and t.external_target_id = e.external_target_id and t.purpose in ('calendar', 'task') and t.state = 'active'
-    join life.proposal p on p.tenant_id = e.tenant_id and p.proposal_id = e.proposal_id
+    join life.proposal p on p.tenant_id = e.tenant_id and p.proposal_id = e.proposal_id and (w.check_no is not null or p.state = 'approved')
     join source.connection c on c.tenant_id = e.tenant_id and c.connection_id::text = t.target_ref and c.owner_account_id = access.ctx_actor() and c.state = 'active'
       and c.list_ref is not null and (c.write_allowed or w.check_no is not null)
     where array_remove(array[t.health_subject_id, p.health_subject_id, c.health_subject_id] || t.health_also || p.health_also || c.health_also, null) <@ v_rights

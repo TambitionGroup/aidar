@@ -50,6 +50,31 @@ describe("first sign-in", () => {
     expect(c?.actor).not.toBe(a?.actor);
   });
 
+  it("names the providers of the account in its session, and nothing else of them", async () => {
+    const answer = async (session: string) =>
+      (
+        await asPrincipal(db.app, ["user", Buffer.from(session, "hex"), "rest:getSession"], () =>
+          call(db.app, "api.get_session", {}),
+        )
+      ).data;
+    const [google, microsoft, other] = [hex(), hex(), hex()];
+    await signIn({ session: google });
+    await signIn({ session: microsoft, issuer: "https://login.microsoftonline.com/x/v2.0" });
+    await signIn({ session: other, issuer: "https://accounts.google.com.example" });
+    expect((await answer(google)).sign_in_with).toEqual(["google"]);
+    expect((await answer(microsoft)).sign_in_with).toEqual(["microsoft"]);
+    expect((await answer(other)).sign_in_with).toEqual([]);
+    const subject = randomUUID();
+    await db.admin.query(
+      `insert into access.identity (issuer, subject, account_id)
+       select 'https://login.microsoftonline.com/x/v2.0', $1, account_id from access.session where verifier = $2`,
+      [subject, Buffer.from(google, "hex")],
+    );
+    const both = await answer(google);
+    expect(both.sign_in_with).toEqual(["google", "microsoft"]);
+    expect(JSON.stringify(both)).not.toMatch(new RegExp(`${subject}|https:`));
+  });
+
   it("makes one account when the same person signs in twice at the same moment", async () => {
     const subject = randomUUID();
     const clients = [await db.connect("aidar_app"), await db.connect("aidar_app"), await db.connect("aidar_app")];

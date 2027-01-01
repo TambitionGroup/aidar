@@ -3,6 +3,7 @@
 // and for a report of a client.
 import { randomBytes, randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
+import { type By, DAY, type End, itemCalls, type When } from "./item-calls.ts";
 import { type Row, Rows } from "./rows.ts";
 import type { Actor } from "./seed.ts";
 import { asPrincipal, callApi, connectClient, errorOf, keepSessions, useDatabase } from "./suite.ts";
@@ -10,9 +11,7 @@ import { asPrincipal, callApi, connectClient, errorOf, keepSessions, useDatabase
 const db = useDatabase("items");
 const who = (id: string) => db.seed.actors[id] as Actor;
 const person = (id: string) => db.seed.subjects[id] as string;
-const DAY = "2027-03-10";
-type By = [string, Buffer, string];
-const session = (id = "U-A1"): By => ["user", who(id).session, "rest:changeItem"];
+const { session, run, make, change, end, reopen, itemOf, reminders, versions, actions, logged } = itemCalls(db);
 let client: By;
 let made: Rows;
 beforeAll(async () => {
@@ -27,89 +26,6 @@ beforeAll(async () => {
   );
   client = ["client", verifier, "mcp:report_tasks"];
 });
-
-type When = { by?: By; on?: string; receipt?: boolean };
-/** One function of schema life in a transaction of its own, with a receipt that comes last, as a route writes it. */
-async function run<T = string>(text: string, values: unknown[], when: When = {}): Promise<T> {
-  const { by = session(), on = DAY, receipt = true } = when;
-  const id = randomUUID();
-  await db.app.query("select set_config('aidar_test.now', $1, false)", [
-    on.includes("T") ? on : `${on}T12:00:00-05:00`,
-  ]);
-  return asPrincipal(
-    db.app,
-    by,
-    async () => {
-      const { rows } = await db.app.query(`select ${text.replace("$receipt", `'${id}'::uuid`)} as answer`, values);
-      if (receipt) {
-        await db.app.query(
-          `insert into ops.receipt (tenant_id, receipt_id, principal_kind, principal_id, operation, request_key, fingerprint, outcome, result)
-           values (access.ctx_tenant(), $1, access.ctx_kind(), access.ctx_principal(), 'changeItem', $2, $3, 'committed', '{}')`,
-          [id, randomUUID(), randomBytes(32)],
-        );
-      }
-      return rows[0].answer;
-    },
-    "commit",
-  );
-}
-const make = (
-  values: Row,
-  {
-    marker = null as string[] | null,
-    evidence = null as unknown,
-    ...when
-  }: When & { marker?: string[] | null; evidence?: unknown } = {},
-) => run("life.make_item($1, $2, $3, $receipt)", [{ title: "Return the router", ...values }, marker, evidence], when);
-const change = (item: string, changes: Row, when?: When, action = "corrected") =>
-  run<number | null>("life.change_item($1, $2, $3, null, null, $receipt, 'changeItem')", [item, changes, action], when);
-type End = {
-  outcome: string;
-  needs?: string;
-  row_version?: number;
-  next_item?: { id: string; due: string } | null;
-  no_next_item?: string | null;
-};
-const end = (
-  item: string,
-  state = "done",
-  { day = null as string | null, next = true, ...when }: When & { day?: string | null; next?: boolean } = {},
-) => run<End>("life.end_item($1, $2, $3, null, null, $receipt, 'changeItem', $4)", [item, state, day, next], when);
-const reopen = (item: string, when?: When) =>
-  run<End & { id?: string }>("life.reopen_item($1, null, $receipt, 'changeItem')", [item], when);
-
-const itemOf = async (id: string): Promise<Row> =>
-  (
-    await db.admin.query(
-      `select o.*, o.due_on::text as due_on, o.done_on::text as done_on, o.repeat_anchor::text as repeat_anchor, o.amount::text as amount,
-         o.waiting_since::text as waiting_since, ops.marker_key(o.health_subject_id, o.health_also) as persons from life.obligation o where o.obligation_id = $1`,
-      [id],
-    )
-  ).rows[0];
-/** Every reminder of an item, as "day state", with the date that it is for. */
-const reminders = async (id: string): Promise<string[]> =>
-  (
-    await db.admin.query(
-      `select coalesce(r.for_date::text, 'no date') || ': ' || coalesce(r.remind_on, (r.remind_at at time zone 'America/Toronto')::date)::text || ' ' || r.state as line
-       from life.reminder r where r.obligation_id = $1 or r.event_id = $1 order by 1`,
-      [id],
-    )
-  ).rows.map((row) => row.line);
-const versions = async (id: string): Promise<Row[]> =>
-  (
-    await db.admin.query(
-      `select version_no as no, action, actor_kind, fields, reason from life.record_version where record_kind = 'deadline' and record_id = $1 order by version_no`,
-      [id],
-    )
-  ).rows;
-const actions = async (id: string) => (await versions(id)).map((v) => `${v.no} ${v.action}`);
-const logged = async (id: string) =>
-  (
-    await db.admin.query(
-      "select change_type from report.daily_log where object_id = $1 order by material_revision, recorded_at",
-      [id],
-    )
-  ).rows.map((row) => row.change_type);
 
 describe("an item that somebody makes", () => {
   it("has its first version, one line in the log, and a reminder when a day is given", async () => {

@@ -1,11 +1,11 @@
 // PA-02, Data Design 05, "When a marker is set later", and 17: a record that is marked as somebody's health takes every row
 // with it that holds its words. The first tests are generated from the register, so a new kind of row without a rule fails.
-import { randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
 import { given as needs } from "./closing.ts";
 import { type Row, Rows } from "./rows.ts";
-import { type Actor, grantHealth, put, verifierOf } from "./seed.ts";
+import { type Actor, seedMember } from "./seed.ts";
 import { asPrincipal, connectClient, errorOf, useDatabase } from "./suite.ts";
 
 const db = useDatabase("marking");
@@ -246,22 +246,11 @@ describe("a record of every kind that a person can mark", () => {
 });
 
 /** Another account with a place in the first workspace, and with rights to the health of these persons. */
-async function member(rights: Partial<Record<"health.read" | "health.write", string[]>>) {
-  const account = randomUUID();
-  const verifier = verifierOf(randomBytes(32));
-  const owner = who("U-A1");
-  await put(db.admin, "access.account", { account_id: account });
-  await put(db.admin, "access.identity", { issuer: "https://idp.aidar.test", subject: account, account_id: account });
-  await put(db.admin, "access.membership", { tenant_id: owner.tenant, account_id: account, role: "owner" });
-  await db.admin.query(
-    `insert into access.session (tenant_id, account_id, verifier, idle_expires_at, absolute_expires_at)
-     values ($1, $2, $3, now() + interval '1 day', now() + interval '1 day')`,
-    [owner.tenant, account, verifier],
-  );
-  for (const [purpose, persons] of Object.entries(rights))
-    for (const id of persons)
-      await grantHealth(db.admin, owner, { account } as Actor, person(id), purpose as "health.read");
-  return ["user", verifier, "rest:setHealthMarker"] as [string, Buffer, string];
+async function member(rights: { "health.read"?: string[]; "health.write"?: string[] }) {
+  const subjects = Object.fromEntries(Object.entries(rights).map(([purpose, ids]) => [purpose, ids.map(person)]));
+  return ["user", (await seedMember(db.admin, who("U-A1"), subjects)).session, "rest:setHealthMarker"] as Parameters<
+    typeof asPrincipal
+  >[1];
 }
 type Named = [table: string, id: unknown];
 const idOf = async (table: string) => {
@@ -589,16 +578,24 @@ describe("one business key", () => {
 describe("the routes that mark", () => {
   it("are all in access.marking_routes, which take the marker lock alone", async () => {
     const { rows } = await db.admin.query(
-      `select p.oid::regprocedure::text as name, access.marking_routes() as routes, p.prosrc as body from pg_proc p
-       join pg_namespace n on n.oid = p.pronamespace
-       where n.nspname in ('api', 'life', 'knowledge', 'source', 'report') and p.prosrc ~ 'ops\\.(mark|clear)_health\\('`,
+      `select n.nspname || '.' || p.proname as name, access.marking_routes() as routes, p.prosrc as body from pg_proc p
+       join pg_namespace n on n.oid = p.pronamespace where n.nspname in ('api', 'life', 'knowledge', 'source', 'report')`,
     );
-    const missing = rows.filter(
-      ({ body, routes }) =>
-        !(body.match(/require_route\(([^)]*)\)/)?.[1] ?? "")
-          .match(/[a-z]+:[A-Za-z_]+/g)
-          ?.every((route: string) => routes.includes(route)),
+    // A function that marks, and every function that calls one.
+    const marks = new Set<string>();
+    for (let size = -1; size < marks.size; ) {
+      size = marks.size;
+      for (const { name, body } of rows)
+        if (/ops\.(mark|clear)_health\(/.test(body) || [...marks].some((one) => body.includes(`${one}(`)))
+          marks.add(name);
+    }
+    const routes = rows
+      .filter(({ name }) => name.startsWith("api.") && marks.has(name))
+      .map(({ name, body }) => [name, (body.match(/require_route\(([^)]*)\)/)?.[1] ?? "").match(/[a-z]+:[A-Za-z_]+/g)]);
+    expect(routes).toEqual(expect.arrayContaining([["api.set_health_marker", ["rest:setHealthMarker"]]]));
+    expect(routes.flatMap(([, named]) => named ?? ["none"])).toEqual(
+      expect.arrayContaining(["rest:changeItem", "rest:setHealthMarker"]),
     );
-    expect(missing.map((row) => row.name)).toEqual([]);
+    expect(routes.filter(([, named]) => !named?.every((route: string) => rows[0].routes.includes(route)))).toEqual([]);
   });
 });
