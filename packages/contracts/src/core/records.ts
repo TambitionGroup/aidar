@@ -3,6 +3,7 @@
 import * as z from "zod";
 import {
   Decimal,
+  freeText,
   Id,
   Instant,
   Label,
@@ -13,18 +14,17 @@ import {
   Text,
   Title,
   Total,
+  typedText,
   Version,
 } from "../base.ts";
 import { Service, Word } from "./parts.ts";
 import { DateType, EndedChange, Repeat } from "./work.ts";
 
 export const CASE_PARTS = ["timeline", "decision", "obstacle", "fix", "open_question"] as const;
-export const Long = z.string().min(1).max(2000);
-const Reference = z
-  .string()
-  .min(1)
-  .max(3)
-  .describe("At most the last three characters of a number. A longer one is refused and never stored");
+export const Long = freeText(2000);
+const Reference = typedText(3).describe(
+  "At most the last three characters of a number. A longer one is refused and never stored",
+);
 const when = z.union([LocalDate, Instant]).describe("A day, or an instant when the person said the time");
 const logEntry = {
   what: Text,

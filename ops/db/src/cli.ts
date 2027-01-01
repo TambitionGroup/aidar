@@ -2,7 +2,7 @@
 // The connection string comes from AIDAR_DB_URL and is never printed. The first three run as the project default owner, the
 // other two as aidar_migrator. Production needs the Owner's authorization first.
 // A new database: bootstrap, migrate, check. One that stands at a migration before 0040: add-eraser, migrate, check.
-// One from 0044 to 0050: add-marker-closer, migrate, check.
+// One from 0044 to 0055: add-marker-closer, migrate, check.
 import pg from "pg";
 import { addEraser, addMarkerCloser, bootstrap } from "./bootstrap.ts";
 import { assertDeployment, waitingClosures } from "./deployment-check.ts";

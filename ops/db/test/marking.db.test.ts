@@ -534,11 +534,9 @@ describe("marking beside writing", () => {
       free = done;
     });
     const writing = write(other, first.case_id, open);
-    while (
-      (await db.admin.query("select 1 from pg_locks where locktype = 'advisory' and granted and mode = 'ShareLock'"))
-        .rowCount === 0
-    )
-      await new Promise((done) => setTimeout(done, 5));
+    const writes = `select 1 from pg_locks where locktype = 'advisory' and granted and mode = 'ShareLock'
+      and database = (select oid from pg_database where datname = current_database())`;
+    while ((await db.admin.query(writes)).rowCount === 0) await new Promise((done) => setTimeout(done, 5));
     const marking = mark("life.event", first.case_id, "S-A3");
     await untilWaiting();
     free();
