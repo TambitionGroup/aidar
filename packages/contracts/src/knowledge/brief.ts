@@ -5,6 +5,7 @@ import * as z from "zod";
 import {
   Coverage,
   Decimal,
+  freeText,
   Id,
   Instant,
   Label,
@@ -15,6 +16,7 @@ import {
   RequestKey,
   RuleStatus,
   Text,
+  typedText,
   Version,
   Zone,
 } from "../base.ts";
@@ -52,7 +54,7 @@ const Found = z.array(NamedRecord).max(50);
 const PartInput = z.discriminatedUnion("state", [
   object({
     state: z.literal("written"),
-    text: z.string().min(1).max(4000).nullable(),
+    text: freeText(4000).nullable(),
     records: Found.describe("What the text rests on. An item names its own"),
     items: z
       .array(
@@ -127,8 +129,8 @@ export const PublishBriefInput = object({
   local_date: LocalDate,
   scope: z.literal("personal"),
   edition: z.literal("original"),
-  cutoff: z.string().min(1).max(500).describe("The value of get_context for this date, unchanged"),
-  lead: object({ text: z.string().min(1).max(2000), records: Found })
+  cutoff: typedText(500).describe("The value of get_context for this date, unchanged"),
+  lead: object({ text: freeText(2000), records: Found })
     .nullable()
     .describe("One paragraph for Home. No word about anybody's health"),
   coverage: z.array(SourceRead).max(50).describe("What the author itself read. Aidar adds its own coverage"),
@@ -248,7 +250,7 @@ export const Monitor = object({
 const Part = object({
   state: z.enum(["written", "nothing", "gap"]),
   reason: Text.nullable().describe("Of a gap"),
-  text: z.string().min(1).max(4000).nullable(),
+  text: freeText(4000).nullable(),
   records: z.array(RecordRef),
   items: z.array(object({ text: Text, mark: Mark, records: z.array(RecordRef) })),
   people: z.array(Id).max(2).describe("Whose health the part is about. Empty for the general part, which stands first"),
@@ -369,7 +371,7 @@ export const SearchRecordsInput = object({
     object({ kind: z.literal("brief"), date: LocalDate }).describe("That Morning Brief as it was published"),
     object({ kind: z.enum(["health", "kept_report", "family"]) }).describe("Not built yet: CAPABILITY_BLOCKED"),
   ]),
-  cursor: z.string().min(1).max(2000).optional().describe("next_cursor of the page before, with the same filter"),
+  cursor: typedText(2000).optional().describe("next_cursor of the page before, with the same filter"),
 });
 const FoundRecord = object({
   record: RecordRef.describe("Name it like this in publish_brief"),

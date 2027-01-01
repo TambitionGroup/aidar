@@ -91,7 +91,9 @@ export async function runBrief(desk: AuthorDesk): Promise<BriefReport> {
     made.receipt = answer.data;
     const { data } = await run.ask(answer.readback.tool, answer.readback.arguments);
     made.edition = data.brief;
-    const exact = data.state === "published" && edition.sections.every((sent, i) => same(sent, data.brief.sections[i]));
+    const masked = new Set<string>((answer.masked ?? []).map((path: Any) => path.join("/")));
+    const exact =
+      data.state === "published" && edition.sections.every((sent, i) => same(sent, data.brief.sections[i], i, masked));
     if (!exact) run.problem("READBACK");
     await run.close("morning_brief", "06:00", "original", { verified_at: exact ? desk.now() : null });
   });
@@ -103,12 +105,19 @@ function reading(item: Any, page: Page = "not_readable", observed_at: string) {
   if (typeof page === "string") return { ...at, value: null, missing_reason: page };
   return { ...at, ...page, source_address: item.source_address, verified: page.unit === item.unit };
 }
-/** Compares the words, the marks and the records of a section that was sent with what Aidar holds. */
-function same(sent: Any, held: Any): boolean {
-  const words = (part: Any) => [
-    ...[part.state, part.text ?? null, part.reason ?? null],
-    (part.items ?? []).map((item: Any) => [
-      ...[item.text, item.mark, item.records.map(({ kind, id, version }: Any) => [kind, id, version])],
+/** Compares the words, the marks and the records of a section that was sent with what Aidar holds. A text in which Aidar
+ *  masked a number differs, and that is no error. */
+function same(sent: Any, held: Any, at: number, masked: Set<string>): boolean {
+  const place = (i: number) => `sections/${at}/${i === 0 ? "general" : `health/${i - 1}/part`}`;
+  const unless = (path: string, text: string | undefined) => (masked.has(path) ? "masked" : (text ?? null));
+  const words = (part: Any, i: number) => [
+    ...[part.state, unless(`${place(i)}/text`, part.text), unless(`${place(i)}/reason`, part.reason)],
+    (part.items ?? []).map((item: Any, n: number) => [
+      ...[
+        unless(`${place(i)}/items/${n}/text`, item.text),
+        item.mark,
+        item.records.map(({ kind, id, version }: Any) => [kind, id, version]),
+      ],
     ]),
   ];
   const parts = [sent.general, ...sent.health.map((one: Any) => one.part)];

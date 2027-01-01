@@ -12911,6 +12911,29 @@
                     "additionalProperties": false
                   }
                 ]
+              },
+              "masked": {
+                "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+                "minItems": 1,
+                "maxItems": 2000,
+                "type": "array",
+                "items": {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    ]
+                  }
+                }
               }
             },
             "required": [
@@ -23643,6 +23666,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -23759,6 +23805,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -23950,6 +24019,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -24216,6 +24308,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -24257,6 +24372,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -24373,6 +24511,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -24714,6 +24875,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -24980,6 +25164,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -25171,6 +25378,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -25212,6 +25442,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -25253,6 +25506,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -25294,6 +25570,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -25410,6 +25709,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [

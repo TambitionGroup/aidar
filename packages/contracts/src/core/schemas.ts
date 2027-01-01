@@ -23,6 +23,7 @@ import {
   RequestKey,
   Text,
   Total,
+  typedText,
   Version,
   written,
   Zone,
@@ -134,7 +135,7 @@ export const WriterReceipt = object({
 
 // Connecting an external AI client: the user step of the authorization profile (section 06)
 const ScopeName = z.enum(SCOPES);
-const SignedRequest = z.string().min(1).max(4000).describe("The signed request that /oauth/authorize handed over");
+const SignedRequest = typedText(4000).describe("The signed request that /oauth/authorize handed over");
 export const ConnectionRequest = object({ request: SignedRequest });
 export const ConnectionOffer = z.discriminatedUnion("state", [
   object({
@@ -498,7 +499,7 @@ export const Context = object({
 });
 export const ReportCoverageInput = object({
   request_key: RequestKey,
-  source_alias: Label,
+  source_alias: typedText(200),
   folder_class: FolderClass,
   trigger: z.union([
     object({ slot: object({ local_date: LocalDate, local_time: LocalTime }) }),
