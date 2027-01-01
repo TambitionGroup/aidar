@@ -435,6 +435,73 @@ describe("one open item", () => {
     ]);
   });
 
+  it("sends only what was typed after another change, and shows the new values elsewhere", async () => {
+    let now = dated("Utility bill", "bill", "2027-03-20", {
+      ...{ id: "IT-1", remind_on: "2027-03-18", amount: { amount: "118.40", currency: "CAD" } },
+    });
+    const sent = (body: Body) => {
+      if (body.expected_version === 4) return committed({});
+      now = dated("Utility bill", "bill", "2027-04-02", {
+        ...{ id: "IT-1", row_version: 4, remind_on: null, amount: { amount: "131.00", currency: "USD" } },
+        repeats: { every: 2, unit: "week", from: "done", stated: null },
+      });
+      return stale({ due: "2027-04-02" });
+    };
+    const { page, open, changes } = await opened({ one: () => task(now), sent });
+    await open("/tasks/IT-1");
+    await button(page, "Correct").tap();
+    const field = (name: string) => sheet(page).getByLabel(name, { exact: true });
+    await field("What").fill("Water bill");
+    await field("Unit").selectOption("year"); // without a number it says nothing about a repetition
+    const save = sheet(page).getByRole("button", { name: "Save" });
+    await save.tap();
+    await sheet(page)
+      .getByText(/The record changed in the meantime/)
+      .waitFor();
+    const shown = ["What", "Due", "Reminder", "Amount", "Currency", "Repeats every", "Unit", "Counted from"];
+    const values = () => Promise.all(shown.map((name) => field(name).inputValue()));
+    await expect.poll(values).toEqual(["Water bill", "2027-04-02", "", "131.00", "USD", "2", "week", "done"]);
+    await save.tap();
+    await sheet(page).waitFor({ state: "detached" });
+    expect(changes.map(({ body }) => [body.expected_version, body.changes])).toEqual([
+      [3, { what: "Water bill" }],
+      [4, { what: "Water bill" }],
+    ]);
+  });
+
+  it("keeps an amount and a repetition that were typed as a whole after another change", async () => {
+    let now = dated("Utility bill", "bill", "2027-03-20", {
+      ...{ id: "IT-1", amount: { amount: "118.40", currency: "CAD" } },
+      repeats: { every: 1, unit: "month", from: "due", stated: null },
+    });
+    const sent = (body: Body) => {
+      if (body.expected_version === 4) return committed({});
+      now = dated("Utility bill", "bill", "2027-03-20", {
+        ...{ id: "IT-1", row_version: 4, amount: { amount: "131.00", currency: "USD" } },
+        repeats: { every: 2, unit: "week", from: "done", stated: null },
+      });
+      return stale({ state: "open" });
+    };
+    const { page, open, changes } = await opened({ one: () => task(now), sent });
+    await open("/tasks/IT-1");
+    await button(page, "Correct").tap();
+    const field = (name: string) => sheet(page).getByLabel(name, { exact: true });
+    await field("Amount").fill("120.00");
+    await field("Unit").selectOption("year");
+    const save = sheet(page).getByRole("button", { name: "Save" });
+    await save.tap();
+    await sheet(page)
+      .getByText(/The record changed in the meantime/)
+      .waitFor();
+    await save.tap();
+    await sheet(page).waitFor({ state: "detached" });
+    const typed = {
+      amount: { amount: "120.00", currency: "CAD" },
+      repeats: { every: 1, unit: "year", from: "due" },
+    };
+    expect(changes.map(({ body }) => body.changes)).toEqual([typed, typed]);
+  });
+
   it("says the reason of a refusal in words", async () => {
     const one = row("Call the garage");
     const { page, open } = await opened({

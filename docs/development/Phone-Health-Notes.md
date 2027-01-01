@@ -144,6 +144,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D21 | After a sign-out the sign-in page names "Google or Microsoft" while `GET /session` does not say with which provider the account signs in, or when it names both. | Nothing is guessed. The field comes with PA-02. |
 | D22 | The question before a sign-out comes for a statement of a meeting that is being corrected and for the entry of the mail button. Every other form is a sheet, over which nothing else can be pressed. | UX 21.12 rule 1. |
 | D23 | "Use another account" on the page of a refused account, and "Change account" while a client connects, say nothing about the provider of the person who was signed in. | That person may be somebody else. |
+| D24 | The sheet "Correct" compares its fields with the version that it was filled from. When a newer version comes while it is open, what the person typed stays, every other field takes the new value, and only what was typed is sent. An amount with its currency, and the three fields of a repetition, count as one field each. | Review of PR 24, MF-1: otherwise a second "Save" writes old values over newer ones. |
 
 ### Logged, not decided here
 

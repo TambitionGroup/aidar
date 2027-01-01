@@ -544,41 +544,59 @@ const TYPES = [
   ...(["health", "appointment", "birthday", "contact", "points"] as const),
 ] satisfies NonNullable<TaskRow["type"]>[];
 const UNITS = ["day", "week", "month", "year"] as const;
-/** Only what was changed is sent, so that nothing else is taken for the word of the person. */
+type Values = Record<"what" | "type" | "due" | "remind_on" | "amount" | "currency" | "every" | "unit" | "from", string>;
+/** The fields that say one thing together. Only the first of them says that there is anything. */
+const PARTS = [["what"], ["type"], ["due"], ["remind_on"], ["amount", "currency"], ["every", "unit", "from"]] as const;
+type Part = (typeof PARTS)[number];
+const isTyped = ([first, ...rest]: Part, form: Values, known: Values) => {
+  const differs = (name: keyof Values) => form[name].trim() !== known[name];
+  return differs(first) || (form[first].trim() !== "" && rest.some(differs));
+};
+/** What the person typed, over a newer version of everything else. */
+const over = (form: Values, known: Values, newer: Values): Values => {
+  const kept = PARTS.filter((part) => isTyped(part, form, known)).flatMap((part) => [...part]);
+  return { ...newer, ...Object.fromEntries(kept.map((name) => [name, form[name]])) };
+};
+/** Only what was typed is sent, so that nothing else is taken for the word of the person. */
 function CorrectSheet({ row, act, close, refused, busy }: FormProps) {
   const { text, place } = useApp();
   const { t } = text;
   const { short } = useTaskWords();
-  const known = {
+  const now: Values = {
     ...{ what: "text" in row.title ? row.title.text : "", type: row.type ?? "" },
     ...{ due: row.due ? dayOf(row.due, place.zone) : "", remind_on: row.remind_on ?? "" },
     ...{ amount: row.amount?.amount ?? "", currency: row.amount?.currency ?? "" },
     ...{ every: row.repeats ? `${row.repeats.every}` : "", unit: row.repeats?.unit ?? "month" },
     from: row.repeats?.from ?? "due",
   };
-  const [form, setForm] = useState(known);
+  // The form is compared with the version that it was filled from, never with one that came later.
+  const [filled, setFilled] = useState({ version: row.row_version, known: now, form: now });
+  if (filled.version !== row.row_version)
+    setFilled({ version: row.row_version, known: now, form: over(filled.form, filled.known, now) });
+  const { form, known } = filled;
   const [problem, setProblem] = useState<string | null>(null);
-  const put = (name: keyof typeof known) => (value: string) => setForm({ ...form, [name]: value });
-  const moved = (...names: (keyof typeof known)[]) => names.some((name) => form[name].trim() !== known[name]);
+  const put = (name: keyof Values) => (value: string) =>
+    setFilled((last) => ({ ...last, form: { ...last.form, [name]: value } }));
+  const typed = (first: Part[0]) => PARTS.some((part) => part[0] === first && isTyped(part, form, known));
   const similar = (refused?.current.similar ?? []) as Similar[];
 
   function changesOf(): Changes | string {
     const changes: Changes = {};
-    if (moved("what")) {
+    if (typed("what")) {
       if (!form.what.trim()) return t("task_give_what");
       changes.what = form.what.trim();
     }
-    if (moved("type")) changes.type = (form.type || null) as TaskRow["type"];
-    if (moved("due")) changes.due = form.due || null;
-    if (moved("remind_on")) changes.remind_on = form.remind_on || null;
-    if (moved("amount", "currency")) {
+    if (typed("type")) changes.type = (form.type || null) as TaskRow["type"];
+    if (typed("due")) changes.due = form.due || null;
+    if (typed("remind_on")) changes.remind_on = form.remind_on || null;
+    if (typed("amount")) {
       const [amount, currency] = [form.amount.trim(), form.currency.trim().toUpperCase()];
       if (!amount) changes.amount = null;
       // A comma is a decimal sign for one person and groups thousands for another, so that nothing is guessed.
       else if (!/^-?\d{1,18}(\.\d{1,9})?$/.test(amount) || !/^[A-Z]{3}$/.test(currency)) return t("task_give_amount");
       else changes.amount = { amount, currency };
     }
-    if (moved("every") || (form.every.trim() && moved("unit", "from"))) {
+    if (typed("every")) {
       const every = form.every.trim();
       if (every && !/^[1-9]\d?$/.test(every)) return t("task_give_every");
       changes.repeats = every ? { every: Number(every), unit: form.unit as "month", from: form.from as "due" } : null;
