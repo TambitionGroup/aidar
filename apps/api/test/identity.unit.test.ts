@@ -23,7 +23,7 @@ async function start(keyIssuer?: string) {
     const { status, headers, body } = await simulator.handle(request);
     return new Response(body, { status, headers });
   });
-  const { microsoft } = createProviders({ google: { id, secret }, microsoft: { id, secret, tenants: [PERSONAL] } });
+  const { microsoft } = createProviders({ google: { id, secret }, microsoft: { id, secret } });
   const signIn = async () => {
     const attempt = { state: randomText(), nonce: randomText(), verifier: randomText() };
     const callback = simulator.approve(await microsoft.authorizationUrl(attempt, CALLBACK), { subject: "s-1" });

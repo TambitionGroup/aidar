@@ -36,7 +36,13 @@ export type Recorded =
   | { outcome: "stale_cursor" | "out_of_scope" | "not_active" };
 
 export const JOB_OPERATIONS = {
-  claimJobs: principalOperation<{ limit: number; lease_seconds: number }, { jobs: Lease[] }>("api.claim_jobs", "write"),
+  claimJobs: principalOperation<{ limit: number; lease_seconds: number }, { jobs: Lease[] }>(
+    "api.claim_jobs",
+    "write",
+    {
+      takesList: true,
+    },
+  ),
   beginSweep: principalOperation<object, Sweep>("api.begin_sweep", "write"),
   recordPage: principalOperation<PageArgs, Recorded>("api.record_page", "write"),
   pauseSweep: principalOperation<{ error: string | null; untouched: boolean }, unknown>("api.pause_sweep", "write"),

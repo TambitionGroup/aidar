@@ -4,7 +4,17 @@ import { createHash, randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Actor, idOf, put } from "./seed.ts";
 import { type Places, seedSources } from "./slice-seed.ts";
-import { approvalOf, asPrincipal, callApi, grantClient, type Holder, keepSessions, useDatabase } from "./suite.ts";
+import {
+  approvalOf,
+  asPrincipal,
+  callApi,
+  callListed,
+  everybody,
+  grantClient,
+  type Holder,
+  keepSessions,
+  useDatabase,
+} from "./suite.ts";
 
 const db = useDatabase("writers");
 const AT = "2027-02-12T09:10:00-05:00"; // inside the 09:00 slot
@@ -271,7 +281,10 @@ describe("a move", () => {
     let moved = false;
     await client.query("begin");
     await client.query("select set_config('aidar_test.now', $1, true)", [AT]);
-    await client.query("select access.begin_request('client', $1, $2)", [first.verifier, `mcp:${name}`]);
+    await client.query("select access.begin_request('client', $1, $2, $3)", [
+      ...[first.verifier, `mcp:${name}`],
+      await everybody(),
+    ]);
     const { rows } = await client.query(`select api.${name}($1) as result`, [
       JSON.stringify({ ...repeatable(input), input }),
     ]);
@@ -372,8 +385,7 @@ describe("more access for the writer", () => {
       tokens.refresh,
     ]);
     const args = { code, redirect_uri, code_challenge, resource, client_ref: "sim", ...tokens };
-    const { rows } = await db.app.query("select access.exchange_code($1) as result", [JSON.stringify(args)]);
-    expect(rows[0].result.outcome).toBe("issued");
+    expect(await callListed(db.app, "access.exchange_code", args)).toMatchObject({ outcome: "issued" });
     const { clients: list } = await clients();
     const next = list.find((one: Any) => ![old.id, watcher.id].includes(one.id)).id;
     return { next };

@@ -3,7 +3,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Actor, idOf } from "./seed.ts";
 import { type Places, seedSources } from "./slice-seed.ts";
-import { asPrincipal, useDatabase } from "./suite.ts";
+import { asPrincipal, everybody, useDatabase } from "./suite.ts";
 import { errorOf, file, type Lease, pageOf, sweeper, verifier } from "./sweeper.ts";
 
 const db = useDatabase("sweep");
@@ -165,7 +165,10 @@ describe("a sweep", () => {
     const client = await db.connect("aidar_app");
     await client.query("begin");
     await client.query("select set_config('aidar_test.now', $1, true)", [start]);
-    await client.query("select access.begin_request('job', $1, 'job:drive_sweep')", [verifier(lease)]);
+    await client.query("select access.begin_request('job', $1, 'job:drive_sweep', $2)", [
+      verifier(lease),
+      await everybody(),
+    ]);
     const args = JSON.stringify(page(null, [file("SLOW", "r1", start)]));
     await client.query("select api.record_page($1::jsonb)", [args]);
     expect(await claim("2027-02-16T08:30:00-05:00")).toEqual([]);
@@ -180,7 +183,10 @@ describe("a sweep", () => {
     const client = await db.connect("aidar_app");
     await client.query("begin");
     await client.query("select set_config('aidar_test.now', $1, true)", [start]);
-    await client.query("select access.begin_request('job', $1, 'job:drive_sweep')", [verifier(lease)]);
+    await client.query("select access.begin_request('job', $1, 'job:drive_sweep', $2)", [
+      verifier(lease),
+      await everybody(),
+    ]);
     expect(await claim("2027-02-16T11:04:00-05:00")).toHaveLength(1);
     const args = JSON.stringify(page(null, [file("STALE", "r1", start)]));
     await expect(client.query("select api.record_page($1::jsonb)", [args])).rejects.toMatchObject({
@@ -250,7 +256,10 @@ describe("a sweep", () => {
     const client = await db.connect("aidar_app");
     await client.query("begin");
     await client.query("select set_config('aidar_test.now', $1, true)", [start]);
-    await client.query("select access.begin_request('job', $1, 'job:drive_sweep')", [verifier(lease)]);
+    await client.query("select access.begin_request('job', $1, 'job:drive_sweep', $2)", [
+      verifier(lease),
+      await everybody(),
+    ]);
     await client.query("select api.record_page($1::jsonb)", [JSON.stringify(page(null, []))]);
     const pause = "update source.drive_binding set state = 'paused' where drive_binding_id = $1";
     await db.admin.query("set lock_timeout = '100ms'");
@@ -386,7 +395,10 @@ describe("the authority of a job (finding N4)", () => {
       const lease = (await claim(now)).find((one) => one.job_id === rows[0].job_id) as Lease;
       await db.app.query("begin");
       await db.app.query("select set_config('aidar_test.now', $1, true)", [now]);
-      const answer = await db.app.query("select access.begin_request('job', $1, 'job:test') as c", [verifier(lease)]);
+      const answer = await db.app.query("select access.begin_request('job', $1, 'job:test', $2) as c", [
+        verifier(lease),
+        await everybody(),
+      ]);
       await db.app.query("rollback");
       return answer.rows[0].c.subjects["health.read"].sort();
     };

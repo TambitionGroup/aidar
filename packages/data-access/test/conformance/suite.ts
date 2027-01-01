@@ -16,6 +16,8 @@ export type ConformanceTarget = {
   impatient: DataAccess;
   /** The same adapter with an address where nothing answers. */
   unreachable: DataAccess;
+  /** The same adapter without an access list. */
+  closed: DataAccess;
   users: [ConformanceUser, ConformanceUser];
 };
 
@@ -79,6 +81,13 @@ export function describeConformance(name: string, setUp: () => Promise<Conforman
         expect(error).toMatchObject({ kind: "unauthenticated", committed: "no" });
       }
       expect((await t.data.call(user, read("find"), { marker })).result).toEqual({ rows: 0 });
+    });
+
+    it("opens nothing for a person without the access list", async () => {
+      const marker = randomUUID();
+      const error = await failure(t.closed.call(t.users[0], write("write"), { marker }));
+      expect(error).toMatchObject({ kind: "unauthenticated", committed: "no" });
+      expect((await t.data.call(t.users[0], read("find"), { marker })).result).toEqual({ rows: 0 });
     });
 
     it("commits a write once, and only the own workspace sees it", async () => {

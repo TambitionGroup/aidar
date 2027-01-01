@@ -3,6 +3,8 @@
 
 export type SweepEnv = {
   AIDAR_DATABASE_URL?: string;
+  /** The access list, as the fetch handler reads it. No job of a person who is not on it runs. */
+  ALLOWED_USERS?: string;
   /** The service credential that may claim jobs: 32 random bytes, base64url. The database knows its SHA-256 only. */
   AIDAR_JOB_CREDENTIAL?: string;
   /** The IANA zones in use, separated by commas. Not a secret, and never read from the database (TA 16, JOB-05). */

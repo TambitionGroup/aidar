@@ -4,7 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { type Actor, idOf } from "./seed.ts";
 import { type Places, seedSources } from "./slice-seed.ts";
-import { callApi, connectClient, keepSessions, useDatabase } from "./suite.ts";
+import { callApi, connectClient, everybody, keepSessions, useDatabase } from "./suite.ts";
 
 const db = useDatabase("operator");
 const AT = "2027-02-12T09:10:00-05:00"; // inside the 09:00 slot
@@ -323,7 +323,10 @@ describe("report_coverage for single messages of an event source", () => {
     const input = messageReport("m-c2", "failed");
     await client.query("begin");
     await client.query("select set_config('aidar_test.now', $1, true)", [AT]);
-    await client.query("select access.begin_request('client', $1, 'mcp:report_coverage')", [operator]);
+    await client.query("select access.begin_request('client', $1, 'mcp:report_coverage', $2)", [
+      operator,
+      await everybody(),
+    ]);
     const args = { request_key: input.request_key, fingerprint: "11".repeat(32), input };
     await client.query("select api.report_coverage($1::jsonb)", [JSON.stringify(args)]);
     const closing = db.admin.query(

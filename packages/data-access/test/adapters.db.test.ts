@@ -9,6 +9,7 @@ import { describeConformance } from "./conformance/suite.ts";
 
 let database: string;
 let users: [ConformanceUser, ConformanceUser];
+const allowed = () => users.map((user) => user.entry);
 const closing: (() => Promise<void>)[] = [];
 
 beforeAll(async () => {
@@ -23,15 +24,28 @@ afterAll(async () => {
 describeConformance("test adapter, PostgreSQL container", async () => {
   const make = (options = {}, port?: number) => {
     const config = connection("aidar_app", database);
-    const data = createPgDataAccess({ ...config, max: 3, ...(port ? { port } : {}) }, options);
+    const data = createPgDataAccess(
+      { ...config, max: 3, ...(port ? { port } : {}) },
+      { allowed: allowed(), ...options },
+    );
     closing.push(data.close);
     return data;
   };
-  return { data: make(), impatient: make({ statementTimeoutMs: 300 }), unreachable: make({}, 9), users };
+  return {
+    data: make(),
+    impatient: make({ statementTimeoutMs: 300 }),
+    unreachable: make({}, 9),
+    closed: make({ allowed: [] }),
+    users,
+  };
 });
 
 const neon = (emulator: NeonHttpServer, options = {}, endpoint = emulator.endpoint) =>
-  createNeonDataAccess(`postgresql://aidar_app@db.aidar.test/${database}`, { ...options, endpoint });
+  createNeonDataAccess(`postgresql://aidar_app@db.aidar.test/${database}`, {
+    allowed: allowed(),
+    ...options,
+    endpoint,
+  });
 const startEmulator = async () => {
   const emulator = await startNeonHttp((url) => ({ ...connection(url.username, url.pathname.slice(1)), max: 3 }));
   closing.push(emulator.close);
@@ -44,6 +58,7 @@ describeConformance("Neon adapter, local protocol emulator", async () => {
     data: neon(emulator),
     impatient: neon(emulator, { statementTimeoutMs: 300 }),
     unreachable: neon(emulator, {}, "http://127.0.0.1:9/sql"),
+    closed: neon(emulator, { allowed: [] }),
     users,
   };
 });

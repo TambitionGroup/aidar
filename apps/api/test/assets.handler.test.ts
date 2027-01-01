@@ -60,6 +60,9 @@ describe("the addresses of the service", () => {
   it("reach the Worker also when the browser opens them as a page", async () => {
     const start = await open("/api/v1/auth/google/start");
     expect([start.status, new URL(start.headers.get("location") ?? "").host]).toEqual([302, "accounts.google.com"]);
+    // Microsoft compares this address with the registered one. Without its rule the shell would answer.
+    const callback = await open("/auth/google/callback?error=access_denied");
+    expect(callback.status).toBe(302);
     const metadata = await open("/.well-known/oauth-authorization-server");
     expect([metadata.status, metadata.headers.get("content-type")]).toEqual([200, "application/json"]);
     for (const path of ["/oauth/authorize", "/mcp"])
@@ -70,6 +73,8 @@ describe("the addresses of the service", () => {
     for (const [path, status] of [
       ["/api/v1/home", 401],
       ["/api/v1/nothing", 404],
+      ["/api/v1/auth/google/callback", 404], // the former address of the callback
+      ["/auth/google/other", 404],
     ] as const) {
       const answer = await open(path);
       expect([path, answer.status]).toEqual([path, status]);

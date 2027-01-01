@@ -2,7 +2,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { type Actor, grantHealth, verifierOf } from "./seed.ts";
-import { asPrincipal, errorOf, grantClient, type HealthPeople, useDatabase } from "./suite.ts";
+import { asPrincipal, errorOf, everybody, grantClient, type HealthPeople, useDatabase } from "./suite.ts";
 
 const db = useDatabase("context");
 const who = (id: string) => db.seed.actors[id] as Actor;
@@ -389,10 +389,11 @@ describe("last use", () => {
       await client.query("begin isolation level repeatable read");
       await client.query("select 1 from pg_class limit 1"); // takes the snapshot
     }
-    const begin = "select access.begin_request('user', $1, 'rest:session') is not null as ok";
-    expect((await first.query(begin, [actor.session])).rows[0].ok).toBe(true);
+    const begin = "select access.begin_request('user', $1, 'rest:session', $2) is not null as ok";
+    const credential = [actor.session, await everybody()];
+    expect((await first.query(begin, credential)).rows[0].ok).toBe(true);
     await first.query("commit");
-    expect((await second.query(begin, [actor.session])).rows[0].ok).toBe(true);
+    expect((await second.query(begin, credential)).rows[0].ok).toBe(true);
     await second.query("set transaction read only");
     expect((await visible(second)).length).toBeGreaterThan(0);
     await second.query("commit");

@@ -4,23 +4,19 @@ import { randomBytes, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { describe, expect, it } from "vitest";
 import type { Actor } from "./seed.ts";
-import { approvalOf, asPrincipal, errorOf, useDatabase } from "./suite.ts";
+import { approvalOf, asPrincipal, callListed, digestOf, errorOf, everybody, useDatabase } from "./suite.ts";
 
 const db = useDatabase("signin");
 const hex = () => randomBytes(32).toString("hex");
 const call = async (client: pg.Client, name: string, args: object) =>
   (await client.query(`select ${name}($1) as result`, [JSON.stringify(args)])).rows[0].result;
-const signIn = (more: object = {}, client = db.app) =>
-  call(client, "access.complete_sign_in", {
-    issuer: "https://accounts.google.com",
-    subject: randomUUID(),
-    session: hex(),
-    account_limit: 1000,
-    zone: "America/Toronto",
-    locale: "en",
-    currency: "CAD",
-    ...more,
-  });
+/** A listed person. What the list decides is the subject of access-list.db.test.ts. */
+const signIn = (more: object = {}, client = db.app) => {
+  const identity = { issuer: "https://accounts.google.com", subject: randomUUID(), ...more };
+  const workspace = { zone: "America/Toronto", locale: "en", currency: "CAD" };
+  const args = { session: hex(), ...workspace, ...identity };
+  return callListed(client, "access.complete_sign_in", args, [digestOf(identity.issuer, identity.subject)]);
+};
 const resolve = (session: string, client = db.app) =>
   asPrincipal(client, ["user", Buffer.from(session, "hex"), "rest:getSession"], async (context) => context);
 
@@ -63,30 +59,6 @@ describe("first sign-in", () => {
       subject,
     ]);
     expect(rows[0].n).toBe(1);
-  });
-
-  it("stores nothing for a new person while registration is closed, and still lets a known person in", async () => {
-    const subject = randomUUID();
-    await signIn({ subject });
-    const count = async () =>
-      (await db.admin.query("select count(*)::int as n from access.account")).rows[0].n as number;
-    const before = await count();
-    expect(await signIn({ account_limit: 0 })).toEqual({ outcome: "registration_closed" });
-    expect(await signIn({ account_limit: before })).toEqual({ outcome: "registration_closed" });
-    expect(await count()).toBe(before);
-    expect(await signIn({ subject, account_limit: 0 })).toEqual({ outcome: "signed_in", created: false });
-    expect(await signIn({ account_limit: before + 1 })).toMatchObject({ created: true });
-  });
-
-  it("never passes the limit when several people arrive at the same moment", async () => {
-    const { rows } = await db.admin.query("select count(*)::int as n from access.account");
-    const clients = [await db.connect("aidar_app"), await db.connect("aidar_app"), await db.connect("aidar_app")];
-    const results = await Promise.all(clients.map((client) => signIn({ account_limit: rows[0].n + 1 }, client)));
-    expect(results.map((result) => result.outcome).sort()).toEqual([
-      "registration_closed",
-      "registration_closed",
-      "signed_in",
-    ]);
   });
 
   it("refuses a suspended account", async () => {
@@ -145,12 +117,11 @@ describe("sign-out", () => {
     const session = hex();
     await signIn({ session });
     const [first, second] = [await db.connect("aidar_app"), await db.connect("aidar_app")];
-    const begin = (client: pg.Client) =>
-      client
-        .query("begin")
-        .then(() =>
-          client.query("select access.begin_request('user', $1, 'rest:logout')", [Buffer.from(session, "hex")]),
-        );
+    const credential = [Buffer.from(session, "hex"), await everybody()];
+    const begin = async (client: pg.Client) => {
+      await client.query("begin");
+      await client.query("select access.begin_request('user', $1, 'rest:logout', $2)", credential);
+    };
     await begin(first);
     await begin(second);
     const args = { request_key: "k", fingerprint: hex() };
@@ -192,7 +163,7 @@ describe("the change sequence of the tenant", () => {
     expect((await step(() => as("decideConnection", "api.approve_connection", approval)))[0]).toBe(1);
     const tokens = { access: hex(), refresh: hex() };
     expect(
-      (await step(() => call(db.app, "access.exchange_code", { ...approval, client_ref: "sim", ...tokens })))[0],
+      (await step(() => callListed(db.app, "access.exchange_code", { ...approval, client_ref: "sim", ...tokens })))[0],
     ).toBe(1);
     const { rows } = await db.admin.query(
       "select client_grant_id as id from access.client_grant where tenant_id = $1",
@@ -223,10 +194,12 @@ describe("a connected client", () => {
   };
   const exchange = (code: object, client = db.app, more: object = {}) => {
     const tokens = { access: hex(), refresh: hex() };
-    return call(client, "access.exchange_code", { ...code, resource: RESOURCE, ...tokens, ...more }).then((result) => ({
-      ...tokens,
-      result,
-    }));
+    return callListed(client, "access.exchange_code", { ...code, resource: RESOURCE, ...tokens, ...more }).then(
+      (result) => ({
+        ...tokens,
+        result,
+      }),
+    );
   };
   const opens = (access: string) =>
     asPrincipal(db.app, ["client", Buffer.from(access, "hex"), "mcp:get_context"], async (context) => context !== null);
@@ -295,7 +268,7 @@ describe("a connected client", () => {
     const uses = await Promise.all(
       clients.map(async (client) => {
         const tokens = { access: hex(), next: hex() };
-        const result = await call(client, "access.rotate_refresh", {
+        const result = await callListed(client, "access.rotate_refresh", {
           refresh: first.refresh,
           client_ref: "sim",
           resource: RESOURCE,

@@ -1,7 +1,7 @@
 // Data Design 04 rule 3 and section 17: the runtime role can create nothing, and a shadowing object is never used.
 import { describe, expect, it } from "vitest";
 import type { Actor } from "./seed.ts";
-import { asPrincipal, errorOf, useDatabase } from "./suite.ts";
+import { asPrincipal, errorOf, everybody, useDatabase } from "./suite.ts";
 
 const db = useDatabase("shadow");
 
@@ -62,8 +62,8 @@ it("a shadowing object in the temporary schema is never used inside a context fu
 
   await attacker.query("begin");
   const { rows } = await attacker.query(
-    "select access.begin_request('user', $1::pg_catalog.bytea, 'rest:session') as c",
-    [actor.session],
+    "select access.begin_request('user', $1::pg_catalog.bytea, 'rest:session', $2::pg_catalog.bytea[]) as c",
+    [actor.session, await everybody()],
   );
   expect(rows[0].c).toMatchObject({ kind: "user", tenant: actor.tenant });
   await attacker.query(
@@ -102,6 +102,8 @@ it("the runtime role reads no credential table and no secret", async () => {
     }
     expect(await errorOf(db.app, "select encrypted_token_ref from access.connector")).toBe("42501");
     expect(await errorOf(db.app, "select lease_verifier from ops.job")).toBe("42501");
-    expect(await errorOf(db.app, "select access.resolve_credential('user', '\\x00', 'rest:session')")).toBe("42501");
+    expect(await errorOf(db.app, "select access.resolve_credential('user', '\\x00', 'rest:session', '{}')")).toBe(
+      "42501",
+    );
   });
 });
