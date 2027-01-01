@@ -109,6 +109,13 @@ describe("a pack", () => {
         expect(text).toContain(`Do not install this pack yet. It waits for ${role.waits_for}`);
     }
   });
+  it("end a range where nothing unread can lie before its end", () => {
+    const steps = (id: string) => ROLES.find((role) => role.id === id)?.steps.join("\n") ?? "";
+    // A message of open_messages can be newer than mail that is still unread, so it never sets the end (B22).
+    expect(steps("R10")).toContain("the newest message that you read as new mail in any folder");
+    expect(steps("R10")).toContain("One that you only read again does not count");
+    for (const id of ["R1", "R2", "R10"]) expect(steps(id), id).toContain("Before you read the first message");
+  });
   it("shows each role a closing key of its own kind of run", () => {
     for (const [file, key] of [
       ["R1-gmail-event-operator.md", "R1/close/mail_event/2027-03-13/n-8"],

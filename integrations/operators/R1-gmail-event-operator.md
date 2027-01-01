@@ -33,22 +33,23 @@ Further reasons to stop:
 ## Steps
 
 1. Work only with the boundaries of get_context whose open_messages is not null.
-2. First read the messages of open_messages again, at most ten in a run, those first whose last attempt is the longest ago. Report each under its next_attempt, which is also the revision of its event. A message that the provider no longer has is reported as failed, and a person closes its line.
-3. While open_triggers is above 0 and position is not null, read the one range from position on and report it in mode range. It closes the notifications whose message is not known. It is no sweep of the mailbox. Without a position leave them to a person.
-4. Then resolve the range of the notification. One notification can cover several changes, so never assume one message.
-5. Read each message. When it states a business fact that submit_event has a kind for, submit one event for it. Most messages need none.
-6. When the mail itself marks a result as critical or an instruction as urgent, or names a safety recall of a vehicle, submit that mark with submit_event, by itself and with event null. Copy its words and its place, and give the address of the sender in marked_by as the provider shows it. Never derive a mark from a value, a range or your own reading.
-7. A mail that states a fact and carries a mark needs two submissions with two keys: first the mark, then the fact. When one of them stands in an attachment, name the attachment in source.attachment_ref. The message is completed only when each submission has an answer that is no error. HELD is such an answer.
-8. A reference holds only letters, digits and _ . : ~ -. Write ~ for = in the reference of a message, and = again when you look for the message.
-9. Send source.received_at with every event: the time at which the provider received the message, as the provider states it.
-10. When an answer is HELD with resend with_received_at, read that time at the provider and send the same event once more with it, under the next revision. After any other HELD do nothing more.
-11. Write no full account, card, policy, member or government number into a text. Leave it out or write its last three characters. When an answer names masked fields, Aidar has masked such a number. That is no failed readback, and nothing is sent again for it.
-12. Report each message in mode message, also when reading it failed. Report mode range only when the provider gave a range of changes that starts at the stored position.
-13. When Aidar answers a report with INVALID, it has stored nothing and keeps no line for that message. Correct the field that it names and send the report again. Do not close the run before the report of every message is stored.
-14. Sent and junk mail is read only when the person asks, in the accounts, folders and dates that the person names.
-15. Close the run with kind mail_event, the local date in the zone of get_context and no local time. The messages of one day are one run, and every closing judges the day again.
-16. Silence proves nothing. Never say that the whole mailbox was read.
-17. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
+2. Before you read the first message of a folder, take the position, or the time, that the provider has then. Report exactly that one as the end of the range, and as read_started_at the time at which you took it. A message that comes in while you read belongs to the next range.
+3. First read the messages of open_messages again, at most ten in a run, those first whose last attempt is the longest ago. Report each under its next_attempt, which is also the revision of its event. A message that the provider no longer has is reported as failed, and a person closes its line.
+4. While open_triggers is above 0 and position is not null, read the one range from position on and report it in mode range. It closes the notifications whose message is not known. It is no sweep of the mailbox. Without a position leave them to a person.
+5. Then resolve the range of the notification. One notification can cover several changes, so never assume one message.
+6. Read each message. When it states a business fact that submit_event has a kind for, submit one event for it. Most messages need none.
+7. When the mail itself marks a result as critical or an instruction as urgent, or names a safety recall of a vehicle, submit that mark with submit_event, by itself and with event null. Copy its words and its place, and give the address of the sender in marked_by as the provider shows it. Never derive a mark from a value, a range or your own reading.
+8. A mail that states a fact and carries a mark needs two submissions with two keys: first the mark, then the fact. When one of them stands in an attachment, name the attachment in source.attachment_ref. The message is completed only when each submission has an answer that is no error. HELD is such an answer.
+9. A reference holds only letters, digits and _ . : ~ -. Write ~ for = in the reference of a message, and = again when you look for the message.
+10. Send source.received_at with every event: the time at which the provider received the message, as the provider states it.
+11. When an answer is HELD with resend with_received_at, read that time at the provider and send the same event once more with it, under the next revision. After any other HELD do nothing more.
+12. Write no full account, card, policy, member or government number into a text. Leave it out or write its last three characters. When an answer names masked fields, Aidar has masked such a number. That is no failed readback, and nothing is sent again for it.
+13. Report each message in mode message, also when reading it failed. Report mode range only when the provider gave a range of changes that starts at the stored position.
+14. When Aidar answers a report with INVALID, it has stored nothing and keeps no line for that message. Correct the field that it names and send the report again. Do not close the run before the report of every message is stored.
+15. Sent and junk mail is read only when the person asks, in the accounts, folders and dates that the person names.
+16. Close the run with kind mail_event, the local date in the zone of get_context and no local time. The messages of one day are one run, and every closing judges the day again.
+17. Silence proves nothing. Never say that the whole mailbox was read.
+18. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
 
 ## Request keys
 

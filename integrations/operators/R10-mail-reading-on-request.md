@@ -46,7 +46,7 @@ Further reasons to stop:
 12. Write no full account, card, policy, member or government number into a text. Leave it out or write its last three characters. When an answer names masked fields, Aidar has masked such a number. That is no failed readback, and nothing is sent again for it.
 13. Before you read the first message of a folder, take the position, or the time, that the provider has then. Report exactly that one as the end of the range, and as read_started_at the time at which you took it. A message that comes in while you read belongs to the next range.
 14. Report each folder class in mode range, with the read request as event_ref of the trigger. Give the position at which you started, or null when you read by time, and the new position, or null when the provider gave none. A message that could not be read makes its folder partial.
-15. When more is left in a folder, its range ends at the time of the newest message that you read in any folder, never a later one, with more_left and without an end position.
+15. When more is left in a folder, its range ends at the time of the newest message that you read as new mail in any folder, never a later one, with more_left and without an end position. One that you only read again does not count, because it can be newer than mail that nobody has read.
 16. A message that you have read again on its own is not read a second time for the range, and is not in its numbers.
 17. Send, delete, move and mark nothing.
 18. Close the run with kind mail_request, the local date in the zone of get_context and no local time.
