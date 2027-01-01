@@ -113,7 +113,7 @@ Documentation of OpenAI, read on 1 January 2027: [GitHub](https://learn.chatgpt.
 
 | Point | State |
 | --- | --- |
-| Model and depth of `@codex review` | Not stated by OpenAI, and no setting for it is documented. This is why it is no longer used |
+| Model and depth of `@codex review` | Not stated by OpenAI, and no setting for it is documented. Asked in [pull request 29](https://github.com/TambitionGroup/aidar/pull/29#discussion_r5118547496), ChatGPT named GPT-6.1 Sol as shown by its environment, and could not see the effort, the task link or the kind of account. GitHub confirms the author, not the model. This is why it is no longer used |
 | Model and depth of a task | On the web there is a model or reasoning control in the message box. OpenAI does not say that it covers every cloud task. The choice offered depends on the plan |
 | Can a task write to a pull request | Not stated. Documented ways to post are `@codex review` and the button "Submit review" of the Code Review page in ChatGPT. So the text answer is the planned second way |
 | Connection | Codex is connected to this repository. Settings of the Owner: [code review](https://chatgpt.com/settings/code-review) |
