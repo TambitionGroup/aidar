@@ -3,7 +3,7 @@
 | Field | Value |
 | --- | --- |
 | Document ID | AIDAR-CHG-1.0-RC9 |
-| Date | 31 December 2026 |
+| Date | 1 January 2027 |
 | Status | Draft for independent review |
 | Compared with | Branch docs/rc7-health-meetings-photos-wiki at ede85bf8f26d721188772ea8c5f21d46859f93b4 |
 | Baselines | OPH V5.0 and PAA V3.4 R10-C01, both effective and in live use. PAA R10-C02 as a candidate only |
@@ -49,8 +49,8 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | --- | --- | --- | --- |
 | CHG-RC9-01 | Shared IDs | One ID scheme for requirements, cases, journeys, scenes, services, entities, modules, surfaces and fixtures | New file |
 | CHG-RC9-02 | Baseline reconciliation | 281 functions of the two live systems traced to requirement, module, data structure, interface, surface and test | New matrix; BRD 01B |
-| CHG-RC9-03 | Gaps and conflicts | 62 items: 22 gaps, 13 conflicts, 27 discrepancies | New register; BRD 01B |
-| CHG-RC9-04 | Requirements | 38 requirements added. The 213 RC8 requirement lines keep their words. GOV-01 alone shows a placeholder for the production host (CON-013) | BRD, blocks named Added in RC9 |
+| CHG-RC9-03 | Gaps and conflicts | 64 items: 23 gaps, 14 conflicts, 27 discrepancies | New register; BRD 01B |
+| CHG-RC9-04 | Requirements | 39 requirements added. The 213 RC8 requirement lines keep their words. GOV-01 alone shows a placeholder for the production host (CON-013) | BRD, blocks named Added in RC9 |
 | CHG-RC9-05 | Product charter | Baseline rule, conflict rule and the list of Owner authorizations added | BRD 01 |
 | CHG-RC9-06 | Service catalogue | Each of the 13 services names the inherited functions it keeps | BRD 07 and the catalogue file |
 | CHG-RC9-07 | Acceptance | 58 baseline parity checks added beside the 83 cases. No case text changed. No retired number reused | BRD 21H; register |
@@ -67,6 +67,7 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | CHG-RC9-18 | The complete list of what a person can start by saying it | One full pass over both baselines, with a row for each kind of request and its way in Aidar. Further requests got a way in (GAP-020). More matrix rows are CHANGED, because the entry waits for the person. CON-009 states the price of confirming first. The stopped medicine of FX-OPH-INTAKE names its record and its day, and two states of the emergency card show the price | BRD appendix I; register; matrix; PAR-42; FX-OPH-INTAKE; Shared IDs 06 |
 | CHG-RC9-19 | The last gaps in the list of what a person can start by saying it | Points X1 to X6 of the last review and a further reading of both baselines. Two more functions are traced: a report or an analysis to keep, and a deletion for good only on explicit words. Eight more rows in appendix I. The reading of an earlier report and of the family record is confirmed. What an assistant does outside Aidar is a question for the Owner before the switch (CON-010). A change that is taken back before it was written at a provider is open (GAP-021) | BRD 03, KNOW-06 and appendix I; matrix; register; BPC-PAA-24; BPC-PAA-33; Shared IDs 06 |
 | CHG-RC9-20 | Access list, Microsoft sign-in, mail buttons and stage gates | The Owner's instructions of 31 December 2026. Only listed accounts get in (ID-07, CON-011). One shared Microsoft registration, used for the sign-in only (ID-08). A button on Home for Outlook and one for Gmail wakes the external AI (MAIL-07, CON-012, GAP-022). A gate of the Owner after every stage (GOV-06). The production host is a placeholder (CON-013). Points Y1 to Y7 of the last review: deleting for good at a provider is part of CON-010, closing a case and what it taught have a way, a family space is created and joined in Aidar (DIS-027), and GAP-021 names all three cases | BRD 01, 02, 03, 09A, appendices G and I; AT-01, AT-02, AT-21 and AT-23 addenda; BPC-OPH-19; BPC-PAA-24; FX-TENANTS; FX-MAIL; register; matrix; Shared IDs 06 and 08 |
+| CHG-RC9-21 | Two decisions of the Owner on conversations with an assistant | Decided on 1 January 2027 (UTC). What a person says to an assistant is confirmed in Aidar by default. A switch for each kind and client lets facts, dates and open items count at once, never health, money, completion, rules or calendar changes (KNOW-08, CON-009, GAP-023). On explicit request the assistant still sends, shares, books, pays, changes a permission or deletes for good outside Aidar, as today. An OPH original is never deleted (CON-010). BRD section 22 points to the gates of GOV-06 (CON-014). MAIL-07 names the folders that a press reads, and ID-08 names disconnecting and the later move to an own registration | BRD 02, 09A, 13, 22 and appendix I; register; matrix BF-OPH-009, BF-OPH-033 and BF-PAA-125; BPC-PAA-24; BPC-OPH-16; FX-CLIENT-ALLOW; Shared IDs 06 and 08 |
 
 ## 04 / Requirements added
 
@@ -97,6 +98,7 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | DOM-10 | Daily product monitors and limit alerts | 12 | PAA 04 s16, s20 |
 | KNOW-06 | Important-memory criteria and conversation capture | 13 | PAA 04 s9, s20 |
 | KNOW-07 | Living cases and experience | 13 | PAA 04 s9 |
+| KNOW-08 | When an entry from a conversation counts | 13 | Owner's decision of 1 January 2027 (UTC) on entries from a conversation |
 | STAT-03 | Weekly and monthly summaries | 13 | PAA 04 s8 |
 | TKG-06 | Withholding after the sole source is revoked | 13H | Launch directive (Northwind); TA 14D; cases AT-83 and AT-90 |
 | TKG-07 | Knowledge time of records that existed before Aidar | 13H | Architecture open point MRT-O1; OPH 02 common columns; PAA 04 s6 |
@@ -123,29 +125,29 @@ The files of docs/rc8 and docs/rc6 are untouched, so the old baseline can be rep
 | CON-006 | One 06:00 mail sweep against push and hourly slots | RC8 timing is applied. IN-02 and RC9 IN-08 keep the coverage rules. Technical Architecture RC7 TIME-05 and TIME-07 state how: a slot proves a contiguous range, one Gmail event proves only its own message, and ages are computed from stored dates. The proof for Gmail sent and junk stays in GAP-008. | RESOLVED_IN_RC9 |
 | CON-007 | Current health value when the latest version is withdrawn | The architecture reading is right and is adopted. RC9 OPH-13 states the order: latest version first, then the test, with no fallback to an earlier version. OPH-11 keeps its text and is read with OPH-13. BPC-OPH-06 and FX-HEALTH-CALC now expect no current value. Mapping RC2 checks the count of current rows by the same rule. | RESOLVED_IN_RC9 |
 | CON-008 | A fresh sign-in before closing an account | RC8 is the higher source and is applied. A valid session is enough. The closure stays protected by the typed word, by the fourteen days in which nothing is deleted (PAR-41), and by a visible notice with Cancel during that time. When the session has expired, the person signs in at the common entrance as usual. An extra sign-in for this one action would need an Owner decision. The notice stands inside Aidar only. The Owner decides, together with PAR-41, whether that is enough. | RESOLVED_IN_RC9 |
-| CON-009 | Confirming in Aidar what was said in a conversation | The confirmation is built first, because an assistant can mishear or take words from a mail or a page, and a proposal can be undone without a trace in the facts. Whether some kinds may later be written at once is a choice of the Owner, before the switch from PAA and OPH. Options: A, always confirm. B, confirm by default, with a switch for each kind and assistant that starts off and exists for facts, dates and open items only, never for health, money, completion, rules or calendar changes. C, write at once as today. This track recommends B. Without a decision A applies. Whether the PAA rule is active is part of GAP-003. | OWNER_BEFORE_SWITCH |
-| CON-010 | Sending, sharing, booking, paying and deleting for good on request in a conversation | Interim rule, which keeps the function as it is: the assistant does it with its own connection when the person asks for it, under the confirmation of that product. It deletes a mail, a file or a calendar entry for good only on explicit words that name the item, never as part of a clean-up. Aidar starts none of it, forbids none of it, and keeps what the person says was done as reported. The Owner decides before the switch. Options: A, keep it so. B, each such action goes through a proposal that the person approves in Aidar, and an operator carries it out. C, never. That drops the OPH function and the deletion that PAA allows. This track recommends A. Without a decision A applies. None of the options needs a new paid service. B needs additional work in the architecture and in the operator. | OWNER_BEFORE_SWITCH |
+| CON-009 | Confirming in Aidar what was said in a conversation | Decided by the Owner on 1 January 2027 (UTC): confirm by default, with a switch for each kind and assistant. The choices were to confirm always, to confirm by default with such switches, and to write at once as PAA does today. RC9 KNOW-08 states the decision. Every switch starts off and exists for facts, dates and open items only. Health, money, completion, rules and calendar changes are always confirmed. This track adds two limits that follow from RC8 and not from the decision itself: an entry that differs from a verified fact waits (TKG-03), and so does one that resembles an existing record, because a person has to choose. What the architecture and the screens still need for the switch is GAP-023. | RESOLVED_IN_RC9 |
+| CON-010 | Sending, sharing, booking, paying and deleting for good on request in a conversation | Decided by the Owner on 1 January 2027 (UTC): as today. The choices were to keep it so, to send each such action through a proposal in Aidar, and to forbid it. The assistant does it with its own connection when the person asks for it in the conversation at hand, under the confirmation of that product. It deletes a mail, a file or a calendar entry at the provider for good only on explicit words that name the item, never as part of a clean-up. An OPH original is never deleted, also not on such words (OPH-05). Aidar starts none of it, forbids none of it, and keeps only what the person says was done, as reported. The risk stays as it is today: information about health can leave by mail with no approval in Aidar. For Aidar itself the limits of RC8 hold as before. | RESOLVED_IN_RC9 |
 | CON-011 | Free entry after a sign-in against the access list | The newest instruction of the Owner is the higher source and is applied. RC9 ID-07 states the list. The four RC8 lines keep their text and are read with it: a successful sign-in is enough for a listed account, and the entry on the list is the one condition beside it. Everything else of ID-01 and ID-02 stays, so Aidar asks for no password, code, document or second identity. Several unrelated accounts remain possible, each with its own private workspace. Public registration is a later target and needs a new Owner decision. AT-01 and AT-02 run with listed accounts, and both also show what an account that is not listed gets. | RESOLVED_IN_RC9 |
 | CON-012 | A press in Aidar that starts an external task | The decision of the Owner is the higher source and is applied as one narrow exception, RC9 MAIL-07: only a press of the signed-in person, only the own task, one start for each press and no repeat by Aidar. The mail rules of RC8 stay as they are. A press is the explicit request that MAIL-02 allows, and no routine check. It is no slot. A mail button is no chat link, so AI-03 holds. Aidar still holds no token of a mailbox and calls no mail interface. | RESOLVED_IN_RC9 |
 | CON-013 | The production host in public text | RC9 shows a placeholder in GOV-01. This is the only change in an RC8 requirement line. New text of this track names no real host. The older files are a fixed baseline and stay as they are. Whether they and the history are cleaned is for the Owner. This track recommends to leave them, because a clean history needs a rewrite of the whole repository and the name becomes public with the first use of the address. | OWNER_AT_GATE |
+| CON-014 | No routine approval pause against a gate after every stage | The newer instruction is the higher source and is applied (RC9 GOV-06). Within a stage the work still goes on without a pause. At the end of a stage it stops. The sentence in section 22 keeps its words, and a note below it names GOV-06. | RESOLVED_IN_RC9 |
 
 ## 06 / What remains open
 
 | Who closes it | Items |
 | --- | --- |
-| Architecture track | GAP-008, GAP-022 |
+| Architecture track | GAP-008, GAP-022, GAP-023 |
 | UX track | none |
 | Private material must be read at the migration step | GAP-001, GAP-002, GAP-003, GAP-004 |
 | Migration step | GAP-006, GAP-015 |
 | Owner, at the end of stage 1 | CON-013, GAP-021 |
-| Owner, before the switch from PAA and OPH | CON-009, CON-010 |
 | Owner, before public registration opens, which is closed for now (ID-07) | GAP-018. The export time and the closure wait (PAR-40, PAR-41). Whether the notice of a requested closure inside Aidar is enough, or should also go out of Aidar (CON-008) |
 | Owner, before live use | The close band of each monitored product (PAR-38) |
 | Next version | GAP-019 |
 
-The register explains each item. 38 items are resolved in RC9 and 10 are deliberate changes kept in view.
+The register explains each item. 41 items are resolved in RC9 and 10 are deliberate changes kept in view.
 
-The independent review of the first scope passed in round 3 at commit 780d474. Change CHG-RC9-13 passed its own review in round 1 at commit 4e870ab. Change CHG-RC9-14 passed its own review in round 1 at commit a2c44b8. Change CHG-RC9-15 passed its own review in round 1 at commit 6af9165. Change CHG-RC9-16 passed its own review in round 1 at commit 70553cf. Change CHG-RC9-17 passed its own review in round 1 at commit b05f185. Change CHG-RC9-18 passed its own review in round 1 at commit b9c10bb. Change CHG-RC9-19 passed its own review in round 1 at commit 5079387. Change CHG-RC9-20 is a new scope and needs its own review. It closes the points Y1 to Y7 of the last review and reads the architecture draft at 7bf0355. Rows A-68, A-69 and A-80 to A-83 of that draft, which this change follows, passed their review. Row A-67 holds the interim rule of CON-010, without the deletion at a provider. Row A-65 is open, and what rests on it is GAP-021. Point S5, older surface keys for two screens in the UX data contract, is closed in pull request 4 at commit c5e3bcc.
+The independent review of the first scope passed in round 3 at commit 780d474. Change CHG-RC9-13 passed its own review in round 1 at commit 4e870ab. Change CHG-RC9-14 passed its own review in round 1 at commit a2c44b8. Change CHG-RC9-15 passed its own review in round 1 at commit 6af9165. Change CHG-RC9-16 passed its own review in round 1 at commit 70553cf. Change CHG-RC9-17 passed its own review in round 1 at commit b05f185. Change CHG-RC9-18 passed its own review in round 1 at commit b9c10bb. Change CHG-RC9-19 passed its own review in round 1 at commit 5079387. Change CHG-RC9-20 passed its own review in round 1 at commit 9f5d811. Change CHG-RC9-21 is a new scope and needs its own review. It writes down two decisions of the Owner and closes the points K1, K2, K4 and K5 of the last review. K3 is closed in the words of MAIL-07, and its fixture case is N14. CHG-RC9-20 closes the points Y1 to Y7 of the last review and reads the architecture draft at 7bf0355. Rows A-68, A-69 and A-80 to A-83 of that draft, which this change follows, passed their review. Row A-67 holds the rule of CON-010, without the deletion at a provider (N12). Row A-65 is open, and what rests on it is GAP-021. Point S5, older surface keys for two screens in the UX data contract, is closed in pull request 4 at commit c5e3bcc.
 
 Points that do not block and are kept for the next version:
 
@@ -159,8 +161,9 @@ Points that do not block and are kept for the next version:
 | N8 | Widen the text of BF-OPH-018 to symptoms that the member reports |
 | N9 | Add to FX-DATES a move and a cancellation each approved and then withdrawn before it reached the provider, with what Aidar then shows. The rule is open (GAP-021). Due before PA-02 |
 | N11 | Add a data set for a kept report about a vehicle and a kept analysis (GAP-019). Due before PA-05 |
-| N12 | Row A-67 of the architecture draft should name the deletion for good at a provider, as CON-010 now does. Due with the decision on CON-010 |
+| N12 | Row A-67 of the architecture draft should name the deletion for good at a provider, as CON-010 does, with the exception for OPH originals. The Owner decided CON-010. Due before the step that retires OPH |
 | N13 | Section 08 of the test approach of the architecture draft does not name the new steps F-05, XO-08 and CP-14 yet. The step column of the Acceptance Register follows it. Due before F-05 |
+| N14 | Add to FX-MAIL the first reading of a mail folder that has no position yet, with the mail that waited since the source was connected. Due before XO-08 |
 | T6 | Consider a computed benefit figure, always shown as "at most", for a cover whose use the insurer has not stated |
 
 ## 07 / Acceptance and the three RC8 enhancements
@@ -229,7 +232,7 @@ These can be reversed. The Owner or a reviewer may object to any of them.
 
 | Check | Result |
 | --- | --- |
-| Fixture self-check | 1127 checks, 0 failures |
+| Fixture self-check | 1148 checks, 0 failures |
 | RC8 requirement lines in RC9 | 212 of 213 identical. GOV-01 differs only in the placeholder for the host |
 | RC8 values in the acceptance register | All identical |
 | Private identifiers of the baselines in these files | None found |

@@ -1,6 +1,6 @@
 # Aidar | Shared IDs and Synthetic Fixtures
 
-AIDAR-IDS-1.0-RC9 • 31 December 2026 • Tambition Technologies Group Inc.
+AIDAR-IDS-1.0-RC9 • 1 January 2027 • Tambition Technologies Group Inc.
 
 Public design draft • Requirements and traceability track • For reuse by the architecture, UX, development and test tracks
 
@@ -58,9 +58,9 @@ Rules of use:
 
 ## 03 / Business requirement families
 
-RC8 holds 213 numbered requirements in 44 families. RC9 keeps every one with the same ID and text. GOV-01 alone shows a placeholder for the production host (CON-013), and GOV-01, ID-01, ID-02 and AI-05 are read with ID-07 (CON-011). RC9 adds 38 requirements, for 251 in all. Each addition takes the next free number of its family and sits in a block titled Added in RC9 at the end of its BRD section.
+RC8 holds 213 numbered requirements in 44 families. RC9 keeps every one with the same ID and text. GOV-01 alone shows a placeholder for the production host (CON-013), and GOV-01, ID-01, ID-02 and AI-05 are read with ID-07 (CON-011). RC9 adds 39 requirements, for 252 in all. Each addition takes the next free number of its family and sits in a block titled Added in RC9 at the end of its BRD section.
 
-RC9 additions: GOV-05, GOV-06; ID-07, ID-08; MAIL-07; NUM-03; BRIEF-03 to BRIEF-05; LOG-02; IN-08 to IN-10; ACT-08 to ACT-11; DATE-04, DATE-05; DOM-07 to DOM-10; KNOW-06, KNOW-07; STAT-03; TKG-06, TKG-07; CARE-04 to CARE-06; PUB-06, PUB-07; REL-05; OPH-13; RULE-04 to RULE-06. Their subjects and sources are in BRD 01B and appendix H.
+RC9 additions: GOV-05, GOV-06; ID-07, ID-08; MAIL-07; NUM-03; BRIEF-03 to BRIEF-05; LOG-02; IN-08 to IN-10; ACT-08 to ACT-11; DATE-04, DATE-05; DOM-07 to DOM-10; KNOW-06 to KNOW-08; STAT-03; TKG-06, TKG-07; CARE-04 to CARE-06; PUB-06, PUB-07; REL-05; OPH-13; RULE-04 to RULE-06. Their subjects and sources are in BRD 01B and appendix H.
 
 | Family | BRD section | RC8 range | Subject |
 | --- | --- | --- | --- |
@@ -341,7 +341,7 @@ The UX track owns screens, navigation and layout. These keys name what the requi
 | SUR-FAMILY | Family Tree and History Summary within the shared space. Create, join, share and leave a space | FAM-01 to FAM-03 |
 | SUR-STATS | Statistics, comparisons and periodic reviews | STAT-01 to STAT-03 |
 | SUR-MONITORS | Product and market monitors: each value against its limits, over the mornings | DOM-06, DOM-10, HOME-04 |
-| SUR-SOURCES | Accounts, scope, exclusions, coverage, mail and operator status, and the set-up of the task that a mail button starts | SCOPE-01 to SCOPE-04, SKIP-01 to SKIP-05, IN-02, MAIL-07 |
+| SUR-SOURCES | Accounts, scope, exclusions, coverage, mail and operator status, the set-up of the task that a mail button starts, and for each AI client the switches for entries that count at once | SCOPE-01 to SCOPE-04, SKIP-01 to SKIP-05, IN-02, MAIL-07, KNOW-08 |
 | SUR-RULES | Live rules, paused functions, capability register | RULE-01, RULE-04 to RULE-06, ACT-07, COST-05 |
 | SUR-ACTIVITY | Runs, receipts, exceptions, audit | REL-03, FAM-04 |
 | SUR-SETTINGS | Language, zone, theme, density, privacy, retention, closure | PUB-01, PUB-02, VIS-01 |
@@ -382,7 +382,7 @@ The Baseline Traceability Matrix has one row per baseline function. A function i
 | RULE_OR_STORAGE | A storage or governance rule. It has no interface and is tested through its records. |
 | TO_DEFINE | No interface can be named yet |
 
-Register statuses: RESOLVED_IN_RC9, BY_DESIGN, FOR_ARCHITECTURE, FOR_UX, NEEDS_PRIVATE_SOURCE, OPEN (closed at the migration step), OWNER_AT_GATE (an Owner decision at the end of stage 1), OWNER_BEFORE_SWITCH (an Owner decision needed before the switch from PAA and OPH), OWNER_LATER (an Owner decision that is not needed before development) and NEXT_VERSION (logged for the next version). Coverage and test status are different things. Every test is NOT_RUN.
+Register statuses: RESOLVED_IN_RC9, BY_DESIGN, FOR_ARCHITECTURE, FOR_UX, NEEDS_PRIVATE_SOURCE, OPEN (closed at the migration step), OWNER_AT_GATE (an Owner decision at the end of stage 1), OWNER_LATER (an Owner decision that is not needed before development) and NEXT_VERSION (logged for the next version). Coverage and test status are different things. Every test is NOT_RUN.
 
 The Acceptance Register RC9 keeps the twelve RC8 columns, with every value of the 83 RC8 cases unchanged, and appends these columns on the right.
 
@@ -431,7 +431,7 @@ All values are invented. The JSON file is the binding definition. EXACT fixtures
 | FX-PAA-PARITY | Small sets for the parity checks no other fixture carries: records index, masking, run stages and end states, effects, the review calendar of 2027, live rules, monitors with two exact sets of limit-alert cases, and expected statistics | OUTLINE | AT-20, AT-29, BPC-PAA-04, BPC-PAA-07 to BPC-PAA-10, BPC-PAA-13, BPC-PAA-16, BPC-PAA-24, BPC-PAA-25, BPC-PAA-30, BPC-PAA-31 |
 | FX-URGENT | Two source-marked urgent notices and one item that could not be filed, added to the morning of FX-HOME-0412, and a third notice for the order. Seven scenes with what is open, what the caller sees, counts, sets and order, another account that sees nothing, ten cases that do or do not raise a notice, eight closing cases, one notice over three report revisions, and eighteen cases for the line of an item that was not filed | EXACT | AT-17, AT-44, BPC-OPH-21, BPC-PAA-27 |
 | FX-FIELD-STATE | Fourteen cases for the six states of a health field, with dated statements that nothing is known, lost sources and withdrawn rows, and one emergency card with a state in every field | EXACT | AT-17, AT-49, AT-50, BPC-OPH-13, BPC-OPH-14 |
-| FX-CLIENT-ALLOW | One access request of an external AI client: what the page shows, twelve answers with the access each one gives, six ways to identify a client, six receiving addresses, more access with and without carrying the present access over, and five special views | EXACT | AT-51 |
+| FX-CLIENT-ALLOW | One access request of an external AI client: what the page shows, twelve answers with the access each one gives, six ways to identify a client, six receiving addresses, more access with and without carrying the present access over, five special views, and sixteen entries from a conversation with the switches that let some of them count at once | EXACT | AT-51, BPC-OPH-16, BPC-PAA-24 |
 
 ### The two-clock fixture in one table
 

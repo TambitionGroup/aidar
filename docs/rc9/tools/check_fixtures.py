@@ -869,7 +869,24 @@ def check_field_state(fx, allfx):
     check(card["fields_not_complete"] == ["conditions"], f"{name}: the one card list that is not complete")
 
 
+def check_entry_switches(es):
+    """BRD KNOW-08. Waits unless the switch of this account, client and kind is on and nothing protected is touched."""
+    check(es["kinds_with_a_switch"] == ["fact", "date", "open_item"] == list(es["start"]) and not any(es["start"].values()), "FX-CLIENT-ALLOW switches: three kinds, all off at the start")
+    check(es["always_wait"] == ["health", "money", "completion", "rules", "calendar"], "FX-CLIENT-ALLOW switches: what always waits")
+    at_once = {}
+    for e in es["entries"]:
+        on = es["set_by_" + e["account"]].get(e["client"], es["start"]).get(e["kind"], False)
+        held = e["touches"] or e.get("differs_from_a_verified_fact") or e.get("resembles_a_record")
+        check(e["expected"] == ("counts_at_once" if on and not held else "waits"), f"FX-CLIENT-ALLOW switches: {e['id']}")
+        if e["expected"] == "counts_at_once":
+            at_once.setdefault(e["client"], []).append(e["id"])
+    check({t for e in es["entries"] for t in e["touches"]} == set(es["always_wait"]), "FX-CLIENT-ALLOW switches: every protected area has a case")
+    check(es["changes"][1]["stay_recorded"] == at_once["assistant A"], "FX-CLIENT-ALLOW switches: turning off keeps what counted")
+    check([e["id"] for e in es["entries"] + es["changes"]] == [f"ES-{n}" for n in range(1, 17)], "FX-CLIENT-ALLOW switches: sixteen cases")
+
+
 def check_client_allow(fx, allfx):
+    check_entry_switches(fx["entry_switches"])
     name, rq = "FX-CLIENT-ALLOW", fx["request"]
     health = {"aidar.health.read", "aidar.health.write", "aidar.review"}
     held = set(fx["health_rights_held_by_the_account"])

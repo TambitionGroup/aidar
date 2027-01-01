@@ -9774,12 +9774,15 @@
       "purpose": "One request of an assistant for access, what the page shows, and the result of each answer.",
       "used_by": {
         "tests": [
-          "AT-51"
+          "AT-51",
+          "BPC-PAA-24",
+          "BPC-OPH-16"
         ],
         "journeys": [
           "PWA-08"
         ],
         "requirements": [
+          "KNOW-08",
           "ENTRY-01",
           "ENTRY-02",
           "ENTRY-03",
@@ -10414,7 +10417,205 @@
         "Allowing a client does not make it the assistant that does the daily mail and calendar work.",
         "Each allowed answer leaves one entry in Activity with its areas and people. The access ends when the person takes it away in Sources."
       ],
+      "entry_switches": {
+        "note": "BRD KNOW-08. All sentences are invented. Every sentence is said by the named account to the named client. The switches are those of that account only.",
+        "kinds_with_a_switch": [
+          "fact",
+          "date",
+          "open_item"
+        ],
+        "always_wait": [
+          "health",
+          "money",
+          "completion",
+          "rules",
+          "calendar"
+        ],
+        "start": {
+          "fact": false,
+          "date": false,
+          "open_item": false
+        },
+        "set_by_U-A1": {
+          "assistant A": {
+            "fact": true,
+            "date": true,
+            "open_item": true
+          },
+          "assistant B": {
+            "fact": false,
+            "date": true,
+            "open_item": false
+          }
+        },
+        "set_by_U-A2": {},
+        "entries": [
+          {
+            "id": "ES-1",
+            "account": "U-A1",
+            "client": "assistant A",
+            "kind": "fact",
+            "words": "The spare key is with the neighbour on the left",
+            "touches": [],
+            "expected": "counts_at_once"
+          },
+          {
+            "id": "ES-2",
+            "account": "U-A1",
+            "client": "assistant B",
+            "kind": "fact",
+            "words": "The spare key is with the neighbour on the left",
+            "touches": [],
+            "expected": "waits",
+            "why": "The switch of this client for facts is off."
+          },
+          {
+            "id": "ES-3",
+            "account": "U-A1",
+            "client": "assistant B",
+            "kind": "date",
+            "words": "The library card ends on 12 May",
+            "touches": [],
+            "expected": "counts_at_once"
+          },
+          {
+            "id": "ES-4",
+            "account": "U-A1",
+            "client": "assistant A",
+            "kind": "open_item",
+            "words": "I have to ask the school about the lost jacket",
+            "touches": [],
+            "expected": "counts_at_once"
+          },
+          {
+            "id": "ES-5",
+            "account": "U-A1",
+            "client": "assistant B",
+            "kind": "open_item",
+            "words": "I have to ask the school about the lost jacket",
+            "touches": [],
+            "expected": "waits"
+          },
+          {
+            "id": "ES-6",
+            "account": "U-A1",
+            "client": "assistant A",
+            "kind": "date",
+            "words": "My next vaccination is due on 3 June",
+            "touches": [
+              "health"
+            ],
+            "expected": "waits"
+          },
+          {
+            "id": "ES-7",
+            "account": "U-A1",
+            "client": "assistant A",
+            "kind": "date",
+            "words": "The club fee of 80 dollars is due on 1 June",
+            "touches": [
+              "money"
+            ],
+            "expected": "waits",
+            "why": "The amount makes the whole entry wait, also the date."
+          },
+          {
+            "id": "ES-8",
+            "account": "U-A1",
+            "client": "assistant A",
+            "kind": "open_item",
+            "words": "The passport form is done",
+            "touches": [
+              "completion"
+            ],
+            "expected": "waits"
+          },
+          {
+            "id": "ES-9",
+            "account": "U-A1",
+            "client": "assistant A",
+            "kind": "rule",
+            "words": "From now on remind me two weeks before every renewal",
+            "touches": [
+              "rules"
+            ],
+            "expected": "waits"
+          },
+          {
+            "id": "ES-10",
+            "account": "U-A1",
+            "client": "assistant A",
+            "kind": "date",
+            "words": "Move the dinner in my calendar to Friday",
+            "touches": [
+              "calendar"
+            ],
+            "expected": "waits"
+          },
+          {
+            "id": "ES-11",
+            "account": "U-A1",
+            "client": "assistant A",
+            "kind": "case",
+            "words": "Open a case for the broken fence",
+            "touches": [],
+            "expected": "waits",
+            "why": "A case has no switch."
+          },
+          {
+            "id": "ES-12",
+            "account": "U-A1",
+            "client": "assistant A",
+            "kind": "date",
+            "words": "The parking permit ends on 9 May",
+            "touches": [],
+            "differs_from_a_verified_fact": true,
+            "expected": "waits",
+            "why": "A document in Aidar says 9 April (BRD TKG-03)."
+          },
+          {
+            "id": "ES-13",
+            "account": "U-A1",
+            "client": "assistant A",
+            "kind": "open_item",
+            "words": "I have to call the plumber",
+            "touches": [],
+            "resembles_a_record": true,
+            "expected": "waits",
+            "why": "An open item about the plumber exists. A person says whether it is the same."
+          },
+          {
+            "id": "ES-14",
+            "account": "U-A2",
+            "client": "assistant A",
+            "kind": "fact",
+            "words": "The spare key is with the neighbour on the left",
+            "touches": [],
+            "expected": "waits",
+            "why": "The switches of U-A1 say nothing for U-A2."
+          }
+        ],
+        "changes": [
+          {
+            "id": "ES-15",
+            "case": "An assistant asks Aidar to turn a switch on",
+            "expected": "Refused. No tool and no scope reaches a switch."
+          },
+          {
+            "id": "ES-16",
+            "case": "U-A1 turns every switch of assistant A off",
+            "stay_recorded": [
+              "ES-1",
+              "ES-4"
+            ],
+            "expected": "What counted before stays. The next entry waits."
+          }
+        ],
+        "counted_entry": "Marked as stated through the named client, never as verified. It is read back and can be corrected or withdrawn."
+      },
       "must_fail_if": [
+        "a switch for entries starts on",
+        "an entry about health, money, completion, a rule or the calendar counts at once",
         "a health switch starts on",
         "U-A2 is named, also as not available",
         "the grant is wider than the request or than the choice",
