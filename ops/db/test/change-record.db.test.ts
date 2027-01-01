@@ -396,6 +396,17 @@ describe("the dates of a corrected record", () => {
     expect(await titles()).toEqual(["Cara Newname withdrawn", "Cara Newname withdrawn"]);
   });
 
+  it("say on their own page which record they belong to, and that it corrects them", async () => {
+    const id = await entered("contact", { name: "Opal Linked", birthday: { month: 9, day: 9 }, keep_in_touch: true });
+    const pages: Record<string, Row> = {};
+    for (const one of await dates(id))
+      pages[one.kind as string] = (await ask<{ data: Row }>("getTask", "get_task", { id: one.id }, {}, "read")).data;
+    const { birthday, contact } = pages;
+    const made_from = { kind: "contact", id };
+    expect(birthday).toMatchObject({ made_from, steps: { correct: { allowed: false }, repeat: { allowed: false } } });
+    expect(contact).toMatchObject({ made_from, steps: { correct: { allowed: false }, repeat: { allowed: true } } });
+  });
+
   it("of points move by the day that changed, and another statement of the program takes over its own", async () => {
     const fields = { program: "Takeover Miles", unit: "miles" };
     const [june, july] = [

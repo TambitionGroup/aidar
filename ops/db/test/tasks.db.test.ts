@@ -284,8 +284,9 @@ describe("a dated row without an open item", () => {
       ...{ next_action: null, closed: null, due_within_30_days: true, priority: null },
     });
     const page = await task(warranty);
-    expect(page.data).toMatchObject({ versions: [], earlier: null, next: null, row: { id: warranty } });
+    expect(page.data).toMatchObject({ versions: [], earlier: null, next: null, row: { id: warranty }, made_from: null });
     expect(JSON.stringify(page.data.steps)).not.toContain("true");
+    expect(page.data.steps).toMatchObject({ repeat: { allowed: false } });
 
     // With an item it is a row of that item, also when it was done.
     const id = await make({ title: "Book the service", event_id: warranty, due_on: "2027-03-20" });

@@ -5626,6 +5626,11 @@
                   "description": "Takes no part in the difference, a total, a reminder or a text"
                 },
                 "description": "Amounts that wait for a person, the oldest first"
+              },
+              "withheld": {
+                "description": "The current amount keeps its place and is not shown, because its sources are out of scope now. No other amount is the current one",
+                "type": "string",
+                "const": "source_unavailable"
               }
             },
             "required": [
@@ -7725,6 +7730,11 @@
                   "description": "Takes no part in the difference, a total, a reminder or a text"
                 },
                 "description": "Amounts that wait for a person, the oldest first"
+              },
+              "withheld": {
+                "description": "The current amount keeps its place and is not shown, because its sources are out of scope now. No other amount is the current one",
+                "type": "string",
+                "const": "source_unavailable"
               }
             },
             "required": [
@@ -26037,6 +26047,19 @@
               "additionalProperties": false,
               "description": "The text, the type, the date, the amount, the repetition and the case. Without it the record corrects them"
             },
+            "repeat": {
+              "type": "object",
+              "properties": {
+                "allowed": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "allowed"
+              ],
+              "additionalProperties": false,
+              "description": "How the item repeats, also when a record corrects everything else"
+            },
             "priority": {
               "type": "object",
               "properties": {
@@ -26148,6 +26171,7 @@
           },
           "required": [
             "correct",
+            "repeat",
             "priority",
             "waiting",
             "done",

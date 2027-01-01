@@ -3621,6 +3621,11 @@
                             "description": "Takes no part in the difference, a total, a reminder or a text"
                           },
                           "description": "Amounts that wait for a person, the oldest first"
+                        },
+                        "withheld": {
+                          "description": "The current amount keeps its place and is not shown, because its sources are out of scope now. No other amount is the current one",
+                          "type": "string",
+                          "const": "source_unavailable"
                         }
                       },
                       "required": [

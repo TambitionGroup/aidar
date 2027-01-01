@@ -163,6 +163,9 @@ export const Task = object({
     .nullable()
     .describe("The item before it, for one that repeats"),
   next: object({ id: Id, due: z.union([LocalDate, Instant]).nullable() }).nullable(),
+  made_from: object({ kind: Word, id: Id })
+    .nullable()
+    .describe("The record that a person entered and that this date belongs to. Its page corrects the date"),
 });
 
 const expected_version = Version.describe("The version that the screen showed");

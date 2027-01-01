@@ -91,6 +91,12 @@ grant execute on function life.named_amounts(uuid), life.standing_amounts(uuid) 
 -- A new message is compared with an amount that is out of scope as before.
 select ops.swap_text('life.place_amount(uuid, uuid, numeric, text)', $q$where a.usable and a.evidence_id <> p_evidence$q$, $q$where a.counts and a.evidence_id <> p_evidence$q$);
 
+-- The page of an item says how its repetition can be changed, and which record it was made from: that one corrects it.
+select ops.swap_text('api.get_task(jsonb)', $q$jsonb_build_object('correct', c_none, 'priority', c_none,$q$, $q$jsonb_build_object('correct', c_none, 'repeat', c_none, 'priority', c_none,$q$);
+select ops.swap_text('api.get_task(jsonb)', $q$'versions', '[]'::jsonb, 'earlier', null, 'next', null$q$, $q$'versions', '[]'::jsonb, 'earlier', null, 'next', null, 'made_from', null$q$);
+select ops.swap_text('api.get_task(jsonb)', $q$        where n.previous_id = o.obligation_id and n.state <> 'withdrawn'))$q$, $q$        where n.previous_id = o.obligation_id and n.state <> 'withdrawn'),
+      'made_from', case when o.made_from_kind is not null then jsonb_build_object('kind', o.made_from_kind, 'id', o.made_from_id) end)$q$);
+
 ------------------------------------------------------------------------------------------------------------------------
 -- An amount that is withheld is in no reading
 ------------------------------------------------------------------------------------------------------------------------
