@@ -749,11 +749,85 @@ describe("the end of a source or of the renewal", () => {
     const r = renewal();
     const message = `m-${randomUUID()}`;
     await r.send("100.00", { received: -60 });
-    await r.send("90.00", { message, received: -50 });
+    await r.send("90.00", { received: -50 });
     await r.send("110.00", { received: null });
-    await r.choose((await r.waiting())[0]?.evidence as string, "keep");
+    await r.at(10).choose((await r.waiting())[0]?.evidence as string, "keep");
+    await r.at(20).send("95.00", { message, received: 15 });
+    expect(await r.state()).toEqual({ stands: ["95.00"], waits: [] });
     await withdraw(message);
-    expect(await r.state()).toEqual({ stands: ["100.00"], waits: [] });
+    expect(await r.state()).toEqual({ stands: ["90.00"], waits: [] });
+  });
+  it("leaves the amount of a person when every source of it was withdrawn", async () => {
+    for (const answer of ["use", "keep"]) {
+      const r = renewal();
+      const [mail, other] = [`m-${randomUUID()}`, `m-${randomUUID()}`];
+      await r.send("100.00", { received: -60 });
+      await r.send("90.00", { message: mail, received: -50 });
+      await r.send("110.00", { message: other, received: null });
+      await r.at(10).choose((await r.waiting())[0]?.evidence as string, answer);
+      const [amount, message] = answer === "use" ? ["110.00", other] : ["90.00", mail];
+      const evidence = await r.evidenceOf(message);
+      for (const gone of ["revoked", "suppressed"]) {
+        await withdraw(message, gone);
+        expect(await r.state()).toEqual({ stands: [amount], waits: [] });
+        const shown = await r.detail();
+        expect(shown.comparison[0]).not.toHaveProperty("withheld");
+        expect(JSON.stringify(shown)).not.toContain(evidence);
+      }
+      // It still counts with the time of the choice.
+      await r.at(20).send("80.00", { received: 5 });
+      expect(await r.state()).toMatchObject({ stands: [amount], waits: ["80.00 order_unknown"] });
+      await r.send("85.00", { received: 15 });
+      expect(await r.state()).toMatchObject({ stands: ["85.00"] });
+    }
+  });
+  it("keeps the place of an amount whose sources are only out of scope, and withholds it", async () => {
+    const r = renewal();
+    const message = `m-${randomUUID()}`;
+    await r.send("100.00", { received: -60 });
+    await r.send("110.00", { message, received: -30 });
+    await r.send("20.00", { received: -30, currency: "USD" });
+    await withdraw(message, "revoked");
+    const shown = await r.detail();
+    const cad = shown.comparison.find((set) => set.currency === "CAD");
+    expect(cad).toMatchObject({ withheld: "source_unavailable", difference: null });
+    expect(cad?.lines).toEqual([expect.objectContaining({ amount: "100.00", current: false })]);
+    expect(JSON.stringify(shown)).not.toContain("110.00");
+    // The amount in the other currency does not take the place either, where one amount stands for the renewal.
+    const one = await db.admin.query("select life.one_amount($1) as amount", [r.event]);
+    expect(one.rows).toEqual([{ amount: null }]);
+    // A message is compared with it as before.
+    await r.send("105.00", { received: -45 });
+    expect(await r.state()).toEqual({ stands: [], waits: [] });
+    await r.send("107.00", { received: null });
+    expect(await r.state()).toEqual({ stands: [], waits: ["107.00 order_unknown"] });
+    const kept = await r.choose((await r.waiting())[0]?.evidence as string, "keep", 1);
+    expect(kept).toMatchObject({ outcome: "stale_version" });
+    expect(JSON.stringify(kept)).not.toContain("110.00");
+    await withdraw(message, "available");
+    expect(await r.state()).toEqual({ stands: ["110.00"], waits: ["107.00 order_unknown"] });
+    expect((await r.detail()).comparison.every((set) => !("withheld" in set))).toBe(true);
+  });
+  it("names the currency also when nothing else is known in it, and shows the amount when another message says it", async () => {
+    const r = renewal();
+    const message = `m-${randomUUID()}`;
+    await r.send("110.00", { message, received: -30 });
+    await withdraw(message, "revoked");
+    expect((await r.detail()).comparison).toEqual([
+      expect.objectContaining({ currency: "CAD", lines: [], withheld: "source_unavailable", waiting: [] }),
+    ]);
+    await r.send("110.00", { received: null });
+    expect(await r.state()).toEqual({ stands: ["110.00"], waits: [] });
+  });
+  it("keeps the amount that still has a source, also when a message with another one is later", async () => {
+    const r = renewal();
+    const message = `m-${randomUUID()}`;
+    await r.send("100.00", { received: -60 });
+    await r.send("110.00", { message, received: -30 });
+    await r.send("110.00", { received: -50 });
+    await r.send("105.00", { received: -40 });
+    await withdraw(message);
+    expect(await r.state()).toEqual({ stands: ["110.00"], waits: [] });
   });
 });
 

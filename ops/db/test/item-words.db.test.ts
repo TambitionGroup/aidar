@@ -252,4 +252,15 @@ describe("an event whose sources are all gone", () => {
     const page = (await ask<{ data: Row }>("getEvent", "get_event", { id: visit.event })).data;
     expect([page.title, tells(page)]).toEqual([GONE, []]);
   });
+
+  it("withholds them also when a person only stated how the item repeats", async () => {
+    const given = await waiting();
+    const said = await send(given.id, {
+      action: "correct",
+      changes: { repeats: { every: 1, unit: "year", from: "due" } },
+    });
+    expect(said.outcome).toBe("committed");
+    await revoke(given.mail);
+    for (const [where, reading] of Object.entries(await readings(given))) expect([where, tells(reading)]).toEqual([where, []]);
+  });
 });

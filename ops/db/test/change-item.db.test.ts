@@ -10,7 +10,7 @@ import { keepSessions, useDatabase } from "./suite.ts";
 const db = useDatabase("change_item");
 const who = (id: string) => db.seed.actors[id] as Actor;
 const person = (id: string) => db.seed.subjects[id] as string;
-const { said, make, change, end, send, itemOf, reminders, versions, actions, logged } = itemCalls(db);
+const { run, said, make, change, end, send, itemOf, reminders, versions, actions, logged } = itemCalls(db);
 let rows: Rows;
 beforeAll(async () => {
   await keepSessions(db.admin);
@@ -43,6 +43,7 @@ async function caseOf({ health_subject_id, health_also, ...values }: Row = {}): 
   await rows.make("knowledge.case", { case_id, health_subject_id, health_also });
   return case_id;
 }
+const stepsOf = (id: string) => run<Row>("life.item_steps($1)", [id], { receipt: false });
 /** Everything that a change could touch, so that a refusal can be compared. */
 const everything = async (id: string) => [
   await itemOf(id),
@@ -228,12 +229,12 @@ describe("a correction", () => {
     });
   });
 
-  it("changes only the priority and the waiting of an item that another record gave", async () => {
+  it("changes only the priority, the waiting and the repetition of an item that another record gave", async () => {
     const event_id = await entry();
     const id = await make({ event_id, title: "Pay the roofer", due_on: "2027-04-12" });
     const changes = {
       ...{ what: "Other", type: "bill", due: "2027-04-13", remind_on: "2027-04-01", case: await caseOf() },
-      ...{ amount: { amount: "1", currency: "CAD" }, repeats: { every: 1, unit: "month", from: "due" } },
+      amount: { amount: "1", currency: "CAD" },
     };
     await refuses(
       id,
@@ -245,6 +246,36 @@ describe("a correction", () => {
     // The values that the screen showed are no change.
     await correct(id, { what: "Pay the roofer", due: "2027-04-12", priority: "high", waiting: { on: "The roofer" } });
     expect(await itemOf(id)).toMatchObject({ priority: "high", waiting_on: "The roofer", state: "waiting" });
+  });
+
+  it("takes the repetition from a person also for an item that a document made, and changes nothing in the event", async () => {
+    const event_id = await entry();
+    const eventVersion = async () =>
+      (
+        await db.admin.query(
+          "select row_version, (select count(*)::int from life.event_version v where v.event_id = e.event_id) as versions from life.event e where event_id = $1",
+          [event_id],
+        )
+      ).rows[0];
+    const before = await eventVersion();
+    const id = await make({ event_id, title: "Renew the parking permit", due_on: "2027-04-12" });
+    expect(await stepsOf(id)).toMatchObject({ correct: { allowed: false }, repeat: { allowed: true } });
+    const repeats = { every: 1, unit: "year", from: "due" };
+    expect((await correct(id, { repeats })).data.row_version).toBe(2);
+    const item = await itemOf(id);
+    expect(item).toMatchObject({ repeat_every: 1, repeat_unit: "year", repeat_from: "due", title: "Renew the parking permit" });
+    const said = await db.admin.query("select kind from source.evidence where evidence_id = $1", [item.repeat_evidence_id]);
+    expect(said.rows).toEqual([{ kind: "user_statement" }]);
+    expect((await versions(id)).at(-1)).toMatchObject({ action: "repeats_changed", actor_kind: "user" });
+    expect(await eventVersion()).toEqual(before);
+    await correct(id, { repeats: null });
+    expect(await itemOf(id)).toMatchObject({ repeat_every: null, repeat_evidence_id: null });
+
+    const undated = await make({ event_id: await entry(), title: "Answer the city" });
+    expect(await stepsOf(undated)).toMatchObject({ repeat: { allowed: false } });
+    await refuses(undated, [
+      [{ action: "correct", changes: { repeats } }, invalid(["changes", "repeats"], "due_needed")],
+    ]);
   });
 
   it("changes only the priority of the changes that wait to be written", async () => {

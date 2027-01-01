@@ -113,6 +113,7 @@ const Steps = object({
   correct: step.describe(
     "The text, the type, the date, the amount, the repetition and the case. Without it the record corrects them",
   ),
+  repeat: step.describe("How the item repeats, also when a record corrects everything else"),
   priority: step,
   waiting: step,
   done: object({

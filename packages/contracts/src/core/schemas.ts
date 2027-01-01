@@ -555,6 +555,12 @@ export const EventDetail = object({
         difference: object({ amount: Decimal, percent: Decimal }).nullable(),
         payment_evidence: z.enum(["present", "missing"]),
         waiting: z.array(WaitingAmount).max(50).describe("Amounts that wait for a person, the oldest first"),
+        withheld: z
+          .literal("source_unavailable")
+          .optional()
+          .describe(
+            "The current amount keeps its place and is not shown, because its sources are out of scope now. No other amount is the current one",
+          ),
       }),
     )
     .describe("One set per currency. No difference across currencies."),
