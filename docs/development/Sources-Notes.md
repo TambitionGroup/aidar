@@ -11,8 +11,23 @@ The Owner approved stage 3 on 1 January 2027. This thread has the side of the ex
 | XO-08 Mail reading on request | Done, with the final migration 0050. Review passed in round 1 of 3 at 741a3ff (L220 to L224 logged), full GitHub run passed at 741a3ff. Neon test project: PASSED, run 53166511154 |
 | XO-04 Brief author and Watch, PA-03 Morning Brief | Done, one delivery, with the final migrations 0051 to 0053. Review passed in round 3 of 3 at e400208 (L225 to L231 logged). On GitHub the full run passed at e400208 and the page tests at 4b841e7, after a correction of their helper. Neon test project: PASSED at a12d2fc, run 53173951869 |
 | XO-02 Mail operators | Done, with the final migrations 0054 and 0055. Review passed in round 2 of 3 and the full GitHub run passed, both at 47e0566. Round 1 at 3a70e58 found one blocker (B22). Neon test project: PASSED at b39f285, 18:01 UTC on 1 January 2027, run 53176805587 |
-| XO-03 Calendar reading | In the common branch at ac359b4 (pull request 27), with the migration 0062, on PA-02 part A. Review rounds 1 and 2 of 3 did not pass (B23 and B24, then B25), all three corrected. Round 3 of 3 PASSED at d256c06 (L245 logged). What changed after that round stands under "After the third round" and has no independent review yet. It is part of round 1 of XO-05. Full GitHub run 53206666690 at ac359b4: PASSED, 3,530 tests, 1 January 2027, 22:13 UTC. Neon test project: PASSED together with PA-02 part A, run 53208387482 at 7484d31, 1 January 2027, 22:25 UTC |
-| XO-05 Calendar and task changes | Written, with the migration 0069 (0077 until the review had passed), on the common branch at 00a15f4. Review round 1 of 3 by ChatGPT: NOT PASSED, three findings, all three proven and corrected. Round 2 of 3 by Claude Sonnet: PASSED at 10941cf (see "Review" of this step). The state of the full GitHub run stands in pull request 31. Neon test project: NOT_RUN |
+| XO-03 Calendar reading | Done. In the common branch at ac359b4 (pull request 27), with the migration 0062, on PA-02 part A. Review rounds 1 and 2 of 3 did not pass (B23 and B24, then B25), all three corrected. Round 3 of 3 PASSED at d256c06 (L245 logged). What changed after that round stands under "After the third round". It was read in round 2 of XO-05, without a blocker. Full GitHub run 53206666690 at ac359b4: PASSED, 3,530 tests, 1 January 2027, 22:13 UTC. Neon test project: PASSED together with PA-02 part A, run 53208387482 at 7484d31, 1 January 2027, 22:25 UTC |
+| XO-05 Calendar and task changes | Done, with the final migration 0069 (0077 in the reviews). Review round 1 of 3 by ChatGPT: NOT PASSED, three findings, all proven and corrected. Round 2 of 3 by Claude Sonnet: PASSED at 10941cf, L246 to L250 logged (see "Review" of this step). Full GitHub run 53214804764 at dc33c35: PASSED, 4,095 tests, 1 January 2027, 23:31 UTC. Neon test project: PASSED at dc33c35, run 53216835606, 23:38 UTC |
+
+This thread stops here, at the end of its part of stage 3. Nothing of stage 4 is begun.
+
+All evidence of the stage is simulation: simulated providers, a simulated AI client and synthetic data. On Neon the migrations and the release check were run, but the synthetic rows hold none in `life.external_target`, `life.effect` and `access.writer_role`, and no change of a calendar was carried out there. NOT_RUN: a real mailbox, a real calendar, a real task list, a run that nobody watches, a physical phone.
+
+To settle before real use, from this part:
+
+| Before | Points |
+| --- | --- |
+| A real mailbox | N241: no rule yet for the evidence of mails after an account is connected again |
+| The task behind the mail buttons is made at the vendor (CP-14) | N219: a started run holds every connector of the account with its write tools. The setup removes the others and switches off the tools that send, change or delete. What the product does not allow goes to the Owner first. The number of starts per day is measured there too |
+| A real calendar | The switch of `write_allowed` on the page (thread of the phone) |
+| A second member with a calendar | N261: an entry that the provider marks as private is visible to every member with the life purpose |
+| A real task list | L248: the pack R4 can make a task without a date twice after a lost report |
+| A change that a person approves | Parts C and D of PA-02. L249 is taken into part D |
 
 ### XO-08 Mail reading on request
 
@@ -28,7 +43,7 @@ Built from pull request 2 at b44929a (rows A-82 and A-94, Operator Contracts R10
 | A request in each state, for other suites | `ops/db/test/mail-read.ts` (`seedMailRead`) |
 | Tests | `ops/db/test/mail-reading.db.test.ts`, `apps/api/test/mail-reading.handler.test.ts`, `mail-run.handler.test.ts`, `task-start.unit.test.ts`, `packages/contracts/test/mail-reading.unit.test.ts` |
 
-Evidence is simulation only. NOT_RUN: a real task at the vendor and its daily limit (CP-14, N219), a real mailbox, a run that nobody watches, a physical phone. The overlap with the slots and the notifications is tested with the simulated operator of R1 and R2. It was repeated with the urgent marks of XO-02. It has to be repeated once more when XO-03 brings the real steps of the calendar.
+Evidence is simulation only. NOT_RUN: a real task at the vendor and its daily limit (CP-14, N219), a real mailbox, a run that nobody watches, a physical phone. The overlap with the slots and the notifications is tested with the simulated operator of R1 and R2. It was repeated with the urgent marks of XO-02. It was repeated again with the lists of a calendar and of tasks, in both directions: a press inside a slot, and a slot inside the reading of a press (`mail-run.handler.test.ts`).
 
 Official pages, read on 1 January 2027:
 
@@ -184,7 +199,7 @@ Review round 2 (b44b0c7, pull request 27, issuecomment-8288322052) closed B23 an
 
 Review round 3 of 3 (d256c06, pull request 27, issuecomment-8288508499) closed B25 and passed. One point was logged:
 
-- L245: the closing sheet of Activity offers neither `removed_there` nor `reading_wrong`, so the question of an emptied calendar cannot be answered in the app yet. The pages belong to the thread for the phone. To close before a real calendar is connected.
+- L245: the closing sheet of Activity offers neither `removed_there` nor `reading_wrong`, so the question of an emptied calendar cannot be answered in the app yet. The pages belong to the thread for the phone. Closed with delivery 5 of the pages (D58 in Phone-Health-Notes.md).
 
 After the third round, and not seen by it, two findings of a trial review by ChatGPT (pull request 29) were both proven with a failing test and corrected:
 
