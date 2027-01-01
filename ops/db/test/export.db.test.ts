@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import type pg from "pg";
 import { describe, expect, it } from "vitest";
 import { type Actor, grantHealth, verifierOf } from "./seed.ts";
-import { asPrincipal, errorOf, grantClient, useDatabase } from "./suite.ts";
+import { asPrincipal, errorOf, everybody, grantClient, useDatabase } from "./suite.ts";
 
 const db = useDatabase("export");
 const who = (id: string) => db.seed.actors[id] as Actor;
@@ -186,7 +186,10 @@ describe("change capture", () => {
   it("a transaction that is still open during a run is inside the next run", async () => {
     const writer = await db.connect("aidar_app");
     await writer.query("begin");
-    await writer.query("select access.begin_request('user', $1, 'rest:session')", [who("U-A2").session]);
+    await writer.query("select access.begin_request('user', $1, 'rest:session', $2)", [
+      who("U-A2").session,
+      await everybody(),
+    ]);
     await writer.query("update access.subject set display_alias = 'Late' where subject_id = $1", [who("U-A2").self]);
     const from = await snapshot(); // the lower bound that the run stores
     await writer.query("commit");

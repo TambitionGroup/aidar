@@ -1024,6 +1024,43 @@
             "additionalProperties": false,
             "description": "In the order the service computed. The screen sorts nothing."
           }
+        },
+        "sign_in_notice": {
+          "description": "Never at level note",
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "const": "microsoft"
+            },
+            "days_left": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "0 on the last day. Null when the date is not known"
+            },
+            "level": {
+              "type": "string",
+              "enum": [
+                "note",
+                "attention",
+                "ended"
+              ]
+            }
+          },
+          "required": [
+            "provider",
+            "days_left",
+            "level"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [
@@ -3270,6 +3307,43 @@
             }
           ],
           "description": "Null without a later confirmed appointment today"
+        },
+        "sign_in_notice": {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "const": "microsoft"
+            },
+            "days_left": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "0 on the last day. Null when the date is not known"
+            },
+            "level": {
+              "type": "string",
+              "enum": [
+                "note",
+                "attention",
+                "ended"
+              ]
+            }
+          },
+          "required": [
+            "provider",
+            "days_left",
+            "level"
+          ],
+          "additionalProperties": false,
+          "description": "The end of the client secret. For the first account of the access list only. No item and in no count"
         }
       },
       "required": [

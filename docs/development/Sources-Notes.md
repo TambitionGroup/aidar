@@ -8,7 +8,7 @@ The Owner approved stage 2 on 1 January 2027. The steps of this thread are XO-01
 
 | Step | State |
 | --- | --- |
-| XO-01 Run protocol and operator packs | Built. Independent review: PASSED in round 1 at 4522eb4. Neon test project: NOT_RUN |
+| XO-01 Run protocol and operator packs | Built. Independent review: PASSED in round 1 at 4522eb4. Neon test project: NOT_RUN at the joined commit, one run together with F-05 |
 | KD-03, KD-04 | In progress, one delivery with one review |
 | KD-02 | Not started |
 
@@ -18,7 +18,7 @@ Built from pull request 2 at 3ae4aef (row A-87 and External Operator Contracts 0
 
 | Part | Where |
 | --- | --- |
-| What a run learns before it reads, which reports move a boundary, what a closing says | Migration 0050 (provisional number) |
+| What a run learns before it reads, which reports move a boundary, what a closing says | Migration 0034, 0050 in the reviewed commit |
 | Fields of get_context, report_coverage and close_run | `packages/contracts/src/core` |
 | Request keys, the ten roles and their text | `packages/contracts/src/operators`, written to `integrations/operators` by `npm run contracts:generate` |
 | Simulated operator (R1, R2) and simulated mailbox | `packages/simulators/src/operator.ts` |

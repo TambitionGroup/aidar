@@ -77,10 +77,12 @@ export type Tone =
   | "stale"
   | "partial"
   | "failed"
+  | "unavailable"
   | "plain";
 const TONE_ICON: Record<Tone, IconName | null> = {
   ...{ overdue: "overdue", due: "clock", waiting: "waiting", approval: "approval", pending: "pending", ok: "check" },
   ...{ suggestion: "suggestion", unknown: "unknown", stale: "stale", partial: "partial", failed: "failed" },
+  unavailable: "slash",
   plain: null,
 };
 const STATUS_TONE: Record<string, Tone> = {

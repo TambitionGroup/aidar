@@ -3,7 +3,7 @@ import { createHash, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { describe, expect, it } from "vitest";
 import type { Actor } from "./seed.ts";
-import { asPrincipal, errorOf, useDatabase } from "./suite.ts";
+import { asPrincipal, errorOf, everybody, useDatabase } from "./suite.ts";
 
 const db = useDatabase("control");
 const who = (id: string) => db.seed.actors[id] as Actor;
@@ -126,7 +126,7 @@ describe("jobs", () => {
     asPrincipal(
       client,
       ["job_service", db.seed.jobService, "service:claim_jobs"],
-      async () => (await client.query("select * from ops.claim_jobs(10, $1)", [seconds])).rows,
+      async () => (await client.query("select * from ops.claim_jobs(10, $1, $2)", [seconds, await everybody()])).rows,
       "commit",
     );
   const verifier = (secret: string) => createHash("sha256").update(Buffer.from(secret, "hex")).digest();

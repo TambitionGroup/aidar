@@ -222,12 +222,18 @@ const UnfiledUrgent = z
   .min(1)
   .optional()
   .describe("Shown before every other row, for the owner of the source only. Left out when there is none.");
+export const SignInNotice = object({
+  provider: z.literal("microsoft"),
+  days_left: z.int().nullable().describe("0 on the last day. Null when the date is not known"),
+  level: z.enum(["note", "attention", "ended"]),
+}).describe("The end of the client secret. For the first account of the access list only. No item and in no count");
 export const Home = object({
   header: object({ scope_key: z.string().regex(/^[a-z_.]{1,100}$/), local_date: LocalDate, zone: Zone }),
   ...HomeCountsShape,
   unfiled_urgent: UnfiledUrgent,
   next_items: z.array(Item).max(PAGE_SIZE),
   next_appointment: Appointment.nullable().describe("Null without a later confirmed appointment today"),
+  sign_in_notice: SignInNotice.optional(),
 });
 export const Attention = object({
   bucket: ListBucket,
@@ -235,6 +241,7 @@ export const Attention = object({
   total: Total.describe("Records behind the count, with the lines of unfiled_urgent"),
   unfiled_urgent: UnfiledUrgent,
   rows: z.array(Item).max(PAGE_SIZE),
+  sign_in_notice: SignInNotice.optional().describe("Never at level note"),
 });
 export const CloseExceptionInput = object({
   expected_version: Version,

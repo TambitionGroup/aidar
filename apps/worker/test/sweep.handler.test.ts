@@ -14,6 +14,7 @@ const stack = useStack("sweep", { simulators: [drive] });
 const EVENING = "2027-02-11T18:04:00-05:00";
 const MORNING = "2027-02-12T08:04:00-05:00";
 let worker: TestWorker;
+let settings: Record<string, string>;
 let a: Place;
 
 const quote = (loadFixtures().get("FX-RENEWAL") as unknown as Renewal).sources.find((doc) => doc.id === "DOC-QUOTE");
@@ -55,9 +56,10 @@ beforeAll(async () => {
   );
   for (const root of ["Receipts", "Insurance", "Inbox"]) drive.addFolder(`SRC-A-GD1.${root}`);
   drive.account(`simulated.${idOf(a.tenant, "SRC-A-GD2")}`).addFolder("SRC-A-GD2.Inbox");
-  worker = await stack.another({
+  settings = {
     ...{ AIDAR_JOB_CREDENTIAL: secret, AIDAR_ACTIVE_ZONES: "America/Toronto", AIDAR_SIMULATED_DRIVE: drive.origin },
-  });
+  };
+  worker = await stack.another(settings);
 });
 
 describe("the scheduled handler", () => {
@@ -66,6 +68,16 @@ describe("the scheduled handler", () => {
     const before = stack.neon.requests();
     await stack.worker.scheduled(EVENING);
     expect(stack.neon.requests()).toBe(before);
+  });
+
+  it("claims nothing for a person who is not on the access list, and the job waits as it was", async () => {
+    const jobs = async () => (await stack.admin.query("select * from ops.job order by job_id")).rows;
+    const before = await jobs();
+    const calls = drive.requests();
+    const closed = await stack.another({ ...settings, ALLOWED_USERS: "" });
+    stack.neon.setClock(EVENING);
+    await closed.scheduled(EVENING);
+    expect([drive.requests(), await jobs()]).toEqual([calls, before]);
   });
 
   it("registers both revisions of DOC-QUOTE once, inside the request limit", async () => {

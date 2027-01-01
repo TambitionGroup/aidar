@@ -55,8 +55,9 @@ No connection string, project name or credential belongs in this repository or i
 | --- | --- |
 | Credential | `aidar1.<kind>.<value>.<tag>`. The tag is an HMAC over the origin, kind and value. The database keeps a SHA-256 only |
 | Identity | Scope `openid` only. Aidar keeps issuer and subject, no name, mail address or provider token |
-| Microsoft | Personal accounts only, unless a deployment names tenants. Issuer, tenant and signing key must agree |
-| Registration | `AIDAR_ACCOUNT_LIMIT` open accounts. Missing or 0 means closed, until the Owner decides OD-A7 |
+| Microsoft | Personal and organizational accounts. Issuer, tenant and signing key must agree. The access list decides who gets in |
+| Access list | `ALLOWED_USERS`, tested at the sign-in and at every later call (step F-05). Missing means that nobody gets in. See Access-Notes |
+| Callback | `/auth/{provider}/callback`, as it is registered at the provider. The former address under `/api/v1` is gone |
 | Session | Ends after 7 idle days or 30 days. A new sign-in ends the session this browser held. Sign-out also ends its widgets |
 | External AI client | Named by an entry of `AIDAR_MCP_CLIENTS`, or by the address of its metadata document. No secret, exact redirect address, PKCE S256, resource `/mcp`. The person sees the receiving address and gives reading and adding for each person apart. See Slice-Notes 122 to 131 |
 | `AIDAR_MCP_CLIENTS` | A list of `{"id", "name", "address", "redirect_uris": [], "source", "checked_on"}`. `address` is shown to the person, `source` is the page of the publisher that states the addresses, `checked_on` is the day on which it was read. An incomplete entry stops the deployment |
@@ -70,7 +71,7 @@ The authorization state sits behind `AuthorizationStore`. The database is the de
 
 | Limit | Effect | Step |
 | --- | --- | --- |
-| No request budget yet (`RATE_LIMITED`) | Somebody with a valid provider account can cause database calls by repeated sign-in, also while registration is closed | W-02 or before public access |
+| No request budget yet (`RATE_LIMITED`) | Somebody with a valid provider account can cause database calls by repeated sign-in when they are on the access list. Anybody else is refused before the database | W-02 or before public access |
 | No Client ID Metadata Documents, no dynamic registration, no free port for a loopback address | A client must be registered in the settings first | CP-03, CP-04 |
 | One credential key, without rotation | A change of the key signs everybody out | DD-06 |
 | Expired sessions and tokens stay in the tables | Storage only | W-04 or later |

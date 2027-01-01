@@ -1,13 +1,12 @@
 // The interface in a real Chromium with the measures of the Owner's phone, against the built Worker (evidence class
 // simulation). A physical iPhone is a separate evidence class.
-import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { setTimeout as pause } from "node:timers/promises";
 import type { Place } from "@aidar/db/testing";
 import { type BrowserContext, type Browser as Chromium, chromium, type Page, type Request } from "playwright-core";
 import { afterAll, afterEach, beforeAll, expect } from "vitest";
-import { Browser, placeOf, type Stack } from "../../api/test/stack.ts";
+import { Browser, listedPerson, placeOf, type Stack } from "../../api/test/stack.ts";
 import { ORIGIN, type TestWorker } from "../../api/test/worker.ts";
 
 const { source: AXE } = createRequire(import.meta.url)("axe-core") as { source: string };
@@ -30,7 +29,8 @@ export type Phone = {
   page: Page;
   open(path: string): Promise<void>;
   /** Signs in with the buttons of the page. The provider is simulated in place of its own site. */
-  signInWithGoogle(subject: string): Promise<void>;
+  /** Returns the address at which the provider was asked. */
+  signInWithGoogle(subject: string): Promise<string>;
 };
 
 export function usePhone(stack: Stack) {
@@ -119,8 +119,9 @@ export function usePhone(stack: Stack) {
       const asked = (await left).url();
       await page.waitForURL(/^chrome-error:/, { waitUntil: "commit" });
       await page.goto(asked);
-      await page.locator("nav.tabs, .panel[role=alert], .line").first().waitFor();
+      await page.locator("nav.tabs, .panel[role=alert], .line, .account").first().waitFor();
       await settled(page);
+      return asked;
     };
     return { context, page, open, signInWithGoogle };
   };
@@ -164,7 +165,7 @@ export async function settled(page: Page): Promise<void> {
 export async function newPerson(stack: Stack): Promise<{ browser: Browser; place: Place }> {
   const browser = new Browser(stack.worker);
   const query = "?zone=America/Toronto&locale=en";
-  await browser.fetch(await browser.leaveFor(stack, "google", { subject: randomUUID() }, undefined, query));
+  await browser.fetch(await browser.leaveFor(stack, "google", listedPerson(), undefined, query));
   return { browser, place: await placeOf(browser) };
 }
 export const tap = async (page: Page, selector: string) => {
@@ -198,6 +199,8 @@ export const overflow = (page: Page): Promise<string[]> =>
     const found: string[] = [];
     for (const element of document.querySelectorAll<HTMLElement>("body *")) {
       if (element.closest(".visually-hidden, .skip, .art, svg *")) continue;
+      // The number of an account is no figure and no word. It takes as many lines as it needs.
+      const breaks = element.closest(".account") !== null;
       const { left, right, width } = element.getBoundingClientRect();
       const name = `${element.tagName.toLowerCase()}.${element.className}: ${element.textContent?.slice(0, 40)}`;
       if (width > 0 && (left < -1 || right > wide + 1) && !element.closest(".filters")) found.push(`edge ${name}`);
@@ -205,6 +208,7 @@ export const overflow = (page: Page): Promise<string[]> =>
       const words = getComputedStyle(element).hyphens === "auto" ? /\d[\d.,:]*\d/g : /[A-Za-z]{2,}|\d[\d.,:]*\d/g;
       for (const node of element.childNodes)
         for (const word of (node.nodeType === 3 && node.textContent?.matchAll(words)) || []) {
+          if (breaks) break;
           const range = document.createRange();
           range.setStart(node, word.index);
           range.setEnd(node, word.index + word[0].length);

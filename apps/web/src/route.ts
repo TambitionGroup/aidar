@@ -20,7 +20,7 @@ export type Later = SurfaceName | (typeof ALONE)[number];
 const REASONS = ["disconnected", "moved", "no_permission", "not_found", "unauthenticated"];
 
 export type Route =
-  | { screen: "today" | "sources" | "menu" | "settings" | "notFound" }
+  | { screen: "today" | "sources" | "menu" | "settings" | "signInEnds" | "notFound" }
   | { screen: "attention"; bucket: Bucket }
   | { screen: "item"; id: string; evidence: boolean }
   | { screen: "brief" | "wiki"; id: string }
@@ -32,6 +32,7 @@ export type Route =
   | { screen: "service"; number: number }
   | { screen: "later"; surface: Later };
 
+export const SIGN_IN_ENDS = "/sign-in-ends";
 const ID = "([A-Za-z0-9_.:~-]{1,200})";
 const BRIEF = new RegExp(`^/meeting/${ID}(/claims)?$`);
 const CLAIM = new RegExp(`^/claim/${ID}$`);
@@ -68,6 +69,8 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
     case "knowledge":
     case "health":
       return { screen: "hub", hub: name };
+    case SIGN_IN_ENDS.slice(1):
+      return { screen: "signInEnds" };
     case "connect": {
       // Opened by an AI client. Null: the service has refused the request and sends nobody back.
       const request = searchParams.has("problem") ? null : searchParams.get("request");

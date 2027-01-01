@@ -7,7 +7,7 @@ import { idOf, type Place, seedHome0412 } from "@aidar/db/testing";
 import { loadFixtures } from "@aidar/fixtures";
 import type { Page } from "playwright-core";
 import { beforeAll, describe, expect, it } from "vitest";
-import { type Browser, pinClock, useStack } from "../../api/test/stack.ts";
+import { type Browser, listedPerson, pinClock, useStack } from "../../api/test/stack.ts";
 import { ORIGIN } from "../../api/test/worker.ts";
 import {
   accessibility,
@@ -344,7 +344,7 @@ describe("signing in", () => {
     const { page, open, signInWithGoogle } = await phone(null);
     await open("/agenda");
     expect(await textOf(page)).toContain("Sign in to open this link.");
-    await signInWithGoogle(randomUUID());
+    await signInWithGoogle(listedPerson().subject);
     expect(pathOf(page)).toBe("/agenda");
     expect(await page.locator("h1").innerText()).toBe("Agenda");
   });
@@ -362,7 +362,7 @@ describe("signing in", () => {
   });
   it("explains a refused return from the provider", async () => {
     const { page, open } = await phone(null);
-    await open("/api/v1/auth/google/callback?error=access_denied&state=none");
+    await open("/auth/google/callback?error=access_denied&state=none");
     expect(pathOf(page)).toBe("/");
     expect(await page.locator("main .line").innerText()).toBe("Sign-in was not finished. Nothing was created.");
   });

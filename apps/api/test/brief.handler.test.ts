@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { MESSAGES, messageKeys, readBody, type SchemaName, schemas } from "@aidar/contracts";
 import { idOf, seedMorning } from "@aidar/db/testing";
 import { beforeAll, describe, expect, it } from "vitest";
-import { Browser, pinClock, placeOf, useStack } from "./stack.ts";
+import { Browser, listedPerson, pinClock, placeOf, useStack } from "./stack.ts";
 
 const stack = useStack("api_brief");
 const NOW = "2027-02-12T09:50:00-05:00";
@@ -35,7 +35,7 @@ beforeAll(async () => {
   await pinClock(stack, NOW);
   [a, b] = [new Browser(stack.worker), new Browser(stack.worker)];
   for (const one of [a, b])
-    await one.fetch(await one.leaveFor(stack, "google", { subject: randomUUID() }, {}, "?zone=America/Toronto"));
+    await one.fetch(await one.leaveFor(stack, "google", listedPerson(), {}, "?zone=America/Toronto"));
   const place = await placeOf(a);
   tenant = place.tenant;
   await seedMorning(stack.admin, { "WS-A": place, "WS-B": await placeOf(b) });

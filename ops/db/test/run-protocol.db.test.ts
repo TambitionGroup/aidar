@@ -4,7 +4,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { type Actor, idOf, put } from "./seed.ts";
 import { type Places, seedSources } from "./slice-seed.ts";
-import { callApi, connectClient, keepSessions, useDatabase } from "./suite.ts";
+import { callApi, connectClient, everybody, keepSessions, useDatabase } from "./suite.ts";
 
 const db = useDatabase("run_protocol");
 const AT = "2027-02-12T09:10:00-05:00";
@@ -412,7 +412,8 @@ describe("the destinations that a client may claim from", () => {
     const writer = await client(["aidar.intake", "aidar.health.write"], { add: [person] });
     await db.app.query("begin");
     await db.app.query("select set_config('aidar_test.now', $1, true)", [AT]);
-    await db.app.query("select access.begin_request('client', $1, 'mcp:get_context')", [writer]);
+    const begin = "select access.begin_request('client', $1, 'mcp:get_context', $2)";
+    await db.app.query(begin, [writer, await everybody()]);
     const count = async (table: string) =>
       (await db.app.query(`select count(*)::int as n from ${table} where health_subject_id is not null`)).rows[0].n;
     expect([await count("source.folder_binding"), await count("source.drive_binding")]).toEqual([1, 0]);

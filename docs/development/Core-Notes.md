@@ -2,7 +2,16 @@
 
 Thread A: DD-01, DD-02, PA-04, PA-02, PA-01, DD-03, DD-04. Baseline: PR 2 at d78508b for DD-01. Synthetic data only.
 
-## State on 1 January 2027: DD-01 passed its independent review and stops at the Owner gate
+## State
+
+| Step | Migration | State on 1 January 2027 |
+| --- | --- | --- |
+| DD-01 | 0020 to 0026 | Done. Review passed in round 1 of 3, GitHub and Neon passed |
+| KD-01 (thread B), UX-01 and SCR-ALLOW (thread C) | 0030 to 0032 | Joined the common branch at 2fddc7d and 75d9dc7 |
+| F-05 | 0033 | Done, with the pages of thread C. Both reviews passed in round 1 of 3. Neon is next. Notes: Access-Notes.md |
+| DD-02, DD-03, DD-04 | from 0034 | Next, in this order. The Owner approved stage 2 on 1 January 2027 |
+
+## DD-01
 
 Review round 1 of 3 passed at 3a7fb5b without a blocker. The full GitHub run at the same commit passed with 1,482 tests. Nothing but these notes changed after it.
 
@@ -18,7 +27,7 @@ Review round 1 of 3 passed at 3a7fb5b without a blocker. The full GitHub run at 
 | Deployment check: grow-only tables, and the health marker as a restricting column | none | Built |
 | Restore drill: a rule for every restricting column | none | Built |
 
-Numbers for the other threads: thread B takes 0030 to 0032 when its branch joins. Thread C uses provisional numbers from 0060.
+The next free number is 0034. Another thread asks for a number when its branch joins.
 
 ### Defect of api.close_run, corrected in 0022
 
@@ -86,4 +95,4 @@ The test "an incremental census" in export.db.test.ts failed now and then on Git
 
 ## Next action
 
-Wait for the Owner gate of stage 1. DD-02 belongs to the next stage. It starts with N177, N187, N188, row A-77 and the four tests of L7.
+Finish F-05: review, join, Neon run. Then DD-02. It starts with N177, N187, N188, row A-77 and the four tests of L7.

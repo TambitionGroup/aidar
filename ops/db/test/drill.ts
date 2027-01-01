@@ -32,7 +32,7 @@ export async function readCopy(database: string, verifier: Buffer, now: string):
   return withClient(connection("aidar_export", database), async (client) => {
     await client.query("set default_transaction_isolation = 'repeatable read'");
     await client.query("select set_config('aidar_test.now', $1, false)", [now]);
-    return asPrincipal(client, ["export", verifier, "service:export"], async (context) => {
+    const read = async (context: unknown) => {
       if (!context) throw new Error("the export credential was refused");
       const copy: Copy = new Map();
       const tables = await withClient(connection("postgres", database), register);
@@ -45,11 +45,13 @@ export async function readCopy(database: string, verifier: Buffer, now: string):
       }
       const { rows: census } = await client.query("select * from ops.export_census('0')");
       const counted = Object.fromEntries(census.map((one) => [one.table_name, Number(one.row_count)]));
-      const read = Object.fromEntries([...copy].map(([name, rows]) => [name.replaceAll('"', ""), rows.length]));
-      if (JSON.stringify(counted) !== JSON.stringify(read))
-        throw new Error(`the copy differs from the census: ${JSON.stringify({ counted, read })}`);
+      const rowsOf = Object.fromEntries([...copy].map(([name, rows]) => [name.replaceAll('"', ""), rows.length]));
+      if (JSON.stringify(counted) !== JSON.stringify(rowsOf))
+        throw new Error(`the copy differs from the census: ${JSON.stringify({ counted, read: rowsOf })}`);
       return copy;
-    });
+    };
+    // The export is no person and needs no access list.
+    return asPrincipal(client, ["export", verifier, "service:export"], read, "rollback", null);
   });
 }
 

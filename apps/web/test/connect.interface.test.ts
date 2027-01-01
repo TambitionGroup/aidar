@@ -5,7 +5,15 @@ import type { ClientsData } from "@aidar/contracts";
 import { grantHealth, put } from "@aidar/db/testing";
 import type { Page } from "playwright-core";
 import { beforeAll, describe, expect, it } from "vitest";
-import { AiClient, type Browser, type ClientData, placeOf, type Tokens, useStack } from "../../api/test/stack.ts";
+import {
+  AiClient,
+  type Browser,
+  type ClientData,
+  listedPerson,
+  placeOf,
+  type Tokens,
+  useStack,
+} from "../../api/test/stack.ts";
 import { assistant, backAt, deliver, documents, requestOf } from "./assistant.ts";
 import { accessibility, newPerson, overflow, pathOf, settled, smallTargets, textOf, usePhone } from "./phone.ts";
 
@@ -279,7 +287,7 @@ describe("a person who is not signed in", () => {
     const text = await textOf(page);
     expect(text).toContain("An AI client asks for access to your Aidar. Sign in first.");
     expect(text).not.toContain("Assistant C");
-    await signInWithGoogle(randomUUID());
+    await signInWithGoogle(listedPerson().subject);
     await page.getByRole("heading", { name: "Assistant C asks for access to your Aidar" }).waitFor();
   });
   it("can change the account and keeps the request", async () => {
@@ -290,6 +298,11 @@ describe("a person who is not signed in", () => {
     await page.getByRole("button", { name: /Change account$/ }).tap();
     await page.getByText("An AI client asks for access to your Aidar.").waitFor();
     expect(page.url().endsWith(path)).toBe(true);
+    // Otherwise the provider may send the same account back without a question (R6).
+    for (const provider of ["Google", "Microsoft"]) {
+      const start = await page.getByRole("link", { name: `Continue with ${provider}` }).getAttribute("href");
+      expect(new URL(start ?? "", page.url()).searchParams.get("choose")).toBe("account");
+    }
   });
 });
 

@@ -46,7 +46,6 @@ export type SignIn = {
   subject: string;
   session: string;
   previous: string | null;
-  account_limit: number;
   zone: string;
   locale: string;
   currency: string;
@@ -82,17 +81,19 @@ type StoredClient = Omit<ClientsData["clients"][number], "name_checked" | "mark"
 export type Issue = { outcome: "issued"; scopes: string[] } | { outcome: "invalid_grant" };
 
 export const OPERATIONS = {
-  completeSignIn: anonymousOperation<SignIn, { outcome: "signed_in" | "registration_closed" | "not_active" }>(
+  completeSignIn: anonymousOperation<SignIn, { outcome: "signed_in" | "not_listed" | "not_active" }>(
     "access.complete_sign_in",
     "write",
+    { takesList: true },
   ),
   exchangeCode: anonymousOperation<
     Record<"code" | "client_ref" | "redirect_uri" | "code_challenge" | "resource" | "access" | "refresh", string>,
     Issue
-  >("access.exchange_code", "write"),
+  >("access.exchange_code", "write", { takesList: true }),
   rotateRefresh: anonymousOperation<Record<"refresh" | "client_ref" | "resource" | "access" | "next", string>, Issue>(
     "access.rotate_refresh",
     "write",
+    { takesList: true },
   ),
   revokeToken: anonymousOperation<Record<"token" | "client_ref", string>, unknown>("access.revoke_token", "write"),
   getSession: principalOperation<object, Read<SessionData>>("api.get_session", "read"),

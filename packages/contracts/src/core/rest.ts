@@ -18,9 +18,10 @@ export const coreRoutes: readonly Operation[] = [
   {
     id: "completeSignIn",
     method: "get",
-    path: "/api/v1/auth/{provider}/callback",
+    path: "/auth/{provider}/callback",
     principal: "public",
-    summary: "Validate the provider answer, find or create the account by issuer and subject, and issue the session.",
+    summary:
+      "Validate the provider answer, find or create the account by issuer and subject when it is on the access list, and issue the session.",
     params: [provider],
     answer: { kind: "redirect" },
     errors: ["UNAUTHENTICATED", "DENIED", "NOT_FOUND", "UNAVAILABLE"],

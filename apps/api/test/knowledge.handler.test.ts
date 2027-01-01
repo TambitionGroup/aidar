@@ -13,7 +13,7 @@ import {
 } from "@aidar/contracts";
 import { claimId, idOf, northwind, noteId, seedMeetings, seedReviewDay, seedSources } from "@aidar/db/testing";
 import { beforeAll, describe, expect, it } from "vitest";
-import { AiClient, Browser, pinClock, placeOf, useStack } from "./stack.ts";
+import { AiClient, Browser, listedPerson, pinClock, placeOf, useStack } from "./stack.ts";
 
 const stack = useStack("api_knowledge");
 const fixture = northwind();
@@ -67,7 +67,7 @@ beforeAll(async () => {
   [a, b] = [new Browser(stack.worker), new Browser(stack.worker)];
   // A day begins at midnight in the zone of the workspace, so the zone is that of the fixture.
   for (const one of [a, b])
-    await one.fetch(await one.leaveFor(stack, "google", { subject: randomUUID() }, {}, "?zone=America/Toronto"));
+    await one.fetch(await one.leaveFor(stack, "google", listedPerson(), {}, "?zone=America/Toronto"));
   place = await placeOf(a);
   await seedSources(stack.admin, { "WS-A": place, "WS-B": await placeOf(b) }, "2027-02-12T07:00:00-05:00");
   await seedReviewDay(stack.admin, place);

@@ -1,6 +1,6 @@
 // The settings of one deployment. The values are secrets or belong to the deployment, so the repository names only
 // the keys. A deployment with a missing or malformed setting serves nothing.
-import { createNeonDataAccess, type DataAccess } from "@aidar/data-access";
+import { type AccessList, createNeonDataAccess, type DataAccess, readAccessList } from "@aidar/data-access";
 import { isSimulator, type SweepEnv } from "@aidar/worker";
 import { type AuthorizationStore, createDatabaseStore } from "./authorization-store.ts";
 import { createDocumentReader, type DocumentReader } from "./client-document.ts";
@@ -13,16 +13,14 @@ export type Env = SweepEnv & {
   AIDAR_DATABASE_URL?: string;
   /** 32 random bytes or more, base64url. */
   AIDAR_CREDENTIAL_KEY?: string;
-  /** Open accounts up to which a new person may register. Missing or 0 keeps registration closed (OD-A7). */
-  AIDAR_ACCOUNT_LIMIT?: string;
   /** Pre-registered external AI clients: [{"id", "name", "address", "redirect_uris": [], "source", "checked_on"}] */
   AIDAR_MCP_CLIENTS?: string;
-  /** Microsoft tenants whose accounts may sign in, separated by commas. The default is personal accounts only. */
-  AIDAR_MICROSOFT_TENANTS?: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   MICROSOFT_CLIENT_ID?: string;
   MICROSOFT_CLIENT_SECRET?: string;
+  /** The last day of the client secret, as YYYY-MM-DD. Without it the first listed account is told so. */
+  MICROSOFT_SECRET_EXPIRES?: string;
 };
 export type App = {
   origin: string;
@@ -34,13 +32,12 @@ export type App = {
   authorizations: AuthorizationStore;
   clients: ReadonlyMap<string, Client>;
   readDocument: DocumentReader;
-  accountLimit: number;
+  /** Who may use this deployment. The data access sends it with every call. */
+  accessList: AccessList;
+  secretExpires: string | undefined;
   /** The simulated drive of the tests, or null: no real drive is connected yet. */
   drive: string | null;
 };
-
-const PERSONAL_ACCOUNTS = "9188040d-6c67-4c5b-b112-36a304b66dad"; // published tenant of personal Microsoft accounts
-const GUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 export class ConfigurationError extends Error {}
 const fail = (name: string): never => {
@@ -52,7 +49,7 @@ const isWebAddress = (text: unknown): text is string =>
   URL.canParse(text) &&
   text.startsWith("https://") &&
   !text.includes("#");
-const isDate = (text: unknown): boolean =>
+export const isDate = (text: unknown): text is string =>
   typeof text === "string" &&
   /^\d{4}-\d{2}-\d{2}$/.test(text) &&
   !Number.isNaN(Date.parse(text)) &&
@@ -88,12 +85,12 @@ export async function createApp(env: Env): Promise<App> {
   const text = (name: keyof Env): string => env[name] || fail(name);
   const origin = text("AIDAR_ORIGIN");
   if (!isWebAddress(origin) || new URL(origin).origin !== origin) return fail("AIDAR_ORIGIN");
-  const accountLimit = Number(env.AIDAR_ACCOUNT_LIMIT || 0);
-  if (!Number.isSafeInteger(accountLimit) || accountLimit < 0) return fail("AIDAR_ACCOUNT_LIMIT");
-  const tenants = (env.AIDAR_MICROSOFT_TENANTS || PERSONAL_ACCOUNTS).split(",").map((tenant) => tenant.trim());
-  if (!tenants.every((tenant) => GUID.test(tenant))) return fail("AIDAR_MICROSOFT_TENANTS");
   if (env.AIDAR_SIMULATED_DRIVE && !isSimulator(env.AIDAR_SIMULATED_DRIVE)) return fail("AIDAR_SIMULATED_DRIVE");
-  const data = createNeonDataAccess(text("AIDAR_DATABASE_URL"));
+  // A missing list is no fault of the configuration: it lets nobody in.
+  const accessList = await readAccessList(env.ALLOWED_USERS);
+  // A malformed entry lets nobody in, so its number is told. What stands in it is private.
+  console.info(JSON.stringify({ access_list: { valid: accessList.digests.length, invalid: accessList.invalid } }));
+  const data = createNeonDataAccess(text("AIDAR_DATABASE_URL"), { allowed: accessList.digests });
   return {
     origin,
     resource: `${origin}/mcp`,
@@ -101,12 +98,13 @@ export async function createApp(env: Env): Promise<App> {
     data,
     providers: createProviders({
       google: { id: text("GOOGLE_CLIENT_ID"), secret: text("GOOGLE_CLIENT_SECRET") },
-      microsoft: { id: text("MICROSOFT_CLIENT_ID"), secret: text("MICROSOFT_CLIENT_SECRET"), tenants },
+      microsoft: { id: text("MICROSOFT_CLIENT_ID"), secret: text("MICROSOFT_CLIENT_SECRET") },
     }),
     authorizations: createDatabaseStore(data),
     clients: readClients(env.AIDAR_MCP_CLIENTS || "[]"),
     readDocument: createDocumentReader(),
-    accountLimit,
+    accessList,
+    secretExpires: env.MICROSOFT_SECRET_EXPIRES,
     drive: env.AIDAR_SIMULATED_DRIVE || null,
   };
 }

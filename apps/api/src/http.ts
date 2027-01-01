@@ -66,6 +66,9 @@ export const refusal = (refused: Refusal): Response => json(errorBody(refused), 
 // Cookies: the __Host- prefix makes the browser refuse one that another host or a plain connection has set.
 export const cookie = (name: string, value: string, maxAge: number): string =>
   `${name}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
+/** One that the page reads. Never for a credential. */
+export const openCookie = (name: string, value: string, maxAge: number): string =>
+  `${name}=${value}; Path=/; Max-Age=${maxAge}; Secure; SameSite=Lax`;
 export function readCookie(request: Request, name: string): string {
   const pairs = (request.headers.get("cookie") ?? "").split(/; */).filter((pair) => pair.startsWith(`${name}=`));
   return pairs.length === 1 ? (pairs[0] as string).slice(name.length + 1) : "";

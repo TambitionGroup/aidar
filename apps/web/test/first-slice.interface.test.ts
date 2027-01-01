@@ -25,7 +25,7 @@ import { createSimulatedDrive } from "@aidar/simulators/drive";
 import type { Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { connection, withClient } from "../../../ops/db/src/connect.ts";
-import { AiClient, Browser, placeOf, type Tokens, useStack } from "../../api/test/stack.ts";
+import { AiClient, Browser, listedPerson, placeOf, type Tokens, useStack } from "../../api/test/stack.ts";
 import type { TestWorker } from "../../api/test/worker.ts";
 import { pathOf, settled, tap, textOf, usePhone } from "./phone.ts";
 
@@ -38,7 +38,7 @@ const FAULT = "2027-02-13T11:00:00-05:00";
 const PREDICATE = "weekly_review_day";
 const { queries_brd, side_effects_expected: effects, variants } = northwind();
 const withdrawn = variants.note_revoked_no_independent_support;
-const SUBJECTS = { a: randomUUID(), b: randomUUID() };
+const SUBJECTS = { a: listedPerson().subject, b: listedPerson().subject };
 /** Every word by which the withdrawn note could still be recognized. */
 const TRACE = /Monday|NOTE-NW-0212|revised schedule|Book a room/;
 
