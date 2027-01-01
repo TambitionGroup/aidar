@@ -273,6 +273,8 @@ The sections below follow HOME-03 and HOME-04. They appear in this order on a ph
 | What it never says | No person, no topic, no word from the source, no hint that it is about health | PUB-03 |
 | Opens | The original at the provider, for the owner of that source | DETAIL-03 |
 | Count | One processing failure, and once in the union. Not in Due today and never overdue. | NUM-01, REL-03 |
+| More than three from one mailbox | Today shows the three oldest. One further line stands behind them: "3 more items marked urgent in Mail A could not be filed." with the number and the alias of the mailbox. It opens the attention list, which shows every one. Each counts. An urgent notice is never put behind a number. | HOME-05, NUM-01 |
+| The sender, for a mail | With "Not urgent" or "The source has no urgent mark", and with "Corrected" on a notice that rests on a mail, the sheet asks: "Should urgent marks of this sender still count?" Yes is chosen at first. No says that later marks of this sender raise nothing, and that Sources can undo it. When 200 senders are on the list, the sheet says so and the line can be closed without it. | MED-07, ACT-06 |
 | Who sees it | Only the account that owns the source, also through its own AI client, where the line names no person, no topic and nothing about health. For anyone else there is no line, no count and no hint. | PUB-03 |
 | Leaves | When the item is filed with its mark, because the urgent notice then takes its place, or when the owner of the source closes the line with a reason. A note is optional, and the reason can be changed later. An item that is filed without the mark leaves the line where it is, and so does a newer version of it without the mark. A missing mark never settles anything. | ACT-06, MED-07 |
 | Six reasons | Handled elsewhere, not urgent, filed by hand, not needed, the source has no urgent mark, not about health. The sheet says what the chosen reason changes. For the first four: "Closing removes the line. The source still marked something as urgent, so a medical review does not say that nothing was marked." For the last two: "Closing removes the line. This item no longer keeps a medical review from saying that nothing was marked." The person then says that the mark was not there or is no matter of health. | ACT-06, AMI-06 |
@@ -2452,6 +2454,7 @@ The review of `8e1eb5a`, which passed in round 1, logged L47 to L50. L51 to L58 
 | L67 | An example on a general page named a health visit | Screen 69 |
 | L69 | Which kinds have a switch, and what an assistant can know | Sections 16.4 and 21.11 |
 | L70 | Sign out stood at the bottom of two long pages and was not found | Section 21.12. Two taps from Today, and first on All of Aidar and in Settings. |
+| L71 | More than three marked mails of one mailbox, and the question about the sender (N298 of the architecture track) | Section 03.7, in words. Not drawn. |
 
 The phone development track found that rule N4 contradicts rules S7 and S8 on the Health tab (point U3 of its review in draft pull request 9). Settled in section 02.3: the tab is absent for an account without any health right.
 
