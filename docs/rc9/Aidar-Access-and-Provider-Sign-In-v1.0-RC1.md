@@ -49,7 +49,7 @@ AIDAR_ACCOUNT_LIMIT and AIDAR_MICROSOFT_TENANTS are removed. One list replaces b
 | MCP access token, all tools | The same function | UNAUTHENTICATED with the resource metadata pointer |
 | Code exchange and refresh of an AI client | First line of access.exchange_code and access.rotate_refresh | invalid_grant. Nothing is marked as used, so no grant ends because of it. |
 | Widget and device credential | access.begin_request | UNAUTHENTICATED. The widget removes its figures at that refresh. |
-| Background job | ops.claim_jobs leaves the job where it is. access.begin_request of a leased job tests again. | No context, so nothing is read or written. The job waits and counts no attempt. |
+| Background job | ops.claim_jobs leaves the job where it is. access.begin_request of a leased job tests again. The job that carries out a requested closure is the one exception (rule 6). | No context, so nothing is read or written. The job waits and counts no attempt. |
 | Press on a mail button | It is a REST route | UNAUTHENTICATED, and nothing is woken |
 
 1. The test is one condition inside the transaction that every request already has. It costs no further round trip. Data Design 05 has the functions.
@@ -57,6 +57,7 @@ AIDAR_ACCOUNT_LIMIT and AIDAR_MICROSOFT_TENANTS are removed. One list replaces b
 3. The account of a job is the owner of its workspace and, for a job that reads a source, also the account that owns the source.
 4. The credentials that are not a person's keep their own rule: the scheduled handler, the recovery export, the migration loader and the restore utility (Data Design 06). Revoking a token at the wish of the client also needs no entry, because it only takes access away.
 5. The static files of the app are public and hold no data. Everybody can open the sign-in page.
+6. The job of a requested closure needs no entry. It only deletes, it can read nothing for anybody (Data Design 06, What a closure does), and the person asked for it while they were listed. Otherwise the data of somebody whose entry was removed would stay for good although they had asked for its deletion.
 
 ### When an entry is removed
 
@@ -65,7 +66,7 @@ AIDAR_ACCOUNT_LIMIT and AIDAR_MICROSOFT_TENANTS are removed. One list replaces b
 | Time | With the first request that the new version of the Worker serves. A transaction that is already running ends normally. |
 | Data of the person | Stays as it is, unread. Removing an entry is no closure and deletes nothing. |
 | Sessions, tokens, widget, devices | Refused while the entry is missing. They keep their own time limits. When the entry comes back, those that have not ended work again. |
-| Ending them for good | Before the removal the person ends the access in Aidar. For an account that is to be closed the closure of Data Design 06 is the way. |
+| Ending them for good | Before the removal the person ends the access in Aidar. For an account that is to be closed the closure of Data Design 06 is the way. A closure that was requested before goes on, and its last day does not move. The person can no longer cancel it in Aidar. Who wants to stop it has to be listed again before that day. |
 | Sharing with others | What the person shared with somebody else stays visible to that listed person until the share ends. The other way round the removed person sees nothing. |
 | A copy on the person's phone | The app shows no content after a refused request, and deletes its stored copies when the sign-in says not_listed. A phone that never comes online again keeps its copy. No server can change that. |
 
@@ -73,8 +74,8 @@ AIDAR_ACCOUNT_LIMIT and AIDAR_MICROSOFT_TENANTS are removed. One list replaces b
 
 Nobody knows a subject by heart, and Aidar stores nothing about a refused person. So the refused page itself shows the entry:
 
-1. The person signs in with Google or Microsoft. The Worker validates the token, does not find the account in the list and sends the browser to /?sign_in=not_listed&provider=PROVIDER, with the entry in the part of the address after #. A browser does not send that part to any server.
-2. The page says that this account is not on the list, shows the entry with a button to copy it, and removes it from the address at once.
+1. The person signs in with Google or Microsoft. The Worker validates the token, does not find the account in the list and sends the browser to /?sign_in=not_listed&provider=PROVIDER, with the entry in the part of the address after #. A browser does not send that part to any server. Beside the entry stands a random value of 128 bits, and the same answer sets it as the cookie __Host-aidar_refused, for five minutes, Secure, SameSite=Lax, readable by the page.
+2. The page says that this account is not on the list. It shows the entry, with a button to copy it, only when the value in the address equals the cookie. Otherwise it shows the page without an entry and asks the person to sign in again. A link that somebody prepared with the entry of a stranger has no such cookie. In both cases the page removes the part after # from the address and deletes the cookie at once.
 3. The person gives the entry to the Owner directly. The Owner adds it only when they know from the person that it is theirs. An entry that arrives by mail from an unknown sender is not added.
 4. The Owner adds the line in the Dashboard. The person signs in again.
 
@@ -157,9 +158,9 @@ An organization can forbid its people to consent, or demand its administrator, a
 
 ### The end of the client secret
 
-1. From 60 days before MICROSOFT_SECRET_EXPIRES the first valid entry of ALLOWED_USERS sees one line on Home: the day on which Microsoft sign-in ends, and what to do. From 30 days before it stands under Needs attention. After the day it says that the secret has ended.
+1. From 60 days before MICROSOFT_SECRET_EXPIRES the first valid entry of ALLOWED_USERS sees one line on Home: the day on which Microsoft sign-in ends, and what to do. From 30 days before it stands under Needs attention, on Home and on the page Needs attention (GET /attention). On the day itself it says that the sign-in ends today, and from the next day that it has ended.
 2. A date that is missing or not a date shows the line at once, with the words that the date is not known.
-3. The Worker computes it when Home is read. There is no job, table or mail for it. access.begin_request tells only whether the caller is the first entry. The place in the list gives no other right.
+3. The Worker computes it when Home or Needs attention is read. There is no job, table or mail for it. access.begin_request tells only whether the caller is the first entry. The place in the list gives no other right.
 4. As a second safety the Owner puts a reminder into the own calendar, 30 days before the date. A person who never opens Aidar would not see the line.
 5. Renewal: the second secret place of the registration is kept free. The Owner makes the new secret there, enters it in each of the projects that share the registration, tests a sign-in in each, sets the new date, and deletes the old secret last.
 

@@ -41,13 +41,20 @@ Two clients can hold read scopes at once. For each write role from R1 to R8 and 
 
 | Step | Operator obligation | Aidar response |
 | --- | --- | --- |
-| 1. Context | Call get_context first | Contract version, effective writer role for this client, permitted accounts and folders, policy digest, last verified boundary per source, messages with an open failure and their next attempt, expected slot identity |
+| 1. Context | Call get_context first | Contract version, effective writer role for this client, permitted accounts and folders, policy digest, last verified boundary per source with its stored position, or start_from for a source that was never verified, messages with an open failure and their next attempt, expected slot identity |
 | 2. Stop conditions | Stop without any provider read when the contract version is unknown, the role is not assigned to this client or the capability is paused | CAPABILITY_BLOCKED or DENIED names the reason and the PWA route |
 | 3. Provider work | Read only inside the returned scope, with the operator's own connector. Extract typed fields. | none |
 | 4. Submit | One call per business event with a request_key from the table below | COMMITTED, REPLAY or HELD with a receipt |
 | 5. Read back | Call the readback named in the result and compare ID, version, scope and key fields. A role without aidar.health.read, such as R7, calls get_receipt and compares the ID, the version and the digest of the sent fields in the receipt instead. | Current permitted record, or the receipt |
 | 6. Coverage | Call report_coverage once per folder class with the trigger or slot identity, actual read time, covered interval and outcome. A mail trigger also gives the message reference. A failed read is reported too | Coverage receipt. A failed read does not advance contiguous coverage. |
 | 7. Close | A run of R1, R2, R3 or R10 ends with close_run, under the scope of its own function | Run closure receipt. closed only when every part that the run had to read is reported as completed and nothing is open, otherwise closed_with_gaps with what is missing |
+
+Where a range starts, for every reading of mail, in a slot, on request or after a gap:
+
+1. With a stored position the range starts at that position.
+2. Without one it is read by time and starts at verified_through. That instant is included, so the start is never later. A message that is read twice because of it is recognised by its request key and its source reference, and adds nothing.
+3. When nothing was ever verified, it starts at start_from of get_context. A reading on request can start earlier (R10, point 5).
+4. When the provider no longer accepts the stored position, the operator reads by time from verified_through and reports the range without a start position, with the new end position when it has one. It never reports a position that it did not use.
 
 Request keys are deterministic so that a second delivery of the same thing replays instead of duplicating. The one exception is the statement in a conversation, because two statements can have the same words:
 
@@ -83,7 +90,7 @@ On a timeout the operator calls get_receipt with the same key before anything el
 
 1. One scheduled task fires every hour. Outside 08:00 to 22:00 in the configured zone the task ends at once with no provider read and no Aidar call, so that it does not wake the database.
 2. Inside the window the slot identity is policy version, account, local date and hour. Fifteen slots a day, hours 08 to 22 inclusive.
-3. The operator reads changes since the last verified boundary from get_context. The 08:00 slot covers the overnight gap. A started 22:00 slot may finish.
+3. The operator reads changes since the last verified boundary from get_context, with the start of section 03. The 08:00 slot covers the overnight gap. A started 22:00 slot may finish.
 4. A firing before the hour waits or skips. A second firing in the same hour replays.
 5. Each authorized folder class (inbox, sent, junk) has its own position and its own coverage report. A failure in one folder does not stop the others, and that folder resumes from its own earliest gap.
 6. The report counts items per disposition: filed record, open item, event entry, no action. Items that need no action are counted and not listed. Junk is never moved, deleted or marked.

@@ -108,6 +108,8 @@ None of them blocks the working slice.
 | Home and navigation design as input to step W-05. The data needs of that design are answered. | iPhone UX | Plan 05, API 05B |
 | Rows A-80 to A-83. A conflict to record: BRD ID-01 and ID-02 let everybody in after a successful sign-in, and the Owner's instruction of 31 December 2026 admits only listed accounts. MAIL-01 to MAIL-03 stay: the press is the explicit request of MAIL-02. New names: source.read_request, access.operator_task, the function mail_request, the tool claim_mail_read. Asked fixtures: listed and unlisted accounts in FX-TENANTS, and a reading on request in FX-MAIL. | Requirements | AIDAR-ACS-1.0-RC1, Operator Contracts R10, Data Design 02, 06, 08 |
 | Screens for rows A-80 to A-82: the page for an account that is not listed, with the entry to copy; the line on the end of the client secret; the two mail buttons on Home with each state of a request, how far the mail is covered and that more is left; and the setup of the task in Sources, with the note that paid extra usage stays off | iPhone UX | AIDAR-ACS-1.0-RC1 02 and 03, API 05B and 05C |
+| Rows A-84 to A-88. New names: start_from, erase, the role aidar_eraser, access.erase_workspace, ops.expire_rows. Asked fixtures: a folder whose listing always fails, a folder that is emptied and then deleted, and two messages with the time of a boundary. N225 is the decision of the Owner on CON-009. | Requirements | Data Design 04, 06 to 08, 17 |
+| Screens for rows A-84 and A-88: the line on the client secret on Needs attention, the refused page without an entry, and on the page of the closure what stays and for how long | iPhone UX | ACS 02, 03, Data Design 06 |
 
 ## 07 / Privacy check of these files
 
@@ -176,6 +178,8 @@ Round 1 on d78508b..46ee08e did not pass: B10 in A-75, B11 and B12 in A-78. A-76
 Round 2 on 46ee08e..ecd85d2 passed A-75 and closed B10 and B12. PA-04 can be built from ecd85d2, and of KD-01 the registry, the exclusions and the source routes. B13 in A-78, caused by CB-02, stayed. CC-01 fixes it and is needed by KD-03. The author ran that rule on a model of a drive that changes while it is swept (Data Design 08). What was not in the model is named there.
 
 Round 3, the last, on ecd85d2..a43a95a closed B13 and L150 with CC-01. A-78 is NOT passed. B14 is open: rule 13 of the folder section says that an item whose parents still lead to a selected folder counts as seen, and does not except an item in the trash. A file, or a folder of files, that a person puts in the trash of the drive would stay available until the provider deletes it for good. The model of the author tested the trash and the text did not say it. The Owner decided on 30 December 2026: add the one rule and send it to no further review. CD-01 adds it. That is a decision and not a passed review, and the acceptance case of KD-03 checks the rule. KD-01, XO-01 and PA-04 are not touched. L151 to L153 are N210 to N212.
+
+Rows A-84 to A-89 are a new scope with its own count of rounds, at most three. The Owner approved stage 2 on 1 January 2027, and these rows are the points that its steps wait for. The scope starts from 1559c87. It does not touch A-65, BB-01 or the calendar. The author ran the sweep rules of A-85 and A-86 on the model of Data Design 08. Everything else was reasoned, not run.
 
 The answers to the questions of step KD-01, all in Data Design 08 (Folders, exclusions and what a sweep may read) and API 05C (Sources and folders):
 
@@ -348,6 +352,12 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | A-82 | The same instruction: one-tap mail reading, with decision OD-A11 | No way to have the mail read at once from Home | New requirement | One press stores one request and starts the person's own external task once. The run gets its work from Aidar and reports as a slot does. Aidar holds no mailbox permission. | Operator Contracts 01 to 06, 08 to 11, R10. API 02 to 05C, 06 to 09. Data Design 06, 08, 17. TA ARC-11, 08A. Matrix 08. |
 | A-83 | The same message: a gate after each stage | The plan went on without waiting | Change of the way of working | Seven stages with their threads, depth, and what the Owner sees and decides at each gate. New steps F-05, XO-08 and CP-14. | Plan 01, 02, 02A, 04, 06 to 11 |
 | DA-01 | Round 1 of A-80 to A-83, B15, with L159 | The first reading of a source that was never verified set slots_from to three days before the press. Older unread mail then lay behind a verified position, with no gap. | Blocking, mail lost without a sign | slots_from is the time of the activation, for every mail and calendar class, and no reading changes it. A first reading starts there or three days back, whichever is earlier. The next range includes the instant at which the last one ended. | Operator Contracts R10 points 5 and 6, 10. Data Design 08 rules 1, 2 and 6, 17. API 07. |
+| A-84 | L55 of the UX review (pull request 4), with L157 (N216) | GET /attention named no sign_in_notice, and the edges of the levels were not said. A prepared link could show the entry of a stranger. | Gap before F-05 | GET /attention carries the same notice as Home, in no count. Days and levels are fixed for 61 to -1 days. The refused page shows an entry only with the cookie of the same answer. | API 05B, 04, 09. ACS 02, 03. |
+| A-85 | N210, with L167 of the KD-01 review | Every deleted file was asked about in each sweep. Nothing said what happens when a person moves files out and then deletes the folder. A knowledge folder could wait behind Inbox folders for good. | Gap before KD-03 | Only items in scope that were not seen are asked about. Before a folder is taken out, up to 20 items below it are asked about. One place of each run belongs to the folder that has waited longest. The rule is number 14 now. | Data Design 08 rules 8, 9, 14, and 17 |
+| A-86 | N211 | One folder that keeps failing held back every withdrawal in its root | Gap before KD-03 | The sweep goes on without that folder, keeps the state of what lies behind it, and stays partial | Data Design 08 rule 15, and 17 |
+| A-87 | N208 for mail, N221, N222, N223, questions of step XO-01, and L3 of the DD-01 review | A slot run did not know where to start, an expired position closed a source for good, and a run could close although a source was expired | Gap before XO-01 | start_from and the stored position in get_context. One rule for the start of every reading of mail. A mail range by time heals an expired position. close_run names what is missing, and an expired, paused or unverified source is missing. | Data Design 08 rules 2, 6, 8, and 17. API 07, 09. Operator Contracts 03, R2. |
+| A-88 | Row A-30 and the acceptance of DD-04 | No role could delete the rows of a closed workspace, and the job of a person who was taken off the list never ran. Receipts were to move to an export that is deleted after eight weeks. | Gap before DD-04 | The role aidar_eraser with two functions, the parts and the order of a closure, what stays, and a table of what the daily run removes. Receipts and audit rows stay until the Owner sets a period. | Data Design 02, 04, 05, 06, 07, 14 to 17. ACS 01, 02. Plan DD-04. |
+| A-89 | N23 | How an update of no row is answered was open | Gap before DD-02 | NOT_FOUND, STALE_VERSION or INVALID after one more read, and what current holds for a claim and a section of the Wiki | Data Design 07, 17 |
 
 ## 09 / Logged for the next version
 
@@ -375,7 +385,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N20 | Review round 3. Setting the application role to no login does not end sessions that are already open | A connection that is still open could write between the freeze and the capture | Step DD-06: end those sessions after recovery step 1 and before step 2 |
 | N21 | Review round 3. The design does not say what the restore kit does with an added exclusion or family record whose parent is missing in the restored copy, or with a journal entry for a suppression whose row was destroyed | The kit could stop, or skip a restriction without a report | Step DD-06, with a case in drill D1 |
 | N22 | L2. get_context returns no stored position per folder class, no rule sets the first position, and the comparison with range_marker is not written | A new account never gets verified coverage, or a missed comparison advances over a hole | Steps XO-02 and XO-03, with the coverage functions |
-| N23 | L4. How an update of zero rows is classified, and what current holds for claim review and Wiki sections | A wrong outcome code on some routes | Step F-02 for the schema, the write step of each route for the rule |
+| N23 | L4. How an update of zero rows is classified, and what current holds for claim review and Wiki sections | A wrong outcome code on some routes | Settled with row A-89 |
 | N24 | L5. report.period_summary is unique without the health marker | One row could mix health and other content | Settled by CA-01 |
 | N25 | L6. After a restore the source number counter is at its restore point | A number that is already used in an archive name could be issued again | Step DD-06, before live data |
 | N26 | L7. The family text of API 05A reads as if every member may write | Confusion at build time. Data Design 05 decides: writing needs the editor role. | Step OP-07 |
@@ -474,7 +484,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N119 | API 05D lists disputed links before suggested ones, and the iPhone design at 8e92bb1 lists them after. | Two orders of one list | KD-07: the order of the design |
 | N120 | iPhone design, L41. It is not said what record_statement returns with similar_exists to a client that holds no read scope. propose_entry does not have the question, because it searches at the approval. | The client could learn a title or a date | Before CP-05: IDs and the reason only, without title, date or amount |
 | N121 | iPhone design, A34. No route marks a single log entry without a case as health, with its earlier versions, also when it is withdrawn. | A person cannot hide such an entry from readers without health access | Settled by A-71 |
-| N122 | The Owner may later allow that some kinds from some clients count without a confirmation. Today every kind waits. | More taps than in the present systems | After the Owner's answer: a second value in ops.config and a second caller of the one function (Data Design 09, An entry that starts in an AI client, rule 11) |
+| N122 | The Owner may later allow that some kinds from some clients count without a confirmation. Today every kind waits. | More taps than in the present systems | The Owner has decided, see N225 |
 | N123 | L69. A deadline and an expense proposal carry a case, and the sheet takes none for these two kinds. | The link is lost or refused at the approval | Settled by A-73 |
 | N124 | L70. A correction said after the approval becomes a new proposal, and the search for an expense matches the same amount only. | Two expenses for one purchase | KD-09: the tool tells the assistant that a confirmed record is corrected in Aidar |
 | N125 | L71. A new calendar entry has no Aidar record yet, and this client has no search to find the ID for a change or a cancellation. Waiting and approved changes for the same time are not shown together. | The person has to look it up | PA-02: the approval creates the event, the person picks the record there, and changes of the same time are shown |
@@ -560,47 +570,50 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N205 | Slice review: the wording of a list shown offline | Wording | UX-02 |
 | N206 | Slice notes 115 and 116: what drill D1 does already and what is still NOT_RUN | The plan names both, the notes are more exact | DD-05 and DD-06 read these notes first |
 | N207 | Several messages about one renewal can each have an open line of the kind held_message, and each is answered alone. | Several lines on one page, one object on Home | Next version: choose one amount for all of them at once |
-| N208 | L143. No rule replaces a stored position that the provider no longer accepts. | The source stays not verified for good | Before XO-03, with N196: a new full reading from a time that is known, with the hole shown |
+| N208 | L143. No rule replaces a stored position that the provider no longer accepts. | The source stays not verified for good | Settled for mail with row A-87. For a calendar before XO-03, with N196: a new full reading from a time that is known, with the hole shown |
 | N209 | L149. An open item that was written without its event, because a hidden one stands there, does not name that event any more. | When the event is marked for health later, the words of that item stay visible | PA-02: the item takes the marker of the event at once and keeps a reference that a later marking follows |
-| N210 | L151. The question about what a sweep did not see also takes items that are already marked as removed. | Every deleted file is asked about in every sweep, and the sweeps grow | KD-03 |
-| N211 | L152. The question waits until every folder of the root is listed. One folder that keeps failing holds back every withdrawal by a sweep in that root. | The source reads as not verified, so it is visible | KD-03 |
+| N210 | L151. The question about what a sweep did not see also takes items that are already marked as removed. | Every deleted file is asked about in every sweep, and the sweeps grow | Settled with row A-85 |
+| N211 | L152. The question waits until every folder of the root is listed. One folder that keeps failing holds back every withdrawal by a sweep in that root. | The source reads as not verified, so it is visible | Settled with row A-86 |
 | N212 | L153. A file is available only when it is in a selected folder and was seen. Nothing is said about evidence that was taken over from the present systems and whose folder is not selected. | Such evidence could be hidden after the migration | Before the migration loader is built |
 | N213 | L154. A function with one more parameter is a new function in PostgreSQL. | A call without the list could stay possible | F-05: its migration drops the old signatures of begin_request, complete_sign_in, exchange_code, rotate_refresh and claim_jobs |
 | N214 | L155. The extra confirmation at a rollback is documented for the Deployments API only. | A removed person gets in again until the list is pasted | F-05: the deployment notes do not rely on it |
 | N215 | L156. A test environment on a workers.dev address needs workers_dev true there. | Wording. preview_urls stays false everywhere. | F-05 |
-| N216 | L157. The refused page shows what stands after # in the address, so a prepared link can show the entry of a stranger. | A stranger could be admitted, to an own empty workspace | F-05: the page shows only an entry that came from Aidar's own redirect |
+| N216 | L157. The refused page shows what stands after # in the address, so a prepared link can show the entry of a stranger. | A stranger could be admitted, to an own empty workspace | Settled with row A-84, built in F-05 |
 | N217 | L158. Identity rows from before the list have no digest. | Their accounts are refused | F-05: its migration fills them |
 | N218 | L160. An event never moves the position, so each press at Gmail reads again everything since the last one. | The newest mail can need several presses | XO-08 |
 | N219 | L161. A started run holds every connector of the account with its write tools, and reading only is an instruction and not a limit, while it reads mail of strangers. | A mail could mislead the run into an action | Before CP-14: the setup removes every other connector and switches off the tools that send, change or delete, where the product allows it. What it does not allow goes to the Owner before the task is made. |
 | N220 | L162. The start call carries the headers anthropic-version and a dated anthropic-beta. | The call fails when the vendor changes them | XO-08: named in one place in the code as values that can change |
-| N221 | L163. get_context does not give slots_from to a slot run. | The first slot run does not know where to start, so its range may move nothing and the gap stays visible | XO-01, before XO-03: get_context returns the start for a source that was never verified |
-| N222 | L164. That a range includes the instant at which the last one ended is written for a reading on request only. | A slot run could skip a second message of the same time | XO-01, before XO-03: said for every reading of mail |
-| N223 | L165. It is not said that a connection that is connected again keeps its slots_from. | A later time set at that moment would bring B15 back | KD-01 or F-05, whichever writes the row first |
+| N221 | L163. get_context does not give slots_from to a slot run. | The first slot run does not know where to start, so its range may move nothing and the gap stays visible | Settled with row A-87 |
+| N222 | L164. That a range includes the instant at which the last one ended is written for a reading on request only. | A slot run could skip a second message of the same time | Settled with row A-87 |
+| N223 | L165. It is not said that a connection that is connected again keeps its slots_from. | A later time set at that moment would bring B15 back | Settled with row A-87 |
 | N224 | Question of KD-01 (pull request 11, 09a5c90). An exclusion or a disconnect ends every row of a source, also one that the owner can no longer see. The three functions for it, source.withdraw, source.end_folders and source.count_evidence, belong to aidar_ctx, which for that reads references and states in 15 tables of source, life, knowledge and ops, and writes only an end. Data Design 04 gives aidar_ctx none of these rights. | No wrong result. The role that can read the signing key also reaches content tables of every tenant, and each trigger on them runs with its rights. The limited policy on ops.exception limits nothing beside the wide one. | PA-02, its first migration (order 3a of Data Design 16), at the latest before live data. The three functions get a role of their own, aidar_closer, made by the same change set as aidar_marker: no login, rights on the columns they use, policies for the tenant of the signed context, and for a change only an end. aidar_ctx then loses these rights and policies. It keeps SELECT of tenant_id, drive_binding_id and state on source.folder_binding, which the order of the jobs needs. Before the move the text says what a restore needs, because it has no such context. Until then the functions stay with aidar_ctx as they are, and no other function uses these rights. |
+| N225 | Decision of the Owner, 1 January 2027, on CON-009: option B. What a person states to an AI client is confirmed in Aidar by default. A switch per kind and per client can let it count without that. All switches are off at the start. Health, money, completion, rules and the calendar are always confirmed. | None before the switch exists: every kind waits, as today | Decided. The contract belongs to the design before stage 3 (N122: a second value in ops.config and a second caller of the one function). Nothing is designed for it yet. |
+| N226 | Row A-86. A file that was moved out of a folder that cannot be listed stays available as long as that folder fails. | A file can be read in Aidar although it has left the selected folders. The source shows the gap. | After KD-03, when a real drive shows how often it happens: ask about single files of such a folder too |
+| N227 | Row A-88. A closure deletes the credential of a provider in Aidar and does not withdraw the authorization at the provider. | The entry for Aidar stays visible in the account at the provider, without a token that Aidar could use | Before CP-07: the revoke call of each provider in the first part, or a line on the page of the closure |
+| N228 | Row A-88. No period exists for receipts and audit rows (DD-O2, GAP-018). When one is set, a request that comes again after it is no longer recognised as a repetition. | The two tables grow. Nothing is lost. | The Owner sets the period before live data. The text that is then written keeps the key of a receipt longer than any client can repeat a request. |
 
 ### Where this track stopped
 
-The pause of 30 December 2026 ended on 31 December 2026 with a new way of working: seven stages, each with an Owner gate (Plan 02A). This track's part of stage 1 is the design of rows A-80 to A-83 and its independent review. After that it stops again. Nothing of stage 2 starts before the Owner says so.
+The pause of 30 December 2026 ended on 31 December 2026 with a new way of working: seven stages, each with an Owner gate (Plan 02A). This track's part of stage 1 is the design of rows A-80 to A-83 and its independent review. The Owner approved stage 2 on 1 January 2027. This track's part of it is rows A-84 to A-89, and one extra check of the correction of B5, which the Owner allowed as a single exception to the three rounds. After that it stops again until the gate of stage 2.
 
 | State | Rows |
 | --- | --- |
 | Reviewed and passed | All rows of section 08 up to A-79 with the fixes that belong to them, except the two below. A-67 is a question to the Owner and not a rule to review. |
-| Not passed, with the Owner: B5 | A-65 with BB-01. The end of a calendar or task change is not built from it (PA-02, XO-05). |
+| Not passed, with the Owner: B5 | A-65 with BB-01. The end of a calendar or task change is not built from it (PA-02, XO-05). The Owner decided on 1 January 2027: one extra check of the corrected sentence. |
 | Not passed in review, closed by decision of the Owner: B14 | A-78, only rule 13 on items in the trash, with CD-01. It was not reviewed again. The acceptance case of KD-03 checks it, status NOT_RUN. |
-| Stage 1, rows A-80 to A-83 | Reviewed and passed. A-80, A-81 and A-83 in round 1 at a0be3d9. A-82 in round 2 at 7c15192, with DA-01. This track has stopped and waits for the gate of stage 1. |
+| Stage 1, rows A-80 to A-83 | Reviewed and passed. A-80, A-81 and A-83 in round 1 at a0be3d9. A-82 in round 2 at 7c15192, with DA-01. |
+| Stage 2, rows A-84 to A-89 | In review. No step builds from a row before it has passed. |
 
 The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. All other items of this section wait for the step in their last column.
 
 | Before | Items |
 | --- | --- |
-| F-05 | N213 to N217, N223 |
-| XO-01 | N221, N222 |
+| F-05 | N213 to N215, N217 |
 | XO-08, CP-14 | N218, N219, N220 |
-| KD-03 | N210, N211 |
 | PA-02 | N199, N200, N202, N209, N224. For calendar and task changes also B5, N67, N125, N145, N147, N164, N165, N196 |
 | PA-01 | N64, N141, N194, N201 |
 | XO-02 | N13, N22, N31, N34, N48 |
-| XO-03 | N22, N196, N208 |
+| XO-03 | N22, N196, N208 for a calendar |
 | XO-04 | N203 |
 | XO-06 | N5, N57, N112 |
 | KD-07 | N101, N116, N117, N119 |
@@ -610,7 +623,8 @@ The logged items that are due next, by the step that needs them. A step does not
 | OP-06 | N2 |
 | DD-05, DD-06 | N19, N20, N21, N25, N169, N204, N206 |
 | UX-02 | N45, N205 |
-| CP-03, CP-05, CP-07 | N12, N63, N98, N103, N107, N109, N110, N111, N120, N127, N198 |
+| CP-03, CP-05, CP-07 | N12, N63, N98, N103, N107, N109, N110, N111, N120, N127, N198, N227 |
 | XO-05 | N42, N61, N66, N140, N144, N166, N180 |
 | Migration loader | N212 |
-| Live data | N8, N13, N29, N115, N190 |
+| Stage 3, design | N225 |
+| Live data | N8, N13, N29, N115, N190, N228 |
