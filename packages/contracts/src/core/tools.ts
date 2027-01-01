@@ -7,7 +7,7 @@ export const coreTools: readonly Tool[] = [
     kind: "read",
     scopes: ["aidar.context"],
     description:
-      "What this client may do now: scopes, capabilities, writer roles, expected slots and verified boundaries.",
+      "What this client may do now: scopes, capabilities, writer roles, expected slots, verified boundaries and messages to read again.",
     input: "NoInput",
     output: "Context",
   },
@@ -53,7 +53,7 @@ export const coreTools: readonly Tool[] = [
     kind: "write",
     scopes: ["aidar.events.write", "aidar.brief.write"],
     description:
-      "Close one run against its delivery evidence. A mail run needs the scope for events, a brief the scope for briefs.",
+      "Close one run against its delivery evidence and learn what was not read. A mail run needs the scope for events, a brief the scope for briefs.",
     input: "CloseRunInput",
     output: "RunReceipt",
   },

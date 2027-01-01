@@ -57,7 +57,7 @@ const messageReport = (message_ref: string | null, outcome: string, change: Repo
     source_alias: GMAIL,
     trigger: { event_ref: `n-${message_ref}` },
     interval: null,
-    report: { mode: "message", message_ref },
+    report: { mode: "message", message_ref, attempt: 1 },
     outcome,
     ...change,
   });
@@ -228,7 +228,7 @@ describe("report_coverage", () => {
       "a range without position after a hole in time",
       { interval: { start: "2027-02-12T09:06:00-05:00", end: "2027-02-12T09:07:00-05:00" } },
     ],
-    ["a single message", { report: { mode: "message", message_ref: "m-1" }, interval: null }],
+    ["a single message", { report: { mode: "message", message_ref: "m-1", attempt: 1 }, interval: null }],
   ])("does not advance it with %s", async (_name, change: Report) => {
     const before = await coverage("SRC-A-OUTLOOK");
     const { data } = await report({ read_at: "2027-02-12T09:07:00-05:00", ...change });
@@ -275,7 +275,7 @@ describe("report_coverage", () => {
     ["a completed range without its interval", { interval: null }, ["interval"]],
     [
       "a completed message nobody identified",
-      { report: { mode: "message", message_ref: null } },
+      { report: { mode: "message", message_ref: null, attempt: 1 } },
       ["report", "message_ref"],
     ],
     ["a drive, which Aidar reads itself", { source_alias: "Google Drive • Household" }, ["source_alias"]],
@@ -359,6 +359,8 @@ describe("close_run", () => {
       ...{ folder_class, outcome, read_at: "2027-02-12T08:03:00-05:00" },
       trigger: { slot: { local_date: "2027-02-12", local_time: "08:00" } },
       interval: { start: "2027-02-11T22:00:00-05:00", end: "2027-02-12T08:03:00-05:00" },
+      // The changes of a calendar are complete only from its stored position on.
+      report: { mode: "range", start_position: folder_class === "calendar" ? "c-0" : null, end_position: "p-1" },
     });
 
   it("closes a slot once, and only without gaps when every folder of the slot was read", async () => {
@@ -413,7 +415,8 @@ describe("close_run", () => {
       await makeWriter(verifier);
       await db.admin.query("delete from ops.run where slot_local_time = '08:00'");
       await db.admin.query(
-        `update source.coverage set verified_through = '2027-02-11T22:00:00-05:00', range_marker = null, last_outcome = 'completed',
+        `update source.coverage set verified_through = '2027-02-11T22:00:00-05:00', range_marker = case folder_class when 'calendar' then 'c-0' end,
+           last_outcome = 'completed',
            last_outcome_at = '2027-02-11T22:00:00-05:00' where connection_id = any ($1)`,
         [[id("SRC-A-OUTLOOK"), id("SRC-A-CAL")]],
       );

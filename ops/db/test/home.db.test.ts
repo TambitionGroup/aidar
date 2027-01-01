@@ -229,6 +229,42 @@ describe("the state of the sources", () => {
       [[`update source.coverage set last_outcome = null ${junk}`, [id("SRC-A-GMAIL")]]],
     );
   });
+  it("judges the mail and the calendar of one source apart, and the whole only when both were read", async () => {
+    const row = "connection_id = $1 and folder_class = 'calendar'";
+    await put(db.admin, "source.coverage", {
+      ...{ tenant_id: a.tenant, connection_id: mail(), folder_class: "calendar", mode: "slot" },
+      ...{ slot_times: ["08:00"], slots_from: "2027-01-04T09:00:00-05:00" },
+    });
+    const unread = await home();
+    expect(unread.data.counts).toMatchObject({
+      processing_failures: { verified: true, gap_refs: [] },
+      needs_attention: { value: 5, verified: true, gap_refs: [] },
+      agenda_today: { value: 4, verified: false, at_least: true, gap_refs: [mail()] },
+    });
+    expect(unread.data.next_appointment?.verified_at).toBeNull();
+    expect(unread.coverage).toMatchObject({ complete: false, sources_total: 6, sources_verified: 5 });
+    expect(unread.coverage.gaps).toEqual([
+      {
+        ...{ ref: mail(), source_alias: "Outlook • Personal", state: "never_checked", unverified_since: null },
+        affects: ["agenda_today", "next_appointment"],
+      },
+    ]);
+    await db.admin.query(
+      `update source.coverage set verified_through = '2027-04-12T08:10:00-04:00', last_outcome = 'completed' where ${row}`,
+      [mail()],
+    );
+    const whole = await home();
+    expect(whole.coverage.complete).toBe(true);
+    expect(whole.data.next_appointment?.verified_at).toBe("2027-04-12T12:10:00+00:00"); // the earlier of the two
+    const junk = "where connection_id = $1 and folder_class = 'junk'";
+    await having([[`update source.coverage set last_outcome = 'failed' ${junk}`, [mail()]]], async () => {
+      const { data, coverage } = await home();
+      expect(data.counts.agenda_today).toMatchObject({ value: 4, verified: true, gap_refs: [] });
+      expect(data.counts.processing_failures).toEqual({ value: null, verified: false, gap_refs: [mail()] });
+      expect(coverage.gaps[0]).toMatchObject({ affects: ["processing_failures", "needs_attention", "mail"] });
+    }, [[`update source.coverage set last_outcome = 'completed' ${junk}`, [mail()]]]);
+    await db.admin.query(`delete from source.coverage where ${row}`, [mail()]);
+  });
   it("never calls the coverage of a workspace without any source complete", async () => {
     const frame = await home(db.seed.actors["U-A2"] as Actor);
     expect(frame.coverage).toMatchObject({ complete: false, sources_total: 0 });

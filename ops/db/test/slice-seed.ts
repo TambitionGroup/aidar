@@ -161,7 +161,7 @@ export async function seedSources(admin: pg.ClientBase, places: Places, through:
         ...key,
         mode,
         slot_times: slots,
-        slots_from: mode === "slot" ? "2027-01-04T09:00:00-05:00" : null,
+        slots_from: "2027-01-04T09:00:00-05:00",
         verified_through: mode === "slot" ? through : null,
         last_outcome: read ? "completed" : null,
         last_outcome_at: read ? through : null,

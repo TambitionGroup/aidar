@@ -1,10 +1,49 @@
 # Sources and knowledge notes: steps from KD-01
 
-Notes of development thread B: how far the steps are, where the code adds to the design, and what is left. The design is pull request 2 at 8da4a8e (`docs/rc9`). The code is joined with the common branch at 78b65ed, which holds DD-01. Synthetic data and simulated providers only.
+Notes of development thread B: how far the steps are, where the code adds to the design, and what is left. The design is pull request 2 (`docs/rc9`). Synthetic data and simulated providers only.
 
-## State on 1 January 2027: KD-01 passed its independent review, is joined with DD-01 and stops at the Owner gate
+## Stage 2
 
-The Owner continued the work on 31 December 2026 and set a gate at the end of every stage. KD-01 is the whole part of this thread in stage 1. The thread stops here until the Owner approves the next stage.
+The Owner approved stage 2 on 1 January 2027. The steps of this thread are XO-01, KD-03, KD-04 and KD-02. Everything runs on simulators. At the end the thread stops at the Owner gate.
+
+| Step | State |
+| --- | --- |
+| XO-01 Run protocol and operator packs | Built. Independent review: NOT_RUN. Neon test project: NOT_RUN |
+| KD-03, KD-04, KD-02 | Not started. KD-03 waits for row A-85 of pull request 2 |
+
+### XO-01 Run protocol and operator packs
+
+Built from pull request 2 at 3ae4aef (row A-87 and External Operator Contracts 02, 03, 04, 06, 09). Exit: each role's pack names its scopes, stop conditions and request keys. The harness replays a run deterministically. A failed message is found and read again, and a run with a hole is never closed as complete.
+
+| Part | Where |
+| --- | --- |
+| What a run learns before it reads, which reports move a boundary, what a closing says | Migration 0050 (provisional number) |
+| Fields of get_context, report_coverage and close_run | `packages/contracts/src/core` |
+| Request keys, the ten roles and their text | `packages/contracts/src/operators`, written to `integrations/operators` by `npm run contracts:generate` |
+| Simulated operator (R1, R2) and simulated mailbox | `packages/simulators/src/operator.ts` |
+| Tests | `ops/db/test/run-protocol.db.test.ts`, `packages/contracts/test/operators.unit.test.ts`, `apps/api/test/run-protocol.handler.test.ts` |
+
+The harness starts the same slot and the same notification again after the operator was killed at each single call, and compares everything that Aidar stores with a run that was not disturbed. It also loses every answer of a write once, with the write stored and not stored. The packs R1 and R2 can run on simulators. The other eight say for which step they wait and must not be installed before it. A real AI client, a real mailbox and an unattended run: NOT_RUN.
+
+Choices in the code:
+
+1. `access.run_is_whole` is replaced by `access.run_gaps`, which returns what is missing. An expired, paused, suspended or unverified source is missing. A disconnected or removed one is not expected (L3 of the DD-01 review).
+2. A first range moves the boundary only when it starts at `slots_from` or earlier (L2 of the DD-01 review). The migration fills `slots_from` of older mail and calendar rows with the time at which the source was connected. An upgrade test therefore shows these rows as changed.
+3. A count names only the gaps of the folder classes that it rests on, so a calendar that nobody reads leaves the mail count alone.
+4. A health source with a gap makes the run close with gaps, and the list does not name it, because the receipt carries no health marker.
+5. `end_position` can be null, when the provider gives none. The next range is then read by time.
+6. A reference of Aidar holds no `=`. The packs write `~` for it. This reading is not in the design yet.
+
+Logged, not blocking:
+
+1. A connection with an announced folder and a folder in slots belongs whole to the function `mail_event`. No source has this today.
+2. The gap of the evidence in `get_event` is still that of the whole source, not of its folder class.
+3. A message that is sent again with `received_at` takes the next revision, which a later attempt could use too. Aidar then answers CONFLICT_KEY and stores nothing wrong. The answer `resend` comes with PA-04.
+4. A calendar whose position has expired stays a gap for good. Before XO-03, with N196.
+
+## Stage 1: KD-01 passed its independent review and is joined with DD-01
+
+The Owner continued the work on 31 December 2026 and set a gate at the end of every stage. KD-01 is the whole part of this thread in stage 1.
 
 | Part of KD-01 | Where |
 | --- | --- |
@@ -47,7 +86,7 @@ Whole suite in the development container after the joining: 1,592 of 1,592 passe
 
 ### Next action
 
-Stop. XO-01, KD-03 and the later steps start only after the Owner approves the next stage.
+Done: the Owner approved stage 2, see above.
 
 For KD-03 the Owner decided on 30 December 2026 (pull request 2, row A-78, B14): an item in the trash never counts as found, neither by a listing nor by the question by ID. XO-01 builds on the correction of closed runs in migration 0022 of thread A.
 

@@ -5,6 +5,7 @@ import { pathToFileURL } from "node:url";
 import * as z from "zod";
 import { examples } from "./examples.ts";
 import { MESSAGES, type MessageKey } from "./messages.ts";
+import { renderPacks } from "./operators/render.ts";
 import { type Code, isErrorCode, OUTCOMES } from "./outcomes.ts";
 import { PENDING } from "./pending.ts";
 import { type Operation, type Param, REST } from "./rest.ts";
@@ -24,6 +25,8 @@ import {
 import { TOOLS } from "./tools.ts";
 
 export const outputRoot = resolve(import.meta.dirname, "../generated");
+/** The instruction texts for AI clients lie where a person looks for them. */
+export const packRoot = resolve(import.meta.dirname, "../../../integrations/operators");
 type Json = Record<string, unknown>;
 
 /** The format keyword says it. The long pattern behind it would only fill the context of every AI client. */
@@ -218,16 +221,24 @@ export function write(files: Map<string, string>, root = outputRoot): void {
   }
 }
 
+export const packs = renderPacks;
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const files = generate();
-  const changed = differences(files);
+  const parts = [
+    { files: generate(), root: outputRoot },
+    { files: packs(), root: packRoot },
+  ];
+  const changed = parts.flatMap(({ files, root }) => differences(files, root));
   if (process.argv.includes("--check")) {
     if (changed.length > 0) {
       console.error(`Not in step with the source: ${changed.join(", ")}. Run: npm run contracts:generate`);
       process.exitCode = 1;
-    } else console.log(`${files.size} generated files are in step with the source`);
+    } else
+      console.log(
+        `${parts.reduce((sum, { files }) => sum + files.size, 0)} generated files are in step with the source`,
+      );
   } else {
-    write(files);
+    for (const { files, root } of parts) write(files, root);
     console.log(changed.length > 0 ? `Written: ${changed.join(", ")}` : "Nothing changed");
   }
 }

@@ -2,13 +2,12 @@
 // refusals, and the rules of the transport (FX-RENEWAL, FX-TENANTS, AT-02). The operator, its mail and its model are
 // simulated. Nothing here is evidence about a real AI client.
 import { randomUUID } from "node:crypto";
-import { MESSAGES, schemas, TOOLS } from "@aidar/contracts";
+import { MESSAGES, TOOLS } from "@aidar/contracts";
 import { idOf, seedSources } from "@aidar/db/testing";
 import { loadFixtures } from "@aidar/fixtures";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { beforeAll, describe, expect, it } from "vitest";
-import { AiClient, Browser, pinClock, placeOf, RESOURCE, useStack } from "./stack.ts";
+import { connect as connectTo, type Operator } from "./mcp-client.ts";
+import { AiClient, Browser, pinClock, placeOf, useStack } from "./stack.ts";
 
 const stack = useStack("api_operator");
 const { event: renewal } = loadFixtures().get("FX-RENEWAL") as unknown as { event: { kind: string; term_end: string } };
@@ -23,34 +22,7 @@ const id = (name: string) => idOf(tenant, name);
 
 // biome-ignore lint/suspicious/noExplicitAny: a result is read freely after the client has validated it.
 type Any = any;
-/** Connects with the client of the SDK, which checks every structured result against the published schema. */
-async function connect(token: string) {
-  const client = new Client({ name: "simulated-operator", version: "1.0.0" });
-  const transport = new StreamableHTTPClientTransport(new URL(RESOURCE), {
-    requestInit: { headers: { authorization: `Bearer ${token}` } },
-    fetch: async (url, init) => {
-      const { method = "GET", headers, body } = init ?? {};
-      const given = Object.fromEntries(new Headers(headers as HeadersInit));
-      return (await stack.worker.fetch(String(url), {
-        ...{ method, headers: given },
-        ...(typeof body === "string" && { body }),
-      })) as unknown as Response;
-    },
-  });
-  await client.connect(transport as never);
-  await client.listTools();
-  return Object.assign(client, {
-    async tool(name: string, args: object = {}): Promise<Any> {
-      const result: Any = await client.callTool({ name, arguments: args as Record<string, unknown> });
-      expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent);
-      const { code } = result.structuredContent;
-      expect(result.isError).toBe(!["OK", "COMMITTED", "REPLAY", "HELD"].includes(code));
-      if (result.isError) expect(schemas.ErrorResult.safeParse(result.structuredContent).error).toBeUndefined();
-      return result.structuredContent;
-    },
-  });
-}
-type Operator = Awaited<ReturnType<typeof connect>>;
+const connect = (token: string) => connectTo(stack, token);
 let operator: Operator;
 
 const submission = (binding: string, change: object = {}, request_key: string = randomUUID()) => ({

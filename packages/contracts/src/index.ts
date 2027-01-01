@@ -1,4 +1,6 @@
 export { MESSAGES, type MessageKey, messageKeys } from "./messages.ts";
+export { KEYS, type KeyName, requestKey } from "./operators/keys.ts";
+export { PACK_VERSION, ROLES, type Role } from "./operators/roles.ts";
 export { type Code, type ErrorCode, isErrorCode, OUTCOMES } from "./outcomes.ts";
 export { PENDING } from "./pending.ts";
 export { type Operation, type Principal, REST } from "./rest.ts";

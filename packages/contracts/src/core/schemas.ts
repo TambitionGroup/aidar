@@ -338,6 +338,12 @@ export const EventDetail = object({
   ),
   receipt_id: Id.nullable(),
 });
+const Missing = object({
+  binding: Id,
+  source_alias: Label,
+  folder_class: FolderClass,
+  message_ref: Id.nullable().describe("A message of an event source that was not read. Null for a whole folder"),
+});
 export const Receipt = object({
   receipt_id: Id,
   request_key: RequestKey,
@@ -345,8 +351,8 @@ export const Receipt = object({
   code: z.enum(["COMMITTED", "HELD"]),
   committed_at: Instant,
   result: z
-    .record(z.string(), z.union([z.string(), z.number(), z.null()]))
-    .describe("Identifiers, version and disposition"),
+    .record(z.string(), z.union([z.string(), z.number(), z.null(), z.array(Missing).max(50)]))
+    .describe("Identifiers, version and disposition, and what a run has not read"),
 });
 
 // MCP inputs and results
@@ -354,10 +360,14 @@ export const NoInput = object({});
 export const ReceiptQuery = z.union([object({ request_key: RequestKey }), object({ receipt_id: Id })]);
 export const GetReceiptInput = object({ lookup: ReceiptQuery });
 export const GetEventInput = object({ event_id: Id });
+const Outcome = z.enum(["completed", "partial", "held", "failed"]);
+const Attempt = z.int().min(1).max(10_000);
 export const Context = object({
   contract,
   actor_role: z.enum(["owner", "member"]),
+  pack_version: z.string().max(20).describe("The operator pack that this contract expects. Stop when yours differs"),
   scopes: z.array(z.string()),
+  zone: Zone.describe("Local dates and times are in this zone"),
   subjects: z.array(Id),
   policy_digest: z.string().max(200),
   capabilities: Session.shape.capabilities,
@@ -373,11 +383,37 @@ export const Context = object({
         folder_class: FolderClass,
         verified_through: Instant.nullable(),
         position: Id.nullable(),
+        start_from: Instant.nullable().describe("Where the first range starts, while nothing was verified"),
+        last_outcome: Outcome.nullable(),
+        open_messages: object({
+          total: Total,
+          messages: z
+            .array(
+              object({
+                message_ref: Id,
+                first_seen: Instant,
+                last_attempt_at: Instant,
+                next_attempt: Attempt,
+              }),
+            )
+            .max(50)
+            .describe("The one that waited longest first"),
+        })
+          .nullable()
+          .describe("Messages to read again. Null for a source that is read in ranges"),
       }),
     )
     .describe("Last verified boundary per source and folder class"),
+  destinations: z
+    .array(
+      object({
+        id: Id,
+        kind: z.enum(["personal", "vehicle", "health", "exchange_b"]),
+        person: Id.nullable().describe("Whose health the folder holds"),
+      }),
+    )
+    .describe("Inbox folders that this client may claim a file from"),
 });
-const Outcome = z.enum(["completed", "partial", "held", "failed"]);
 export const ReportCoverageInput = object({
   request_key: RequestKey,
   source_alias: Label,
@@ -389,10 +425,17 @@ export const ReportCoverageInput = object({
   read_at: Instant,
   interval: object({ start: Instant, end: Instant }).nullable(),
   report: z.discriminatedUnion("mode", [
-    object({ mode: z.literal("range"), start_position: Id.nullable(), end_position: Id }),
+    object({
+      mode: z.literal("range"),
+      start_position: Id.nullable().describe(
+        "The stored position, when the read started there. Null for a read by time",
+      ),
+      end_position: Id.nullable().describe("Null when the provider gave none. The next range is then read by time"),
+    }),
     object({
       mode: z.literal("message"),
       message_ref: Id.nullable().describe("Null only when the notification could not be identified"),
+      attempt: Attempt.describe("1, or next_attempt of get_context for a message that was not read before"),
     }),
   ]),
   counts: object({ filed_record: Total, open_item: Total, event_entry: Total, no_action: Total }),
@@ -426,6 +469,10 @@ export const RunReceipt = object({
   receipt_id: Id,
   run_id: Id,
   state: z.enum(["closed", "closed_with_gaps"]),
+  missing: z
+    .array(Missing)
+    .max(50)
+    .describe("What was not read. It can be empty beside closed_with_gaps, when a source may not be named here"),
   committed_at: Instant,
 });
 export const ToolResult = object({

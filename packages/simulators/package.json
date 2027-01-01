@@ -6,9 +6,11 @@
   "exports": {
     "./neon-http": "./src/neon-http.ts",
     "./identity": "./src/identity.ts",
-    "./drive": "./src/drive.ts"
+    "./drive": "./src/drive.ts",
+    "./operator": "./src/operator.ts"
   },
   "dependencies": {
+    "@aidar/contracts": "0.0.0",
     "pg": "8.23.1"
   }
 }

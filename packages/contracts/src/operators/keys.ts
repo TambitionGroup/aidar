@@ -1,0 +1,77 @@
+// The request keys of an operator (External Operator Contracts 03). The same thing always gets the same key, so a second
+// delivery is recognised and a lost answer can be looked up. The packs print the patterns, the simulated operator uses
+// them, and a person or an AI can build each key by hand.
+type Key = { pattern: string; use: string; example: Record<string, string | number> };
+
+const DIGEST = "6b1f0c9a42d7e853"; // the last characters, as in a real key
+const KEY = {
+  mail_event: {
+    pattern: "{role}/event/{binding}/{reference}/{attachment}/{revision}",
+    use: "submit_event. attachment is - for the mail itself. revision is 1, and rises when the same message is read again under a new attempt.",
+    example: { role: "R1", binding: "b-7", reference: "m-20", attachment: "-", revision: 1 },
+  },
+  slot_coverage: {
+    pattern: "{role}/coverage/{binding}/{folder_class}/{policy}/{date}/{hour}",
+    use: "report_coverage of a slot. policy is policy_digest of get_context, hour is the slot, such as 09.",
+    example: { role: "R2", binding: "b-3", folder_class: "inbox", policy: DIGEST, date: "2027-03-13", hour: "09" },
+  },
+  event_coverage: {
+    pattern: "{role}/coverage/{binding}/{folder_class}/{reference}/{attempt}",
+    use: "report_coverage of one message. attempt is 1, or next_attempt of get_context. Without a message reference the reference of the notification stands here.",
+    example: { role: "R1", binding: "b-7", folder_class: "inbox", reference: "m-20", attempt: 1 },
+  },
+  closing: {
+    pattern: "{role}/close/{kind}/{date}/{event_ref}",
+    use: "close_run. event_ref is the slot hour for a slot, the reference of the notification for an event, the edition for a brief, and the read request for a reading on request.",
+    example: { role: "R2", kind: "mail_slot", date: "2027-03-13", event_ref: "09" },
+  },
+  brief: {
+    pattern: "{role}/brief/{scope}/{date}/{edition}",
+    use: "publish_brief.",
+    example: { role: "R3", scope: "personal", date: "2027-03-13", edition: "original" },
+  },
+  effect: {
+    pattern: "{role}/effect/{effect}/{attempt}",
+    use: "report_effect.",
+    example: { role: "R4", effect: "e-5", attempt: 1 },
+  },
+  intake_findings: {
+    pattern: "{role}/findings/{intake}/{revision}/{lease}",
+    use: "submit_findings. revision is the expected revision, lease the generation of the lease.",
+    example: { role: "R5", intake: "i-9", revision: "4", lease: 2 },
+  },
+  meeting_claims: {
+    pattern: "{role}/claims/{binding}/{reference}/{digest}",
+    use: "submit_meeting_claims. digest is the digest of the revision of the note.",
+    example: { role: "R6", binding: "b-9", reference: "n-31", digest: DIGEST },
+  },
+  reading_coverage: {
+    pattern: "{role}/coverage/{request}/{binding}/{folder_class}",
+    use: "report_coverage of a reading on request. request is the read request.",
+    example: { role: "R10", request: "q-2", binding: "b-3", folder_class: "inbox" },
+  },
+} satisfies Record<string, Key>;
+
+export type KeyName = keyof typeof KEY;
+export const KEYS: Record<KeyName, Key> = KEY;
+
+/**
+ * Of a longer part a key takes the last characters, because the references of one mailbox can begin alike. Two parts with
+ * the same end give the same key with other content, which Aidar answers with CONFLICT_KEY and never with a receipt.
+ */
+export const LONGEST: Record<string, number> = {
+  reference: 120,
+  event_ref: 120,
+  attachment: 20,
+  policy: 16,
+  digest: 16,
+};
+
+export function requestKey(name: KeyName, parts: Record<string, string | number>): string {
+  return KEYS[name].pattern.replace(/\{(\w+)\}/g, (_all, part: string) => {
+    const value = String(parts[part] ?? "");
+    // The stroke divides the parts and is allowed in none of them.
+    if (!/^[A-Za-z0-9_.:~-]+$/.test(value)) throw new Error(`${name}: ${part} is missing or not allowed`);
+    return value.slice(-(LONGEST[part] ?? value.length));
+  });
+}
