@@ -324,6 +324,9 @@ export const DecideProposalInput = z.discriminatedUnion("decision", [
     open_items_seen: z.array(Id).max(200).optional().describe("Needed for the closing of a case"),
     scope: z.enum(["this", "all"]).optional().describe("Needed to cancel an item that repeats"),
     activate: z.boolean().optional().describe("Only for a rule"),
+    checked_on: LocalDate.optional().describe(
+      "Only for a limit or a band: when the person looked at its source. Without it the limit is saved as not checked",
+    ),
     concerns_health_of,
   }),
   object({
