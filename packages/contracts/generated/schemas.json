@@ -667,6 +667,7 @@
                 "reason.filed",
                 "reason.forbidden",
                 "reason.job_ran",
+                "reason.message_not_named",
                 "reason.never_connected",
                 "reason.no_health_right",
                 "reason.not_changeable",
@@ -3329,6 +3330,19 @@
                   }
                 ],
                 "description": "Messages to read again. Null for a source that is read in ranges"
+              },
+              "open_triggers": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Notifications whose message is not known. While it is above 0, read the range from position on. Null as above"
               }
             },
             "required": [
@@ -3339,7 +3353,8 @@
               "position",
               "start_from",
               "last_outcome",
-              "open_messages"
+              "open_messages",
+              "open_triggers"
             ],
             "additionalProperties": false
           },
@@ -7033,13 +7048,18 @@
           ]
         },
         "report": {
-          "oneOf": [
+          "anyOf": [
             {
               "type": "object",
               "properties": {
                 "mode": {
                   "type": "string",
                   "const": "range"
+                },
+                "read_started_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "When the reading began. Take the end of the range before that. What comes in later belongs to the next range"
                 },
                 "start_position": {
                   "anyOf": [
@@ -7070,6 +7090,7 @@
               },
               "required": [
                 "mode",
+                "read_started_at",
                 "start_position",
                 "end_position"
               ],
@@ -7083,17 +7104,9 @@
                   "const": "message"
                 },
                 "message_ref": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                      "description": "Opaque reference"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ],
-                  "description": "Null only when the notification could not be identified"
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "Opaque reference"
                 },
                 "attempt": {
                   "type": "integer",
@@ -7106,6 +7119,25 @@
                 "mode",
                 "message_ref",
                 "attempt"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "mode": {
+                  "type": "string",
+                  "const": "message"
+                },
+                "trigger_ref": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "The notification, when its message cannot be found out. Only with the outcome held"
+                }
+              },
+              "required": [
+                "mode",
+                "trigger_ref"
               ],
               "additionalProperties": false
             }
@@ -16614,6 +16646,10 @@
                       "minimum": 0,
                       "maximum": 9007199254740991
                     },
+                    "moved_mail_unknown": {
+                      "type": "boolean",
+                      "description": "Older mail that was moved into the folder may be missing, since a position was lost"
+                    },
                     "next_slot": {
                       "anyOf": [
                         {
@@ -16633,6 +16669,7 @@
                     "last_outcome",
                     "last_outcome_at",
                     "open_failures",
+                    "moved_mail_unknown",
                     "next_slot"
                   ],
                   "additionalProperties": false

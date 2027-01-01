@@ -87,7 +87,7 @@ beforeEach(async () => {
   await db.admin.query(
     `update source.coverage set verified_through = case mode when 'slot' then $1::timestamptz end, range_marker = case folder_class when 'calendar' then 'c-0' end,
        last_outcome = case when mode in ('slot', 'event') then 'completed' end, last_outcome_at = $1, open_failures = 0,
-       slots_from = $2 where folder_class not like 'drive%'`,
+       slots_from = $2, moved_mail_unknown = false, unbroken_since = null where folder_class not like 'drive%'`,
     [THROUGH, BEGAN],
   );
 });
@@ -235,6 +235,136 @@ describe("a later range", () => {
     expect(await moved(CALENDAR, "calendar")).toBe(false);
     await calendar();
     expect(await moved(CALENDAR, "calendar")).toBe(true);
+  });
+});
+
+describe("a notification that names no message", () => {
+  const notice = (trigger_ref: string, now = "2027-02-12T09:02:00-05:00", change: object = {}) =>
+    write(
+      "report_coverage",
+      {
+        ...{ request_key: randomUUID(), source_alias: GMAIL, folder_class: "inbox", interval: null, counts: NONE },
+        ...{ outcome: "held", trigger: { event_ref: trigger_ref }, read_at: now },
+        ...{ report: { mode: "message", trigger_ref }, ...change },
+      },
+      now,
+    );
+  /** A completed range of the mailbox with events, read from 09:04 on. */
+  const covers = (start_position: string | null, end_position: string | null, at = "09:04", change: object = {}) =>
+    range(BEGAN, {
+      ...{ source_alias: GMAIL, trigger: { event_ref: "h-100" }, read_at: `2027-02-12T${at}:30-05:00` },
+      interval: { start: BEGAN, end: `2027-02-12T${at}:00-05:00` },
+      report: { mode: "range", start_position, end_position, read_started_at: `2027-02-12T${at}:00-05:00` },
+      ...change,
+    });
+  const left = async () => (await boundary(GMAIL)).open_triggers;
+
+  it("stays a gap of its own through the next good message, and is no message to read again", async () => {
+    const before = (await context()).policy_digest;
+    expect((await notice("h-100")).data.open_failures).toBe(1);
+    expect((await notice("h-100", "2027-02-12T09:03:00-05:00")).data.open_failures).toBe(1);
+    expect((await message("m-1", 1, "completed")).data.open_failures).toBe(1);
+    expect(await boundary(GMAIL)).toMatchObject({ open_messages: { total: 0, messages: [] }, open_triggers: 1 });
+    expect((await boundary(OUTLOOK)).open_triggers).toBeNull();
+    expect((await context()).policy_digest).toBe(before);
+    const closed = await close("mail_event", null);
+    expect(closed.data).toMatchObject({ state: "closed_with_gaps", missing: [{ message_ref: null }] });
+  });
+  it("ends with the range from the stored position that was read after it came", async () => {
+    await set("range_marker = 'h-90'", "SRC-A-GMAIL");
+    await notice("h-100");
+    await notice("h-120", "2027-02-12T09:06:00-05:00");
+    expect((await covers("h-90", "h-110")).data.open_failures).toBe(1);
+    expect((await covers("h-110", "h-130", "09:08")).data.open_failures).toBe(0);
+    expect((await notice("h-120", "2027-02-12T09:09:00-05:00")).data.open_failures).toBe(0);
+    expect((await close("mail_event", null)).data).toMatchObject({ state: "closed", missing: [] });
+  });
+  it("does not end with a range that failed, or that started at another position", async () => {
+    await set("range_marker = 'h-90'", "SRC-A-GMAIL");
+    await notice("h-100");
+    await covers("h-90", "h-110", "09:04", { outcome: "partial" });
+    await covers("h-80", "h-110");
+    expect(await left()).toBe(1);
+  });
+  it("does not end with a range by time, nor with the next one from the new position", async () => {
+    await set("range_marker = 'expired'", "SRC-A-GMAIL");
+    await notice("h-100");
+    await covers(null, "h-110");
+    await covers("h-110", "h-130", "09:08");
+    expect([await left(), (await boundary(GMAIL)).position]).toEqual([1, "h-130"]);
+    await notice("h-140", "2027-02-12T09:09:00-05:00");
+    await covers("h-130", "h-150", "09:10", { read_at: "2027-02-12T09:10:00-05:00" });
+    expect(await left()).toBe(1);
+  });
+  it("ends when a person closes its line", async () => {
+    await notice("h-100");
+    const { rows } = await db.admin.query(
+      "select exception_id, row_version, source_ref from ops.exception where trigger_ref = 'h-100' and state = 'open'",
+    );
+    expect(rows).toMatchObject([{ source_ref: null }]);
+    const args = {
+      ...{ request_key: randomUUID(), fingerprint: "00".repeat(32), id: rows[0].exception_id },
+      ...{ expected_version: rows[0].row_version, reason: "handled_elsewhere" },
+    };
+    const route: [string, Buffer, string] = ["user", a.session, "rest:closeException"];
+    await callApi(db.app, route, "api.close_exception", args, { now: AT, mode: "write" });
+    expect(await left()).toBe(0);
+    expect((await message("m-1", 1, "completed")).data.open_failures).toBe(0);
+  });
+  it.each([
+    ["of a source with slots", { source_alias: OUTLOOK }, ["report", "trigger_ref"]],
+    ["with an outcome that claims a reading", { outcome: "completed" }, ["outcome"]],
+  ])("is refused %s", async (_, change, path) => {
+    const answer = await notice("h-100", undefined, change);
+    expect([answer.outcome, answer.issues?.[0].path]).toEqual(["invalid", path]);
+  });
+});
+
+describe("the end of a range", () => {
+  const SLOT_END = "2027-02-12T09:05:00-05:00";
+  const at = (read_started_at: string) =>
+    range(THROUGH, { report: { mode: "range", start_position: null, end_position: "p-1", read_started_at } });
+  it("is taken before the reading: a later end is refused and moves nothing", async () => {
+    const answer = await at("2027-02-12T09:04:59-05:00");
+    expect([answer.outcome, answer.issues?.[0].path]).toEqual(["invalid", ["interval", "end"]]);
+    expect(instant((await boundary(OUTLOOK)).verified_through)).toBe(instant(THROUGH));
+    expect((await at(SLOT_END)).outcome).toBe("committed");
+  });
+  it("belongs to a reading that began before it was reported", async () => {
+    const answer = await at("2027-02-12T09:05:01-05:00");
+    expect([answer.outcome, answer.issues?.[0].path]).toEqual(["invalid", ["report", "read_started_at"]]);
+  });
+});
+
+describe("the mark that moved older mail may be missing", () => {
+  const marked = async () => {
+    const route: [string, Buffer, string] = ["user", a.session, "rest:listSources"];
+    const { data } = await callApi<Any>(db.app, route, "api.list_sources", {}, { now: AT });
+    const source = data.sources.find((one: Any) => one.alias === OUTLOOK);
+    return source.folder_classes.find((one: Any) => one.folder_class === "inbox").moved_mail_unknown;
+  };
+  const from = (start_position: string | null, end_position: string | null) =>
+    range(THROUGH, { report: { mode: "range", start_position, end_position } });
+
+  it("comes with the range by time after a lost position, and ends with the next one from a stored position", async () => {
+    await set("range_marker = 'expired'");
+    await from(null, "p-1");
+    expect(await marked()).toBe(true);
+    await from("p-9", "p-10");
+    expect(await marked()).toBe(true);
+    await from("p-1", "p-2");
+    expect(await marked()).toBe(false);
+  });
+  it("comes with a range that leaves no position behind", async () => {
+    await set("range_marker = 'p-0'");
+    await from("p-0", null);
+    expect(await marked()).toBe(true);
+    await from(null, "p-1");
+    expect(await marked()).toBe(true);
+  });
+  it("does not come with a source that never had a position", async () => {
+    await from(null, "p-1");
+    expect(await marked()).toBe(false);
   });
 });
 

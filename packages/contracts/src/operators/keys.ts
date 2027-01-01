@@ -17,8 +17,13 @@ const KEY = {
   },
   event_coverage: {
     pattern: "{role}/coverage/{binding}/{folder_class}/{reference}/{attempt}",
-    use: "report_coverage of one message. attempt is 1, or next_attempt of get_context. Without a message reference the reference of the notification stands here.",
+    use: "report_coverage of one message. attempt is 1, or next_attempt of get_context. For a notification that names no message its own reference stands here, with attempt 1.",
     example: { role: "R1", binding: "b-7", folder_class: "inbox", reference: "m-20", attempt: 1 },
+  },
+  event_range: {
+    pattern: "{role}/range/{binding}/{folder_class}/{reference}",
+    use: "report_coverage of the range that closes notifications without a message. reference is the notification of this run.",
+    example: { role: "R1", binding: "b-7", folder_class: "inbox", reference: "n-41" },
   },
   closing: {
     pattern: "{role}/close/{kind}/{date}/{event_ref}",

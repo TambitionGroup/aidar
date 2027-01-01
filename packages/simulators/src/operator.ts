@@ -306,7 +306,7 @@ async function readFolder(run: Run, boundary: Any, local_time: string): Promise<
     ...{ request_key, source_alias, folder_class, trigger: { slot: { local_date: run.date, local_time } }, read_at },
     interval: outcome === "failed" ? null : { start, end: read_at },
     report: {
-      ...{ mode: "range", start_position },
+      ...{ mode: "range", start_position, read_started_at: read_at },
       end_position: outcome === "completed" && "position" in read ? read.position : null,
     },
     ...{ counts, outcome },
@@ -321,9 +321,11 @@ export function runEvent(setting: Setting, notification: Notification): Promise<
   return guarded(run, async () => {
     await run.start();
     const sources = run.context.boundaries.filter((one: Any) => one.open_messages);
-    await readOpen(run, sources, notification.id);
-
     const { binding, folder_class, refs, id } = notification;
+    const again = await readOpen(run, sources, id);
+    for (const source of sources.filter((one: Any) => one.open_triggers > 0))
+      await readTriggers(run, source, id, again);
+
     const source = sources.find((one: Any) => one.binding === binding && one.folder_class === folder_class);
     if (!source) throw new Stop("unknown_source");
     for (const ref of refs ?? [null]) if ((await readMessage(run, source, ref, 1, id)) === false) run.report.waiting++;
@@ -343,6 +345,20 @@ async function readOpen(run: Run, sources: Any[], id: string): Promise<Set<strin
   return new Set(open.map(({ source, message_ref }) => `${source.binding}/${message_ref}`));
 }
 
+/** Reads the one range from the stored position, which holds every notification that named no message. */
+async function readTriggers(run: Run, source: Any, id: string, again: Set<string>): Promise<void> {
+  const { binding, folder_class, position, verified_through, start_from } = source;
+  run.report.waiting += source.open_triggers;
+  const request_key = run.key("event_range", { binding, folder_class, reference: id });
+  if (position === null || (await run.known(request_key))) return;
+  const read_at = run.setting.now();
+  const list = listNew(run, { ...source, start_from: verified_through ?? start_from }, read_at, again);
+  if (list.start_position === null) return; // no sweep by time
+  const trigger = { event_ref: id };
+  if (await readRange(run, list, list.messages, { read_at, last: read_at, request_key, trigger }))
+    run.report.waiting -= source.open_triggers;
+}
+
 /** Reads one message and reports it. Null: this attempt was reported before. */
 async function readMessage(run: Run, source: Any, message_ref: string | null, attempt: number, id: string) {
   const { binding, source_alias, folder_class } = source;
@@ -357,9 +373,10 @@ async function readMessage(run: Run, source: Any, message_ref: string | null, at
     if (counted) counts[counted]++;
     outcome = counted ? "completed" : "failed";
   }
+  const report = message_ref === null ? { trigger_ref: id } : { message_ref, attempt };
   const answer = await run.write("report_coverage", {
     ...{ request_key, source_alias, folder_class, trigger: { event_ref: id }, read_at: run.setting.now() },
-    ...{ interval: null, report: { mode: "message", message_ref, attempt }, counts, outcome, ...run.request },
+    ...{ interval: null, report: { mode: "message", ...report }, counts, outcome, ...run.request },
   } as { request_key: string });
   if (!["COMMITTED", "REPLAY"].includes(answer.code)) run.problem(answer.code);
   return outcome === "completed";
@@ -399,7 +416,12 @@ export function runReading(setting: Setting, run_id: string): Promise<Report> {
     const last = taken.at(-1)?.message.at ?? read_at;
     for (const list of lists) {
       const messages = taken.filter((one) => one.list === list).map((one) => one.message);
-      await readRange(run, list, messages, { read_at, last });
+      const { binding, folder_class } = list.folder;
+      const request_key = run.key("reading_coverage", { request: read_request_id, binding, folder_class });
+      await readRange(run, list, messages, {
+        ...{ read_at, last, request_key },
+        trigger: { event_ref: read_request_id },
+      });
     }
     await run.close("mail_request", null, read_request_id);
   });
@@ -409,10 +431,9 @@ async function readRange(
   run: Run,
   { folder, read, start_position, messages: all }: Listed,
   messages: SimulatedMessage[],
-  { read_at, last }: { read_at: string; last: string },
-): Promise<void> {
+  { read_at, last, ...named }: { read_at: string; last: string; request_key: string; trigger: object },
+): Promise<boolean> {
   const { binding, source_alias, folder_class, start_from } = folder;
-  const request = run.request.read_request_id as string;
   const counts = { ...NOTHING };
   let outcome: Outcome = read.state === "complete" ? "completed" : "partial";
   if (read.state === "down") outcome = "failed";
@@ -425,15 +446,15 @@ async function readRange(
   }
   const more_left = messages.length < all.length;
   const answer = await run.write("report_coverage", {
-    request_key: run.key("reading_coverage", { request, binding, folder_class }),
-    ...{ source_alias, folder_class, trigger: { event_ref: request }, read_at },
+    ...{ ...named, source_alias, folder_class, read_at },
     interval: outcome === "failed" ? null : { start: start_from, end: more_left ? last : read_at },
     report: {
-      ...{ mode: "range", start_position },
+      ...{ mode: "range", start_position, read_started_at: read_at },
       end_position: outcome === "completed" && !more_left && "position" in read ? read.position : null,
     },
     ...{ counts, outcome, ...(more_left && { more_left }), ...run.request },
   } as { request_key: string });
   if (!["COMMITTED", "REPLAY"].includes(answer.code)) run.problem(answer.code);
   run.report.folders.push({ source_alias, folder_class, outcome, counts });
+  return outcome === "completed";
 }

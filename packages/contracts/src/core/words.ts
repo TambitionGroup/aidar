@@ -143,6 +143,7 @@ const WORDS = {
   "reason.source_unavailable": ["The source was withdrawn", "来源已经撤回"],
   "reason.owner_needed": ["Nobody has said whom it is about", "还没有人说明这是关于谁的"],
   "reason.no_health_right": ["This client may not add health information", "这个客户端不能添加健康信息"],
+  "reason.message_not_named": ["The notification names no message", "通知没有指明是哪封邮件"],
   "reason.conflict_key": ["The same request came again with other content", "同一请求再次发来，但内容不同"],
   "reason.not_writer": ["Another AI client is chosen for this", "这项工作已指定给另一个 AI 客户端"],
   "reason.not_found": ["Not found", "未找到"],

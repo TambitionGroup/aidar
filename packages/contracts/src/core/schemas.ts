@@ -482,6 +482,9 @@ export const Context = object({
         start_from: Instant.nullable().describe("Where the first range starts, while nothing was verified"),
         last_outcome: Outcome.nullable(),
         open_messages: OpenMessages,
+        open_triggers: Total.nullable().describe(
+          "Notifications whose message is not known. While it is above 0, read the range from position on. Null as above",
+        ),
       }),
     )
     .describe("Last verified boundary per source and folder class"),
@@ -507,9 +510,12 @@ export const ReportCoverageInput = object({
   ]),
   read_at: Instant,
   interval: object({ start: Instant, end: Instant }).nullable(),
-  report: z.discriminatedUnion("mode", [
+  report: z.union([
     object({
       mode: z.literal("range"),
+      read_started_at: Instant.describe(
+        "When the reading began. Take the end of the range before that. What comes in later belongs to the next range",
+      ),
       start_position: Id.nullable().describe(
         "The stored position, when the read started there. Null for a read by time",
       ),
@@ -517,8 +523,12 @@ export const ReportCoverageInput = object({
     }),
     object({
       mode: z.literal("message"),
-      message_ref: Id.nullable().describe("Null only when the notification could not be identified"),
+      message_ref: Id,
       attempt: Attempt.describe("1, or next_attempt of get_context for a message that was not read before"),
+    }),
+    object({
+      mode: z.literal("message"),
+      trigger_ref: Id.describe("The notification, when its message cannot be found out. Only with the outcome held"),
     }),
   ]),
   counts: object({ filed_record: Total, open_item: Total, event_entry: Total, no_action: Total }),

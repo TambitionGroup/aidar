@@ -55,7 +55,7 @@ Build each request_key from the parts below and in this order. The same thing al
 | Pattern | For | Synthetic example |
 | --- | --- | --- |
 | `{role}/event/{binding}/{reference}/{attachment}/{revision}` | submit_event. attachment is - for the mail itself. revision is 1, and rises when the same message is read again under a new attempt. | `R10/event/b-7/m-20/-/1` |
-| `{role}/coverage/{binding}/{folder_class}/{reference}/{attempt}` | report_coverage of one message. attempt is 1, or next_attempt of get_context. Without a message reference the reference of the notification stands here. | `R10/coverage/b-7/inbox/m-20/1` |
+| `{role}/coverage/{binding}/{folder_class}/{reference}/{attempt}` | report_coverage of one message. attempt is 1, or next_attempt of get_context. For a notification that names no message its own reference stands here, with attempt 1. | `R10/coverage/b-7/inbox/m-20/1` |
 | `{role}/coverage/{request}/{binding}/{folder_class}` | report_coverage of a reading on request. request is the read request. | `R10/coverage/q-2/b-3/inbox` |
 | `{role}/close/{kind}/{date}/{event_ref}` | close_run. event_ref is the slot hour for a slot, the reference of the notification for an event, the edition for a brief, and the read request for a reading on request. | `R10/close/mail_request/2027-03-13/q-2` |
 

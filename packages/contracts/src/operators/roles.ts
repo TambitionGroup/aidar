@@ -50,15 +50,16 @@ export const ROLES: readonly Role[] = [
     trigger: "An event of the provider, at any hour. Never a timer and never a sweep of the mailbox.",
     tools: MAIL_TOOLS,
     scopes: MAIL_SCOPES,
-    keys: ["mail_event", "event_coverage", "closing"],
+    keys: ["mail_event", "event_coverage", "event_range", "closing"],
     first: null,
     stop: [
-      "The notification does not name one account and one message. Report it with outcome held, without a message reference, and close the run.",
+      "The notification does not name one account and one message. Report it with outcome held and trigger_ref, the identity of the notification, and close the run. Look for its message nowhere else.",
       "get_receipt knows the key of the report for this message and attempt. It is a repeated notification. Go on with the closing.",
     ],
     steps: [
       "Work only with the boundaries of get_context whose open_messages is not null.",
       "First read the messages of open_messages again, at most ten in a run, those first whose last attempt is the longest ago. Report each under its next_attempt, which is also the revision of its event. A message that the provider no longer has is reported as failed, and a person closes its line.",
+      "While open_triggers is above 0 and position is not null, read the one range from position on and report it in mode range. It closes the notifications whose message is not known. It is no sweep of the mailbox. Without a position leave them to a person.",
       "Then resolve the range of the notification. One notification can cover several changes, so never assume one message.",
       READ,
       REFERENCE,

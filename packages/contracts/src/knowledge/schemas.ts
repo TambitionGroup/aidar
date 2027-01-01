@@ -345,6 +345,9 @@ export const Sources = object({
           last_outcome: Outcome,
           last_outcome_at: Instant.nullable(),
           open_failures: Total,
+          moved_mail_unknown: z
+            .boolean()
+            .describe("Older mail that was moved into the folder may be missing, since a position was lost"),
           next_slot: Instant.nullable(),
         }),
       ),
