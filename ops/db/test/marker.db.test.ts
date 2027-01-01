@@ -202,24 +202,65 @@ describe("a submission from a health source", () => {
     expect(await submit({ ...message, key, quote: "1.00" })).toEqual({ outcome: "conflict_key" });
     expect((await submit({ ...message, key: held, quote: "2.00" })).outcome).toBe("held");
     const lines = () =>
-      rows("select source_ref, state, health_subject_id as mark from ops.exception where source_ref = any ($1)", [
-        [key, held],
-      ]);
+      rows(
+        `select kind, source_ref, state, health_subject_id as mark from ops.exception where source_ref = any ($1)
+         order by kind desc`,
+        [[key, message.message]],
+      );
     expect(await lines()).toEqual([
-      { source_ref: key, state: "open", mark: a.self },
-      { source_ref: held, state: "open", mark: a.self },
+      { kind: "refused_write", source_ref: key, state: "open", mark: a.self },
+      { kind: "held_message", source_ref: message.message, state: "open", mark: a.self },
     ]);
     expect(await rows("select health_subject_id as mark from ops.receipt where request_key = $1", [held])).toEqual([
       { mark: a.self },
     ]);
     const audit =
       "select distinct health_subject_id as mark from ops.audit_event where action = 'submit_event' and reason_code = any ($1)";
-    expect(await rows(audit, [["held", "conflict_key"]])).toEqual([{ mark: a.self }]);
-    // An ordinary submission about the same policy settles its own lines only.
+    expect(await rows(audit, [["other_amount_in_message", "conflict_key"]])).toEqual([{ mark: a.self }]);
+    // An ordinary submission about the same policy settles its own lines only. What a message asks stays with that message.
     await submit({ binding: "SRC-A-GMAIL", policy });
     expect((await lines()).map(({ state }) => state)).toEqual(["open", "open"]);
     await submit({ policy, at: "2027-02-11T12:00:00-05:00" });
-    expect((await lines()).map(({ state }) => state)).toEqual(["resolved", "resolved"]);
+    expect((await lines()).map(({ state }) => state)).toEqual(["resolved", "open"]);
+  });
+  it("shows an amount that waits to who may see the health of that person, and to nobody else", async () => {
+    // A second member of the workspace, without a right to this person's health.
+    const other = db.seed.actors["U-A2"] as Actor;
+    await put(db.admin, "access.membership", { tenant_id: a.tenant, account_id: other.account, role: "owner" });
+    const session = Buffer.from(randomUUID().replaceAll("-", "").repeat(2), "hex");
+    await put(db.admin, "access.session", {
+      ...{ tenant_id: a.tenant, account_id: other.account, verifier: session },
+      ...{ idle_expires_at: "2030-01-01Z", absolute_expires_at: "2030-01-01Z" },
+    });
+    type Row = { record_id: string; title: object; reason: object; next_action: object };
+    type Frame = { snapshot: string; data: { counts: Record<string, { value: number }>; next_items: Row[] } };
+    const home = async (who: Buffer) => {
+      const frame = await callApi<Frame>(db.app, ["user", who, "rest:getHome"], "api.home", {}, { now: AT });
+      const failures = Object.entries(frame.data.counts).find(([key]) => /failure/.test(key))?.[1].value as number;
+      return { failures, frame };
+    };
+    const before = { self: await home(a.session), other: await home(session) };
+    const policy = "policy-waits";
+    const first = await submit({ policy, quote: "300.00" });
+    const second = await submit({ policy, quote: "310.00", at: "2027-02-11T09:00:00-05:00" }); // the same second
+    expect(second).toMatchObject({ outcome: "held", data: { event_id: first.data.event_id, reason: "order_unknown" } });
+    expect((await home(a.session)).failures).toBe(before.self.failures + 1);
+    const seen = await home(session);
+    expect(seen.failures).toBe(before.other.failures);
+    expect(seen.frame.data).toEqual(before.other.frame.data);
+    const item = (
+      await rows("select obligation_id from life.obligation where event_id = $1", [first.data.event_id])
+    )[0];
+    const { snapshot } = (await home(a.session)).frame;
+    const page = { snapshot, bucket: "processing_failures" };
+    const route = ["user", a.session, "rest:listAttention"] as [string, Buffer, string];
+    const list = await callApi<{ data: { rows: Row[] } }>(db.app, route, "api.list_attention", page, { now: AT });
+    const row = list.data.rows.find((one) => one.record_id === item?.obligation_id);
+    // Home says nothing of the content. The page of the event, which needs the right, leads to the choice.
+    expect(row).toMatchObject({
+      title: { neutral_key: "title.health_follow_up" },
+      next_action: { label_key: "action.open_in_health" },
+    });
   });
   it("does not exist for a client without health access", async () => {
     expect(await submit({ policy: "policy-none" }, reader)).toEqual({ outcome: "not_found" });

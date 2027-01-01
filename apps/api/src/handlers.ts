@@ -176,10 +176,14 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     const input = body as { request_key: string };
     if (input.request_key !== repeatable.request_key) throw invalid(["request_key"], "issue.not_allowed");
     const { result } = await app.data.call(person, OPERATIONS.submitEvent, { ...repeatable, input });
-    // A held submission has no effect that could be read. A person finds it among the items of Home.
-    return written(result, ({ event_id }) =>
-      result.outcome === "held" || !event_id ? "/api/v1/home" : `/api/v1/events/${event_id}`,
-    );
+    // A held submission that belongs to one event shows what waits there. Any other one stands on Home only.
+    return written(result, ({ event_id }) => (event_id ? `/api/v1/events/${event_id}` : "/api/v1/home"));
+  },
+  async chooseAmount({ app, person, params, body, repeatable }) {
+    const { result } = await app.data.call(person, OPERATIONS.chooseAmount, {
+      ...{ ...repeatable, id: params.id as string, input: body as object },
+    });
+    return written(result, ({ event_id }) => `/api/v1/events/${event_id}`);
   },
   async getHistory({ app, person, body }) {
     const { result } = await app.data.call(person, OPERATIONS.getHistory, body as Record<string, unknown>);

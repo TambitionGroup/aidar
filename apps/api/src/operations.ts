@@ -147,6 +147,10 @@ export const OPERATIONS = {
     "api.submit_event",
     "write",
   ),
+  chooseAmount: principalOperation<
+    Repeatable & { id: string; input: object },
+    Stored<{ event_id: string }> | Refused | { outcome: "stale_version"; current: Current }
+  >("api.choose_amount", "write"),
   getHistory: principalOperation<Record<string, unknown>, Frame<object> | StaleCursor>("api.get_history", "read"),
   prepareBrief: principalOperation<Record<string, unknown>, Frame<object> | NotFound>("api.meeting_brief", "read"),
   resolvePage: principalOperation<Record<string, unknown>, Frame<object> | NotFound>("api.resolve_page", "read"),
