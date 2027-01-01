@@ -20,9 +20,11 @@ import type { Bucket } from "./route.ts";
 import { goBack, navigate } from "./router.ts";
 import { keyOf, type Question, type Slot, type State, type Store } from "./store.ts";
 import type { Text, TextKey } from "./text.ts";
+import type { Uploads } from "./upload.ts";
 
 export type App = {
   store: Store;
+  uploads: Uploads;
   state: State;
   text: Text;
   place: Place;

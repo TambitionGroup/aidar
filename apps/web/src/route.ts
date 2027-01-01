@@ -18,6 +18,9 @@ export const ACTIVITY_GROUPS = ["runs", "exceptions", "receipts", "audit"] as co
 export type ActivityGroup = (typeof ACTIVITY_GROUPS)[number];
 export const TASK_GROUPS = ["all", "due_30", "overdue", "waiting", "closed"] as const;
 export type TaskGroup = (typeof TASK_GROUPS)[number];
+/** The files of the Inbox: what waits, and what ended in the last seven days. */
+export const INBOX_GROUPS = ["open", "recent"] as const;
+export type InboxGroup = (typeof INBOX_GROUPS)[number];
 /** What the list of proposals shows. said: what a person said in an AI client, a part of what waits. */
 export const PROPOSAL_GROUPS = ["waiting", "said", "failed", "closed"] as const;
 export type ProposalGroup = (typeof PROPOSAL_GROUPS)[number];
@@ -38,11 +41,13 @@ export type Later = SurfaceName | (typeof ALONE)[number];
 const REASONS = ["disconnected", "moved", "no_permission", "not_found", "unauthenticated"];
 
 export type Route =
-  | { screen: "today" | "inbox" | "sources" | "menu" | "settings" | "signInEnds" | "notFound" }
+  | { screen: "today" | "sources" | "menu" | "settings" | "signInEnds" | "notFound" }
   | { screen: "mailRead" | "mailSetup" | "atOnce" }
   | { screen: "attention"; bucket: Bucket }
   | { screen: "agenda"; days: AgendaDays }
   | { screen: "activity"; group: ActivityGroup; until: string | null }
+  | { screen: "inbox"; group: InboxGroup }
+  | { screen: "file"; id: string }
   | { screen: "tasks"; group: TaskGroup }
   | { screen: "task"; id: string }
   | { screen: "record"; kind: EnteredKind; id: string }
@@ -70,6 +75,7 @@ export const AT_ONCE = "/sources/at-once";
 const ID = "([A-Za-z0-9_.:~-]{1,200})";
 const BRIEF = new RegExp(`^/meeting/${ID}(/claims)?$`);
 const CLAIM = new RegExp(`^/claim/${ID}$`);
+const FILE = new RegExp(`^/inbox/${ID}$`);
 const TASK = new RegExp(`^/tasks/${ID}$`);
 const RECORD = new RegExp(`^/record/([a-z_]{1,64})/${ID}$`);
 const PROPOSAL = new RegExp(`^/proposals/${ID}$`);
@@ -86,6 +92,8 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
     return meeting[2] ? { screen: "claims", by: "event", id: meeting[1] } : { screen: "brief", id: meeting[1] };
   const claim = CLAIM.exec(pathname);
   if (claim?.[1]) return { screen: "claims", by: "claim", id: claim[1] };
+  const file = FILE.exec(pathname);
+  if (file?.[1]) return { screen: "file", id: file[1] };
   const task = TASK.exec(pathname);
   if (task?.[1]) return { screen: "task", id: task[1] };
   const [, kind, entered] = RECORD.exec(pathname) ?? [];
@@ -106,6 +114,7 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
     case "home":
       return { screen: "today" };
     case "inbox":
+      return { screen: "inbox", group: INBOX_GROUPS.find((known) => known === searchParams.get("group")) ?? "open" };
     case "sources":
     case "menu":
     case "settings":
@@ -169,6 +178,8 @@ export function logPath(date: string | null = null, kind: LogKind | null = null)
   return `/log${words && `?${words}`}`;
 }
 export const tasksPath = (group: TaskGroup = "all"): string => `/tasks${group === "all" ? "" : `?group=${group}`}`;
+export const inboxPath = (group: InboxGroup = "open"): string => `/inbox${group === "open" ? "" : `?group=${group}`}`;
+export const filePath = (id: string): string => `/inbox/${id}`;
 export const taskPath = (id: string): string => `/tasks/${id}`;
 export const proposalsPath = (group: ProposalGroup = "waiting"): string =>
   `/proposals${group === "waiting" ? "" : `?group=${group}`}`;

@@ -1886,3 +1886,9 @@ fieldset.fields {
 .entry p {
   margin: 2px 0 0;
 }
+.upload progress {
+  display: block;
+  width: 100%;
+  height: calc(10 * var(--u));
+  accent-color: var(--brand);
+}

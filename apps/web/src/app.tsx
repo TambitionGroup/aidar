@@ -15,6 +15,7 @@ import { ClaimsScreen } from "./screens/claims.tsx";
 import { Connect, NotTrusted } from "./screens/connect.tsx";
 import { HistoryScreen } from "./screens/history.tsx";
 import { InboxScreen } from "./screens/inbox.tsx";
+import { FileScreen } from "./screens/inbox-file.tsx";
 import { ItemScreen } from "./screens/item.tsx";
 import { List } from "./screens/list.tsx";
 import { LogScreen } from "./screens/log.tsx";
@@ -34,6 +35,7 @@ import { Today } from "./screens/today.tsx";
 import { WikiScreen } from "./screens/wiki.tsx";
 import type { Copy, Store } from "./store.ts";
 import { createText } from "./text.ts";
+import type { Uploads } from "./upload.ts";
 
 /** Before the first answer: loading, or no connection and no copy (UX 03.5). No number is shown, also no zero. */
 function Opening() {
@@ -104,7 +106,9 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
     case "record":
       return <RecordScreen key={route.id} kind={route.kind} id={route.id} />;
     case "inbox":
-      return <InboxScreen />;
+      return <InboxScreen group={route.group} />;
+    case "file":
+      return <FileScreen key={route.id} id={route.id} />;
     case "task":
       return <TaskScreen key={route.id} id={route.id} />;
     case "log":
@@ -134,13 +138,14 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
 const screenOf = (route: Route) => {
   const { screen, ...which } = route;
   if ("id" in which) return `${screen} ${which.id}`;
-  if (screen === "tasks" || screen === "agenda") return screen;
+  if (screen === "tasks" || screen === "agenda" || screen === "inbox") return screen;
   if (route.screen === "log") return `log ${route.date}`;
   return screen === "attention" || screen === "original" ? screen : `${screen} ${Object.values(which).join()}`;
 };
 
 /** `sent`: the service has just refused this account, whoever was signed in here before. */
-export function AidarApp({ store, sent }: { store: Store; sent: Refused | null }) {
+type AppProps = { store: Store; uploads: Uploads; sent: Refused | null };
+export function AidarApp({ store, uploads, sent }: AppProps) {
   const state = useSyncExternalStore(store.subscribe, store.get);
   const { href, place: at } = usePlace();
   const address = useMemo(() => new URL(href), [href]);
@@ -158,7 +163,7 @@ export function AidarApp({ store, sent }: { store: Store; sent: Refused | null }
   const zone = header?.zone ?? "UTC";
   const text = useMemo(() => createText(locale, zone), [locale, zone]);
   const app: App = {
-    ...{ store, state, text, place: { today: header?.local_date ?? "", zone, locale } },
+    ...{ store, uploads, state, text, place: { today: header?.local_date ?? "", zone, locale } },
     ...{ look, unsaved },
     chooseLocale: (next: Locale) => settle(keep(KEYS.language, next), () => setChosen(next)),
     chooseLook: (change: Partial<Look>) => {

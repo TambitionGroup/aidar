@@ -19,7 +19,8 @@ type Name =
     )
   | ("Difference" | "DifferenceReceipt" | "SimilarRecords" | "RecordDetail")
   | ("Agenda" | "SameReceipt" | "NoticeReceipt")
-  | ("Proposals" | "Proposal" | "DecisionReceipt");
+  | ("Proposals" | "Proposal" | "DecisionReceipt")
+  | ("Inbox" | "IntakeReceipt" | "InboxCheck" | "UploadReceipt" | "UploadedItem");
 type Of<Key extends Name> = (typeof contract)[Key]["_zod"]["output"];
 export type Envelope<Data> = {
   as_of: string;
@@ -103,3 +104,11 @@ export type Notice = NonNullable<Detail["data"]["notice"]>;
 export type NoticeReceipt = Of<"NoticeReceipt">;
 export type CloseNoticeInput = (typeof contract)["CloseNoticeInput"]["_zod"]["input"];
 export type OnToday = NonNullable<Home["data"]["urgent_notices"]>[number];
+export type Inbox = Envelope<Of<"Inbox">>;
+export type InboxItem = Inbox["data"]["items"][number];
+export type InboxFolder = Inbox["data"]["bindings"][number];
+export type IntakeReceipt = Of<"IntakeReceipt">;
+export type IntakeDecisionInput = (typeof contract)["IntakeDecisionInput"]["_zod"]["input"];
+export type InboxCheck = Of<"InboxCheck">;
+export type UploadReceipt = Of<"UploadReceipt">;
+export type UploadedItem = Of<"UploadedItem">;

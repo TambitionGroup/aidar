@@ -1,5 +1,14 @@
 // What the button of a row opens. Its words name that, and never say only "Decide" (UX 04).
-import { activityPath, enteredPath, hasEnteredPage, itemPath, proposalPath, reviewPath, taskPath } from "./route.ts";
+import {
+  activityPath,
+  enteredPath,
+  filePath,
+  hasEnteredPage,
+  itemPath,
+  proposalPath,
+  reviewPath,
+  taskPath,
+} from "./route.ts";
 import type { Opens } from "./types.ts";
 
 /** Null for what has no page yet: the row then leads to its record. */
@@ -16,6 +25,7 @@ export function wayTo({ kind, id }: Opens): string | null {
     case "source":
       return "/sources";
     case "file":
+      return filePath(id);
     case "link":
       return null;
     default:
