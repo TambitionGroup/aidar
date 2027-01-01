@@ -400,6 +400,23 @@ api.expire_rows for 50,000 rows took 387, 419, 417 and 428 ms in four runs, with
 
 Not covered on Neon: the functions of 0045 to 0050. The run applies them and does not call them. The database tests of PR 10 cover them on a local database. Nothing of XO-08 was deployed, and no real mailbox was read.
 
+### Repeat with the Morning Brief of XO-04 and the rules of PA-03
+
+Run on GitHub at commit 85811af, 1 January 2027 UTC, workflow run 53173951869. Code under test: commit a12d2fc of PR 10, with the new migrations 0051 to 0053. A later fix commit needs a repeat.
+
+| Part | Upgrade from 1343487 | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0050 with the old version, then 0051 to 0053 with the new one | PASSED, 0002 to 0053 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 26 of 26 before and after | PASSED, 26 of 26 |
+| Rows of the old version | PASSED, 270 rows in 53 tables are unchanged | Not applicable |
+| Cases with many rows, 5 tests | Not run | PASSED, 5 of 5 |
+
+api.expire_rows for 50,000 rows took 423, 425, 437 and 428 ms in four runs, with a limit of 8,000 ms.
+
+Not covered on Neon: the synthetic rows of the upgrade hold none in report.brief, report.brief_section and report.monitor_result, the tables that get new columns. The functions of 0051 to 0053 are installed and not called. The database tests of PR 10 cover them on a local database.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
