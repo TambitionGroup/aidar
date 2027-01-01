@@ -129,6 +129,9 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D6 | A group that the service leaves out draws nothing. A day whose open items are not known any more says so. | An empty panel would read as "nothing". |
 | D7 | An amount that waits stands above the comparison, with every message that names an amount, and two answers that name their amount. | Data Design 09 rule 6. There was no drawing: the words went to the design thread for the specification. |
 | D8 | "Nothing here can be changed by mistake" is gone from the page of a record. | The choice of an amount changes it. |
+| D9 | In Activity a stored value without a word says "No word for this yet". Its key is never shown. | The words of kinds, states and reasons come from the service side (`core/messages.ts`) and are on their way. |
+| D10 | On Today, a message that no record holds leads to its line in Activity. It has no page of its own and no evidence link. | Its ID is the one of the line. The page of a record would answer "not found". |
+| D11 | Activity has no tab Effects yet and says so below the runs. | The contract has no group for it. It comes with the writes at a provider (XO-05). |
 
 ### Logged, not decided here
 
