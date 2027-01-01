@@ -112,7 +112,7 @@ describe("claim_intake", () => {
     const output = toolOutput("IntakeClaim", true, "NoIntake");
     const error = { contract: "aidar.v1", code: "INVALID", message_key: "code.INVALID" };
     const issues = [{ path: ["name"], reason: "issue.several_items" }];
-    const candidate = { intake_id: ID, name: "Renewal.pdf", folder_class: "drive_inbox" };
+    const candidate = { intake_id: null, provider_ref: "ref-1", name: "Renewal.pdf", folder_class: "drive_inbox" };
     const answer = (n: number) => ({ ...error, issues, candidates: Array(n).fill(candidate) });
     expect(output.safeParse(answer(5)).success).toBe(true);
     expect(output.safeParse(answer(6)).success).toBe(false);

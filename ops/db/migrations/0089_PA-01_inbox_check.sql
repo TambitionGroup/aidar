@@ -46,6 +46,11 @@ begin
   person := f.health_subject_id;
 end $$;
 
+create function source.entered_since(p_folder text, p_since timestamptz) returns bigint
+language sql stable set search_path = pg_catalog, source, pg_temp as $$
+  select count(*) from source.intake i where i.folder_binding_id::text = p_folder and i.recorded_at >= p_since
+$$;
+
 /* p: request_key, fingerprint, id. The outcome lease gives the Worker the job, and since when to count. */
 create function api.start_check(p jsonb) returns jsonb
 language plpgsql set search_path = pg_catalog, api, pg_temp as $$
@@ -66,15 +71,17 @@ begin
   if v_job ? 'busy' then
     return ops.keep_receipt(c_operation, p, gen_random_uuid(), 'committed', jsonb_build_object('folder_binding_id', p ->> 'id', 'outcome', 'running', 'new_files', 0), f.person);
   end if;
-  return jsonb_build_object('outcome', 'lease', 'job', v_job, 'since', ops.clock_now());
+  return jsonb_build_object('outcome', 'lease', 'job', v_job, 'since', ops.clock_now(), 'known', source.entered_since(p ->> 'id', ops.clock_now()));
 end $$;
 
-/* p: request_key, fingerprint, id, since. What the reading came to. partial also when its rest follows with the next sweep. */
+/*
+ * p: request_key, fingerprint, id, since and known as they were told, and how the reading ended: complete when every page was
+ * stored, failed, or open when its rest follows with the next sweep.
+ */
 create function api.finish_check(p jsonb) returns jsonb
 language plpgsql set search_path = pg_catalog, api, pg_temp as $$
 declare
   c_operation constant text := 'check_inbox';
-  c_since   constant timestamptz := (p ->> 'since')::timestamptz;
   c_receipt constant uuid := gen_random_uuid();
   v_earlier jsonb;
   v_outcome text;
@@ -86,11 +93,11 @@ begin
   if v_earlier is not null then return v_earlier; end if;
   f := source.folder_to_check(p ->> 'id');
   if f.refused ->> 'outcome' <> 'invalid' then return f.refused; end if;     -- a folder that this reading stopped still has its answer
-  select case when k.last_outcome_at >= c_since then k.last_outcome end into v_outcome from source.scan_checkpoint k where k.drive_binding_id = f.binding;
+  select case p ->> 'ended' when 'complete' then k.last_outcome when 'failed' then 'failed' end into v_outcome from source.scan_checkpoint k where k.drive_binding_id = f.binding;
   perform ops.audit(c_operation, 'folder_binding', (p ->> 'id')::uuid, 'committed', null, f.person);
   return ops.keep_receipt(c_operation, p, c_receipt, 'committed', jsonb_build_object('folder_binding_id', p ->> 'id', 'outcome', coalesce(v_outcome, 'partial'),
-    'new_files', (select count(*) from source.intake i where i.folder_binding_id::text = p ->> 'id' and i.recorded_at >= c_since)), f.person);
+    'new_files', greatest(source.entered_since(p ->> 'id', (p ->> 'since')::timestamptz) - (p ->> 'known')::bigint, 0)), f.person);
 end $$;
 
-revoke all on function source.folder_to_check(text), api.start_check(jsonb), api.finish_check(jsonb) from public;
-grant execute on function source.folder_to_check(text), api.start_check(jsonb), api.finish_check(jsonb) to aidar_app;
+revoke all on function source.folder_to_check(text), source.entered_since(text, timestamptz), api.start_check(jsonb), api.finish_check(jsonb) from public;
+grant execute on function source.folder_to_check(text), source.entered_since(text, timestamptz), api.start_check(jsonb), api.finish_check(jsonb) to aidar_app;

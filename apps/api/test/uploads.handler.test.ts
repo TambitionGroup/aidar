@@ -67,7 +67,9 @@ describe("a file from the browser", () => {
     expect([opened.data.chunk_bytes % (256 * 1024), opened.data.expires_at]).toEqual([0, "2027-03-02T14:30:00.000Z"]);
     const ref = bytes(opened.data.upload_url);
     const done = await complete(opened.data.upload_id, ref);
-    expect([done.status, done.code, done.data.revision_no, done.data.intake_id]).toEqual([201, "COMMITTED", 1, null]);
+    expect([done.status, done.code, done.data.revision_no]).toEqual([201, "COMMITTED", 1]);
+    const inbox = await (await a.fetch("/api/v1/inbox")).json(); // the page finds the same file in its list
+    expect(JSON.stringify(inbox)).toContain(done.data.intake_id);
     const again = await complete(opened.data.upload_id, ref);
     expect([again.status, again.code, again.data]).toEqual([200, "REPLAY", done.data]);
   });

@@ -19,8 +19,10 @@ export async function checkInbox(call: UserCall) {
   const input = { ...repeatable, id: call.params.id as string };
   const { result } = await app.data.call(person, OPERATIONS.startCheck, input);
   if (result.outcome !== "lease") return result;
-  await sweepOne(app.data, app.drive, result.job);
-  return (await app.data.call(person, OPERATIONS.finishCheck, { ...input, since: result.since })).result;
+  const { job, since, known } = result;
+  const report = await sweepOne(app.data, app.drive, job);
+  const ended = report.complete ? "complete" : report.failed || report.stopped ? "failed" : "open";
+  return (await app.data.call(person, OPERATIONS.finishCheck, { ...input, since, known, ended })).result;
 }
 
 /** complete: false when one of the accounts could not say whether it has the file. */

@@ -92,7 +92,7 @@ begin
     return '{"outcome": "not_found"}';
   end if;
   if i.row_version <> (p -> 'input' ->> 'expected_version')::integer then
-    return ops.stale(i.row_version, jsonb_build_object('state', i.state, 'closed_as', i.closed_as, 'question', i.question));
+    return ops.stale(i.row_version, '{}');     -- the page reads the list again
   end if;
   -- A named file that everybody saw before has the marker on its entry alone.
   select d.drive_item_id, d.drive_binding_id, ops.marker_key(null, array_remove(d.health_subject_id || d.health_also || i.health_subject_id || i.health_also, null)) into v_item, v_folder, v_persons

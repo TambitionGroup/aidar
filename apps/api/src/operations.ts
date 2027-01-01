@@ -70,6 +70,9 @@ export type ClaimAnswer =
   | ({ outcome: "invalid"; issues: Issues } & Pick<AboutFile, "candidates">);
 export type InboxFrame = Frame<{ bindings: { upload: string }[] }>;
 
+/** What the database knew when the reading of a folder began. It wants that back at the end. */
+type CheckBegun = { since: string; known: number };
+
 /** One reading of mail on request, as the person sees it. */
 export type MailRead = { request_id: string; state: string };
 type MailPress = MailRead & { already_open: boolean; receipt_id: string; committed_at: string };
@@ -281,16 +284,19 @@ export const OPERATIONS = {
     Repeatable & { input: object },
     Stored<{ receipt_id: string }> | Frame<object> | Refused
   >("api.claim_mail_read", "write"),
-  getInbox: principalOperation<{ group: string; cursor: string | null }, InboxFrame | StaleCursor>("api.get_inbox", "read"),
+  getInbox: principalOperation<{ group: string; cursor: string | null }, InboxFrame | StaleCursor>(
+    "api.get_inbox",
+    "read",
+  ),
   decideIntake: principalOperation<Repeatable & { id: string; input: object }, Stored<object> | Refused | Stale>(
     "api.decide_intake",
     "write",
   ),
   startCheck: principalOperation<
     Repeatable & { id: string },
-    { outcome: "lease"; job: Lease; since: string } | Stored<object> | Refused
+    ({ outcome: "lease"; job: Lease } & CheckBegun) | Stored<object> | Refused
   >("api.start_check", "write"),
-  finishCheck: principalOperation<Repeatable & { id: string; since: string }, Stored<object> | Refused>(
+  finishCheck: principalOperation<Repeatable & { id: string; ended: string } & CheckBegun, Stored<object> | Refused>(
     "api.finish_check",
     "write",
   ),
