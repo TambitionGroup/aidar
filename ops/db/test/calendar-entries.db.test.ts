@@ -452,6 +452,15 @@ describe("an entry that is missing", () => {
     await check(DAY, "11", [ask({ entry_ref: "e-1", series_ref: null, occurrence_on: null }, "gone")]);
     expect((await held(db.admin)).map((x) => x.state)).toEqual(Array(5).fill("confirmed"));
   });
+  it("is answered only for the days of the list that missed it", async () => {
+    const LATER = "2027-05-05";
+    await list(DAY, [entry("e-1", NEXT), entry("e-2", LATER)]);
+    expect((await list(DAY, [entry("e-1", NEXT)], near("10"))).data.missing.total).toBe(0);
+    const asked = { entry_ref: "e-2", series_ref: null, occurrence_on: null };
+    for (const found of ["gone", entry("e-2", LATER, "16:00")])
+      expect((await check(DAY, "10", [ask(asked, found)])).data).toMatchObject({ changed: 0, same: 1 });
+    expect((await held(db.admin))[1]).toMatchObject({ entry_ref: "e-2", state: "confirmed", row_version: 1 });
+  });
 });
 
 describe("too much that is gone", () => {

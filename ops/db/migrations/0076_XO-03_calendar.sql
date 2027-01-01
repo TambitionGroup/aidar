@@ -673,6 +673,8 @@ begin
   end if;
   select * into c from source.connection k where k.connection_id::text = i ->> 'binding' and k.state <> 'removed' and k.owner_account_id = access.ctx_actor();
   select * into v from source.coverage k where k.connection_id = c.connection_id and k.folder_class = 'calendar' and k.mode = 'slot' for update;
+  -- Again, because another report can have named the calendar while this one waited.
+  select * into c from source.connection k where k.connection_id = c.connection_id and k.state <> 'removed';
   if v_earlier is not null then
     -- The missing entries are never stored. Who sends the last part again gets those that are still missing.
     if v_last is not null and (v.listing ->> 'read_at')::timestamptz = v_read and v.listing -> 'complete' = 'true' then
@@ -753,10 +755,11 @@ begin
         v_word := life.take_entry(c, x.entry, v_read);
       end if;
     elsif not v_list and v_same_list and v_state -> 'complete' = 'true' then
-      -- An answer holds only for an entry that is still missing, and only when it is about this entry.
+      -- An answer holds only for an entry that is still missing in the days of this list, and only when it is about this entry.
       select t.external_target_id into v_target from life.external_target t where t.target_ref = c.connection_id::text and t.purpose = 'calendar' and t.state = 'active'
         and (t.entry_ref, t.series_ref, t.occurrence_on) is not distinct from (x.item ->> 'entry_ref', x.item ->> 'series_ref', (x.item ->> 'occurrence_on')::date)
-        and t.last_read_at < v_read and t.gone_at is null and t.last_reading -> 'present' = 'true' for update;
+        and t.last_read_at < v_read and t.gone_at is null and t.last_reading -> 'present' = 'true'
+        and life.in_days(t.last_reading, (v_state ->> 'first')::date, (v_state ->> 'until')::date, v_zone) for update;
       if v_target is null or x.item -> 'found' = '"cannot_read"' then null;
       elsif x.entry is not null and (case when x.item ->> 'series_ref' is null then x.entry ->> 'entry_ref' <> x.item ->> 'entry_ref'
           else (x.entry ->> 'series_ref', life.occurrence_day(x.entry)) is distinct from (x.item ->> 'series_ref', (x.item ->> 'occurrence_on')::date) end) then null;
