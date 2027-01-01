@@ -1,10 +1,10 @@
-# Aidar Test Environment Evidence: CP-01 and CP-02
+# Aidar Test Environment Evidence: CP-01, CP-02 and the real sign-in
 
-Version 1.0 RC1. Started 30 December 2026. Status: COMPLETE. All parts of CP-01 and CP-02 passed, except the custom hostname, which is not authorized.
+Version 1.0 RC1. Started 30 December 2026. Status: COMPLETE. All parts of CP-01 and CP-02 passed, except the custom hostname, which is not authorized. The real sign-in with Google and Microsoft, a first part of CP-07 and CP-08, works; one of its cases is open (section 12).
 
 ## 01 Scope
 
-This record holds the results of capability proofs CP-01 and CP-02, as the Development Plan and the Capability and Cost Matrix define them. The Owner approved OD-A1, OD-A6 and OD-A9, option A, on 30 December 2026, for the test environment only and at zero cost.
+This record holds the results of capability proofs CP-01 and CP-02, as the Development Plan and the Capability and Cost Matrix define them. The Owner approved OD-A1, OD-A6 and OD-A9, option A, on 30 December 2026, for the test environment only and at zero cost. On 1 January 2027 the Owner also asked for the real sign-in with Google and Microsoft in this environment (section 12).
 
 Not covered and not authorized: production deployment, DNS, a custom hostname, schedules, real data and anything that can incur a charge.
 
@@ -30,6 +30,10 @@ This repository is public. Account names, logins, project and account identifier
 | CP-02 | CPU time, handler without database | PASSED | |
 | CP-02 | CPU time, handler with database calls | PASSED | |
 | CP-02 | Neon adapter conformance suite (TEST-07), with bootstrap, migrations and release check | PASSED | |
+| CP-07 | Real sign-in with Google, the sign-in part only | PASSED | |
+| CP-08 | Real sign-in with Microsoft, personal account, the sign-in part only | PASSED | |
+| CP-07, CP-08 | An account whose entry was removed from the list is refused | NOT_RUN | The Owner removes an entry and signs in |
+| CP-08 | Organizational Microsoft account | NOT_RUN | No such account was used |
 
 ## 03 Environment
 
@@ -386,3 +390,36 @@ E-1 affects data isolation. The architecture track fixed it in Data Design secti
 ops/proofs/cp-01-02 holds the probe, and the workflow "Capability proof CP-01 and CP-02" runs it on GitHub. It stops before creating anything unless the token reaches exactly one account, the account matches this project, and it holds no Worker of another product. It then uploads with a setting that Workers Free rejects. If that upload is accepted, the plan is not Free and the run stops with an unpublished Worker and no address. It creates one Worker, one workers.dev address and no schedule. It refuses a Neon key that is not limited to one project. Without the Cloudflare token or the Neon key it reports the affected parts as BLOCKED.
 
 ops/proofs/cp-02-conformance runs section 09 against two pinned commits: an upgrade from the first to the second, and a fresh install of the second. Child processes never receive the Neon key, and their output is redacted before it is printed.
+
+ops/proofs/cp-08-sign-in runs section 12. In the mode deploy it uploads one pinned version, makes the database branch and writes a first value only for a setting that is missing. In the mode check it changes nothing in the Worker. It never prints a value that the Owner entered.
+
+## 12 Real sign-in with Google and Microsoft
+
+Tested on 1 January 2027 with c053d13, the code of stage 2, as a Worker of its own on workers.dev with a permanent branch of the test project. The Owner registered both callbacks, entered the values in the Cloudflare Dashboard and signed in with one own account of each provider. No value of a provider passed through this repository, GitHub or a chat. The accounts are in the private record.
+
+| Case | Status | Evidence |
+| --- | --- | --- |
+| Deployment: fresh install of the database, release check, Worker, no schedule, one address | PASSED | Run 53152204501. One check failed in it, see below |
+| Each provider knows the client and the callback, asked without an account | PASSED | Runs 53162472984 and 53163966376 |
+| The request holds the scope openid only, with PKCE, state and nonce. No Microsoft Graph permission is requested | PASSED | The same runs |
+| A made-up code signs nobody in | PASSED for both | The same runs |
+| Nobody gets in while the list is none | PASSED | No account in the database at 15:59 UTC, after the first try of the Owner. The Owner then entered an entry of each provider, and only the refused page shows one |
+| A listed Google account signs in | PASSED | Reported by the Owner, one Google identity in the database |
+| A listed Microsoft personal account signs in | PASSED | Reported by the Owner, one Microsoft identity in the database |
+| Two accounts get two separate workspaces | PASSED | 2 accounts and 2 workspaces. That one cannot read the other is covered by the conformance suite, not by this test |
+| Sign-out | PASSED | One sign-out in the audit, and its session has ended |
+| The Worker reads the list | PASSED | 2 valid entries, 0 invalid |
+| An account whose entry was removed is refused, and comes back to the same workspace when it is listed again | NOT_RUN | Waits for the Owner |
+| An account that is not listed is refused while others are listed | NOT_RUN | Waits for the Owner |
+| Organizational Microsoft account | NOT_RUN | |
+| Renewal of the Microsoft client secret, and the notice before its end | NOT_RUN | |
+
+Findings:
+
+| ID | Finding | Effect | Proposed handling |
+| --- | --- | --- | --- |
+| E-4 | The Owner replaced the secrets in the Dashboard by variables of the type Text. The Worker accepts both types | The client secrets can be read in the Dashboard. A later deployment from the configuration file can remove variables of this type | The Owner changes the type to Secret. The program of this section keeps existing variables. The instructions for production should name the type at every value |
+| E-5 | CPU time of 88 requests: p50 1.86 ms, p90 5.34 ms, p99 10.04 ms, no error. The limit of Workers Free is 10 ms | The slowest request reached the limit. It was not ended, but a slower one could be | Find out which request it was, and measure the sign-in alone, before production |
+| E-6 | The first Microsoft sign-in failed because another ID than the client ID was entered. Microsoft answered unauthorized_client | None after the correction | The instructions should say that the Secret ID and the Object ID look the same and are not meant |
+
+In run 53152204501 the route of the tools answered 404 once, 0.02 seconds after the first answers of the new Worker. One minute later the same request gave the expected 401 in every run. The likely cause is that the new version had not reached every server yet. This is not proven.
