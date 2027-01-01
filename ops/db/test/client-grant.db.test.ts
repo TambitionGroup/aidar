@@ -4,7 +4,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import type pg from "pg";
 import { describe, expect, it } from "vitest";
 import { type Actor, grantHealth, put } from "./seed.ts";
-import { approvalOf, asPrincipal, errorOf, grantClient, useDatabase } from "./suite.ts";
+import { approvalOf, asPrincipal, callListed, errorOf, grantClient, useDatabase } from "./suite.ts";
 
 const db = useDatabase("clientgrant");
 const who = (id: string) => db.seed.actors[id] as Actor;
@@ -23,7 +23,7 @@ const exchange = async (approval: Approval, client = db.app) => {
   const tokens = { access: hex(), refresh: hex() };
   const { code, redirect_uri, code_challenge, resource } = approval;
   const args = { code, redirect_uri, code_challenge, resource, client_ref: approval.client.ref, ...tokens };
-  return { ...tokens, result: await call(client, "access.exchange_code", args) };
+  return { ...tokens, result: await callListed(client, "access.exchange_code", args) };
 };
 /** Allowed by the person, and connected by the client. */
 const connect = async (more: object = {}, person?: Actor) => {

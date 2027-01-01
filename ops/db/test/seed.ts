@@ -26,6 +26,9 @@ export async function put(admin: pg.ClientBase, table: string, row: Row): Promis
   );
 }
 
+/** The simulated provider where the people of FX-TENANTS have their accounts. */
+export const ISSUER = "https://idp.aidar.test";
+
 export type Actor = { account: string; tenant: string; self: string; session: Buffer; sessionId: string };
 export type Seed = {
   actors: Record<string, Actor>;
@@ -53,6 +56,7 @@ export async function seedTenants(admin: pg.ClientBase): Promise<Seed> {
     };
     actors[workspace.owner] = actor;
     await put(admin, "access.account", { account_id: actor.account });
+    await put(admin, "access.identity", { issuer: ISSUER, subject: workspace.owner, account_id: actor.account });
     await put(admin, "access.tenant", {
       tenant_id: actor.tenant,
       owner_account_id: actor.account,

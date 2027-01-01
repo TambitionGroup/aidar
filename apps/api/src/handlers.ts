@@ -16,6 +16,7 @@ import { errorBody, invalid, json, Refusal, readVersion, redirect, versioned } f
 import { type Frame, OPERATIONS, type Read, type Refused, type Repeatable, type Stored } from "./operations.ts";
 import { originalAddress } from "./original.ts";
 import { forgetSession } from "./sign-in.ts";
+import { signInNotice } from "./sign-in-notice.ts";
 import { withPlaces } from "./source-folders.ts";
 
 export type Call = {
@@ -104,17 +105,22 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
   },
 
   async getHome({ app, request, person }) {
-    const { result } = await app.data.call(person, OPERATIONS.getHome, {});
+    const { result, context } = await app.data.call(person, OPERATIONS.getHome, {});
+    const sign_in_notice = signInNotice(context.first_listed, app.secretExpires);
+    const frame = { ...result, data: { ...result.data, ...(sign_in_notice && { sign_in_notice }) } };
     // The change number alone would hide what only time has changed, such as an item that is overdue since a minute.
-    const { change_seq, valid_until, coverage, data } = result;
+    const { change_seq, valid_until, coverage, data } = frame;
     const version = await sha256(JSON.stringify([change_seq, valid_until, coverage, data]));
-    return versioned(request, toHex(version).slice(0, 32), envelope(result));
+    return versioned(request, toHex(version).slice(0, 32), envelope(frame));
   },
   async listAttention({ app, person, query }) {
     const { snapshot = "", bucket = "", cursor = null } = query;
-    const { result } = await app.data.call(person, OPERATIONS.listAttention, { snapshot, bucket, cursor });
+    const { result, context } = await app.data.call(person, OPERATIONS.listAttention, { snapshot, bucket, cursor });
     if (result.outcome) throw refused(result);
-    return answer(result);
+    // Until it needs attention the notice stands on Home only.
+    const sign_in_notice = signInNotice(context.first_listed, app.secretExpires);
+    if (!sign_in_notice || sign_in_notice.level === "note") return answer(result);
+    return answer({ ...result, data: { ...result.data, sign_in_notice } });
   },
   async getEvent({ app, person, params }) {
     const { result } = await app.data.call(person, OPERATIONS.getEvent, { id: params.id as string });

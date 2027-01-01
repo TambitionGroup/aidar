@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { seedAnswers, seedMeetings, seedReviewDay } from "./northwind-seed.ts";
 import { type Actor, idOf, seedTenants } from "./seed.ts";
 import { type ExamFixture, type Places, rowsOf, SLICE_TABLES, seedHome0412, seedSlice } from "./slice-seed.ts";
-import { asPrincipal, errorOf, grantClient, useDatabase } from "./suite.ts";
+import { asPrincipal, errorOf, everybody, grantClient, useDatabase } from "./suite.ts";
 
 const db = useDatabase("slice");
 const who = (id: string) => db.seed.actors[id] as Actor;
@@ -164,7 +164,7 @@ describe("denial on every new table", () => {
         }
       }
       await db.admin.query("set local session authorization aidar_app");
-      await db.admin.query("select access.begin_request($1, $2, $3)", user("U-A1"));
+      await db.admin.query("select access.begin_request($1, $2, $3, $4)", [...user("U-A1"), await everybody()]);
       await work((name) => count(db.admin, name));
     } finally {
       await db.admin.query("rollback");

@@ -5,6 +5,8 @@
   "name": "aidar-local",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-01",
+  // Only a test environment may set workers_dev to true. An address of a single version would answer with the access list
+  // of that version, so preview_urls stays false everywhere.
   "workers_dev": false,
   "preview_urls": false,
   "observability": { "enabled": false },
@@ -13,7 +15,22 @@
   "assets": {
     "directory": "../../dist/web",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*", "/mcp", "/oauth/*", "/.well-known/*"]
+    "run_worker_first": ["/api/*", "/auth/*", "/mcp", "/oauth/*", "/.well-known/*"]
+  },
+  // The names only. Each value is entered as a Secret in the Dashboard: a deployment deletes a plain variable, and a
+  // public build log shows it.
+  "secrets": {
+    "required": [
+      "AIDAR_ORIGIN",
+      "AIDAR_DATABASE_URL",
+      "AIDAR_CREDENTIAL_KEY",
+      "ALLOWED_USERS",
+      "GOOGLE_CLIENT_ID",
+      "GOOGLE_CLIENT_SECRET",
+      "MICROSOFT_CLIENT_ID",
+      "MICROSOFT_CLIENT_SECRET",
+      "MICROSOFT_SECRET_EXPIRES"
+    ]
   },
   // The build tool reports nothing about this machine.
   "send_metrics": false

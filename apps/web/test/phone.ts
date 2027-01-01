@@ -1,13 +1,12 @@
 // The interface in a real Chromium with the measures of the Owner's phone, against the built Worker (evidence class
 // simulation). A physical iPhone is a separate evidence class.
-import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { setTimeout as pause } from "node:timers/promises";
 import type { Place } from "@aidar/db/testing";
 import { type BrowserContext, type Browser as Chromium, chromium, type Page, type Request } from "playwright-core";
 import { afterAll, afterEach, beforeAll, expect } from "vitest";
-import { Browser, placeOf, type Stack } from "../../api/test/stack.ts";
+import { Browser, listedPerson, placeOf, type Stack } from "../../api/test/stack.ts";
 import { ORIGIN, type TestWorker } from "../../api/test/worker.ts";
 
 const { source: AXE } = createRequire(import.meta.url)("axe-core") as { source: string };
@@ -164,7 +163,7 @@ export async function settled(page: Page): Promise<void> {
 export async function newPerson(stack: Stack): Promise<{ browser: Browser; place: Place }> {
   const browser = new Browser(stack.worker);
   const query = "?zone=America/Toronto&locale=en";
-  await browser.fetch(await browser.leaveFor(stack, "google", { subject: randomUUID() }, undefined, query));
+  await browser.fetch(await browser.leaveFor(stack, "google", listedPerson(), undefined, query));
   return { browser, place: await placeOf(browser) };
 }
 export const tap = async (page: Page, selector: string) => {

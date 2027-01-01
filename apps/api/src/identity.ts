@@ -8,7 +8,8 @@ export type ProviderName = "google" | "microsoft";
 export type Attempt = { state: string; nonce: string; verifier: string };
 export type Identity = { issuer: string; subject: string };
 export type Provider = {
-  authorizationUrl(attempt: Attempt, redirectUri: string): Promise<string>;
+  /** choose: the provider lets the person choose the account, also when only one is signed in there. */
+  authorizationUrl(attempt: Attempt, redirectUri: string, choose?: boolean): Promise<string>;
   identify(callback: URLSearchParams, attempt: Attempt, redirectUri: string): Promise<Identity>;
 };
 export type Providers = Record<ProviderName, Provider>;
@@ -26,7 +27,6 @@ type Profile = {
   issuer: string;
   /** The issuer that this ID token must have. */
   issuerOf(claims: Record<string, unknown>): string;
-  permits(claims: Record<string, unknown>): boolean;
   /** Whether a signing key that names an issuer may sign for this one. */
   keySignsFor(keyIssuer: unknown, issuer: string, claims: Record<string, unknown>): boolean;
 };
@@ -35,28 +35,24 @@ const google: Profile = {
   discovery: `${GOOGLE_ISSUER}/.well-known/openid-configuration`,
   issuer: GOOGLE_ISSUER,
   issuerOf: () => GOOGLE_ISSUER,
-  permits: () => true,
   keySignsFor: () => true, // all keys of the set belong to the one issuer
 };
-const microsoft = (tenants: readonly string[]): Profile => ({
+const microsoft: Profile = {
   discovery: `${MICROSOFT}/common/v2.0/.well-known/openid-configuration`,
   issuer: `${MICROSOFT}/{tenantid}/v2.0`,
   issuerOf({ tid }) {
     if (typeof tid !== "string" || !GUID.test(tid)) throw new Refusal("UNAUTHENTICATED");
     return `${MICROSOFT}/${tid}/v2.0`;
   },
-  permits: ({ tid }) => tenants.includes(tid as string),
   // The key set is shared by all tenants. A key of one tenant must not vouch for a person of another.
   keySignsFor: (keyIssuer, issuer, { tid }) =>
     typeof keyIssuer === "string" && keyIssuer.replace("{tenantid}", String(tid)) === issuer,
-});
+};
 
-export const createProviders = (registrations: {
-  google: Registration;
-  microsoft: Registration & { tenants: readonly string[] };
-}): Providers => ({
+/** Any account of the provider can be identified here. Who may use Aidar is decided by the access list alone. */
+export const createProviders = (registrations: Record<ProviderName, Registration>): Providers => ({
   google: createProvider(google, registrations.google),
-  microsoft: createProvider(microsoft(registrations.microsoft.tenants), registrations.microsoft),
+  microsoft: createProvider(microsoft, registrations.microsoft),
 });
 
 function createProvider(profile: Profile, { id, secret }: Registration): Provider {
@@ -73,7 +69,7 @@ function createProvider(profile: Profile, { id, secret }: Registration): Provide
   };
 
   return {
-    async authorizationUrl({ state, nonce, verifier }, redirectUri) {
+    async authorizationUrl({ state, nonce, verifier }, redirectUri, choose = false) {
       const { authorization_endpoint } = await reach(discover);
       const url = new URL(authorization_endpoint as string);
       const query = {
@@ -85,6 +81,7 @@ function createProvider(profile: Profile, { id, secret }: Registration): Provide
         nonce,
         code_challenge: await oauth.calculatePKCECodeChallenge(verifier),
         code_challenge_method: "S256",
+        ...(choose && { prompt: "select_account" }),
       };
       for (const [name, value] of Object.entries(query)) url.searchParams.set(name, value);
       return url.href;
@@ -131,7 +128,6 @@ function createProvider(profile: Profile, { id, secret }: Registration): Provide
       const { jwks } = keys as Partial<oauth.ExportedJWKSCache>;
       const key = jwks?.keys.find(({ kid }) => kid === header.kid) as { issuer?: unknown } | undefined;
       if (!profile.keySignsFor(key?.issuer, claims.iss, claims)) throw new Refusal("UNAUTHENTICATED");
-      if (!profile.permits(claims)) throw new Refusal("DENIED");
       return { issuer: claims.iss, subject: claims.sub };
     },
   };

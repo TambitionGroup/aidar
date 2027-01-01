@@ -22,6 +22,7 @@ import {
   coreSchemas,
   type IDENTIFIED_BY,
   type Session,
+  type SignInNotice,
 } from "./core/schemas.ts";
 import { knowledgeSchemas } from "./knowledge/schemas.ts";
 import { phoneSchemas } from "./phone/schemas.ts";
@@ -81,6 +82,7 @@ export type SessionData = z.infer<typeof Session>;
 export type ClientsData = z.infer<typeof Clients>;
 export type IdentifiedBy = (typeof IDENTIFIED_BY)[number];
 export type ConnectionOfferData = z.infer<typeof ConnectionOffer>;
+export type SignInNoticeData = z.infer<typeof SignInNotice>;
 export type ConnectionDecisionData = z.infer<typeof ConnectionDecision>;
 export type ErrorBody = z.infer<typeof ErrorResult>;
 export type Schema<Out = unknown> = z.ZodType<Out>;

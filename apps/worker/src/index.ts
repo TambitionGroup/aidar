@@ -1,5 +1,11 @@
 // Scheduled entry point. It ships in the same release as the fetch handler (Technical Architecture 03).
-import { createNeonDataAccess, type DataAccess, type Operation, type Principal } from "@aidar/data-access";
+import {
+  createNeonDataAccess,
+  type DataAccess,
+  type Operation,
+  type Principal,
+  readAccessList,
+} from "@aidar/data-access";
 import { openDrive } from "./drive.ts";
 import { JOB_OPERATIONS, type Lease } from "./operations.ts";
 import { isActive, readSettings, type SweepEnv, type SweepSettings } from "./settings.ts";
@@ -41,7 +47,8 @@ export async function scheduled(event: { scheduledTime: number }, env: SweepEnv)
   try {
     const settings = readSettings(env);
     if (!settings || !isActive(new Date(event.scheduledTime), settings.zones)) return;
-    const report = await sweep(callsOf(createNeonDataAccess(settings.database), settings));
+    const { digests: allowed } = await readAccessList(env.ALLOWED_USERS);
+    const report = await sweep(callsOf(createNeonDataAccess(settings.database, { allowed }), settings));
     if (report.failed || report.stopped) console.warn(JSON.stringify({ sweep: report }));
   } catch (error) {
     const { kind, message } = error as Error & { kind?: string };
