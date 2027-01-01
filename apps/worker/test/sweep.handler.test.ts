@@ -170,6 +170,36 @@ describe("the scheduled handler", () => {
     expect(rows.map((row) => row.name)).toEqual(["OPEN.pdf", "other.pdf"]);
   });
 
+  it("takes the files of a selected folder away when the folder is put in the trash, and gives them back after it returned", async () => {
+    const receipts = idOf(a.tenant, "SRC-A-GD1/Receipts");
+    const put = (trashed: boolean) => {
+      const common = { revision: "1", modified: "2027-02-16T10:00:00-05:00", trashed };
+      const mimeType = "application/vnd.google-apps.folder";
+      drive.put({ ...common, id: "SRC-A-GD1.Receipts", parent: "main", name: "Receipts", mimeType });
+      drive.put({ ...common, id: "SLIP", parent: "SRC-A-GD1.Receipts", name: "slip.pdf" });
+    };
+    const sweepAt = async (at: string) => {
+      await stack.admin.query("update ops.job set due_at = $2 where object_id = $1", [receipts, at]);
+      await run(at.replace(":00:00", ":04:00"));
+      const { rows } = await stack.admin.query(
+        `select b.state, (select e.availability from source.drive_item i join source.item_revision r using (tenant_id, drive_item_id)
+           join source.evidence e using (tenant_id, item_revision_id) where i.native_item_ref = 'SLIP') as slip
+         from source.drive_binding b where b.drive_binding_id = $1`,
+        [receipts],
+      );
+      return [rows[0].state, rows[0].slip];
+    };
+    put(false);
+    expect(await sweepAt("2027-02-17T08:00:00-05:00")).toEqual(["active", "available"]);
+    drive.fail(503, "backendError");
+    expect(await sweepAt("2027-02-17T09:00:00-05:00")).toEqual(["active", "available"]);
+    put(true);
+    expect(await sweepAt("2027-02-17T12:00:00-05:00")).toEqual(["unverified", "revoked"]);
+    put(false);
+    await stack.admin.query("update source.drive_binding set state = 'active' where drive_binding_id = $1", [receipts]);
+    expect(await sweepAt("2027-02-17T14:00:00-05:00")).toEqual(["active", "available"]);
+  });
+
   it("shows a drive for which no reader is built as a gap, never as read", async () => {
     const { rows } = await stack.admin.query(
       "select v.last_outcome from source.coverage v where v.connection_id = $1 and v.folder_class = 'drive_knowledge'",

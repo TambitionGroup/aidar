@@ -173,6 +173,15 @@ it.each([
   expect(log.filter((line) => line.startsWith("list"))).toEqual([]);
 });
 
+it("says that the folder itself is gone, which is not the same as one that may not be read", async () => {
+  const gone = simulate({});
+  await sweep(gone.calls);
+  expect([gone.stops, gone.log]).toEqual([[{ reason: "root_gone" }], ["get R"]]);
+  const closed = simulate({ R: { parent: "main", error: "not_readable" } });
+  await sweep(closed.calls);
+  expect(closed.stops).toEqual([{ reason: "incomplete_ancestry" }]);
+});
+
 it("treats a service that does not answer as a failure and not as a folder to review", async () => {
   const { calls, count, errors } = simulate({ R: { parent: "main", error: "unavailable" } });
   await sweep(calls);

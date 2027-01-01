@@ -255,7 +255,7 @@ describe("a folder that the caller may not decide on", () => {
     })();
   });
 
-  it("does not seem to end or to change while it stays, but the whole source can be disconnected", async () => {
+  it("does not seem to end or to change while it stays", async () => {
     await suspended(["health.write"], async () => {
       const choice = choiceOf(await source("SRC-A-GD1"));
       const changed = structuredClone(choice);
@@ -268,18 +268,60 @@ describe("a folder that the caller may not decide on", () => {
       expect((await send("SRC-A-GD1", choice)).answer).toEqual({
         ...{ outcome: "invalid", issues: [{ path: ["folders"], reason: "issue.not_allowed" }] },
       });
-      const ended = { ...choice, state: "disconnected" };
-      const { data } = await preview("SRC-A-GD1", ended);
-      const args = { digest: data.digest, expected_version: data.row_version, confirmed: ["removed"] };
-      const answer = await asPrincipal(db.app, ["user", a.session, "rest:changeSource"], () =>
-        db.app.query("select api.change_source($1::jsonb) as result", [
-          JSON.stringify({
-            ...{ ...args, id: id("SRC-A-GD1"), choice: ended, found: [], request_key: hex(), fingerprint: hex() },
-          }),
-        ]),
-      );
-      expect(answer.rows[0].result.outcome).toBe("committed");
     })();
+  });
+
+  // Rules 4, 9 and 10 of section 08: what the owner of the source ends is ended, also where the owner cannot look any more.
+  it("loses its files with an exclusion above it, although the caller sees neither the folder nor the files", async () => {
+    await db.admin.query("update source.drive_binding set root_chain = '{ABOVE}' where root_item_ref = 'CARE'");
+    await fill("CARE", "CARE-1", 21);
+    expect(await availability("CARE-1")).toEqual(["available"]);
+    await suspended(["health.read", "health.write"], async () => {
+      const done = await save("SRC-A-GD1", (choice) => choice.exclusions.push(exclusion("ABOVE")));
+      expect(done.evidence_withdrawn).toBe(1);
+      expect(await availability("CARE-1")).toEqual(["revoked"]);
+      expect(JSON.stringify(done)).not.toContain("CARE");
+    })();
+    await save("SRC-A-GD1", (choice) => {
+      choice.exclusions = choice.exclusions.filter((x: Any) => x.target_ref !== "ABOVE");
+    });
+    expect(await availability("CARE-1")).toEqual(["revoked"]);
+    await fill("CARE", "CARE-1", 22);
+    expect(await availability("CARE-1")).toEqual(["available"]);
+  });
+
+  it.each([
+    ["write", ["health.write"]],
+    ["read and write", ["health.read", "health.write"]],
+  ])("ends with the whole source when the right to %s is gone", async (name, purposes) => {
+    const [alias, root, slip] = [`Shared ${name}`, `HEALTH ${name}`, `SLIP ${name}`];
+    await db.admin.query(
+      `insert into source.connection (tenant_id, connection_id, kind, provider, account_alias, owner_account_id)
+       values ($1, $2, 'drive', 'google_drive', $3, $4)`,
+      [a.tenant, id(alias), alias, a.account],
+    );
+    const health = { knowledge: false, destination: "health", subject_id: other() };
+    await save(alias, (choice) => choice.folders.push(folder(root, health), folder(`PLAIN ${name}`)), [
+      ...[at(root), at(`PLAIN ${name}`)],
+    ]);
+    await fill(root, slip, 23);
+    expect(await availability(slip)).toEqual(["available"]);
+    await suspended(purposes, async () => {
+      const done = await save(alias, (choice) => {
+        choice.state = "disconnected";
+      });
+      expect(done.evidence_withdrawn).toBe(1);
+      expect((await source(alias)).cleanup).toEqual({ evidence_withdrawn: 1, derived_to_remove: 0 });
+    })();
+    expect(await availability(slip)).toEqual(["revoked"]);
+    expect(await source(alias)).toMatchObject({ state: "disconnected", folders: [], exclusions: [], uses: [] });
+    const { rows } = await db.admin.query(
+      `select (select count(*)::int from source.folder_binding f where f.connection_id = $1 and f.state = 'active') as purposes,
+         (select count(*)::int from source.scope_rule r where r.connection_id = $1 and r.ended_at is null) as rules,
+         (select count(*)::int from source.coverage v where v.connection_id = $1 and v.mode = 'slot') as slots`,
+      [id(alias)],
+    );
+    expect(rows).toEqual([{ purposes: 0, rules: 0, slots: 0 }]);
   });
 });
 

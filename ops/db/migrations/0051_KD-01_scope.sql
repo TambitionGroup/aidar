@@ -64,6 +64,7 @@ create index folder_binding_subject on source.folder_binding (tenant_id, subject
 -- Never a whole drive. A folder that was removed can be selected again with a row of its own.
 alter table source.drive_binding
   add column root_chain text[],                     -- the folders above it, as last verified. Null: never verified
+  add column root_gone_at timestamptz,              -- the provider said that the folder itself is deleted or in the trash
   add check (root_item_ref <> drive_ref),
   drop constraint drive_binding_tenant_id_connection_id_drive_ref_root_item_r_key;
 create unique index drive_binding_root on source.drive_binding (tenant_id, connection_id, drive_ref, root_item_ref) where state <> 'removed';
@@ -91,9 +92,9 @@ grant select, insert (tenant_id, folder_binding_id, connection_id, drive_binding
 grant insert (parent_ref), update (parent_ref) on source.drive_item to aidar_app;
 grant update (folder_ref, waiting) on source.scan_checkpoint to aidar_app;
 grant update (row_version, account_alias) on source.connection to aidar_app;
-grant insert (root_chain), update (root_chain) on source.drive_binding to aidar_app;
+grant insert (root_chain), update (root_chain, root_gone_at) on source.drive_binding to aidar_app;
 grant select (row_version) on source.connection to aidar_export;
-grant select (root_chain) on source.drive_binding to aidar_export;
+grant select (root_chain, root_gone_at) on source.drive_binding to aidar_export;
 grant select (parent_ref) on source.drive_item to aidar_export;
 grant select (folder_ref, waiting) on source.scan_checkpoint to aidar_export;
 
@@ -111,10 +112,10 @@ create trigger journal after update on source.folder_binding
 ------------------------------------------------------------------------------------------------------------------------
 
 -- The folder classes that a selected folder serves. None: nothing of it is read.
-create function source.classes_of(b source.drive_binding) returns text[]
+create function source.classes_of(p_tenant uuid, p_binding uuid, p_state text, p_knowledge boolean) returns text[]
 language sql stable set search_path = pg_catalog, source, pg_temp as $$
-  select case when b.state = 'removed' then '{}' else array_remove(array[case when b.knowledge_enabled then 'drive_knowledge' end,
-    case when exists (select 1 from source.folder_binding f where f.tenant_id = b.tenant_id and f.drive_binding_id = b.drive_binding_id
+  select case when p_state = 'removed' then '{}' else array_remove(array[case when p_knowledge then 'drive_knowledge' end,
+    case when exists (select 1 from source.folder_binding f where f.tenant_id = p_tenant and f.drive_binding_id = p_binding
                       and f.state = 'active') then 'drive_inbox' end], null) end
 $$;
 
@@ -123,37 +124,6 @@ create function source.ruled(p_tenant uuid, p_connection uuid, p_drive text, p_k
 language sql stable set search_path = pg_catalog, source, pg_temp as $$
   select coalesce(array_agg(r.target_ref order by r.target_ref), '{}') from source.scope_rule r
   where r.tenant_id = p_tenant and r.connection_id = p_connection and r.drive_ref = p_drive and r.kind = p_kind and r.ended_at is null
-$$;
-
--- Takes the authority from everything that the policy of now does not allow: a source that ended, a folder that is no
--- longer selected or has no purpose, and whatever lies in an excluded folder or in one that is gone. It never gives any
--- authority back. That is done by a sweep, which finds the same revision again in a folder that is allowed.
--- Without the compiler of the planner, which takes longer here than the statement itself.
-create function source.withdraw(p_tenant uuid, p_connection uuid) returns void
-language sql set search_path = pg_catalog, source, pg_temp set jit = off as $$
-  with recursive closed (drive_ref, ref) as (
-    (select r.drive_ref, r.target_ref from source.scope_rule r
-     where r.tenant_id = p_tenant and r.connection_id = p_connection and r.kind = 'exclude' and r.ended_at is null
-     union
-     select i.drive_ref, i.native_item_ref from source.drive_item i
-     where i.tenant_id = p_tenant and i.connection_id = p_connection and i.kind = 'folder' and i.removed_at is not null)
-    union
-    select i.drive_ref, i.native_item_ref from closed c join source.drive_item i
-      on i.tenant_id = p_tenant and i.connection_id = p_connection and i.drive_ref = c.drive_ref and i.parent_ref = c.ref
-  ), shut as (                                      -- selected folders of which nothing counts any more
-    select b.drive_binding_id from source.drive_binding b
-    where b.tenant_id = p_tenant and b.connection_id = p_connection
-      and (b.state = 'removed' or source.classes_of(b) = '{}'
-           or exists (select 1 from closed c where c.drive_ref = b.drive_ref and c.ref = any (b.root_chain || b.root_item_ref)))
-  )
-  update source.evidence e set availability = 'revoked'
-  where e.tenant_id = p_tenant and e.connection_id = p_connection and e.availability in ('available', 'unverified')
-    and (exists (select 1 from source.connection c where c.tenant_id = p_tenant and c.connection_id = p_connection
-                 and c.state in ('disconnected', 'removed'))
-      or exists (select 1 from source.item_revision r join source.drive_item i on i.tenant_id = r.tenant_id and i.drive_item_id = r.drive_item_id
-                 where r.tenant_id = p_tenant and r.item_revision_id = e.item_revision_id
-                   and (i.drive_binding_id in (select s.drive_binding_id from shut s)
-                        or (i.drive_ref, i.native_item_ref) in (select c.drive_ref, c.ref from closed c))))
 $$;
 
 -- One coverage row for each folder class that a drive serves (section 08, Who writes a coverage row, rule 1). A class
@@ -165,7 +135,7 @@ declare
 begin
   foreach v_class in array array['drive_inbox', 'drive_knowledge'] loop
     if exists (select 1 from source.drive_binding b where b.tenant_id = p_tenant and b.connection_id = p_connection
-               and v_class = any (source.classes_of(b))) then
+               and v_class = any (source.classes_of(b.tenant_id, b.drive_binding_id, b.state, b.knowledge_enabled))) then
       insert into source.coverage as v (tenant_id, connection_id, folder_class, mode, slot_times, slots_from, health_subject_id)
       select c.tenant_id, c.connection_id, v_class, 'slot',
              -- The hourly sweep inside the active window, and the first one of the day (TA JOB-05).
@@ -183,6 +153,115 @@ begin
     end if;
   end loop;
 end $$;
+
+------------------------------------------------------------------------------------------------------------------------
+-- What ends a right ends it for every row
+------------------------------------------------------------------------------------------------------------------------
+
+-- The owner of a source may end what it reads, also in a folder about the health of somebody whose records the owner can
+-- no longer see or write. Row security would hide exactly those rows from the change, and it would seem to be done. So the
+-- two functions that end something run as aidar_ctx. It may read references and states here and no marker, name, label,
+-- amount or text, and the policies let it write nothing but an end. Each function does only what the stored policy says
+-- already, whoever calls it.
+grant usage on schema source, life, knowledge to aidar_ctx;
+grant select (tenant_id, connection_id, state, row_version, row_xid) on source.connection to aidar_ctx;
+grant select (tenant_id, connection_id, drive_binding_id, drive_ref, target_ref, kind, reason, ended_at) on source.scope_rule to aidar_ctx;
+grant select (tenant_id, connection_id, drive_binding_id, drive_ref, root_item_ref, root_chain, root_gone_at, state, knowledge_enabled) on source.drive_binding to aidar_ctx;
+grant select (tenant_id, connection_id, drive_binding_id, state) on source.folder_binding to aidar_ctx;
+grant select (tenant_id, connection_id, drive_item_id, drive_binding_id, drive_ref, native_item_ref, kind, parent_ref, removed_at) on source.drive_item to aidar_ctx;
+grant select (tenant_id, item_revision_id, drive_item_id) on source.item_revision to aidar_ctx;
+grant select (tenant_id, evidence_id, connection_id, item_revision_id, availability) on source.evidence to aidar_ctx;
+grant select (tenant_id, drive_binding_id, run_id) on source.scan_checkpoint to aidar_ctx;
+grant select (tenant_id, connection_id, folder_class, mode) on source.coverage to aidar_ctx;
+grant select (tenant_id, run_id) on ops.run to aidar_ctx;
+grant select (tenant_id, kind, object_id, state) on ops.exception to aidar_ctx;
+grant select (tenant_id, proposal_id, current_revision_no, state, row_version, created_by_receipt) on life.proposal to aidar_ctx;
+grant select (tenant_id, proposal_id, revision_no, evidence_id) on life.proposal_revision to aidar_ctx;
+grant select (tenant_id, decision_id, receipt_id) on knowledge.decision to aidar_ctx;
+grant select (tenant_id, decision_id, evidence_id, role) on knowledge.edge_basis to aidar_ctx;
+grant update (row_version) on source.connection to aidar_ctx;
+grant update (ended_at) on source.scope_rule to aidar_ctx;
+grant update (state, knowledge_enabled) on source.drive_binding to aidar_ctx;
+grant update (state, state_since) on source.folder_binding to aidar_ctx;
+grant update (availability) on source.evidence to aidar_ctx;
+grant update (cursor, folder_ref, waiting, run_id, started_at, last_outcome, last_outcome_at, verified_at) on source.scan_checkpoint to aidar_ctx;
+grant update (mode, slot_times, slots_from, verified_through, last_outcome, last_outcome_at) on source.coverage to aidar_ctx;
+grant update (ended_at, status) on ops.run to aidar_ctx;
+grant update (state, closed_at, closed_reason) on ops.exception to aidar_ctx;
+grant update (state, row_version) on life.proposal to aidar_ctx;
+do $$
+declare r record;
+begin
+  for r in select * from (values
+      ('source.connection', $q$state in ('disconnected', 'removed')$q$), ('source.scope_rule', 'ended_at is not null'),
+      ('source.drive_binding', $q$state = 'removed' and not knowledge_enabled$q$), ('source.folder_binding', $q$state = 'removed'$q$),
+      ('source.evidence', $q$availability = 'revoked'$q$), ('source.scan_checkpoint', 'run_id is null'),
+      ('source.coverage', $q$mode = 'not_connected'$q$), ('ops.run', 'ended_at is not null'), ('ops.exception', $q$state = 'resolved'$q$),
+      ('life.proposal', $q$state = 'withdrawn'$q$), ('source.drive_item', null), ('source.item_revision', null),
+      ('life.proposal_revision', null), ('knowledge.decision', null), ('knowledge.edge_basis', null)) t (name, ends) loop
+    execute format('create policy ctx_read on %s for select to aidar_ctx using (true)', r.name);
+    if r.ends is not null then
+      execute format('create policy ctx_end on %s for update to aidar_ctx using (true) with check (%s)', r.name, r.ends);
+    end if;
+  end loop;
+end $$;
+grant execute on function source.classes_of(uuid, uuid, text, boolean), source.set_classes(uuid, uuid, text[]) to aidar_ctx;
+grant create on schema source to aidar_ctx;                               -- only until the three functions are there
+set local role aidar_ctx;
+
+-- Takes the authority from everything that the policy of now does not allow: a source that ended, a folder that is no
+-- longer selected or has no purpose, and whatever lies in an excluded folder or in one that is gone. It never gives any
+-- authority back. That is done by a sweep, which finds the same revision again in a folder that is allowed.
+-- Without the compiler of the planner, which takes longer here than the statement itself.
+create function source.withdraw(p_tenant uuid, p_connection uuid) returns void
+language sql security definer set search_path = pg_catalog, source, pg_temp set jit = off as $$
+  with recursive closed (drive_ref, ref) as (
+    (select r.drive_ref, r.target_ref from source.scope_rule r
+     where r.tenant_id = p_tenant and r.connection_id = p_connection and r.kind = 'exclude' and r.ended_at is null
+     union
+     select i.drive_ref, i.native_item_ref from source.drive_item i
+     where i.tenant_id = p_tenant and i.connection_id = p_connection and i.kind = 'folder' and i.removed_at is not null)
+    union
+    select i.drive_ref, i.native_item_ref from closed c join source.drive_item i
+      on i.tenant_id = p_tenant and i.connection_id = p_connection and i.drive_ref = c.drive_ref and i.parent_ref = c.ref
+  ), shut as (                                      -- selected folders of which nothing counts any more
+    select b.drive_binding_id from source.drive_binding b
+    where b.tenant_id = p_tenant and b.connection_id = p_connection
+      and (b.state = 'removed' or b.root_gone_at is not null or source.classes_of(b.tenant_id, b.drive_binding_id, b.state, b.knowledge_enabled) = '{}'
+           or exists (select 1 from closed c where c.drive_ref = b.drive_ref and c.ref = any (b.root_chain || b.root_item_ref)))
+  )
+  update source.evidence e set availability = 'revoked'
+  where e.tenant_id = p_tenant and e.connection_id = p_connection and e.availability in ('available', 'unverified')
+    and (exists (select 1 from source.connection c where c.tenant_id = p_tenant and c.connection_id = p_connection
+                 and c.state in ('disconnected', 'removed'))
+      or exists (select 1 from source.item_revision r join source.drive_item i on i.tenant_id = r.tenant_id and i.drive_item_id = r.drive_item_id
+                 where r.tenant_id = p_tenant and r.item_revision_id = e.item_revision_id
+                   and (i.drive_binding_id in (select s.drive_binding_id from shut s)
+                        or (i.drive_ref, i.native_item_ref) in (select c.drive_ref, c.ref from closed c))))
+$$;
+
+-- Ends every folder of a source that ended, in both of its purposes. A new connection starts with no folder.
+create function source.end_folders(p_tenant uuid, p_connection uuid) returns void
+language plpgsql security definer set search_path = pg_catalog, source, pg_temp as $$
+begin
+  if not exists (select 1 from source.connection c where c.tenant_id = p_tenant and c.connection_id = p_connection
+                 and c.state in ('disconnected', 'removed')) then return; end if;
+  update source.drive_binding b set state = 'removed', knowledge_enabled = false
+  where b.tenant_id = p_tenant and b.connection_id = p_connection and b.state <> 'removed';
+  update source.folder_binding f set state = 'removed', state_since = ops.clock_now()
+  where f.tenant_id = p_tenant and f.connection_id = p_connection and f.state <> 'removed';
+end $$;
+
+-- How many pieces of evidence of a source are in one of these states, all of them, as the owner of the source is told
+-- before and after a change (API contract 05C, withdraws). A number and nothing else.
+create function source.count_evidence(p_connection uuid, p_states text[]) returns bigint
+language sql stable security definer set search_path = pg_catalog, source, pg_temp as $$
+  select count(*) from source.evidence e
+  where e.tenant_id = access.ctx_tenant() and e.connection_id = p_connection and e.availability = any (p_states)
+$$;
+grant execute on function source.withdraw(uuid, uuid), source.end_folders(uuid, uuid), source.count_evidence(uuid, text[]) to aidar_app;
+set local role aidar_ddl;
+revoke create on schema source from aidar_ctx;
 
 ------------------------------------------------------------------------------------------------------------------------
 -- A change of the policy and what follows from it
@@ -203,6 +282,7 @@ create function source.keep_binding() returns trigger
 language plpgsql set search_path = pg_catalog, source, pg_temp as $$
 begin
   new.policy_epoch := old.policy_epoch + 1;
+  if new.state = 'active' then new.root_gone_at := null; end if;       -- a person has looked, and a sweep says what is there
   if new.state = 'removed' then new.knowledge_enabled := false; end if; -- a folder that is selected again has no purpose yet
   if new.state in ('removed', 'unverified') and old.state <> new.state then -- a later sweep starts at the root again
     update ops.run r set ended_at = ops.clock_now(), status = 'failed' from source.scan_checkpoint k
@@ -226,13 +306,14 @@ begin
   if new.state = 'removed' then
     update source.scope_rule r set ended_at = ops.clock_now()
     where r.tenant_id = new.tenant_id and r.drive_binding_id = new.drive_binding_id and r.kind = 'selected' and r.ended_at is null;
-    insert into source.scope_rule (tenant_id, connection_id, drive_binding_id, kind, drive_ref, target_ref, reason)
-    select new.tenant_id, new.connection_id, new.drive_binding_id, 'exclude', new.drive_ref, new.root_item_ref, 'former_folder'
-    where exists (select 1 from source.drive_binding b where b.tenant_id = new.tenant_id and b.connection_id = new.connection_id
-                  and b.drive_ref = new.drive_ref and b.state <> 'removed' and coalesce(b.root_item_ref = any (new.root_chain), true))
-      and not exists (select 1 from source.drive_binding b where b.tenant_id = new.tenant_id and b.connection_id = new.connection_id
-                      and b.drive_ref = new.drive_ref and b.root_item_ref = new.root_item_ref and b.state <> 'removed') -- selected again at once
-    on conflict do nothing;
+    if exists (select 1 from source.drive_binding b where b.tenant_id = new.tenant_id and b.connection_id = new.connection_id
+               and b.drive_ref = new.drive_ref and b.state <> 'removed' and coalesce(b.root_item_ref = any (new.root_chain), true))
+       and not exists (select 1 from source.drive_binding b where b.tenant_id = new.tenant_id and b.connection_id = new.connection_id
+                       and b.drive_ref = new.drive_ref and b.root_item_ref = new.root_item_ref and b.state <> 'removed') then -- not selected again at once
+      insert into source.scope_rule (tenant_id, connection_id, drive_binding_id, kind, drive_ref, target_ref, reason)
+      values (new.tenant_id, new.connection_id, new.drive_binding_id, 'exclude', new.drive_ref, new.root_item_ref, 'former_folder')
+      on conflict do nothing;
+    end if;
   else
     insert into source.scope_rule (tenant_id, connection_id, drive_binding_id, kind, drive_ref, target_ref)
     values (new.tenant_id, new.connection_id, new.drive_binding_id, 'selected', new.drive_ref, new.root_item_ref) on conflict do nothing;
@@ -256,10 +337,7 @@ declare
 begin
   if tg_table_name = 'connection' then
     if new.state in ('disconnected', 'removed') then           -- a new connection starts with no folder
-      update source.folder_binding f set state = 'removed', state_since = ops.clock_now()
-      where f.tenant_id = new.tenant_id and f.connection_id = new.connection_id and f.state <> 'removed';
-      update source.drive_binding b set state = 'removed', knowledge_enabled = false
-      where b.tenant_id = new.tenant_id and b.connection_id = new.connection_id and b.state <> 'removed';
+      perform source.end_folders(new.tenant_id, new.connection_id);
     end if;
   elsif tg_table_name = 'scope_rule' then
     -- For every folder of the account. A folder that waited for the answer about this location is read again.
@@ -269,7 +347,7 @@ begin
           and e.object_id = b.drive_binding_id and e.source_ref = v_row ->> 'target_ref') then 'active' else b.state end
     where b.tenant_id = new.tenant_id and b.connection_id = new.connection_id and b.state <> 'removed';
   elsif tg_op = 'INSERT' or v_row ->> 'state' = 'active' then
-    v_new := array(select unnest(source.classes_of(b)) from source.drive_binding b
+    v_new := array(select unnest(source.classes_of(b.tenant_id, b.drive_binding_id, b.state, b.knowledge_enabled)) from source.drive_binding b
                    where b.tenant_id = new.tenant_id and b.drive_binding_id = (v_row ->> 'drive_binding_id')::uuid);
   end if;
   update source.connection c set row_version = c.row_version + 1
@@ -337,7 +415,7 @@ language plpgsql set search_path = pg_catalog, source, pg_temp as $$
 declare s source.sweep;
 begin
   perform ops.hold_lease();
-  select c.connection_id, b.drive_binding_id, source.classes_of(b), c.state = 'active' and b.state = 'active' and source.classes_of(b) <> '{}',
+  select c.connection_id, b.drive_binding_id, source.classes_of(b.tenant_id, b.drive_binding_id, b.state, b.knowledge_enabled), c.state = 'active' and b.state = 'active' and source.classes_of(b.tenant_id, b.drive_binding_id, b.state, b.knowledge_enabled) <> '{}',
          b.health_subject_id, c.provider, b.drive_ref, b.root_item_ref into strict s
   from ops.job j join source.drive_binding b on b.drive_binding_id = j.object_id
   join source.connection c on c.connection_id = b.connection_id
@@ -373,7 +451,7 @@ begin
                       when bool_or(k.last_outcome = 'failed') then 'failed' else 'partial' end as outcome,
                  case when bool_and(k.verified_at is not null) then min(k.verified_at) end as verified
           from source.drive_binding b join source.scan_checkpoint k using (tenant_id, drive_binding_id)
-          where b.connection_id = s.connection_id and v_class = any (source.classes_of(b))) r
+          where b.connection_id = s.connection_id and v_class = any (source.classes_of(b.tenant_id, b.drive_binding_id, b.state, b.knowledge_enabled))) r
     where v.connection_id = s.connection_id and v.folder_class = v_class and v.mode = 'slot'
     returning v.last_outcome into v_after;
     if v_after is distinct from v_before then v_changed := v_after; end if;
@@ -581,7 +659,7 @@ begin
 end $$;
 
 -- p: reason, with path (the way up as far as it was allowed or found) or location. The selected folder lies in an excluded
--- one, its way up to the root of the drive cannot be followed, or it holds a special location that nobody decided on.
+-- one, it is gone itself, its way up to the root of the drive cannot be followed, or it holds a special location that nobody decided on.
 -- Nothing more of it is read until a person has looked at it. An unknown location is a question to the owner of the source.
 create function api.stop_sweep(p jsonb) returns jsonb
 language plpgsql set search_path = pg_catalog, api, pg_temp as $$
@@ -590,7 +668,7 @@ declare
   v_reason text := p ->> 'reason';
 begin
   perform access.require_route('job:drive_sweep');
-  if v_reason is null or v_reason not in ('excluded', 'incomplete_ancestry', 'unknown_location')
+  if v_reason is null or v_reason not in ('excluded', 'incomplete_ancestry', 'root_gone', 'unknown_location')
      or (v_reason = 'unknown_location') <> (p ->> 'location' is not null) then
     raise exception 'unknown reason' using errcode = '22023';
   end if;
@@ -608,14 +686,16 @@ begin
              c.owner_account_id, s.marker from source.connection c where c.connection_id = s.connection_id
       on conflict do nothing;
     end if;
-    update source.drive_binding b set state = 'unverified' where b.drive_binding_id = s.binding_id;
+    -- A folder that is deleted or in the trash takes its files along (rule 8). One that only cannot be followed keeps them.
+    update source.drive_binding b set state = 'unverified', root_gone_at = case when v_reason = 'root_gone' then ops.clock_now() end
+    where b.drive_binding_id = s.binding_id;
     perform source.settle_sweep(s, 'failed', null);
   end if;
   perform ops.release_lease(source.next_due(s, ops.clock_now()), null);
   return '{"outcome": "stopped"}';
 end $$;
 
-grant execute on function source.classes_of(source.drive_binding), source.ruled(uuid, uuid, text, text), source.withdraw(uuid, uuid),
+grant execute on function source.classes_of(uuid, uuid, text, boolean), source.ruled(uuid, uuid, text, text),
   source.set_classes(uuid, uuid, text[]), source.keep_version(), source.keep_binding(), source.keep_boundary(), source.follow_policy(),
   source.follow_rules(), source.current_sweep(), source.next_due(source.sweep, timestamptz), source.settle_sweep(source.sweep, text, timestamptz),
   api.begin_sweep(jsonb), api.record_page(jsonb), api.pause_sweep(jsonb), api.stop_sweep(jsonb) to aidar_app;

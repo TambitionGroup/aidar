@@ -55,7 +55,21 @@ export const CONTROL_POLICIES = new Set([
   "access.writer_role ctx_update aidar_ctx w",
   "ops.job ctx_read aidar_ctx r",
   "ops.job ctx_update aidar_ctx w",
-  "source.folder_binding ctx_read aidar_ctx r",
+  // What the owner of a source ends is ended for every row. The policies for a change allow nothing but an end.
+  ...["connection", "scope_rule", "drive_binding", "folder_binding", "evidence", "scan_checkpoint", "coverage"].flatMap(
+    (t) => [`source.${t} ctx_read aidar_ctx r`, `source.${t} ctx_end aidar_ctx w`],
+  ),
+  ...["ops.run", "ops.exception", "life.proposal"].flatMap((t) => [
+    `${t} ctx_read aidar_ctx r`,
+    `${t} ctx_end aidar_ctx w`,
+  ]),
+  ...[
+    "source.drive_item",
+    "source.item_revision",
+    "life.proposal_revision",
+    "knowledge.decision",
+    "knowledge.edge_basis",
+  ].map((t) => `${t} ctx_read aidar_ctx r`),
   "ops.audit_event ctx_insert aidar_ctx a",
   "ops.tenant_clock ctx_read aidar_ctx r",
   "ops.tenant_clock ctx_insert aidar_ctx a",

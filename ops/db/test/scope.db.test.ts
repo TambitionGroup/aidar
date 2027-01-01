@@ -362,6 +362,17 @@ describe("a folder that cannot be verified", () => {
     await activate();
   });
 
+  it("stops and takes everything away when the folder itself is deleted, until a sweep has seen the files again", async () => {
+    await stop(day(14, "10:04"), { reason: "root_gone" });
+    expect(await availability("SC-01")).toEqual(["revoked"]);
+    await activate();
+    expect(await availability("SC-01")).toEqual(["revoked"]);
+    await read(RECEIPTS, day(14, "12:04"), pageOf([ROOT], { items: [file("SC-01", "r1", day(1))] }));
+    await exclude("SRC-A-GD1", "ELSEWHERE");
+    expect(await availability("SC-01")).toEqual(["available"]);
+    await lift("ELSEWHERE");
+  });
+
   it("stops and takes everything away when it was moved into an excluded folder", async () => {
     await exclude("SRC-A-GD1", "CLOSED");
     await stop(day(15), { reason: "excluded", path: [ROOT, "CLOSED"] });

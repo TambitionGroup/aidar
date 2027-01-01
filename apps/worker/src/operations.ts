@@ -28,6 +28,7 @@ export type PageArgs = { folder: string; cursor: string | null } & (
 export type StopArgs =
   | { reason: "excluded"; path: string[] }
   | { reason: "incomplete_ancestry" }
+  | { reason: "root_gone" }
   | { reason: "unknown_location"; location: string };
 export type Recorded =
   | { outcome: "continue"; registered: number; folder: string; cursor: string | null }

@@ -53,6 +53,9 @@ async function wayUp({ root_item_ref, drive_ref, denied, allowed }: Scan, read: 
     if (denied.includes(ref)) throw new Stop({ reason: "excluded", path });
     if (path.length > LIMITS.steps) throw unverified();
     const folder: DriveFolder = await read(ref).catch((error) => {
+      // The provider answered that the selected folder itself is deleted or in the trash. That ends its files too.
+      if (ref === root_item_ref && error instanceof DriveError && error.reason === "missing")
+        throw new Stop({ reason: "root_gone" });
       throw isGone(error) ? unverified() : error;
     });
     if (ref === root_item_ref && folder.special && !allowed.includes(ref))

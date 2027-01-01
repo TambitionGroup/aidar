@@ -50,8 +50,8 @@ language sql stable set search_path = pg_catalog, source, pg_temp as $$
       join ops.job j on j.tenant_id = r.tenant_id and j.object_id = r.drive_binding_id where j.error_class is not null),
     'question', (select e.exception_id from ops.exception e where e.connection_id = c.connection_id and e.kind = 'unknown_location'
       and e.state = 'open' order by e.first_seen, e.exception_id limit 1),
-    'cleanup', (select jsonb_build_object('evidence_withdrawn', count(*), 'derived_to_remove', 0) from source.evidence e
-      where e.connection_id = c.connection_id and e.availability = 'revoked' having count(*) > 0))
+    'cleanup', (select jsonb_build_object('evidence_withdrawn', n, 'derived_to_remove', 0)
+      from source.count_evidence(c.connection_id, '{revoked}') n where n > 0))
   from use u
 $$;
 
@@ -175,7 +175,7 @@ declare
   v_confirm   jsonb := '[]';
   v_out       jsonb;
 begin
-  select count(*) into v_before from source.evidence e where e.connection_id = c.connection_id and e.availability in ('available', 'unverified');
+  v_before := source.count_evidence(c.connection_id, '{available,unverified}');
   if v_drive then
     select coalesce(jsonb_agg(jsonb_build_object('root_ref', b.root_item_ref, 'drive_ref', b.drive_ref, 'label', b.label)
         order by b.drive_ref collate "C", b.root_item_ref collate "C"), '[]') into v_folders
@@ -261,7 +261,7 @@ begin
     update source.connection x set row_version = x.row_version + 1 where x.connection_id = c.connection_id and x.row_xid <> pg_current_xact_id();
   end if;
 
-  select count(*) into v_after from source.evidence e where e.connection_id = c.connection_id and e.availability in ('available', 'unverified');
+  v_after := source.count_evidence(c.connection_id, '{available,unverified}');
   if v_folders <> '[]' or v_rules <> '[]' then v_confirm := '[{"code": "removed", "folder": null}]'; end if;
   -- Neither provider marks everything that has to stay out, so the person says it for each new folder.
   select v_confirm || coalesce(jsonb_agg(jsonb_build_object('code', k.code, 'folder', jsonb_build_object('root_ref', x.root_ref, 'drive_ref', x.drive_ref))
@@ -404,10 +404,7 @@ grant execute on function source.describe_source(source.connection, timestamptz)
 ------------------------------------------------------------------------------------------------------------------------
 
 -- Folders of an Inbox come first, and then the one that has waited longest (Data Design section 08, rule 8). The role
--- that hands out jobs sees for that only which folder has an Inbox purpose, and nothing about it.
-grant select (tenant_id, drive_binding_id, state) on source.folder_binding to aidar_ctx;
-create policy ctx_read on source.folder_binding for select to aidar_ctx using (true);
-grant usage on schema source to aidar_ctx;
+-- that hands out jobs sees for that only which folder has an Inbox purpose (granted in the migration before).
 grant create on schema ops to aidar_ctx;                                  -- only until the end of this migration
 
 set local role aidar_ctx;
