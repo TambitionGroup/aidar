@@ -9,7 +9,7 @@ const pg = createRequire(join(process.cwd(), "package.json"))("pg");
 const load = (path) => import(pathToFileURL(join(process.cwd(), path)).href);
 // Registers that describe the version itself. Every migration may change them.
 const REGISTERS = ["ops.schema_migration", "ops.export_object"];
-// The one value that a migration fills on purpose: 0050 gives an empty start to each connected mail and calendar source.
+// The one value that a migration fills on purpose: 0034 gives an empty start to each connected mail and calendar source.
 const FILLED = {
   "source.coverage": {
     column: "slots_from",
@@ -72,6 +72,12 @@ async function add(c, file) {
   await seedReviewDay(c, owner);
   await seedMeetings(c, owner);
   await seedAnswers(c, owner);
+  // 0033 computes a digest for each identity, and the seeds make none.
+  for (const [name, actor] of Object.entries(actors))
+    await c.query(
+      "insert into access.identity (issuer, subject, account_id) values ('https://issuer.example', $1, $2)",
+      [name, actor.account],
+    );
   // 0025 adds columns to runs, and the seeds make none.
   await c.query(
     `insert into ops.run (tenant_id, owner_account_id, domain, kind, trigger, origin, zone, ended_at, status)
@@ -91,6 +97,21 @@ async function add(c, file) {
     .join(", ")}`;
 }
 
+/** The digest that 0033 adds to each identity. It is a new column, so the comparison of the old ones does not see it. */
+async function checkDigests(c) {
+  const { rows } = await c.query(
+    "select 1 from pg_attribute where attrelid = 'access.identity'::regclass and attname = 'digest' and not attisdropped",
+  );
+  if (rows.length === 0) return null;
+  const counted = await c.query(
+    `select count(*)::int as n,
+       (count(*) filter (where digest is distinct from sha256(convert_to(issuer || chr(10) || subject, 'UTF8'))))::int as wrong
+     from access.identity`,
+  );
+  const { n, wrong } = counted.rows[0];
+  return { wrong: wrong > 0 || n === 0, text: `the new digest is right in ${n} identities` };
+}
+
 /** The rows as they should stand after the upgrade, when the new version holds the filled value at all. */
 function expected(name, before, after, said) {
   const rule = FILLED[name];
@@ -101,7 +122,7 @@ function expected(name, before, after, said) {
   const count = filled.filter((row, i) => row[rule.column] !== before[name][i][rule.column]).length;
   const empty = (rows) => rows.filter((row) => row[rule.column] === null).length;
   if (count === 0 || empty(after[name] ?? []) === empty(before[name])) return before[name];
-  said.push(`${name}.${rule.column} filled as intended in ${count} rows`);
+  said.push(`${name}.${rule.column} is the one change, filled as intended in ${count} rows`);
   return filled;
 }
 
@@ -110,7 +131,9 @@ async function compare(c, file) {
   const said = [];
   const { tables } = await lift(c);
   const after = await contents(c, tables);
+  const digests = await checkDigests(c);
   await c.query("rollback");
+  if (digests) said.push(digests.text);
   const changed = Object.keys(before).filter((name) => {
     const old = expected(name, before, after, said);
     if (old.length !== (after[name] ?? []).length) return true;
@@ -121,10 +144,9 @@ async function compare(c, file) {
       .sort()
       .some((text, i) => text !== now[i]);
   });
+  if (digests?.wrong) changed.push("access.identity.digest");
   if (changed.length > 0) process.exitCode = 1;
-  return changed.length > 0
-    ? `changed: ${changed.join(", ")}`
-    : [`${sizes(before)} are unchanged`, ...said].join(", except ");
+  return changed.length > 0 ? `changed: ${changed.join(", ")}` : [`${sizes(before)} are unchanged`, ...said].join("; ");
 }
 
 const c = new pg.Client({ connectionString: process.env.AIDAR_DB_URL });
