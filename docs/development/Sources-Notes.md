@@ -11,7 +11,7 @@ The Owner approved stage 3 on 1 January 2027. This thread has the side of the ex
 | XO-08 Mail reading on request | Done, with the final migration 0050. Review passed in round 1 of 3 at 741a3ff (L220 to L224 logged), full GitHub run passed at 741a3ff. Neon test project: PASSED, run 53166511154 |
 | XO-04 Brief author and Watch, PA-03 Morning Brief | Done, one delivery, with the final migrations 0051 to 0053. Review passed in round 3 of 3 at e400208 (L225 to L231 logged). On GitHub the full run passed at e400208 and the page tests at 4b841e7, after a correction of their helper. Neon test project: PASSED at a12d2fc, run 53173951869 |
 | XO-02 Mail operators | Done, with the final migrations 0054 and 0055. Review passed in round 2 of 3 and the full GitHub run passed, both at 47e0566. Round 1 at 3a70e58 found one blocker (B22). Neon test project: PASSED at b39f285, run 53176805587 |
-| XO-03 Calendar reading | Written, with the provisional migration 0076. Review, full GitHub run and Neon test project: NOT_RUN |
+| XO-03 Calendar reading | Written, with the provisional migration 0076. Review rounds 1 and 2 of 3 did not pass (B23 and B24, then B25), all three corrected, round 3 is open. Full GitHub run passed at b44b0c7, before B25 was corrected. Waits for PA-02 part A before it joins. Neon test project: NOT_RUN |
 | XO-05 | Not begun |
 
 ### XO-08 Mail reading on request
@@ -173,9 +173,14 @@ Logged for the next version, none blocking as far as this thread can judge:
 
 Review round 1 (1d22cf1, pull request 27, issuecomment-8288088908) did not pass. Corrected:
 
-- B23: a look-up for an earlier list, which came after a newer list had begun or ended partial, ended entries while the question to the person was open. Only the complete list that stands now decides what ends. An answer about an earlier list still counts for its own entry, as a reading.
+- B23: a look-up for an earlier list, which came after a newer list had begun or ended partial, ended entries while the question to the person was open. Only the complete list that stands now decides what ends. An answer about an earlier list changes nothing and counts as the same.
 - B24: an entry that stayed after it was gone or cancelled, because an open item, a case or a person needs it, never followed its calendar again. The reading now keeps the earlier values beside `present: false`, so the event, its item and its reminder follow when the entry is listed again.
-- Settled with them, log N302 of pull request 2: a near list that comes after a wider one does not answer the question of the wider one and ends no entry after its own last day.
+- Settled with them, log N302 of pull request 2: a near list that comes after a wider one does not answer the question of the wider one and ends nothing while that question is open.
+
+Review round 2 (b44b0c7, pull request 27, issuecomment-8288322052) closed B23 and B24 and did not pass on one more:
+
+- B25: with a question open, the full list of the next day ended the entries of the day before, which it does not hold, and closed the question. A list now answers the question only when it holds every day of it, from the first to the last.
+- L244, a consequence for the next version: as the list of a later day never holds the first day, no later list ends anything until the person answers or the entries are listed again. Entries that were really removed in the meantime are added to `would_end`, while `held` and `listed` stay those of the reading that asked. The safe side was chosen: Aidar may show an entry too long, and never takes one away unasked.
 
 For other threads:
 
