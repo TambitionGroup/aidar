@@ -338,6 +338,39 @@ Run on GitHub at commit b9b832d, 1 January 2027 UTC, workflow run 53099195142. C
 
 Not covered on Neon: the functions of 0039. The run applies them and does not call them. The database tests of PR 10 cover them on a local database. An upload to a real Google Drive is NOT_RUN.
 
+### Repeat with the closure of an account and the daily run of DD-04
+
+Run on GitHub at commit 7661a8b, 1 January 2027 UTC, workflow run 53102752820. Code under test: commit c053d13 of PR 10, with the new migrations 0040 to 0044. Its full run on GitHub, 53099808156, passed before. A later fix commit needs a repeat.
+
+| Part | Upgrade from f9bbe61 | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Role aidar_eraser, made by the project default owner with the command add-eraser | PASSED, before the new bootstrap and the new migrations | Not needed, the bootstrap makes the role |
+| Migrations | PASSED, 0002 to 0039 with the old version, then 0040 to 0044 with the new one | PASSED, 0002 to 0044 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 26 of 26 before and after | PASSED, 26 of 26 |
+| Rows of the old version | PASSED, 265 rows in 53 tables are unchanged | Not applicable |
+| Cases with many rows, 5 tests | Not run | PASSED, 5 of 5 |
+
+The upgrade adds five jobs of the kind rebuild, one for each active workspace, and the column ops.job.ended_at, which is empty in the 12 old rows. Both are intended. The comparison accepts exactly these jobs and reports any other difference.
+
+An upgrade needs add-eraser first. A local rehearsal without it stopped twice: the new bootstrap refused the roles, and migration 0040 found no role aidar_eraser.
+
+Time of api.expire_rows for 50,000 rows of report.event_index, the most it removes in one statement. The limit is 8,000 ms.
+
+| Run on Neon | 50,000 rows | The rest, in the next call |
+| --- | --- | --- |
+| First | 372 ms | 143 ms |
+| Second | 401 ms | 147 ms |
+| Third | 430 ms | 147 ms |
+| Fourth | 414 ms | 146 ms |
+
+One of 20 local runs took 4,888 ms for the same call, the others 0.4 to 1 second. The cause was not found, and the slow run did not come back, also not with a new database and an empty file cache. It stayed below the limit.
+
+Two runs before this one failed because of the test script, not because of the code under test. Run 53101929361 passed the upgrade and then reached the limit of ten branches before the fresh install. Run 53102435462 passed all five cases with many rows but counted them against the whole suite. The script now deletes each temporary branch after it passed, and counts only the chosen tests.
+
+Not covered on Neon: the other functions of 0040 to 0044. The run applies them and does not call them. The database tests of PR 10 cover them on a local database.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
