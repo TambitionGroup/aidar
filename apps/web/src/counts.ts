@@ -37,6 +37,25 @@ export function memberships(rows: { rank: number; buckets: string[] }[]) {
 export const sameContent = <Copy extends { data: unknown }>(a: Copy, b: Copy): boolean =>
   JSON.stringify(a.data) === JSON.stringify(b.data);
 
+type Listed = { last_visit_at: string | null; since_last_visit: { total: number; rows: unknown[] } };
+/** What the person had before them when this visit was told to the service. `at` is null until it has answered. */
+export type Visit = { at: string | null; changes: Listed };
+/**
+ * From then on the service lists only what is newer. Until the visit ends, the earlier list stays below the newer one.
+ * A later time than the one of this visit comes from another open page: then the list of the service stands alone.
+ */
+export function throughVisit<Copy extends { data: { changes?: Listed | undefined } }>(
+  home: Copy,
+  visit: Visit | null,
+): Copy {
+  const { changes } = home.data;
+  if (!visit || !changes || changes.last_visit_at === visit.changes.last_visit_at) return home;
+  if (visit.at !== null && Date.parse(changes.last_visit_at ?? "") !== Date.parse(visit.at)) return home;
+  const [newer, held] = [changes.since_last_visit, visit.changes.since_last_visit];
+  const both = { total: newer.total + held.total, rows: [...newer.rows, ...held.rows] };
+  return { ...home, data: { ...home.data, changes: { ...visit.changes, since_last_visit: both } } };
+}
+
 type Dated = {
   due: string | null;
   state: string;

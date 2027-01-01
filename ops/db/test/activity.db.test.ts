@@ -2,6 +2,7 @@
 // who did it. No content, no value, and nothing that belongs to somebody else alone.
 import { createHash, randomUUID } from "node:crypto";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { seedContacts, seedMeetings, seedReviewDay } from "./northwind-seed.ts";
 import { type Actor, grantHealth, idOf, put } from "./seed.ts";
 import { type Places, seedSources } from "./slice-seed.ts";
 import { callApi, connectClient, keepSessions, useDatabase } from "./suite.ts";
@@ -230,9 +231,12 @@ describe("runs", () => {
     const open = { ended_at: null, status: "running" };
     await ran("2027-02-11T09:00:00-05:00", { ...open, slot_local_date: "2027-02-11", slot_local_time: "09:00" });
     await ran("2027-02-12T09:00:00-05:00", { ...open, slot_local_date: "2027-02-12", slot_local_time: "09:00" });
+    // A job of Aidar ends by itself, however long it takes.
+    await ran("2027-02-10T09:00:00-05:00", { ...open, origin: "job", slot_local_date: "2027-02-10" });
     expect((await rows<Run>("runs")).map((run) => [run.slot?.date, run.state, run.ended_at])).toEqual([
       ["2027-02-12", "running", null],
       ["2027-02-11", "partial", null],
+      ["2027-02-10", "running", null],
     ]);
   });
 
@@ -331,8 +335,10 @@ describe("exceptions", () => {
         ...{ connection_id: null, source_ref: null },
       }),
     ];
+    // A message without an event has no amount to choose, so its line is closed like the others.
+    const held = await failed({ kind: "held_message", object_kind: "message", reason: "instance_unknown" });
     const { data } = await read<Line>("exceptions");
-    expect(data.open).toBe(5);
+    expect(data.open).toBe(6);
     const line = (of: string) => data.rows.find((row) => row.id === of);
     expect(line(plain)).toMatchObject({
       ...{ row_version: 1, kind: "failed_read", object_kind: "inbox", record_id: null, source_alias: GMAIL },
@@ -345,6 +351,7 @@ describe("exceptions", () => {
     });
     // The event of this line is not there any more, so nothing opens.
     expect(line(waits)).toMatchObject({ answer: "waiting_amount", reason: "order_unknown", record_id: null });
+    expect(line(held)).toMatchObject({ answer: "close", object_kind: "message" });
     expect(line(refused)).toMatchObject({ answer: "close", object_kind: "submit_event", reason: "conflict_key" });
     expect(line(job)).toMatchObject({ answer: "close", reason: "rebuild", next_action: "next.review_job" });
   });
@@ -477,10 +484,12 @@ describe("audit", () => {
     await noted("submit_event", { object_kind: "request", outcome: "denied", reason_code: "not_writer" });
     await noted("access_denied", { object_kind: "getHome", outcome: "denied", reason_code: "forbidden" });
     await noted("client_revoked", { object_kind: "client_grant", reason_code: "refresh_reused" });
+    await noted("sign_in", { object_kind: "account", reason_code: "created" });
     const seen = (await rows<Audit>("audit")).map((row) => [row.action, row.object_kind, row.outcome, row.reason]);
     expect(seen.sort()).toEqual([
       ["access_denied", "request", "denied", "forbidden"],
       ["client_revoked", "client_grant", "committed", "refresh_reused"],
+      ["sign_in", "account", "committed", null],
       ["submit_event", "request", "denied", "not_writer"],
     ]);
   });
@@ -509,6 +518,31 @@ describe("audit", () => {
     ]);
   });
 
+  it("takes only the person and their clients for the person", async () => {
+    await noted("sign_in", { object_kind: "account" });
+    await noted("closure_requested", { object_kind: "closure_request", principal_kind: "job" });
+    expect((await rows<Audit>("audit")).map((row) => [row.who.kind, row.who.self]).sort()).toEqual([
+      ["job", false],
+      ["user", true],
+    ]);
+  });
+
+  it("leaves out the answer to a statement of a note that was withdrawn", async () => {
+    await seedReviewDay(db.admin, a);
+    await seedContacts(db.admin, a);
+    await seedMeetings(db.admin, a, 1);
+    await db.admin.query("delete from ops.audit_event");
+    const { rows: claims } = await db.admin.query(
+      "select c.claim_id, r.evidence_id from life.meeting_claim c join source.meeting_revision r using (meeting_revision_id) limit 1",
+    );
+    await noted("review_claim", { object_kind: "claim", object_id: claims[0].claim_id });
+    expect((await rows<Audit>("audit")).map((row) => row.action)).toEqual(["review_claim"]);
+    await db.admin.query("update source.evidence set availability = 'revoked' where evidence_id = $1", [
+      claims[0].evidence_id,
+    ]);
+    expect(await rows<Audit>("audit")).toEqual([]);
+  });
+
   it("leaves out what refers to a source that was withdrawn (DD-O2)", async () => {
     const source = { binding: id("SRC-A-GMAIL"), message_ref: "m-renewal", revision: "1", received_at: AT };
     const quote = { amount: "1400.00", currency: "CAD" };
@@ -530,5 +564,27 @@ describe("audit", () => {
     await db.admin.query("update source.evidence set availability = 'revoked' where message_ref = 'm-renewal'");
     expect(await shown()).toEqual([]);
     expect((await db.admin.query("select 1 from ops.audit_event")).rowCount).toBe(1);
+
+    // A second message about the same record keeps it, and a line goes with the message that it is about.
+    const other = { ...input, source: { ...source, message_ref: "m-renewal-2" } };
+    const next = { ...write(other), input: other };
+    await callApi(db.app, ["client", operator, "mcp:submit_event"], "api.submit_event", next, {
+      now: AT,
+      mode: "write",
+    });
+    await db.admin.query("delete from ops.audit_event");
+    const evidence = async (message: string) =>
+      (await db.admin.query("select evidence_id from source.evidence where message_ref = $1", [message])).rows[0]
+        .evidence_id as string;
+    const { rows: known } = await db.admin.query(
+      "select x.event_id from life.event_evidence x join source.evidence e using (evidence_id) where e.message_ref = 'm-renewal'",
+    );
+    await noted("event_corrected", { object_id: known[0].event_id });
+    for (const message of ["m-renewal", "m-renewal-2"])
+      await noted(`line_${message.slice(-1)}`, {
+        object_kind: "exception",
+        object_id: await failed({ evidence_id: await evidence(message) }),
+      });
+    expect((await rows<Audit>("audit")).map((row) => row.action).sort()).toEqual(["event_corrected", "line_2"]);
   });
 });

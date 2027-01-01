@@ -232,6 +232,19 @@ describe("what changed since then", () => {
     await db.admin.query("update source.evidence set availability = 'revoked' where message_ref = $1", [gone.message]);
     expect(await since(on(10))).toEqual({ total: 0, rows: [] });
   });
+
+  it("does not show what was recorded and withdrawn in between, and no day counts it", async () => {
+    await visit(on(12, "08:00"));
+    const { event_id } = await send(on(12, "09:00"));
+    expect((await home(on(12))).data.log_summary.entries).toBe(1);
+    await put(db.admin, "life.event_version", {
+      ...{ tenant_id: a.tenant, event_id, version_no: 2, title: "Policy renewal", state: "withdrawn" },
+      ...{ change_key: "event.withdrawn", reason: "Entered twice", actor: a.account, actor_kind: "user" },
+      recorded_at: on(12, "10:00"),
+    });
+    expect(await since(on(12))).toEqual({ total: 0, rows: [] });
+    expect((await home(on(12))).data.log_summary.entries).toBe(0);
+  });
 });
 
 describe("the log of today on Home", () => {
@@ -274,6 +287,16 @@ describe("the counts that are kept", () => {
     expect(counts[1]).toMatchObject({ counts: now, coverage_complete: expect.any(Boolean) });
     expect(now.due_today?.value).toBe((counts[0]?.counts.due_today?.value ?? 0) + 1);
     expect(await kept(on(16)), "another day has its own").toEqual([]);
+  });
+
+  it("keeps them again when only the coverage became another one", async () => {
+    const day = (time: string) => on(17, time);
+    await visit(day("08:00"));
+    await db.admin.query(
+      "update report.projection_history set coverage_complete = not coverage_complete where kind = 'home'",
+    );
+    await visit(day("09:00"));
+    expect((await kept(day("10:00"))).map((c) => utc(c.at))).toEqual([utc(day("08:00")), utc(day("09:00"))]);
   });
 
   it("gives them only to a person who sees the same things now", async () => {

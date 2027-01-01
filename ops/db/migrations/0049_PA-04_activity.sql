@@ -4,6 +4,8 @@
 -- 2. What belongs to one person alone is shown to this person alone: the runs of their clients, signing in and out, their
 --    clients and writers, and what was refused to them.
 -- 3. An audit row that refers to a withdrawn source is kept and not shown (Data Design, DD-O2).
+-- 4. A request no longer compiles its plans. The plans are large and the work is small: compiling took nine tenths of the
+--    time of Home and of the Daily Log.
 
 grant create on schema access to aidar_ctx;
 set local role aidar_ctx;
@@ -14,8 +16,19 @@ language sql stable security definer set search_path = pg_catalog, access, pg_te
   where g.tenant_id = access.ctx_tenant() and g.account_id = access.ctx_actor()
 $$;
 grant execute on function access.own_clients() to aidar_app;
+
+do $do$
+declare
+  c_first constant text := e'\nbegin\n';
+  v_text  text := pg_get_functiondef('access.begin_request(text, bytea, text, bytea[])'::regprocedure);
+begin
+  if array_length(string_to_array(v_text, c_first), 1) <> 2 then raise exception 'begin_request is not as expected'; end if;
+  execute replace(v_text, c_first, c_first || e'  perform set_config(\'jit\', \'off\', true);  -- until the end of this transaction\n');
+end $do$;
 set local role aidar_ddl;
 revoke create on schema access from aidar_ctx;
+
+create index receipt_time on ops.receipt (tenant_id, committed_at);
 
 ------------------------------------------------------------------------------------------------------------------------
 -- Runs
@@ -209,14 +222,15 @@ begin
       where (x.state = 'open', x.first_seen, x.exception_id) < (coalesce(v_mark[3] = '1', true), v_time, v_id) and x.first_seen < v_end
       order by n limit c_page + 1) h;
   elsif v_group = 'receipts' then
-    -- That Home was seen is no action.
+    -- That Home was seen is no action. Here and below the rows come in order first, so that no more than a page is looked at.
     select jsonb_agg(jsonb_build_object('at', h.committed_at, 'id', h.receipt_id, 'row', jsonb_build_object('id', h.receipt_id, 'who', ops.who(h.principal_kind, h.self, h.principal_id),
       'operation', lower(regexp_replace(h.operation, '([A-Z])', '_\1', 'g')), 'code', upper(h.outcome), 'committed_at', h.committed_at)) order by h.committed_at desc, h.receipt_id desc)
     into v_hits from (
-      select r.*, m.self from ops.receipt r cross join lateral (select case r.principal_kind when 'user' then r.principal_id = access.ctx_actor()
+      select r.*, m.self from (select x.* from ops.receipt x where (x.committed_at, x.receipt_id) < (v_time, v_id) and x.committed_at < v_end
+        order by x.committed_at desc, x.receipt_id desc offset 0) r
+      cross join lateral (select case r.principal_kind when 'user' then r.principal_id = access.ctx_actor()
         when 'client' then exists (select 1 from access.own_clients() c where c.client_grant_id = r.principal_id) else false end as self) m
-      where (r.committed_at, r.receipt_id) < (v_time, v_id) and r.committed_at < v_end and (m.self or not ops.is_personal(r.operation))
-        and not (r.operation = 'change_settings' and r.result ? 'last_visit_at')
+      where (m.self or not ops.is_personal(r.operation)) and not (r.operation = 'change_settings' and r.result ? 'last_visit_at')
       order by r.committed_at desc, r.receipt_id desc limit c_page + 1) h;
   else
     -- A token is renewed every hour, which says nothing new. A refused route is a request and not an object.
@@ -225,9 +239,10 @@ begin
       'action', h.action, 'object_kind', case h.action when 'access_denied' then 'request' else h.object_kind end, 'outcome', h.outcome,
       'reason', case when h.outcome <> 'committed' or h.action = 'client_revoked' then h.reason_code end, 'occurred_at', h.occurred_at)) order by h.occurred_at desc, h.audit_id desc)
     into v_hits from (
-      select e.* from ops.audit_event e
-      where (e.occurred_at, e.audit_id) < (v_time, v_id) and e.occurred_at < v_end and e.action <> 'token_issued'
-        and (e.actor = access.ctx_actor() or not ops.is_personal(e.action)) and not coalesce(ops.is_withdrawn(e.object_kind, e.object_id), false)
+      select e.* from (select x.* from ops.audit_event x where (x.occurred_at, x.audit_id) < (v_time, v_id) and x.occurred_at < v_end
+        order by x.occurred_at desc, x.audit_id desc offset 0) e
+      where e.action <> 'token_issued' and (e.actor = access.ctx_actor() or not ops.is_personal(e.action))
+        and not coalesce(ops.is_withdrawn(e.object_kind, e.object_id), false)
       order by e.occurred_at desc, e.audit_id desc limit c_page + 1) h;
   end if;
 

@@ -14,14 +14,14 @@ const map = <Name extends string>(surfaces: Record<Name, Surface>): Record<Name,
 
 const entries = map({
   brief: { path: "/brief", icon: "sunrise" },
-  log: { path: "/log", icon: "list" },
+  log: { path: "/log", icon: "list", built: true },
   sources: { path: "/sources", icon: "cloud", built: true },
   tasks: { path: "/tasks", icon: "calendar", now: "needs_attention" },
   proposals: { path: "/proposals", icon: "swap", now: "approval_needed" },
   monitors: { path: "/monitors", icon: "document" },
   stats: { path: "/stats", icon: "ledger" },
   rules: { path: "/rules", icon: "approval" },
-  activity: { path: "/activity", icon: "refresh" },
+  activity: { path: "/activity", icon: "refresh", built: true },
   settings: { path: "/settings", icon: "people", built: true },
   widget: { path: "/widget", icon: "dot" },
 });

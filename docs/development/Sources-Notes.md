@@ -8,7 +8,7 @@ The Owner approved stage 3 on 1 January 2027. This thread has the side of the ex
 
 | Step | State |
 | --- | --- |
-| XO-08 Mail reading on request | Built with the provisional migration 0070. Independent review, full GitHub run and Neon test project: NOT_RUN |
+| XO-08 Mail reading on request | Done, with the final migration 0050. Review passed in round 1 of 3 at 741a3ff (L220 to L224 logged), full GitHub run passed at 741a3ff. Neon test project: NOT_RUN |
 | XO-04 Brief author and Watch, PA-03 Morning Brief | Not begun |
 | XO-02, XO-03, XO-05 | Not begun |
 
@@ -18,7 +18,7 @@ Built from pull request 2 at b44929a (rows A-82 and A-94, Operator Contracts R10
 
 | Part | Where |
 | --- | --- |
-| `access.operator_task`, `source.read_request`, the press, the state of a request, the claim, the writes of its run, its end | Migration 0070 |
+| `access.operator_task`, `source.read_request`, the press, the state of a request, the claim, the writes of its run, its end | Migration 0050 |
 | The five routes and the tool `claim_mail_read` | `packages/contracts/src/knowledge/mail.ts`, `apps/api/src/mail-reads.ts` |
 | Everything that depends on the vendor | `apps/api/src/task-start.ts` |
 | The pack R10 | `packages/contracts/src/operators/roles.ts`, written to `integrations/operators` |

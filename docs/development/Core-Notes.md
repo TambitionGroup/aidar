@@ -1,6 +1,6 @@
 # Core steps: notes for the reviewer and for the next session
 
-Thread A: DD-01, DD-02, PA-04, PA-02, PA-01, DD-03, DD-04. Baseline: PR 2 at d78508b for DD-01. Synthetic data only.
+Thread A: DD-01, DD-02, DD-03, DD-04, PA-04, PA-02, PA-01. Baseline: PR 2, at the commit that each section names. Synthetic data only.
 
 ## State
 
@@ -16,6 +16,8 @@ Thread A: DD-01, DD-02, PA-04, PA-02, PA-01, DD-03, DD-04. Baseline: PR 2 at d78
 | KD-03 and KD-04 (thread B) | 0038 | Joined at 4ce0e65. Neon passed on 1 January 2027 at 05:37 UTC: upgrade from d93466c and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
 | KD-02 (thread B) | 0039 | Joined at f9bbe61 after review round 1 of 3 and a full GitHub run, both passed. Neon passed on 1 January 2027 at 06:20 UTC: upgrade from 4ce0e65 and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
 | DD-04 | 0040 to 0044, and the change set 0002_DD-04_eraser.sql of the project default owner | Done. Review passed in round 1 of 3, full GitHub run passed, joined at c053d13. Neon passed on 1 January 2027 at 06:51 UTC: upgrade from f9bbe61 and fresh install, 26 conformance tests each |
+| PA-04 | 0045 to 0049 | Done. Review passed in round 1 of 3 and full GitHub run passed, both at 522c30c. Neon: NOT_RUN. Read section PA-04 below |
+| XO-08 (thread B) and UX-02 (thread C) | 0050 | Joined with PA-04. Reviews passed in round 1 and round 2 of 3, full GitHub runs passed at 741a3ff and 88266c6. Neon: NOT_RUN. Notes: Sources-Notes.md and Phone-Health-Notes.md |
 
 ## DD-01
 
@@ -255,6 +257,85 @@ Upgrade: the project default owner runs `add-eraser` of ops/db/src/cli.ts before
 | Neon test project | PASSED at c053d13, run 53102752820, 06:51 UTC on 1 January 2027. Upgrade from f9bbe61 with add-eraser first: 265 rows unchanged, one rebuild job for each of 5 workspaces. Fresh install. api.expire_rows took 372 to 430 ms for 50,000 rows, the limit is 8,000 ms. The other functions of 0040 to 0044 were applied there and not called |
 | Real providers, unattended runs, physical devices | NOT_RUN |
 
+## PA-04
+
+Built from PR 2 at ce305515: Data Design 09 (An amount that waits for a person), 12 (Daily Log), 17 (report.daily_log), API contract 05A (GET /daily-log, GET /activity, POST /events/{id}/waiting-amounts) and 05B (GET /home, PATCH /settings), DD-O2, index rows A-22, A-75 and A-96 as far as they concern the log. Plan: one entry for each business change, corrections append, no held amount without a line, every line can be answered.
+
+| Part | Migration | Tests |
+| --- | --- | --- |
+| The words of certainty, and report.log_change, the one writer of report.daily_log | 0045 | daily-log.db.test.ts |
+| Which amount stands, which waits, the question, the answer of the person, HELD with reason and resend | 0046 | amounts.db.test.ts, slice.handler.test.ts |
+| GET /daily-log: the entries of a day, the six outcomes of the evening, the counts of Home that were kept | 0047 | daily-log.db.test.ts |
+| The last visit for each kind of device, what changed since then, the counts and the log of today on Home | 0048 | last-visit.db.test.ts |
+| GET /activity: runs, exceptions, receipts, audit | 0049 | activity.db.test.ts |
+| A word in en and zh-CN for each value that a function writes into a run, an exception, a receipt or an audit row | none | words.db.test.ts reads the functions and fails for a value without a word |
+| A request does not compile its plans. Home took 340 ms and takes 46, the Daily Log 340 and takes 30 (local database, day of FX-DAY-0212) | 0049 | context.db.test.ts |
+
+| No. | Decision or difference of PA-04: an amount that waits | Reason |
+| --- | --- | --- |
+| 1 | One mail is one source, however often it is read: connection and message reference. source_revision only counts readings | Otherwise a second reading of one mail would compete with the first one by time |
+| 2 | A message that was known before and is read again with the same figure is unchanged, also after the decision. With another figure it waits with the reason other_amount_in_message, and a time does not settle that | Only a person can say which reading is right |
+| 3 | A message that names the standing amount is support. After a decision or a correction a message without another figure leaves a line that the person closes, and no row that waits | There is nothing to choose between |
+| 4 | When the source of the standing amount is withdrawn, the latest usable amount stands. An amount that a person turned down never comes back by itself | Data Design 09 names the quote that was taken last and not what follows its end |
+| 5 | The time of the choice of a person counts as the time of the amount that was chosen | A later mail still wins, an older one does not |
+| 6 | A question belongs to one message and one renewal. One line stands for two renewals of one message when neither fits one event | The message is all that is known then |
+| 7 | A file has no time of its own. It counts with the time at which Aidar saw it, and as not later than that | The time of a file is the time of its last change, not of its offer |
+| 8 | Lines of the kinds refused_write and held_message from before this step stay as they are | They have an answer already: close |
+
+| No. | Decision or difference of PA-04: Daily Log and Home | Reason |
+| --- | --- | --- |
+| 9 | certainty: said or decided in Aidar is stated, read from a source is evidenced, told through an AI client is reported | Data Design 17. Old rows are changed by 0045: verified becomes stated or evidenced, by who wrote it |
+| 10 | occurred_at is the time of the source, or empty. business_date is the local day on which Aidar learned of it | The day of the log has to stay the same for ever |
+| 11 | An entry whose sources are all withdrawn is not listed. An entry of an event that was withdrawn is listed with that note and not counted | DD-O2, LOG-02 |
+| 12 | Claims and knowledge edges are listed as review | The five kinds of the contract name no other |
+| 13 | An open item whose only active reminder is on a later day counts as deferred | PA-02 brings more ways to put off an item and may make this sharper |
+| 14 | The six outcomes are given for today only. total and outcomes are of the whole day, also when a kind is asked for | The state of an item on an earlier day is not stored |
+| 15 | GET /home writes nothing. PATCH /settings moves the last visit to the instant of the Home that was shown, never back, and keeps the counts when they differ from the ones before | A reading must not change what the next reading shows |
+| 16 | The last visit is kept for each account and kind of device. GET /home takes device_class, and without it the latest of all kinds counts | Two devices must not hide news from each other. The parameter is an addition to 05B |
+| 17 | Kept counts are given back only to the same account with the same rights to health | The figures would tell what was hidden |
+| 18 | The own decisions of the person are no news, what a client of theirs recorded is | HOME-03 |
+| 19 | PATCH /settings writes no audit row. Its receipt is left out of Activity when it only moved the last visit | It would be one row for each look at Home |
+| 20 | record_id of a change can be null, and each item of an outcome carries next_action | A knowledge edge has no page of its own. The phone needs a right link |
+
+| No. | Decision or difference of PA-04: Activity | Reason |
+| --- | --- | --- |
+| 21 | A run that belongs to another person is not in the list. One without an owner is | A run of a client says what its person has connected |
+| 22 | A run of an external reader that was never closed is partial as soon as its day is over, with an empty end | Nobody can say that it was whole. Stored as running |
+| 23 | Figures are sums over folders. Pages of a provider are left out | They say nothing to a person |
+| 24 | Unattended counts complete scheduled passes in a row for each kind within 35 days. A run that still goes on neither counts nor breaks the row | REL-05 asks for three |
+| 25 | until is the last local day shown. Runs go by the day of their slot, exceptions by first seen, receipts and audit by their time | One meaning for all four groups |
+| 26 | Signing in and out, clients, tokens, writers and refused routes are shown only to their person | The other members have no use for them |
+| 27 | token_issued is left out | A client renews its token every hour |
+| 28 | The reason of an audit row is given when something was held or refused, or a client was revoked | In the other cases the action says it |
+| 29 | An audit row about a source, event, claim or exception that was withdrawn is kept and not shown | DD-O2 |
+
+| No. | Logged, not built | Needed by |
+| --- | --- | --- |
+| PA04-1 | An audit row of a client names the account and not the grant, so Activity cannot say which client it was | Next version, with a column on ops.audit_event |
+| PA04-2 | A sweep of a drive has no owner, so another member of the workspace sees that it ran and its figures | Before a second person uses a workspace |
+| PA04-3 | The filters, markers and the items that were not eligible of a run (UX 21.4) are not in the contract | Next version |
+| PA04-4 | The list of runs for each client over several days (N108) | KD-09 |
+| PA04-5 | The entries brief, changes.since_brief and the Watch of the evening on Home | PA-03, thread B |
+| PA04-6 | The group completed of the outcomes needs an entry of the log when an item is closed. Closing an item is PA-02 | PA-02 |
+| PA04-7 | Activity puts all receipts or audit rows of a workspace in order before it takes a page: 66 and 94 ms with 100,000 rows each. In the other form one plan took more than 8 seconds while the table had no statistics | When a workspace holds more than 500,000 rows |
+| PA04-8 | With 50,000 entries of the log and 144 a day Home takes 320 ms and the Daily Log 290 | If such days are seen in use |
+| PA04-9 | Review, L1: while the source of an amount is out of scope, another amount can stand without a question, and it still stands when the source returns. Data Design 09 rule 2 does not say what applies while a source is on hold | Before a real drive is connected |
+| PA04-10 | Review, L2: Activity shows every member of a workspace the receipts and audit rows of an account closure and the refused writes of another member's client | Before a second person uses a workspace, with PA04-2 |
+| PA04-11 | Review, L3: an entry written before a Home was read and committed after it is older than the visit which that Home sets, so since_last_visit never lists it. It stays in the Daily Log | Next version |
+
+| Check of PA-04 | Result |
+| --- | --- |
+| Related tests during the step | PASSED |
+| Upgrade of a database with rows, from 0044 to 0049 | PASSED, 373 rows in 35 tables. The differences are the words of certainty and the new empty columns of life.event_evidence |
+| Mutation checks | 73 deliberate errors in the migrations 0045 to 0049, one at a time. 46 were found by the tests as they were. New and extended cases and the marker tests found 24 more. 3 are left: the words of certainty of old rows are seen only in the upgrade check, and two have no effect on a result (an active reminder of today is never in the group deferred, and the row policy of ops.config repeats the condition on the account) |
+| Projects L1, L2 and L3, full local run | PASSED, 2,302 of 2,302, 16:08 UTC on 1 January 2027 |
+| Project L4, interface | PASSED, 199 tests |
+| Type check, lint, scan, contracts, fixtures, build | PASSED |
+| Independent review | PASSED in round 1 of 3 at 522c30c, 16:24 UTC on 1 January 2027, no blocking finding. 900 random histories of amounts ran without a violation |
+| Full GitHub run | PASSED at 522c30c |
+| Neon test project | NOT_RUN |
+| Real providers, unattended runs, physical devices | NOT_RUN |
+
 ## Next action
 
-Stage 2 is complete for thread A. Stage 3 starts only after the Owner has approved it. Its first steps here are PA-04, PA-02 without the calendar and task changes, and PA-01. The points that each of them has to settle first stand in the tables "Logged, not built" above.
+Stage 3 was approved on 1 January 2027. Order here: PA-04, PA-02 with the calendar and task changes, PA-01. Then stop for the Owner gate. The points that each of them has to settle first stand in the tables "Logged, not built" above.

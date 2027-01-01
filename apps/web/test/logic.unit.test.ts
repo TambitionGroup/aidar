@@ -1,6 +1,6 @@
 // W-05: the rules of the interface that need no browser. Synthetic values only.
 import { describe, expect, it } from "vitest";
-import { countView, firstUse, lateness, memberships, sameContent } from "../src/counts.ts";
+import { countView, firstUse, lateness, memberships, sameContent, throughVisit } from "../src/counts.ts";
 import { formatDate, formatDay, formatMoney, formatPercent, formatTime, zoneName } from "../src/format.ts";
 import { bestLocale } from "../src/locale.ts";
 import { nextCheck } from "../src/refresh.ts";
@@ -204,5 +204,29 @@ describe("the language", () => {
     const phrase = { key: "why.waiting_on_review", params: { party: "Body shop", review_on: "2027-04-15" } };
     expect(text.phrase(phrase)).toBe("Waiting for Body shop. Look again on Thu 15 Apr 2027.");
     expect(text.phrase({ key: "why.of_a_later_release" })).toBe("");
+  });
+});
+
+describe("the list of what changed, during one visit", () => {
+  const home = (last_visit_at: string | null, rows: string[], total = rows.length) => ({
+    data: { changes: { last_visit_at, since_last_visit: { total, rows } } },
+  });
+  const [before, now, later] = ["2027-02-11T23:20:00Z", "2027-02-12T12:00:00Z", "2027-02-12T13:00:00Z"];
+  const visit = (at: string | null) => ({ at, changes: home(before, ["old"], 9).data.changes });
+  it("keeps what was there when the visit was told, below what came since", () => {
+    const both = home(before, ["new", "old"], 10);
+    expect(throughVisit(home(now, ["new"]), visit(now))).toEqual(both);
+    // The same moment in another offset, and a visit whose answer is still on its way.
+    expect(throughVisit(home("2027-02-12T07:00:00-05:00", ["new"]), visit(now))).toEqual(both);
+    expect(throughVisit(home(now, ["new"]), visit(null))).toEqual(both);
+  });
+  it("leaves the answer alone when the service did not move the visit, or another page moved it", () => {
+    for (const [answer, held] of [
+      [home(before, ["new", "old"]), visit(null)],
+      [home(later, ["new"]), visit(now)],
+      [home(now, ["new"]), null],
+      [{ data: {} }, visit(now)],
+    ] as const)
+      expect(throughVisit(answer, held)).toBe(answer);
   });
 });

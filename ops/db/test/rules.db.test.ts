@@ -169,6 +169,20 @@ describe("who may save and decide", () => {
     await grantHealth(db.admin, a, a, child, "health.write");
     expect(await decide(rule_id, 1, "pause")).toMatchObject({ data: { row_version: 2, status: "paused" } });
   });
+  it("is nobody who may add to the health data and not read it", async () => {
+    const { data } = await create({ what: "Compare with the last result.", concerns_health_of: child, activate: true });
+    const ended = `update access.grant set state = 'revoked'
+      where tenant_id = $1 and grantee_account_id = $2 and subject_id = $3 and purpose = 'health.read' and state = 'active'`;
+    await db.admin.query(ended, [a.tenant, a.account, child]);
+    expect(await rule(data.rule_id)).toBeUndefined();
+    for (const version of [1, 7]) {
+      expect(await decide(data.rule_id, version, "pause")).toEqual({ outcome: "not_found" });
+      expect(await change(data.rule_id, version, { what: "x" })).toEqual({ outcome: "not_found" });
+    }
+    expect(await create({ what: "x", concerns_health_of: child })).toEqual({ outcome: "denied" });
+    await grantHealth(db.admin, a, a, child, "health.read");
+    expect(await rule(data.rule_id)).toMatchObject({ row_version: 1, status: "active" });
+  });
   it("shows the name of another person who activated a rule", async () => {
     const { data } = await create({ what: "From the owner.", concerns_health_of: a.self, activate: true });
     const other = (db.seed.actors["U-B1"] as Actor).account;
@@ -200,6 +214,25 @@ describe("the next version", () => {
       revisions: [{ row_version: 1, words: "Old words.", status: "active", reason: "Clearer" }],
     });
     expect((await given(plain)).rules).toMatchObject([{ row_version: 2, words: "New words." }]);
+  });
+  it("carries the name of who changed an active rule", async () => {
+    const { data } = await create({ what: "Words of the other member.", activate: true });
+    await db.admin.query("update ops.rules set activated_by = $1", [(db.seed.actors["U-B1"] as Actor).account]);
+    expect((await rule(data.rule_id)).activated_by).toBe("Second Member");
+    await change(data.rule_id, 1, { what: "My words." });
+    expect((await rule(data.rule_id)).activated_by).toBeNull();
+  });
+  it("leaves a trace of who saved, changed and decided", async () => {
+    const { data } = await create({ what: "Text." });
+    await change(data.rule_id, 1, { what: "Other text." });
+    await decide(data.rule_id, 2, "activate");
+    const { rows } = await db.admin.query(
+      "select action, outcome, actor from ops.audit_event where object_id = $1 order by occurred_at, action",
+      [data.rule_id],
+    );
+    const actions = rows.map((row) => row.action).sort();
+    expect(actions).toEqual(["change_rule", "create_rule", "decide_rule"]);
+    expect(new Set(rows.map((row) => `${row.outcome} ${row.actor}`))).toEqual(new Set([`committed ${a.account}`]));
   });
   it("names the present version when another one was meant", async () => {
     const { data } = await create({ what: "Text." });
@@ -360,6 +393,12 @@ describe("the limits of a monitor", () => {
 });
 
 describe("one monitor", () => {
+  it("is no rule in get_context and takes the place of none", async () => {
+    await monitor([limit("L1", term("90"), null)]);
+    await create({ what: "Short sentences.", activate: true });
+    const { rules, rules_left_out } = await given(plain);
+    expect([rules.map((r: Any) => r.words), rules_left_out]).toEqual([["Short sentences."], 0]);
+  });
   const read = async (id: string, session = a.session): Promise<Any> =>
     callApi<Any>(db.app, ["user", session, "rest:getMonitor"], "api.get_monitor", { id }, { now: NOW });
   it("has its terms as they are now and its values as they were stored", async () => {

@@ -173,6 +173,25 @@ describe("another account", () => {
     await page.goBack();
     await page.getByText(SIGN_IN).waitFor();
   });
+  it("ends the session of a person who is still signed in on this phone", async () => {
+    const other = (await newPerson(stack)).browser;
+    const { page } = await refused("google", GOOGLE, {}, other);
+    await page.getByRole("button", { name: "Use another account" }).tap();
+    await page.getByRole("link", { name: "Continue with Google" }).waitFor();
+    expect(await page.locator("nav.tabs").count()).toBe(0);
+    expect(await starts(page)).toEqual(["account", "account"]);
+    await page.reload();
+    await page.getByRole("link", { name: "Continue with Google" }).waitFor();
+  });
+  it("stays on the page and says so when that session could not be ended", async () => {
+    const other = (await newPerson(stack)).browser;
+    const { page, context } = await refused("google", GOOGLE, {}, other);
+    await context.route("**/api/v1/session/logout", (route) => route.abort());
+    await page.getByRole("button", { name: "Use another account" }).tap();
+    await page.getByRole("alert").waitFor();
+    expect(await page.locator(".account").innerText()).toBe(GOOGLE);
+    expect(await page.locator("nav.tabs").count()).toBe(0);
+  });
   it("is no longer asked for after the next sign-in", async () => {
     const { page, signInWithGoogle } = await refused("google", GOOGLE);
     await page.getByRole("button", { name: "Use another account" }).tap();

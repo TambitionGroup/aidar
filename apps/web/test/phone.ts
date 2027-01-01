@@ -199,6 +199,9 @@ export const overflow = (page: Page): Promise<string[]> =>
     const found: string[] = [];
     for (const element of document.querySelectorAll<HTMLElement>("body *")) {
       if (element.closest(".visually-hidden, .skip, .art, svg *")) continue;
+      // At the largest sizes the heads of a table are only there for a screen reader: each value carries its own.
+      const head = element.closest("thead");
+      if (head && getComputedStyle(head).clipPath !== "none") continue;
       // The number of an account is no figure and no word. It takes as many lines as it needs.
       const breaks = element.closest(".account") !== null;
       const { left, right, width } = element.getBoundingClientRect();
