@@ -7,7 +7,6 @@ export const corePending = {
     "get /api/v1/inbox",
     "get /api/v1/series",
     "get /api/v1/briefs/{date}",
-    "get /api/v1/daily-log",
     "post /api/v1/records/similar",
     "post /api/v1/records",
     "post /api/v1/records/{kind}/{id}/versions",

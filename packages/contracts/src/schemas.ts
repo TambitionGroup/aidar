@@ -40,6 +40,7 @@ export {
   Envelope,
   ErrorResult,
   Id,
+  LocalDate,
   Locale,
   PAGE_SIZE,
   Provider,
