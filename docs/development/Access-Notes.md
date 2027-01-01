@@ -38,7 +38,7 @@ Every value is entered as a Secret in the Cloudflare Dashboard. None stands in t
 
 | Name | Value | When it is missing |
 | --- | --- | --- |
-| `ALLOWED_USERS` | One entry in each line: `google:SUBJECT` or `microsoft:TENANT:SUBJECT`. A comma or a semicolon separates as well | Nobody gets in |
+| `ALLOWED_USERS` | One entry in each line: `google:SUBJECT` or `microsoft:TENANT:SUBJECT`. A comma or a semicolon separates as well. Nothing else may stand in a line: an entry with a name or a comment beside it is invalid and lets nobody in | Nobody gets in |
 | `MICROSOFT_SECRET_EXPIRES` | The last day of the client secret, as YYYY-MM-DD | The first listed account reads on Home that the date is not known |
 | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Entered by the Owner | The Worker serves nothing |
 
@@ -52,6 +52,8 @@ Rules for whoever deploys:
 4. One version serves all traffic. No gradual deployment.
 5. The callback address of the environment must stand in the registration of the provider before the first live sign-in. The Owner adds it, and no address is removed.
 
+6. The service part and the pages (PR 12) go on a deployment only together (F05-3).
+
 ## Evidence
 
 Everything here is simulation: a local PostgreSQL 18 container, synthetic people and simulated providers.
@@ -62,5 +64,19 @@ Everything here is simulation: a local PostgreSQL 18 container, synthetic people
 | Mutation checks: 20 changes, one at a time (the test in the database, the order of the list, the trigger, the former signatures, the reading of the list, the levels of the notice) | 17 were found at once. For the other three (the account of a job when it is claimed, a source as the object of a job, the digest of an identity that is changed) the tests were extended, and now all 20 are found |
 | Upgrade of a database with the rows of the slice, from 0032 to 0033, by the role that migrates | PASSED. 367 rows in 35 tables. Only access.identity changed, in the new column and in row_xid. That is intended (N217) |
 | Interface tests (L4) with the service of this step | PASSED, 152 tests in 7 files |
+| Unit and interface tests (L1, L4) after the pages were joined | PASSED, 624 tests in 29 files |
+| Independent review of the service part, round 1 of 3, at 0f32330 | PASSED, no blocker. GitHub `full` passed at the same commit |
+| Independent review of the pages, round 1 of 3, at 3ac6680 | PASSED |
 | Live sign-in with Google and with Microsoft | NOT_RUN. It belongs to CP-08 |
+
+## Logged by the reviews
+
+| No. | Point | Due |
+| --- | --- | --- |
+| F05-1 | A line of `ALLOWED_USERS` with anything beside the entry is invalid. The settings table above says so now | Before the first list is entered |
+| F05-2 | MCP `ping` and an unknown tool name still answer a removed account, without a database call and without data | CP-03 |
+| F05-3 | The service part without the pages shows nothing to a refused person | Settled: both are joined |
+| F05-4 | A common OAuth client drops its refresh token after `invalid_grant`. A person who is listed again may have to connect that client again | To look at in CP-03 |
+
+The review of the pages uses the numbers F05-1 to F05-3 for other points. They are in Phone-Health-Notes.md.
 

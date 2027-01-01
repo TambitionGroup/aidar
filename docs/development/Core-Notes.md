@@ -8,7 +8,7 @@ Thread A: DD-01, DD-02, PA-04, PA-02, PA-01, DD-03, DD-04. Baseline: PR 2 at d78
 | --- | --- | --- |
 | DD-01 | 0020 to 0026 | Done. Review passed in round 1 of 3, GitHub and Neon passed |
 | KD-01 (thread B), UX-01 and SCR-ALLOW (thread C) | 0030 to 0032 | Joined the common branch at 2fddc7d and 75d9dc7 |
-| F-05 | 0033 | On the branch claude/project-thread-6wws1b-f05. Notes: Access-Notes.md |
+| F-05 | 0033 | Done, with the pages of thread C. Both reviews passed in round 1 of 3. Neon is next. Notes: Access-Notes.md |
 | DD-02, DD-03, DD-04 | from 0034 | Next, in this order. The Owner approved stage 2 on 1 January 2027 |
 
 ## DD-01
