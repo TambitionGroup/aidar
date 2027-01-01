@@ -400,3 +400,15 @@ describe("last use", () => {
     expect((await lastUsed()).getTime()).toBeGreaterThan(start.getTime());
   });
 });
+
+describe("the speed of a request", () => {
+  it("does not go into compiling its plans, and no other transaction is changed", async () => {
+    const jit = async () => (await db.app.query("show jit")).rows[0].jit;
+    expect(await asPrincipal(db.app, user("U-A1"), jit)).toBe("off");
+    expect(await jit()).toBe("on");
+  });
+  it("has an index for the newest receipts", async () => {
+    const { rows } = await db.admin.query("select pg_get_indexdef('ops.receipt_time'::regclass) as text");
+    expect(rows[0].text).toMatch(/\(tenant_id, committed_at\)$/);
+  });
+});

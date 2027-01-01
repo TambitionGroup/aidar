@@ -273,8 +273,11 @@ begin
   into v_more, v_rows, v_last from page x;
 
   return ops.frame(v_at, jsonb_build_object('date', v_date, 'zone', v_zone, 'entries', report.describe_entries(v_rows, v_at, v_zone),
-      'earlier', (select l.business_date from report.daily_log l where l.business_date < v_date and report.is_shown(l) order by l.business_date desc limit 1),
-      'later', (select l.business_date from report.daily_log l where l.business_date > v_date and report.is_shown(l) order by l.business_date limit 1),
+      -- In order first: whether an entry is shown is asked until one is, and never for all of them.
+      'earlier', (select l.day from (select x.business_date as day, x as entry from report.daily_log x where x.business_date < v_date
+        order by x.business_date desc offset 0) l where report.is_shown(l.entry) order by l.day desc limit 1),
+      'later', (select l.day from (select x.business_date as day, x as entry from report.daily_log x where x.business_date > v_date
+        order by x.business_date offset 0) l where report.is_shown(l.entry) order by l.day limit 1),
       'total', (select count(*) from report.daily_log l where l.business_date = v_date and report.is_shown(l) and report.withdrawal(l) is null),
       'outcomes', case when v_date = v_today then report.outcomes(v_at, v_zone, 20) end, 'counts', report.kept_counts(v_date, v_zone)),
       source.coverage_of(source.expected_json(v_at, v_zone)))
