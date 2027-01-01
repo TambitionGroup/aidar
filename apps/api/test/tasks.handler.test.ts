@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { messageKeys, readBody, type SchemaName, schemas, writeBody } from "@aidar/contracts";
 import { idOf, seedHome0412, seedObligation } from "@aidar/db/testing";
 import { beforeAll, describe, expect, it } from "vitest";
-import { Browser, listedPerson, pinClock, placeOf, useStack } from "./stack.ts";
+import { Browser, listedPerson, pinClock, placeOf, useStack, wordsOf } from "./stack.ts";
 
 const stack = useStack("api_tasks");
 const NOW = "2027-04-12T09:00:00-04:00";
@@ -175,7 +175,7 @@ describe("a change of an open item", () => {
     const number = ["046", "454", "286"].join("-"); // nobody holds it: no number of this kind starts with 0
     const { body } = await change("FORM", { action: "cancel", expected_version: 1, reason: `Number ${number}` });
     expect(body.masked).toHaveLength(1);
-    expect(JSON.stringify((await read("Task", `${TASKS}/${id("FORM")}`)).data)).not.toContain("454");
+    expect(wordsOf(await read("Task", `${TASKS}/${id("FORM")}`))).not.toContain("454");
   });
 });
 

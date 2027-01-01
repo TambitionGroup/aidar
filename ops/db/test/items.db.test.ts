@@ -341,6 +341,11 @@ describe("the end of an item", () => {
     expect(await end(randomUUID())).toEqual({ outcome: "not_found" });
   });
 
+  it("is done by the word of the person also when it is a bill", async () => {
+    const id = await make({ kind: "bill", due_on: "2027-04-12", amount: 89.9, currency: "CAD" });
+    expect((await end(id)).outcome).toBe("done");
+  });
+
   it("is cancelled without being done", async () => {
     const id = await make({ due_on: "2027-04-12" });
     await end(id, "cancelled");
@@ -721,6 +726,15 @@ describe("a document that names the date of a next item", () => {
     const { data } = await submit("policy-3", "2028-04-20");
     expect(await itemsOf(data.event_id)).toEqual([next]);
     expect(await itemOf(next)).toMatchObject({ due_on: "2028-04-01" });
+  });
+
+  it("leaves the time of day when the document names the same day", async () => {
+    const { item, next } = await renewed("policy-8", "2027-04-12");
+    await change(item, { due_at: "2027-04-12T09:30:00-04:00" });
+    const id = await next();
+    const { data } = await submit("policy-8", "2028-04-12");
+    expect(await itemsOf(data.event_id)).toEqual([id]);
+    expect(await itemOf(id)).toMatchObject({ due_on: null, due_at: new Date("2028-04-12T09:30:00-04:00") });
   });
 
   it.each([

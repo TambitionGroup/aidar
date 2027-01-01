@@ -151,13 +151,17 @@ update life.event e set person_wrote = true where exists (select 1 from life.eve
 update life.event e set health_taken = true where e.health_subject_id is not null and e.person_wrote and exists (select 1 from knowledge.case_link l
   join knowledge."case" c on c.tenant_id = l.tenant_id and c.case_id = l.case_id
   where l.tenant_id = e.tenant_id and l.event_id = e.event_id and c.health_subject_id = e.health_subject_id);
+-- An item of a case names its case and no longer the event of the case. Without the row of the case it stands beside the event.
+update life.obligation o set case_id = c.case_id, event_id = null, beside_event_id = case when c.case_id is null then o.event_id end
+from life.event e left join knowledge."case" c on c.tenant_id = e.tenant_id and c.case_id = e.event_id
+where e.tenant_id = o.tenant_id and e.event_id = o.event_id and e.kind = 'case';
 -- An event has one open item. A second one that an earlier release let in stands beside it from now on.
 with twice as (select o.tenant_id, o.obligation_id, row_number() over (partition by o.tenant_id, o.event_id order by o.created_at, o.obligation_id) as n
   from life.obligation o where o.event_id is not null and o.state in ('open', 'waiting', 'pending_approval'))
 update life.obligation o set beside_event_id = o.event_id, event_id = null from twice t
 where t.tenant_id = o.tenant_id and t.obligation_id = o.obligation_id and t.n > 1;
 update life.obligation o set health_taken = true from life.event e
-where e.tenant_id = o.tenant_id and e.event_id in (o.event_id, o.beside_event_id) and e.health_subject_id = o.health_subject_id;
+where e.tenant_id = o.tenant_id and e.event_id in (o.event_id, o.case_id, o.beside_event_id) and e.health_subject_id = o.health_subject_id;
 update life.proposal p set health_taken = true from life.event e
 where e.tenant_id = p.tenant_id and e.event_id in (p.event_id, p.record_id) and e.health_subject_id = p.health_subject_id;
 update life.expense x set health_taken = true where x.health_subject_id is not null and (
