@@ -227,7 +227,7 @@ begin
 
   if c_word in ('event', 'case') then
     v_day := case when f ->> 'when' ~ '^\d{4}-\d\d-\d\d$' then (f ->> 'when')::date else ((f ->> 'when')::timestamptz at time zone c_zone)::date end;
-    select coalesce(jsonb_agg(jsonb_build_object('kind', c_word, 'id', s.event_id, 'title', life.item_title(s.title, s.persons), 'date', s.day, 'amount', null, 'evidence', s.support)
+    select coalesce(jsonb_agg(jsonb_build_object('kind', c_word, 'id', s.event_id, 'title', life.case_title(s.title, s.persons), 'date', s.day, 'amount', null, 'evidence', s.support)
         order by s.likeness desc, s.day desc nulls last, s.event_id), '[]') into v_answer
     from (select e.event_id, v.title, d.day, a.likeness, ops.marker_key(e.health_subject_id, e.health_also) as persons, u.support
       from life.event e join life.event_version v on v.event_id = e.event_id and v.version_no = e.row_version
@@ -274,7 +274,7 @@ begin
     else raise exception 'no search for records like a %', p_kind using errcode = '22023';
   end case;
   execute format($q$
-    select coalesce(jsonb_agg(jsonb_build_object('kind', %1$L, 'id', s.id, 'title', life.item_title(left(life.record_title(%1$L, s.id), 500), s.persons), 'date', s.day,
+    select coalesce(jsonb_agg(jsonb_build_object('kind', %1$L, 'id', s.id, 'title', life.case_title(left(life.record_title(%1$L, s.id), 500), s.persons), 'date', s.day,
       'amount', case when s.persons = '{}' and s.amount is not null then jsonb_build_object('amount', life.money_text(s.amount), 'currency', s.currency) end,
       'evidence', s.support) order by s.score desc, s.day desc nulls last, s.id), '[]')
     from (select t.%2$I as id, %3$s as score, %4$s as day, %5$s as amount, %6$s as currency, m.persons, u.support from %7$s t
@@ -608,7 +608,7 @@ declare
   v_rows   jsonb;
 begin
   perform access.require_route('rest:findRecordChoices');
-  select jsonb_agg(jsonb_build_object('kind', c_kind, 'id', s.id, 'title', life.item_title(s.title, s.persons), 'state', s.state, 'date', s.day, 'about_health', s.persons <> '{}')
+  select jsonb_agg(jsonb_build_object('kind', c_kind, 'id', s.id, 'title', life.case_title(s.title, s.persons), 'state', s.state, 'date', s.day, 'about_health', s.persons <> '{}')
     order by s.state desc, s.day desc nulls last, s.title, s.id) into v_rows
   from (select x.id, left(x.title, 500) as title, case when x.closed then 'closed' else 'open' end as state, x.day, x.persons from (
       select v.vehicle_id as id, coalesce(v.tag, concat_ws(' ', v.make, v.model, v.model_year)) as title, false as closed, null::date as day, ops.marker_key(v.health_subject_id, v.health_also) as persons

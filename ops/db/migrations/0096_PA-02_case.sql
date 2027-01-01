@@ -18,9 +18,9 @@ end $$;
 /* The open and waiting items of a case that the caller may read. */
 create function life.case_items(p_case uuid) returns jsonb
 language sql stable set search_path = pg_catalog, life, pg_temp as $$
-  select coalesce(jsonb_agg(jsonb_build_object('id', x.obligation_id, 'title', life.item_title(x.title, ops.marker_key(x.health_subject_id, x.health_also)),
+  select coalesce(jsonb_agg(jsonb_build_object('id', x.obligation_id, 'title', (select w.title from life.item_words(x.obligation_id) w),
     'state', case x.state when 'waiting' then 'waiting' else 'open' end, 'due', x.due) order by x.due nulls last, x.created_at, x.obligation_id), '[]')
-  from (select o.obligation_id, o.title, o.health_subject_id, o.health_also, o.state, o.created_at, life.local_day(o.due_on, o.due_at) as due from life.item o
+  from (select o.obligation_id, o.state, o.created_at, life.local_day(o.due_on, o.due_at) as due from life.item o
     where o.case_id = p_case and o.kind <> 'writeback' and o.state in ('open', 'waiting', 'pending_approval') order by due nulls last, o.created_at, o.obligation_id limit 200) x
 $$;
 
@@ -185,7 +185,7 @@ end $$;
 /* The active experience of a case, in the form of a similar record. */
 create function life.similar_experience(p_case uuid, p_but uuid) returns jsonb
 language sql stable set search_path = pg_catalog, life, pg_temp as $$
-  select coalesce(jsonb_agg(jsonb_build_object('kind', 'case_experience', 'id', x.experience_id, 'title', life.item_title(life.record_title('case', p_case), ops.marker_key(x.health_subject_id, x.health_also)),
+  select coalesce(jsonb_agg(jsonb_build_object('kind', 'case_experience', 'id', x.experience_id, 'title', life.case_title(life.record_title('case', p_case), ops.marker_key(x.health_subject_id, x.health_also)),
     'date', (x.recorded_at at time zone access.ctx_zone())::date, 'amount', null, 'evidence', 'statement')), '[]')
   from knowledge.experience x where x.case_id = p_case and x.state = 'active' and x.experience_id is distinct from p_but
 $$;
@@ -416,7 +416,7 @@ begin
   end if;
   return jsonb_build_object('state', v_state, 'opened_on', k.opened_on,
     'closed', case when k.state = 'closed' then jsonb_build_object('on', k.closed_on, 'result', k.result, 'outcome', k.outcome) end,
-    'entries', (select coalesce(jsonb_agg(jsonb_build_object('id', n.id, 'kind', n.kind, 'part', n.part, 'title', life.item_title(n.title, n.persons), 'on', n.day, 'late', coalesce(n.added > v_closed, false))
+    'entries', (select coalesce(jsonb_agg(jsonb_build_object('id', n.id, 'kind', n.kind, 'part', n.part, 'title', life.case_title(n.title, n.persons), 'on', n.day, 'late', coalesce(n.added > v_closed, false))
         order by n.day nulls last, n.added, n.id), '[]')
       from (select * from (
           select i.event_id as id, i.kind, l.part, v.title, ops.marker_key(i.health_subject_id, i.health_also) as persons, life.entry_day(i.kind, v, access.ctx_zone()) as day, l.recorded_at as added
@@ -447,19 +447,19 @@ $$;
 /* Such a reminder as a row of the list of dates. Its day stays until the person takes the trigger out, and after 30 days it is in no list. */
 create function life.trigger_row(p_reminder uuid, p_at timestamptz) returns jsonb
 language sql stable set search_path = pg_catalog, life, pg_temp as $$
-  select jsonb_build_object('id', r.reminder_id, 'kind', 'date', 'record_id', r.case_id, 'row_version', r.row_version, 'title', life.item_title(r.words, r.persons),
+  select jsonb_build_object('id', r.reminder_id, 'kind', 'date', 'record_id', r.case_id, 'row_version', r.row_version, 'title', life.case_title(r.words, r.persons),
     'type', life.date_type(null, 'case', r.persons <> '{}'), 'service', e.service_code, 'person', life.person_label(case when r.persons <> '{}' then r.persons else array[e.subject_id] end),
     'store', 'experience', 'state', null, 'date_state', case when r.day < d.today then 'lapsed' when r.day = d.today then 'reminder' else 'watching' end,
     'priority', null, 'due', r.day, 'days_left', r.day - d.today, 'overdue', false, 'due_within_30_days', r.day between d.today and d.today + 30, 'in_lead_window', r.day = d.today,
     'remind_on', case when r.day >= d.today then r.day end, 'amount', null, 'amount_waits', false, 'waiting', null, 'repeats', null,
-    'case', jsonb_build_object('id', r.case_id, 'title', life.item_title(life.record_title('case', r.case_id), r.persons)),
+    'case', jsonb_build_object('id', r.case_id, 'title', life.case_title(life.record_title('case', r.case_id), r.persons)),
     'provider', null, 'difference_open', false, 'possibly_same', null, 'closed', null, 'said_through', null, 'next_action', null)
   from life.trigger_reminders() r join life.event e on e.event_id = r.case_id cross join (select (p_at at time zone access.ctx_zone())::date as today) d
   where r.reminder_id = p_reminder
 $$;
 
 select ops.swap_text('life.date_row(uuid, timestamptz)', $q$  if not found then return null; end if;$q$, $q$  if not found then return life.trigger_row(p_event, p_at); end if;$q$);
-select ops.swap_text('life.task_set(timestamptz)', $q$coalesce(d.last, d.day) >= t.day end$q$, $q$coalesce(d.last, d.day) >= t.day end
+select ops.swap_text('life.task_set(timestamptz)', $q$and not life.event_held(d.event_id)$q$, $q$and not life.event_held(d.event_id)
     union all
     select 'date', r.reminder_id, r.day, null, null, r.made_at, null, null, false, false, false from t, life.trigger_reminders() r where r.day >= t.day - 30$q$);
 

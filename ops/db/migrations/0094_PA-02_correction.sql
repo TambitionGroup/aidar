@@ -16,7 +16,7 @@ select ops.swap_text('life.write_version(regclass, text, uuid, integer, jsonb, t
   $q$case when p_action = 'withdrawn' and p_kind <> 'trip_purpose' then$q$);
 select ops.swap_text('life.refuse_change(regclass, text, uuid, integer, jsonb, text, text)', $q$if p_action = 'withdrawn' and ($q$, $q$if p_action = 'withdrawn' and p_kind <> 'trip_purpose' and ($q$);
 -- A word of Aidar for why an item ended is no reason that a person gave.
-select ops.swap_text('life.item_versions(uuid, boolean)', $q$k.reason = 'reopened'$q$, $q$k.reason in ('reopened', 'record_changed')$q$);
+select ops.swap_text('life.item_versions(uuid, boolean, boolean)', $q$k.reason = 'reopened'$q$, $q$k.reason in ('reopened', 'record_changed')$q$);
 
 ------------------------------------------------------------------------------------------------------------------------
 -- What a record says now
@@ -69,7 +69,7 @@ begin
     execute format('select life.fact_support(t.evidence_id, t.support) is not null from %s t where t.%I = $1', r.table_name, ops.key_column(r.table_name)) into v_stands using p_id;
   end if;
   return jsonb_build_object('kind', p_kind, 'id', p_id, 'title',
-    case when r.id is not null and v_stands then life.item_title(left(life.record_title(p_kind, p_id), 500), r.persons) else '{"neutral_key": "title.source_unavailable"}' end);
+    case when r.id is not null and v_stands then life.case_title(left(life.record_title(p_kind, p_id), 500), r.persons) else '{"neutral_key": "title.source_unavailable"}' end);
 end $$;
 
 /* The value of a field of the contract as a page shows it. p_fields: all of them, because a balance takes its unit from its neighbour. */
@@ -161,7 +161,7 @@ begin
       from life.record_version v where not c_event and v.record_kind = p_kind and v.record_id = r.id) y
     where y.action in ('entered', 'linked', 'corrected', 'withdrawn', 'confirmed') order by y.no desc limit 50) x;
 
-  return jsonb_build_object('kind', p_kind, 'id', r.id, 'row_version', r.row_version, 'title', life.item_title(left(life.record_title(p_kind, r.id), 500), r.persons), 'state', v_state,
+  return jsonb_build_object('kind', p_kind, 'id', r.id, 'row_version', r.row_version, 'title', life.case_title(left(life.record_title(p_kind, r.id), 500), r.persons), 'state', v_state,
     'fact_state', case v_support when 'document' then 'supported' else 'stated' end, 'said_through', null,
     'fields', (select jsonb_agg(jsonb_build_object('field', o.field, 'value', f.now, 'by', case when f.now is null then null when o.field = any (v_document) then 'document' else 'person' end,
         'other', case when f.said is distinct from f.now then f.said end) order by o.no)
