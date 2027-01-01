@@ -526,6 +526,28 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
       order by x.health_subject_id is null, x.last_read_at desc limit 1) s on true
 $$;
 
+/* The record of an entry or a task that exists gets the persons whom its new words are about, before these words are written.
+   The record is the item when the event only stands for it. The target as it is then, or null when this client may not mark it. */
+create function life.mark_target(t life.external_target, p_marker uuid[], p_receipt uuid) returns life.external_target
+language plpgsql set search_path = pg_catalog, life, pg_temp as $$
+declare
+  v_item   uuid;
+  v_table  regclass;
+  v_person uuid;
+begin
+  perform access.require_route('mcp:report_calendar');
+  if p_marker <@ ops.marker_key(t.health_subject_id, t.health_also) then return t; end if;
+  select e.for_item_id into v_item from life.event e where e.event_id = t.event_id;
+  v_table := case when v_item is null then 'life.event' else 'life.obligation' end;
+  foreach v_person in array p_marker loop
+    continue when v_person = any (ops.marker_key(t.health_subject_id, t.health_also));
+    if ops.mark_health(v_table, coalesce(v_item, t.event_id), v_person) ->> 'outcome' <> 'done' then return null; end if;
+  end loop;
+  perform life.keep_marked(v_table, coalesce(v_item, t.event_id), p_receipt, split_part(access.ctx() ->> 'route', ':', 2));
+  select * into strict t from life.external_target x where x.external_target_id = t.external_target_id;
+  return t;
+end $$;
+
 -- 8. One entry, and the whole call.
 
 /* What is wrong with the times of an entry, as path and reason, or null. */
@@ -588,8 +610,8 @@ begin
 
   if t.external_target_id is not null then
     if t.last_read_at > p_read_at then return 'same'; end if;
-    -- Only ops.mark_health of PA-02 marks a row that exists. Until it is there, such a reading is not stored.
-    if not v_marker <@ ops.marker_key(t.health_subject_id, t.health_also) then return 'held'; end if;
+    t := life.mark_target(t, v_marker, null);
+    if t.external_target_id is null then return 'held'; end if;
     if t.entry_ref is distinct from v_ref then
       update life.external_target o set entry_ref = v_ref, provider_object_ref = case when o.series_ref is null then v_ref else o.provider_object_ref end
       where o.external_target_id = t.external_target_id;
@@ -844,6 +866,7 @@ end $$;
 -- 9. What was there before.
 do $$
 begin
+  perform ops.swap_text('access.marking_routes()', $t$'rest:setHealthMarker'$t$, $t$'rest:setHealthMarker', 'mcp:report_calendar'$t$);
   perform ops.swap_text('access.tools()', $t$('submit_event', 'aidar.events.write', true, true)$t$,
     $t$('submit_event', 'aidar.events.write', true, true), ('report_calendar', 'aidar.events.write', true, true)$t$);
   -- A calendar has no position. Its window and the list that it is are named instead.
@@ -929,5 +952,5 @@ grant execute on function source.calendar_window(source.coverage, timestamptz, t
   life.write_reading(life.event, jsonb, text, text, timestamptz, uuid, boolean, text), life.take_reading(uuid, jsonb, timestamptz, uuid),
   life.join_target(uuid, uuid), life.join_listed(uuid, timestamptz, timestamptz), life.held_entries(uuid, date, date, timestamptz),
   life.missing_entries(source.coverage), life.not_seen(uuid, timestamptz, date, text), life.calendar_of(uuid), life.settle_gone(source.coverage, boolean), life.answer_emptied(uuid, boolean),
-  life.entry_marker(source.connection, life.external_target, text, text, boolean), life.entry_issue(jsonb), life.occurrence_day(jsonb),
+  life.entry_marker(source.connection, life.external_target, text, text, boolean), life.mark_target(life.external_target, uuid[], uuid), life.entry_issue(jsonb), life.occurrence_day(jsonb),
   life.take_entry(source.connection, jsonb, timestamptz, uuid), api.report_calendar(jsonb) to aidar_app;

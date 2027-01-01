@@ -132,7 +132,7 @@ export const held = async (admin: pg.Client): Promise<Any[]> =>
   (
     await admin.query(
       `select t.entry_ref, t.series_ref, t.occurrence_on::text, t.provider_object_ref, t.last_reading, t.last_read_at, t.event_id,
-         e.state, e.row_version, e.health_subject_id, v.title, v.starts_at, v.ends_at, v.source_zone, v.fields, v.change_key
+         e.state, e.row_version, e.health_subject_id, e.health_also, v.title, v.starts_at, v.ends_at, v.source_zone, v.fields, v.change_key
        from life.external_target t join life.event e using (tenant_id, event_id)
        join life.event_version v on v.event_id = e.event_id and v.version_no = e.row_version
        where t.state = 'active' and t.purpose = 'calendar' order by coalesce(v.starts_at, (v.fields ->> 'first')::date), t.entry_ref`,
