@@ -57,14 +57,13 @@ language sql stable set search_path = pg_catalog, source, pg_temp set jit = off 
   with recursive excluded as materialized (
     select r.drive_ref, r.target_ref as ref from source.scope_rule r
     where r.tenant_id = p_tenant and r.connection_id = p_connection and r.kind = 'exclude' and r.ended_at is null
-  ), closed (drive_ref, ref) as (                   -- for the way from a selected folder up to the root of the drive
-    (select x.drive_ref, x.ref from excluded x
-     union
-     select i.drive_ref, i.native_item_ref from source.drive_item i
-     where i.tenant_id = p_tenant and i.connection_id = p_connection and i.kind = 'folder' and i.removed_at is not null)
+  ), closed (drive_ref, ref) as (                   -- for the way from a selected folder up to the root of the drive. Only an
+                                                    -- exclusion closes it. A folder that left another selected folder has no known place
+    select x.drive_ref, x.ref from excluded x
     union
     select i.drive_ref, i.native_item_ref from closed c join source.drive_item i
       on i.tenant_id = p_tenant and i.connection_id = p_connection and i.drive_ref = c.drive_ref and i.parent_ref = c.ref and i.kind = 'folder'
+      and i.removed_at is null
   ), root as materialized (
     select b.drive_binding_id, b.drive_ref, b.root_item_ref as ref,
       b.root_gone_at is null and source.classes_of(b.tenant_id, b.drive_binding_id, b.state, b.knowledge_enabled) <> '{}'

@@ -208,7 +208,8 @@ export async function sweep(calls: SweepCalls): Promise<SweepReport> {
         } catch (error) {
           broken = error;
         }
-        if (answers.length === 0) {
+        // No question is left when another sweep or a person has settled them since. The database then goes on.
+        if (broken && answers.length === 0) {
           left += 1;
           throw broken;
         }

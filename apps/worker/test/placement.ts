@@ -138,7 +138,7 @@ export function placementCases(provider: Provider) {
       `update ops.job set state = 'queued', lease_verifier = null, lease_expires_at = null, attempt = 0, due_at = 'infinity'`,
     );
     await query(
-      "update source.drive_binding set state = 'active', root_gone_at = null, root_chain = '{}' where connection_id = $1",
+      "update source.drive_binding set state = 'active', root_gone_at = null, root_chain = '{}' where connection_id = $1 and state <> 'removed'",
       [id(SOURCE)],
     );
   });
@@ -192,9 +192,9 @@ export function placementCases(provider: Provider) {
       expect(await availability(...ALL)).toEqual(["available", "available", "available"]);
     });
 
-    it.runIf(provider === "google_drive")(
-      "is found in the trash although the provider still answers for it with its old folder",
-      async () => {
+    // OneDrive has no such answer, and a case that is left out would count as not run.
+    if (provider === "google_drive")
+      it("is found in the trash although the provider still answers for it with its old folder", async () => {
         await filled();
         drive.trash("YEAR");
         const answer = simulator.handle({
@@ -204,8 +204,7 @@ export function placementCases(provider: Provider) {
         expect(JSON.parse(answer.body as string)).toMatchObject({ parents: ["MONTH"], trashed: true });
         await swept(RECEIPTS);
         expect(await availability("IN-MONTH")).toEqual(["revoked"]);
-      },
-    );
+      });
 
     it("is deleted for good", async () => {
       await filled();
@@ -249,6 +248,25 @@ export function placementCases(provider: Provider) {
       const before = simulator.trace().length;
       await swept(RECEIPTS);
       expect(simulator.trace().slice(before).join()).not.toMatch(/YEAR|MONTH/);
+    });
+
+    it("does not hold its old folder up when another sweep has found it in the meantime", async () => {
+      await filled();
+      drive.move("TOP", INSURANCE);
+      drive.refuse("TOP", 401);
+      await swept(RECEIPTS); // it broke off with the question
+      drive.refuse("TOP", null);
+      const open = async () =>
+        (await query("select asking from source.scan_checkpoint where drive_binding_id = $1", [bindingOf(RECEIPTS)]))[0]
+          .asking;
+      expect(await open()).toBe(true);
+      await swept(INSURANCE);
+      file("NEW", RECEIPTS);
+      await swept(RECEIPTS);
+      expect(await open()).toBe(false);
+      expect((await describeRoot(RECEIPTS)).last_outcome).toBe("completed");
+      await swept(RECEIPTS);
+      expect(await availability("NEW", ...ALL)).toEqual(["available", "available", "available", "available"]);
     });
 
     it("changes nothing while the provider does not answer", async () => {
@@ -397,6 +415,47 @@ export function placementCases(provider: Provider) {
         last_outcome: "completed",
       });
       expect(await availability(...ALL)).toEqual(["available", "available", "available"]);
+    });
+  });
+
+  describe("a selected folder in a folder that left another selected folder", () => {
+    /** Selects a folder in GROUP, moves GROUP out of the folder that is selected above it, and sweeps both. */
+    async function left(nested: string) {
+      await filled();
+      drive.addFolder("GROUP", RECEIPTS);
+      drive.addFolder(nested, "GROUP");
+      file("KEPT", nested);
+      file("LEFT", "GROUP");
+      await owner(
+        `insert into source.drive_binding (tenant_id, drive_binding_id, connection_id, drive_ref, root_item_ref, label, knowledge_enabled)
+         values ($1, $2, $3, 'main', $4, $4, true)`,
+        [a.tenant, id(nested), id(SOURCE), nested],
+      );
+      await swept(RECEIPTS, nested);
+      expect(await availability("KEPT", "LEFT")).toEqual(["available", "available"]);
+      drive.move("GROUP", "ELSEWHERE");
+      await swept(RECEIPTS);
+      expect(await availability("KEPT", "LEFT"), "only what lies outside is hidden").toEqual(["available", "revoked"]);
+      await swept(nested);
+    }
+    const end = (nested: string) =>
+      owner("update source.drive_binding set state = 'removed' where drive_binding_id = $1", [id(nested)]);
+
+    it("stays counted through an unrelated removal", async () => {
+      await left("NESTED-1");
+      drive.trash("TOP");
+      await swept(RECEIPTS);
+      expect(await availability("KEPT", ...ALL)).toEqual(["available", "revoked", "available", "available"]);
+      await end("NESTED-1");
+    });
+
+    it("stays counted when the folder that it left is excluded, and not when the one around it is", async () => {
+      await left("NESTED-2");
+      await exclude(RECEIPTS);
+      expect(await availability("KEPT", ...ALL)).toEqual(["available", "revoked", "revoked", "revoked"]);
+      await exclude("ELSEWHERE");
+      expect(await availability("KEPT")).toEqual(["revoked"]);
+      await end("NESTED-2");
     });
   });
 
