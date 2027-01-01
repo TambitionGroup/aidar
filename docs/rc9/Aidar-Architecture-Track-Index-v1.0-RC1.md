@@ -195,6 +195,8 @@ Rows A-90 and A-91 are a scope of their own with its own count of rounds. Develo
 
 Round 1 on 695d4c2..baf3f11 passed both rows without a blocker. KD-02, and the fields and the daily check in KD-03, can be built from baf3f11. The items L202 to L205 are N248 to N251.
 
+Row A-92 is a scope of its own with its own count of rounds. Development thread A found in DD-03 that nothing removes the generations of a projection that are no longer shown, and asked for the rule before DD-04. It starts from 71356af. The author ran a small model of parts, marks that are set later, builds in steps, refused switches and removals that stop at a limit: in 20,000 random sequences no shown part lost a row. When the number alone decides, shown parts lost rows in the same sequences. The moment of rule 4, the limits and the job were reasoned, not run.
+
 The answers to the questions of step KD-01, all in Data Design 08 (Folders, exclusions and what a sweep may read) and API 05C (Sources and folders):
 
 | Question | Answer |
@@ -378,6 +380,7 @@ The fixes were tried on a local PostgreSQL 16 instance by the author. That is a 
 | EB-01 | Round 2 of A-84 to A-89, B19 again, with L187, L188 and N229 | Every rule that ended something with its source had to be protected by a question of its own. An amount that waits had none, and a question that always fails kept a deleted folder open without end. | Blocking, an amount that waits is lost without a sign | A source that is only revoked ends no row of any table. It is on hold, computed by each reading, and comes back with its source. Only a person ends it for good. The questions of EA-02 that held a folder back are gone, and a deleted root counts at once again. Run on a model with files moved before, during and after the sweep. | Data Design 08 rules 8, 9, 14 and the new rule 16, 09 proposals rule 5 and amounts rule 7, 17 |
 | A-90 | Question of development thread B for KD-02 | An upload from the browser had two lines in the catalogue and no contract: no limits, no rule for a page that is loaded again, and nothing that says how the callback and the sweep meet | Gap before KD-02 | Routes, limits, the address as a secret that is kept at most 24 hours, and one function for the callback and the sweep | API 03, 04, 05C An upload from the browser, Data Design 02, 07, 08, 17 |
 | A-91 | Questions of development thread B for KD-03, with L170 of the KD-01 review | A selected folder that was deleted and restored stayed empty without a word. The place of the folder that has waited longest could not be kept with certainty. The number of folders that could not be listed had no field. | Gap before KD-03 | stopped_by and not_listed in GET /sources, one check of the chain a day, and the longest waiting folder first | API 05C Sources and folders, Data Design 08 rules 8 and 15, 17 |
+| A-92 | Question of development thread A from DD-03 | Rebuilt tables kept the rows of every generation, about 6 MB for each rebuild of 20,000 events on a database of 1 GB. The daily limit of 1,000 rows could not have caught up. report.generation and report.event_index were in no table of this set. | Gap before DD-04 | The rows of a part that is not shown leave, by number and marker and not by number alone. A limit of its own, a bound on open generations, and when the job rebuilds. | Data Design 04, 07 Generations of a projection, 14, 17. Plan DD-04 |
 
 ## 09 / Logged for the next version
 
@@ -634,10 +637,11 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N249 | L203. not_listed is 0 before any sweep has ended. | It reads as if every folder had been listed | KD-03: null until a sweep has ended |
 | N250 | L204. An upload that expires gets no ended_at, so the removal 30 days after the end does not apply to it. | The small row stays. Its encrypted address can stay up to a day longer than its expiry. | KD-02: its end is expires_at |
 | N251 | L205. The host for uploads in connect-src also serves other interfaces of the provider. | The page could reach more than it needs | KD-02: name the path of the upload. CP-07: show that an upload into the chosen folder works under drive.file, together with N240. |
+| N252 | Row A-92. The snapshots of Home in report.projection have no rule that removes them. | None today: Home is read anew each time and nothing is stored there. | The step that stores a Home snapshot: how long it is kept |
 
 ### Where this track stopped
 
-The pause of 30 December 2026 ended on 31 December 2026 with a new way of working: seven stages, each with an Owner gate (Plan 02A). This track's part of stage 1 is the design of rows A-80 to A-83 and its independent review. The Owner approved stage 2 on 1 January 2027. This track's part of it is rows A-84 to A-89, and one extra check of the correction of B5, which the Owner allowed as a single exception to the three rounds. Rows A-90 and A-91 were added for development thread B. All of it has passed, no scope is open, and this track has stopped until the gate of stage 2.
+The pause of 30 December 2026 ended on 31 December 2026 with a new way of working: seven stages, each with an Owner gate (Plan 02A). This track's part of stage 1 is the design of rows A-80 to A-83 and its independent review. The Owner approved stage 2 on 1 January 2027. This track's part of it is rows A-84 to A-89, and one extra check of the correction of B5, which the Owner allowed as a single exception to the three rounds. Rows A-90 and A-91 were added for development thread B. All of that has passed. Row A-92 was added for development thread A and is in review. After it this track stops until the gate of stage 2.
 
 | State | Rows |
 | --- | --- |
@@ -649,6 +653,7 @@ The pause of 30 December 2026 ended on 31 December 2026 with a new way of workin
 | Stage 2, row A-88 with EA-01 | Reviewed and passed in round 2 at 9a84743. The closure and removal parts of DD-04 can be built. |
 | Stage 2, row A-85 with EB-01 | Reviewed and passed in round 3 at 695d4c2. |
 | Stage 2, rows A-90 and A-91 | Reviewed and passed in round 1 at baf3f11. |
+| Stage 2, row A-92 | In review, round 1. In DD-04 the removal of generations and the job that rebuilds them wait for it. Nothing else does. |
 
 The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. N242, N243 and N248 to N251 are the exception: they come from the last reviews, block nothing, and name the answer that the reviewer or this track gives. The step builds that answer, and its own review checks it. All other items of this section wait for the step in their last column.
 
