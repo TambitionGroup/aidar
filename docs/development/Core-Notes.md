@@ -31,7 +31,7 @@ Now access.run_is_whole answers only yes or no over every source of the account.
 
 ## Tests
 
-All of this is simulation in a local PostgreSQL 18 container.
+All but the Neon line is simulation in a local PostgreSQL 18 container.
 
 | Check | Result |
 | --- | --- |
@@ -40,7 +40,7 @@ All of this is simulation in a local PostgreSQL 18 container.
 | Upgrade of a database with rows of the slice, from 0019 to 0026 | PASSED, 234 rows in 44 tables, no row changed |
 | Type check, lint, scan, contracts, fixtures, build | PASSED |
 | Full run on GitHub at 3a7fb5b, with the interface tests | PASSED, 1,482 tests |
-| Neon test project | NOT_RUN for this step |
+| Neon test project, a real provider | PASSED at 3a7fb5b by the test environment thread: upgrade from 2a267c3 with 234 rows kept, and fresh install, 25 conformance tests each. The functions of schema api were not called there |
 
 The tests of 0025 were written before its migration, but they ran for the first time after it. The mutation checks stand in for the missing first failure.
 
