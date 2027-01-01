@@ -9,6 +9,18 @@ const pg = createRequire(join(process.cwd(), "package.json"))("pg");
 const load = (path) => import(pathToFileURL(join(process.cwd(), path)).href);
 // Registers that describe the version itself. Every migration may change them.
 const REGISTERS = ["ops.schema_migration", "ops.export_object"];
+// The one value that a migration fills on purpose: 0050 gives an empty start to each connected mail and calendar source.
+const FILLED = {
+  "source.coverage": {
+    column: "slots_from",
+    value: (row, before) => {
+      const source = before["source.connection"].find(
+        (x) => x.tenant_id === row.tenant_id && x.connection_id === row.connection_id,
+      );
+      return row.mode !== "not_connected" && ["mail", "calendar"].includes(source?.kind) ? source.state_since : null;
+    },
+  },
+};
 
 /** The owner of the tables sees no row under forced row security, so it is lifted inside this transaction only. */
 async function lift(c) {
@@ -21,6 +33,16 @@ async function lift(c) {
   const forced = rows.filter((t) => t.forced).map((t) => t.name);
   for (const name of forced) await c.query(`alter table ${name} no force row level security`);
   return { tables: rows.map((t) => t.name).filter((name) => !REGISTERS.includes(name)), forced };
+}
+
+/** Since 0031 a trigger of the folders calls a function that only aidar_app may run. The seed gets it inside its transaction only. */
+async function mayWithdraw(c, yes) {
+  const { rows } = await c.query("select to_regprocedure('source.withdraw(uuid,uuid)') is not null as known");
+  if (!rows[0].known) return;
+  const change = yes
+    ? "grant execute on function source.withdraw(uuid, uuid) to"
+    : "revoke execute on function source.withdraw(uuid, uuid) from";
+  await c.query(`set local role aidar_ctx; ${change} aidar_ddl; set local role aidar_ddl`);
 }
 
 async function contents(c, tables) {
@@ -41,6 +63,7 @@ async function add(c, file) {
   const { seedHome0412, seedSlice } = await load("ops/db/test/slice-seed.ts");
   const { seedAnswers, seedMeetings, seedReviewDay } = await load("ops/db/test/northwind-seed.ts");
   const { forced } = await lift(c);
+  await mayWithdraw(c, true);
   const { actors } = await seedTenants(c);
   const owner = actors["U-A1"];
   const places = { "WS-A": owner, "WS-B": actors["U-B1"] };
@@ -56,6 +79,7 @@ async function add(c, file) {
     [owner.tenant, owner.account],
   );
   await c.query("set constraints all immediate");
+  await mayWithdraw(c, false);
   for (const name of forced) await c.query(`alter table ${name} force row level security`);
   await c.query("commit");
   const { tables } = await lift(c);
@@ -67,13 +91,28 @@ async function add(c, file) {
     .join(", ")}`;
 }
 
+/** The rows as they should stand after the upgrade, when the new version holds the filled value at all. */
+function expected(name, before, after, said) {
+  const rule = FILLED[name];
+  if (!rule) return before[name];
+  const filled = before[name].map((row) =>
+    row[rule.column] === null ? { ...row, [rule.column]: rule.value(row, before) } : row,
+  );
+  const count = filled.filter((row, i) => row[rule.column] !== before[name][i][rule.column]).length;
+  const empty = (rows) => rows.filter((row) => row[rule.column] === null).length;
+  if (count === 0 || empty(after[name] ?? []) === empty(before[name])) return before[name];
+  said.push(`${name}.${rule.column} filled as intended in ${count} rows`);
+  return filled;
+}
+
 async function compare(c, file) {
   const before = JSON.parse(readFileSync(file, "utf8"));
+  const said = [];
   const { tables } = await lift(c);
   const after = await contents(c, tables);
   await c.query("rollback");
   const changed = Object.keys(before).filter((name) => {
-    const old = before[name];
+    const old = expected(name, before, after, said);
     if (old.length !== (after[name] ?? []).length) return true;
     const columns = Object.keys(old[0] ?? {});
     const now = after[name].map((row) => textOf(row, columns)).sort();
@@ -83,7 +122,9 @@ async function compare(c, file) {
       .some((text, i) => text !== now[i]);
   });
   if (changed.length > 0) process.exitCode = 1;
-  return changed.length > 0 ? `changed: ${changed.join(", ")}` : `${sizes(before)} are unchanged`;
+  return changed.length > 0
+    ? `changed: ${changed.join(", ")}`
+    : [`${sizes(before)} are unchanged`, ...said].join(", except ");
 }
 
 const c = new pg.Client({ connectionString: process.env.AIDAR_DB_URL });
