@@ -28,7 +28,9 @@ import {
   written,
   Zone,
 } from "../base.ts";
+import { BriefWork, HomeBrief, HomeMonitors, MonitorStates } from "../knowledge/brief.ts";
 import { MailButtons } from "../knowledge/mail.ts";
+import { GivenRules } from "../knowledge/rules.ts";
 import { SCOPES } from "../tools.ts";
 import {
   Agenda,
@@ -348,6 +350,8 @@ export const Home = object({
   next_appointment: Appointment.nullable().describe("Null without a later confirmed appointment today"),
   changes: Changes.optional(),
   log_summary: LogSummary.optional(),
+  brief: HomeBrief.optional(),
+  monitors: HomeMonitors.optional().describe("Left out while no edition has a monitor"),
   sign_in_notice: SignInNotice.optional(),
   mail_buttons: MailButtons.optional(),
 });
@@ -534,8 +538,11 @@ export const Receipt = object({
   code: z.enum(["COMMITTED", "HELD"]),
   committed_at: Instant,
   result: z
-    .record(z.string(), z.union([z.string(), z.number(), z.null(), z.array(Missing).max(50)]))
-    .describe("Identifiers, version and disposition, and what a run has not read"),
+    .record(
+      z.string(),
+      z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(Missing).max(50), MonitorStates]),
+    )
+    .describe("Identifiers, version and disposition, what a run has not read, and the monitor states of a brief"),
 });
 
 // MCP inputs and results
@@ -580,6 +587,8 @@ export const Context = object({
       }),
     )
     .describe("Inbox folders that this client may claim a file from"),
+  brief: BriefWork.optional(),
+  ...GivenRules,
 });
 export const ReportCoverageInput = object({
   request_key: RequestKey,

@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { readBody, schemas } from "@aidar/contracts";
 import { describe, expect, it } from "vitest";
-import { Browser, listedPerson, useStack } from "./stack.ts";
+import { Browser, listedPerson, useStack, withAnotherTag } from "./stack.ts";
 import { ORIGIN } from "./worker.ts";
 
 const stack = useStack("api_signin");
@@ -172,7 +172,7 @@ describe("a sign-in that must fail reaches no database", () => {
     [
       "with a changed cookie",
       (one: Browser, url: string) => {
-        for (const [name, value] of one.cookies) one.cookies.set(name, `${value.slice(0, -2)}xx`);
+        for (const [name, value] of one.cookies) one.cookies.set(name, withAnotherTag(value));
         return url;
       },
     ],

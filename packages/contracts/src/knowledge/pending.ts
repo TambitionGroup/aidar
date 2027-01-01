@@ -1,6 +1,5 @@
 export const knowledgePending = {
   tools: [
-    "search_records",
     "knowledge_search",
     "knowledge_expand",
     "get_evidence_bundle",

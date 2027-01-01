@@ -104,7 +104,9 @@ export function createMailbox(): Mailbox {
 type Any = any;
 /** Calls one tool of Aidar and returns its structured answer. It throws when no answer arrives. */
 export type Tools = (name: string, args: object) => Promise<Any>;
-export type Setting = { tools: Tools; mailbox: Mailbox; zone: string; now: () => string };
+/** What every role needs: the tools of Aidar, the zone of the person and the time. */
+export type Desk = { tools: Tools; zone: string; now: () => string };
+export type Setting = Desk & { mailbox: Mailbox };
 type Outcome = "completed" | "partial" | "held" | "failed";
 type Counts = { filed_record: number; open_item: number; event_entry: number; no_action: number };
 export type Report = {
@@ -119,7 +121,7 @@ export type Report = {
 };
 export type Notification = { id: string; binding: string; folder_class: string; refs: string[] | null };
 
-class Stop extends Error {}
+export class Stop extends Error {}
 const LOST_ACCESS = ["UNAUTHENTICATED", "DENIED", "CAPABILITY_BLOCKED"];
 const AT_MOST = 10;
 const MAIL = ["inbox", "sent", "junk", "calendar"];
@@ -129,7 +131,7 @@ const NO_DELIVERY = {
   ...{ requested_at: null, accepted_at: null, delivered_at: null, archived_at: null, verified_at: null },
 };
 
-class Run {
+export class Run<Needs extends Desk = Setting> {
   readonly report: Report = { stopped: null, state: null, missing: [], folders: [], waiting: 0, problems: [] };
   date = "";
   hour = "";
@@ -137,8 +139,8 @@ class Run {
   /** The request that a run of R10 has claimed. Every write names it. */
   request: { read_request_id?: string } = {};
   readonly #role: string;
-  readonly setting: Setting;
-  constructor(role: string, setting: Setting) {
+  readonly setting: Needs;
+  constructor(role: string, setting: Needs) {
     this.#role = role;
     this.setting = setting;
     this.#local(setting.zone);
@@ -221,10 +223,14 @@ class Run {
     this.problem("READBACK");
     return null;
   }
-  async close(kind: string, local_time: string | null, event_ref: string): Promise<void> {
+  async close(kind: string, local_time: string | null, event_ref: string, evidence: object = {}): Promise<void> {
     const answer = await this.write("close_run", {
       ...{ request_key: this.key("closing", { kind, date: this.date, event_ref }) },
-      ...{ run: { kind, local_date: this.date, local_time }, evidence: NO_DELIVERY, ...this.request },
+      ...{
+        run: { kind, local_date: this.date, local_time },
+        evidence: { ...NO_DELIVERY, ...evidence },
+        ...this.request,
+      },
     } as { request_key: string });
     this.closed(answer);
   }
@@ -234,7 +240,7 @@ class Run {
   }
 }
 
-async function guarded(run: Run, work: () => Promise<void>): Promise<Report> {
+export async function guarded(run: Run<Desk>, work: () => Promise<void>): Promise<Report> {
   try {
     await work();
   } catch (error) {

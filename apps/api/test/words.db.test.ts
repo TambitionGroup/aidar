@@ -137,7 +137,7 @@ describe("there is a word for", () => {
   });
 
   it("every operation of a receipt", () => {
-    const kept = [...callsOf("ops.keep_receipt"), ...callsOf("access.keep_receipt")];
+    const kept = [...callsOf("ops.keep_receipt"), ...callsOf("access.keep_receipt"), ...callsOf("ops.keep_rule")];
     expect(
       missing(
         "operation",
@@ -150,7 +150,15 @@ describe("there is a word for", () => {
     const noted = callsOf("ops.audit").filter(({ args }) => args[0] !== "p ->> 'operation'");
     const refused = callsOf("ops.not_changeable");
     const rows = (column: string) => inserted("ops.audit_event", column);
-    expect(missing("audit", [...noted, ...refused, ...callsOf("ops.refuse_write"), ...rows("action")])).toEqual([]);
+    expect(
+      missing("audit", [
+        ...noted,
+        ...refused,
+        ...callsOf("ops.refuse_write"),
+        ...callsOf("ops.write_rule"),
+        ...rows("action"),
+      ]),
+    ).toEqual([]);
     expect(
       missing(
         "audit",

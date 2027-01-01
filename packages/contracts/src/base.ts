@@ -136,6 +136,7 @@ export const EventState = z.enum(["proposed", "awaiting_decision"]);
 export const ExceptionState = z.enum(["open", "resolved"]);
 export const ItemState = z.enum(["open", "waiting", "done", "cancelled", "withdrawn"]);
 export const ProposalState = z.enum(["proposed", "approved", "rejected", "declined", "dropped", "withdrawn", "closed"]);
+export const RuleStatus = z.enum(["active", "proposed", "paused", "ended"]);
 export const Disposition = z.enum(["accept", "correct", "defer", "reject", "undo"]);
 export const editable = {
   due: LocalDate.nullable().optional(),
@@ -158,7 +159,8 @@ export const ErrorResult = z.union([
       row_version: Version,
       fields: object({
         ...editable,
-        state: z.union([EventState, ClaimState, ExceptionState, ItemState, ProposalState]).optional(),
+        state: z.union([EventState, ClaimState, ExceptionState, RuleStatus, ItemState, ProposalState]).optional(),
+        words: Text.optional().describe("The words of a rule"),
         reason: z
           .string()
           .regex(/^[a-z_]{1,64}$/)
@@ -218,6 +220,10 @@ export const ErrorResult = z.union([
 export const Readback = z.union([
   object({ tool: z.literal("get_event"), arguments: object({ event_id: Id }) }),
   object({ tool: z.literal("get_receipt"), arguments: object({ lookup: object({ receipt_id: Id }) }) }),
+  object({
+    tool: z.literal("search_records"),
+    arguments: object({ filter: object({ kind: z.literal("brief"), date: LocalDate }) }),
+  }),
 ]);
 export const written = <Data extends z.ZodType, R extends z.ZodType>(data: Data, readback: R) =>
   object({ contract, code: z.enum(["COMMITTED", "REPLAY", "HELD"]), data, readback });

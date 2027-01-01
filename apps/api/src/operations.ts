@@ -29,6 +29,9 @@ export type StaleCursor = { outcome: "stale_cursor" };
 export type Stored<Data> = { outcome: "committed" | "replay" | "held"; data: Data };
 /** A receipt of work that goes on later. */
 export type Accepted = { outcome: "accepted" | "replay"; data: ClosureReceiptData };
+/** A function of the contract that is not built yet, or not for what was asked. */
+export type Blocked = { outcome: "capability_blocked" };
+export type Stale = { outcome: "stale_version"; current: Current };
 export type Refused = { outcome: "not_found" | "conflict_key" | "denied" } | { outcome: "invalid"; issues: Issues };
 /** The repetition key of a write, and the SHA-256 of what was asked, in hexadecimal. */
 export type Repeatable = { request_key: string; fingerprint: string };
@@ -224,9 +227,29 @@ export const OPERATIONS = {
   removeMailReader: principalOperation<Repeatable, Stored<object> | Refused>("api.remove_mail_reader", "write"),
   setWriter: principalOperation<
     Repeatable & { function: string; client: string | null; expected_version: number },
-    Stored<object> | Refused | { outcome: "stale_version"; current: Current }
+    Stored<object> | Refused | Stale
   >("api.set_writer", "write"),
-  getContext: principalOperation<object, Frame<object>>("api.get_context", "read"),
+  getBrief: principalOperation<{ date: string }, Frame<object>>("api.get_brief", "read"),
+  getMonitor: principalOperation<{ id: string }, Frame<object> | NotFound>("api.get_monitor", "read"),
+  listRules: principalOperation<object, Frame<object>>("api.list_rules", "read"),
+  createRule: principalOperation<Repeatable, Stored<object> | Refused>("api.create_rule", "write"),
+  changeRule: principalOperation<Repeatable & { id: string }, Stored<object> | Refused | Stale>(
+    "api.change_rule",
+    "write",
+  ),
+  decideRule: principalOperation<Repeatable & { id: string }, Stored<object> | Refused | Stale | Blocked>(
+    "api.decide_rule",
+    "write",
+  ),
+  searchRecords: principalOperation<Record<string, unknown>, Frame<object> | StaleCursor | Blocked>(
+    "api.search_records",
+    "read",
+  ),
+  publishBrief: principalOperation<
+    Repeatable & { input: object },
+    Stored<{ receipt_id?: string; local_date: string }> | Refused
+  >("api.publish_brief", "write"),
+  getContext: principalOperation<object, Frame<{ brief?: { cutoff: string | null } }>>("api.get_context", "read"),
   getReceipt: principalOperation<{ lookup: object }, Frame<object> | NotFound>("api.get_receipt", "read"),
   reportCoverage: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>(
     "api.report_coverage",

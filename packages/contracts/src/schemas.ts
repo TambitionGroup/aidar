@@ -48,7 +48,9 @@ export {
   Zone,
 } from "./base.ts";
 export * from "./core/schemas.ts";
+export * from "./knowledge/brief.ts";
 export * from "./knowledge/mail.ts";
+export * from "./knowledge/rules.ts";
 export * from "./knowledge/schemas.ts";
 export * from "./phone/schemas.ts";
 

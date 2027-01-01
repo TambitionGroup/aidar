@@ -16,6 +16,7 @@ import {
   Version,
   Zone,
 } from "../base.ts";
+import { Watch } from "../knowledge/brief.ts";
 import { Action, counts, Title, Word } from "./parts.ts";
 
 // Daily Log
@@ -89,6 +90,7 @@ export const LogSummary = object({
   outcomes: object(
     Object.fromEntries(LOG_OUTCOMES.map((o) => [o, Total])) as Record<(typeof LOG_OUTCOMES)[number], typeof Total>,
   ),
+  watch: Watch.optional(),
 });
 
 // What changed, on Home
@@ -100,8 +102,18 @@ const Change = object({
   record_id: Id.nullable().describe("What GET /events/{id} opens. Null when there is nothing to open"),
   source_alias: Label.nullable(),
   next_action: Action.nullable(),
+  in_brief: z
+    .boolean()
+    .optional()
+    .describe("Whether the Morning Brief of today names this record and was written after the change"),
 });
 export const Changes = object({
+  since_brief: object({
+    total: Total,
+    rows: z.array(Change).min(1).max(5).describe("The newest first. The Daily Log has all of them"),
+  })
+    .optional()
+    .describe("What was recorded after the cutoff of the brief of today. Left out when there is none"),
   last_visit_at: Instant.nullable().describe("Null before the first visit that was recorded. Then nothing is listed"),
   since_last_visit: object({
     total: Total,
