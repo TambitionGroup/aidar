@@ -34,11 +34,13 @@ const useClient = (client: Buffer) =>
     [client],
   );
 const remind = (item: string, on: string, lead = 1) =>
-  sql("insert into life.reminder (tenant_id, obligation_id, remind_on, lead_days) values ($1, $2, $3, $4)", [
-    ...[a.tenant, item, on, lead],
-  ]);
+  sql(
+    "insert into life.reminder (tenant_id, obligation_id, remind_on, lead_days, for_date) values ($1, $2, $3::date, $4, $3::date + $4::integer)",
+    [...[a.tenant, item, on, lead]],
+  );
+/** The reminders that stand. One of an earlier date, or of an item that ended, stays as history. */
 const reminders = () =>
-  sql("select obligation_id, remind_on::text, state from life.reminder order by remind_on, state");
+  sql("select obligation_id, remind_on::text, state from life.reminder where state = 'active' order by remind_on");
 const item = async (title: string, due_on: string | null, due_at: string | null = null, state = "open") =>
   (
     await sql(
@@ -158,7 +160,7 @@ describe("a task list", () => {
     await list(MON, [task("a", WED)]);
     expect(await sql("select * from report.daily_log")).toEqual([]);
     await list(MON, [task("a", WED), task("b", WED)], evening);
-    expect(await sql("select change_type from report.daily_log")).toEqual([{ change_type: "obligation.created" }]);
+    expect(await sql("select change_type from report.daily_log")).toEqual([{ change_type: "item.recorded" }]);
   });
 });
 
@@ -287,7 +289,7 @@ describe("a task that is missing", () => {
     expect(
       await sql("select kind, source_at from source.evidence where evidence_id = $1", [row.closure_evidence_id]),
     ).toEqual([{ kind: "operator_readback", source_at: new Date(at(TUE, "23", "00")) }]);
-    expect((await reminders()).map((x) => x.state)).toEqual(["cancelled"]);
+    expect(await reminders()).toEqual([]);
     await list(WED, [task("a", NEXT), task("c")], evening);
     expect((await held()).find((x) => x.ref === "a")).toMatchObject({ state: "done" });
   });
@@ -299,7 +301,7 @@ describe("a task that is missing", () => {
       state: "cancelled",
       last_reading: { present: false, ended: true },
     });
-    expect((await reminders()).map((x) => x.state)).toEqual(["cancelled"]);
+    expect(await reminders()).toEqual([]);
     await list(TUE, [task("a", WED), task("b")]);
     expect((await held()).find((x) => x.ref === "a")).toMatchObject({ state: "open", due_on: WED });
     expect((await reminders()).map((x) => x.state)).toEqual(["active"]);

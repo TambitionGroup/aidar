@@ -83,7 +83,7 @@ export const heldTasks = async (admin: pg.Client): Promise<Any[]> =>
 
 /** A task list that was never read, and no item, event or task of it. */
 export async function emptyTasks(admin: pg.Client, person: Actor) {
-  for (const table of ["ops.exception", "life.external_target", "life.reminder", "life.obligation", "report.daily_log"])
+  for (const table of ["ops.exception", "life.external_target", "life.reminder", "life.record_version", "life.obligation", "report.daily_log"])
     await admin.query(`delete from ${table}`);
   await admin.query("delete from ops.run where origin = 'operator'");
   await admin.query("delete from life.event_evidence");

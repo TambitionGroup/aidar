@@ -430,7 +430,7 @@ begin
 
   if f ? 'completed_at' then
     v_proof := life.calendar_evidence(c.connection_id, (f ->> 'completed_at')::timestamptz, t.health_subject_id);
-    if v_open and life.end_item(v_item, 'done', ((f ->> 'completed_at')::timestamptz at time zone access.ctx_zone())::date, null, v_proof, p_receipt, 'report_tasks', false) ->> 'outcome' = 'committed' then
+    if v_open and life.end_item(v_item, 'done', ((f ->> 'completed_at')::timestamptz at time zone access.ctx_zone())::date, null, v_proof, p_receipt, 'report_tasks', false) ->> 'outcome' = 'done' then
       v_word := 'changed';
     end if;
     perform life.task_left(t.external_target_id, p_read_at, jsonb_build_object('completed_at', f -> 'completed_at'));
