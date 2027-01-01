@@ -1,7 +1,6 @@
 // Session, clients, home, events and the run protocol of an operator. Owned by the core thread.
 import * as z from "zod";
 import {
-  Count,
   contract,
   Decimal,
   EventState,
@@ -26,6 +25,11 @@ import {
   Zone,
 } from "../base.ts";
 import { SCOPES } from "../tools.ts";
+import { Activity, Changes, DailyLog, LogSummary, PatchSettingsInput, SettingsReceipt } from "./log.ts";
+import { Action, BUCKETS, counts, Service, Title } from "./parts.ts";
+
+export { ActivityGroup, LogKind } from "./log.ts";
+export { BUCKETS } from "./parts.ts";
 
 // Session and identity
 const Person = object({
@@ -179,27 +183,13 @@ export const ConnectionAnswer = object({ redirect_to: z.string().min(1).max(6000
 export const Revoked = object({ receipt_id: Id, revoked_at: Instant });
 
 // Home and work
-export const BUCKETS = [
-  "needs_attention",
-  "overdue",
-  "due_today",
-  "waiting_on_others",
-  "approval_needed",
-  "active_reminders",
-  "agenda_today",
-  "pending_writeback",
-  "processing_failures",
-] as const;
 const Bucket = z.enum(BUCKETS);
 export const ListBucket = z.enum([...BUCKETS, "open_undated"]);
 const HomeCountsShape = {
-  counts: object(Object.fromEntries(BUCKETS.map((b) => [b, Count])) as Record<(typeof BUCKETS)[number], typeof Count>),
+  counts,
   attention_rule: z.literal("distinct_union"),
 };
 export const HomeCounts = object(HomeCountsShape);
-const Title = z.union([object({ text: Text }), object({ neutral_key: z.string().regex(/^[a-z_.]{1,100}$/) })]);
-const Service = z.string().regex(/^SVC-(0[1-9]|1[0-3])$/);
-const Action = object({ label_key: z.string().regex(/^[a-z_.]{1,100}$/), kind: z.string().regex(/^[a-z_]{1,64}$/) });
 const Item = object({
   record_id: Id,
   rank: z.int().min(1),
@@ -223,7 +213,17 @@ const Appointment = object({
   ends_at: Instant.nullable(),
   title: Title,
   source_alias: Label.nullable(),
-  conflict: object({ record_id: Id, overlap_minutes: z.int().min(1) }).nullable(),
+  conflict: object({
+    record_id: Id,
+    title: Title,
+    starts_at: Instant.describe("Start of the overlap"),
+    ends_at: Instant.describe("End of the overlap"),
+    overlap_minutes: z.int().min(1),
+  })
+    .nullable()
+    .describe(
+      "The first other appointment of today that overlaps. An appointment that the caller may not see is not said",
+    ),
   meeting_brief_available: z.boolean(),
   verified_at: Instant.nullable().describe("How far every calendar source is verified. Null while one of them is not"),
 });
@@ -254,6 +254,8 @@ export const Home = object({
   unfiled_urgent: UnfiledUrgent,
   next_items: z.array(Item).max(PAGE_SIZE),
   next_appointment: Appointment.nullable().describe("Null without a later confirmed appointment today"),
+  changes: Changes.optional(),
+  log_summary: LogSummary.optional(),
   sign_in_notice: SignInNotice.optional(),
 });
 export const Attention = object({
@@ -299,11 +301,63 @@ export const SubmitEventInput = object({
   }),
   event: z.discriminatedUnion("kind", [PolicyRenewal]),
 }).describe("Typed fields only. Mail text, document text and attachments are refused.");
+export const HELD_REASONS = [
+  "several_matches",
+  "decided",
+  "corrected_by_person",
+  "other_amount_in_message",
+  "order_unknown",
+  "source_unavailable",
+  "owner_needed",
+  "no_health_right",
+] as const;
 export const EventReceipt = object({
   receipt_id: Id,
   event_id: Id.nullable(),
   row_version: Version.nullable(),
   disposition: z.enum(["created", "revised", "unchanged", "held"]),
+  reason: z.enum(HELD_REASONS).optional().describe("Why the submission is held. Only with the disposition held"),
+  resend: z
+    .literal("with_received_at")
+    .nullable()
+    .optional()
+    .describe(
+      "with_received_at: send this one message again with source.received_at, under a new request key and the next revision. " +
+        "Null: never send it again. Only with the disposition held",
+    ),
+  committed_at: Instant,
+});
+const AmountSource = {
+  evidence: Id.describe("Opens the original"),
+  source_alias: Label.nullable(),
+  name: Label.nullable().describe("The name of a file. Null for a message"),
+  received_at: Instant.nullable().describe("Null: not known. A file has none"),
+  first_seen: Instant.describe("When Aidar first stored the message or the file"),
+};
+const WaitingAmount = object({
+  ...AmountSource,
+  amount: Decimal,
+  reason: z.enum(["decided", "corrected_by_person", "other_amount_in_message", "order_unknown"]),
+  choices: z
+    .array(z.enum(["use", "keep"]))
+    .min(1)
+    .describe("What a person can answer now"),
+  others: z
+    .array(object({ ...AmountSource, amount: Decimal, current: z.boolean() }))
+    .max(50)
+    .describe("The other messages and files that name an amount in this currency"),
+}).describe("Takes no part in the difference, a total, a reminder or a text");
+export const ChooseAmountInput = object({
+  evidence: Id.describe("The evidence of the amount that waits"),
+  answer: z.enum(["use", "keep"]),
+  expected_version: Version.describe("The version of the event that the page showed"),
+});
+export const AmountReceipt = object({
+  receipt_id: Id,
+  event_id: Id,
+  row_version: Version,
+  disposition: z.enum(["used", "kept"]),
+  current: Money.nullable().describe("The amount that stands now"),
   committed_at: Instant,
 });
 export const PatchEventInput = object({
@@ -348,6 +402,7 @@ export const EventDetail = object({
         ),
         difference: object({ amount: Decimal, percent: Decimal }).nullable(),
         payment_evidence: z.enum(["present", "missing"]),
+        waiting: z.array(WaitingAmount).max(50).describe("Amounts that wait for a person, the oldest first"),
       }),
     )
     .describe("One set per currency. No difference across currencies."),
@@ -510,7 +565,10 @@ export const ToolResult = object({
 
 /** The shapes of this folder that have a name in the contract. */
 export const coreSchemas = {
+  Activity,
+  AmountReceipt,
   Attention,
+  ChooseAmountInput,
   Clients,
   CloseExceptionInput,
   CloseRunInput,
@@ -520,6 +578,7 @@ export const coreSchemas = {
   ConnectionRequest,
   Context,
   CoverageReceipt,
+  DailyLog,
   EventDetail,
   EventReceipt,
   ExceptionReceipt,
@@ -529,12 +588,14 @@ export const coreSchemas = {
   HomeCounts,
   NoInput,
   PatchEventInput,
+  PatchSettingsInput,
   Receipt,
   ReportCoverageInput,
   Revoked,
   RunReceipt,
   Session,
   SetWriterInput,
+  SettingsReceipt,
   SubmitEventInput,
   ToolResult,
   WriterReceipt,

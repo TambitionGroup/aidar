@@ -11,7 +11,7 @@ export type Param = {
   name: string;
   in: "path" | "query";
   required?: boolean;
-  schema: "Id" | "Cursor" | "Bucket" | "Provider" | "WriterFunction";
+  schema: "Id" | "Cursor" | "Bucket" | "Provider" | "WriterFunction" | "LocalDate" | "LogKind" | "ActivityGroup";
 };
 export type Operation = {
   id: string;

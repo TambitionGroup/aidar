@@ -142,6 +142,18 @@ export const ErrorResult = z.union([
         fact_version: Id.nullable().optional(),
         fact_value: Text.nullable().optional(),
         client: Id.nullable().optional(),
+        amounts: z
+          .array(
+            object({
+              evidence: Id.nullable(),
+              amount: Decimal,
+              currency: z.string().regex(/^[A-Z]{3}$/),
+              state: z.enum(["current", "waiting"]),
+            }),
+          )
+          .max(50)
+          .optional()
+          .describe("The amounts of an event as they are now"),
       }),
     }).describe("Present values of the refused fields, read under the caller's own rights"),
   }),
