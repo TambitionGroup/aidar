@@ -140,10 +140,18 @@ export async function become(context: BrowserContext, person: Browser): Promise<
 const open = new WeakMap<Page, Set<Request>>();
 function follow(page: Page): void {
   const requests = new Set<Request>();
+  let next: Request | undefined;
   open.set(page, requests);
   // The icon of the tab is asked for by the browser itself, and its end is not told when another page opens meanwhile.
   page.on("request", (request) => {
     if (!request.url().endsWith("/icon.svg")) requests.add(request);
+    if (request.isNavigationRequest()) next = request;
+  });
+  // The browser does not tell the end of what the page before still loaded when it was left. Nobody waits for that.
+  page.on("framenavigated", (frame) => {
+    if (!next || frame !== page.mainFrame()) return; // an address that the page only wrote itself
+    for (const request of requests) if (request !== next) requests.delete(request);
+    next = undefined;
   });
   page.on("requestfinished", (request) => requests.delete(request));
   page.on("requestfailed", (request) => requests.delete(request));
@@ -155,7 +163,7 @@ export async function settled(page: Page): Promise<void> {
   const limit = Date.now() + 8000;
   for (let quiet = 0; quiet < 5; quiet += 1) {
     if (requests?.size) quiet = -1;
-    if (Date.now() > limit) throw new Error("the page did not come to rest");
+    if (Date.now() > limit) throw new Error(`the page waits for ${[...(requests ?? [])].map((one) => one.url())}`);
     await pause(20);
   }
   // A page can load two parts at the same time, and a locator that waits may match only one.
