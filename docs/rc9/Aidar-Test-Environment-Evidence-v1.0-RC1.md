@@ -225,6 +225,22 @@ The new migrations change tables that the conformance suite leaves empty. The ru
 
 Not covered on Neon: the new api functions, rows in the tables that DD-01 creates, and the size of real data. The database tests of PR 10 cover the first two on a local database.
 
+### Repeat with the source accounts of step KD-01
+
+Run on GitHub at commit 8510dc0, 1 January 2027 UTC, workflow run 53067668757. Code under test: commit 3d3f8af of PR 11, with the new migrations 0030 to 0032. Its full run on GitHub, 53067066066, passed before. A later fix commit needs a repeat.
+
+| Part | Upgrade from 3a7fb5b | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0026 with the old version, then 0030 to 0032 with the new one | PASSED, 0002 to 0026 and 0030 to 0032 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 25 of 25 before and after | PASSED, 25 of 25 |
+| Rows of the old version | PASSED, 234 rows in 49 tables are unchanged | Not applicable |
+
+The run before it, 53067580531, ended with an error of the workflow file: a wrong name of a setting. It stopped before its first request to Neon and says nothing about the code under test.
+
+Not covered on Neon: the new api functions, rows in the tables of files received and chosen folders, and the time of one change that withdraws very many files against the limit of 8 seconds for a statement. That time is NOT_RUN here and is needed before a real drive is connected.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
