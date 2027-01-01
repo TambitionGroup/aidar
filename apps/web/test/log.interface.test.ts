@@ -37,6 +37,7 @@ const entry = (title: string, more: Partial<Entry> = {}): Entry => ({
   ...{ id: randomUUID(), kind: "event", occurred_at: at("06:40"), recorded_at: at("06:41"), record_id: RECORD },
   ...{ title: { text: title }, change: { key: "event.quote_revised" }, actor: "job", withdrawn: null, corrects: null },
   ...{ origin: { kind: "source", name: "Gmail • Personal" }, certainty: "evidenced", evidence: [randomUUID()] },
+  ...{ self: false },
   ...{ outcome: null, next_action: null, ...more },
 });
 const OUTCOMES = ["completed", "waiting", "failed", "deferred", "pending", "approval"] as const;
@@ -76,7 +77,7 @@ async function opened(world: World, options: Parameters<typeof phone>[1] = {}) {
   const made = await phone(a, options);
   const seen: Body[] = [];
   const asked: string[] = [];
-  await made.context.route("**/api/v1/home", async (route) => {
+  await made.context.route("**/api/v1/home*", async (route) => {
     const body = (await (await a.fetch("/api/v1/home")).json()) as { coverage: object; data: object };
     Object.assign(body.coverage, { sources_total: 1 }); // not the first use
     Object.assign(body.data, world.home);
@@ -132,6 +133,18 @@ describe("what changed since the last visit", () => {
     await panel(page, CHANGED).getByRole("link", { name: "5 of 23. Open the Daily Log" }).tap();
     await settled(page);
     expect(pathOf(page)).toBe("/log");
+  });
+  it("names a change that no record holds without a way to one, and asks for this kind of device", async () => {
+    const world: World = { home: { changes: since([change("Battery note", { record_id: null })]) } };
+    const { page, open } = await opened(world);
+    const asked: string[] = [];
+    page.on("request", (request) => request.url().includes("/api/v1/home") && asked.push(request.url()));
+    await open("/");
+    const table = page.getByRole("table", { name: "What changed since your last visit" });
+    expect(await table.innerText()).toContain("Battery note");
+    expect(await table.getByRole("link").count()).toBe(0);
+    expect(asked.map((url) => new URL(url).search)).toEqual(asked.map(() => "?device_class=phone"));
+    expect(asked.length).toBeGreaterThan(0);
   });
   it("says when nothing changed, and says nothing before the first visit or without the answer", async () => {
     const world: World = { home: { changes: since([]) } };
@@ -287,7 +300,7 @@ describe("the Daily Log", () => {
       }),
       entry("Library card", {
         ...{ certainty: "stated", actor: "user", origin: { kind: "entered", name: null }, evidence: [] },
-        ...{ corrects: randomUUID(), occurred_at: at("18:00", "2027-02-10"), record_id: null },
+        ...{ corrects: randomUUID(), occurred_at: at("18:00", "2027-02-10"), record_id: null, self: true },
       }),
       entry("Old plan", { withdrawn: { at: at("20:00"), reason: "It was another day" } }),
     ];
@@ -311,6 +324,17 @@ describe("the Daily Log", () => {
     await page.getByRole("link", { name: "Insurance quote" }).tap();
     await settled(page);
     expect(pathOf(page)).toBe(`/item/${RECORD}`);
+  });
+
+  it("names the client and not the source as the one who acted, and another person as such", async () => {
+    const entries = [
+      entry("Renewal quote", { actor: "client", self: true }),
+      entry("Shared date", { actor: "user", origin: { kind: "entered", name: null }, evidence: [] }),
+    ];
+    const { page, open } = await opened({ log: () => ({ data: log({ entries }) }) });
+    await open("/log");
+    const rows = await lines(page, "Entries");
+    expect(rows.map(([, , who]) => who)).toEqual(["An AI client from Gmail • Personal Evidence 1", "Another person"]);
   });
 
   it("compares the counts through the day and never draws an unknown one as zero", async () => {

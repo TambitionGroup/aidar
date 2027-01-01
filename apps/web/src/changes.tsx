@@ -33,9 +33,13 @@ export function WhatChanged({ changes }: { changes: Changes | undefined }) {
               cells: [
                 formatNear(observed_at, place),
                 <>
-                  <Link className="more" to={itemPath(record_id)}>
-                    {text.title(title)}
-                  </Link>{" "}
+                  {record_id ? (
+                    <Link className="more" to={itemPath(record_id)}>
+                      {text.title(title)}
+                    </Link>
+                  ) : (
+                    text.title(title)
+                  )}{" "}
                   <small>
                     {text.phrase(change)} {source_alias && <span className="block">{source_alias}</span>}
                   </small>

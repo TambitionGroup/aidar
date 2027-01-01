@@ -40,7 +40,6 @@ const EMPTY: State = {
   ...{ checking: false, recounted: null, refusal: null, lists: {}, answers: {} },
 };
 
-const HOME = "/api/v1/home";
 const ACCOUNT = "aidar.account"; // an opaque reference in the storage of this tab
 /** The person asked for another account. It stays in this tab until the next sign-in, also while it is at the provider. */
 const ANOTHER = "aidar.another";
@@ -53,6 +52,7 @@ const deviceClass = () => {
   if (!matchMedia("(pointer: coarse)").matches) return "desktop";
   return Math.min(screen.width, screen.height) < 600 ? "phone" : "tablet";
 };
+const homePath = () => `/api/v1/home?device_class=${deviceClass()}`;
 
 /** The request may have arrived, or a copy may still be right. */
 export const isUnsure = (code: FailureCode): boolean => code === "OFFLINE" || code === "UNAVAILABLE";
@@ -127,7 +127,7 @@ export function createStore(onOtherPerson: () => void) {
     try {
       const held = state.newer ?? state.copy;
       // The list of the last visit is not the one of the new visit, also when nothing else has changed.
-      const answer = await forPerson(() => read(HOME, anew ? null : held?.etag));
+      const answer = await forPerson(() => read(homePath(), anew ? null : held?.etag));
       if (!answer) return;
       checkedAt = Date.now();
       const begins = anew;
@@ -150,7 +150,7 @@ export function createStore(onOtherPerson: () => void) {
   async function start(): Promise<void> {
     set({ failure: null });
     try {
-      const answer = await forPerson(() => Promise.all([read("/api/v1/session"), read(HOME)]));
+      const answer = await forPerson(() => Promise.all([read("/api/v1/session"), read(homePath())]));
       const [session, home] = answer?.value ?? [];
       if (!session || !home) return;
       checkedAt = Date.now();

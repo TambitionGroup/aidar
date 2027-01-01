@@ -933,7 +933,8 @@ li.row + li.row {
   margin: -13px 0;
 }
 .table tr:has(.more) > * {
-  height: 46px; /* two targets below each other do not share a point */
+  height: 46px; /* two targets below each other do not share a point, also where the words take two lines */
+  padding-block: 9px;
 }
 .table s {
   color: var(--ink2);
@@ -1664,6 +1665,7 @@ fieldset.choice {
   }
   .table tr:has(.more) > * {
     height: auto;
+    padding-block: 0;
   }
   .table .right {
     text-align: left;

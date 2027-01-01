@@ -148,7 +148,7 @@ describe("the exceptions", () => {
   });
   it("are reached from a message on Today that no record holds", async () => {
     const { context, page, open } = await opened(() => ({ data: exceptions([line()]) }));
-    await context.route("**/api/v1/home", async (route) => {
+    await context.route("**/api/v1/home*", async (route) => {
       const home = (await (await a.fetch("/api/v1/home")).json()) as Home;
       const item = {
         ...{ record_id: RECORD, rank: 1, title: { neutral_key: "title.message_waits" }, service: null },

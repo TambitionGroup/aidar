@@ -227,11 +227,18 @@ function What({ entry }: { entry: LogEntry }) {
     </>
   );
 }
-function Who({ entry: { actor, origin, evidence, record_id } }: { entry: LogEntry }) {
+function Who({ entry: { actor, self, origin, evidence, record_id } }: { entry: LogEntry }) {
   const { t } = useApp().text;
   const { kind, name } = origin;
-  const who = actor === "user" ? t("log_you") : actor === "job" ? "Aidar" : (name ?? t("log_a_client"));
-  const via = actor === "client" ? null : kind === "source" ? "log_from" : kind === "through_client" ? "log_via" : null;
+  // The name of the origin is the one of a client only for what was said through it. Otherwise it is the source.
+  const through = kind === "through_client";
+  const who =
+    actor === "user"
+      ? t(self ? "log_you" : "act_other_person")
+      : actor === "job"
+        ? "Aidar"
+        : (through && name) || t("log_a_client");
+  const via = kind === "source" ? "log_from" : through && actor !== "client" ? "log_via" : null;
   return (
     <>
       {who} {via && name && <small>{t(via, { name })}</small>}{" "}

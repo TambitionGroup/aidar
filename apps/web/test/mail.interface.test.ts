@@ -55,7 +55,7 @@ async function opened(world: World, options: Parameters<typeof phone>[1] = {}) {
   const made = await phone(a, options);
   const sent: Sent[] = [];
   const patched = (path: string, change: (data: Record<string, unknown>) => void) =>
-    made.context.route(`**${path}`, async (route) => {
+    made.context.route(`**${path}*`, async (route) => {
       const body = (await (await a.fetch(path)).json()) as { data: Record<string, unknown> };
       change(body.data);
       await route.fulfill({ json: body });

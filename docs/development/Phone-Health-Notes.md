@@ -132,6 +132,8 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D9 | In Activity a stored value without a word says "No word for this yet". Its key is never shown. | The words of kinds, states and reasons come from the service side (`core/messages.ts`) and are on their way. |
 | D10 | On Today, a message that no record holds leads to its line in Activity. It has no page of its own and no evidence link. | Its ID is the one of the line. The page of a record would answer "not found". |
 | D11 | Activity has no tab Effects yet and says so below the runs. | The contract has no group for it. It comes with the writes at a provider (XO-05). |
+| D12 | Every request of Home names the kind of device (phone, tablet, desktop). | The last visit is kept for each kind (A-97). A tablet is a touch device whose shorter side has 600 points or more. |
+| D13 | In the log a client is named only when the entry was said through it. For what a client read from a source, the line says "An AI client from" and the source. | The origin of such an entry names the source and not the client. |
 
 ### Logged, not decided here
 
