@@ -15,6 +15,7 @@ type Name =
       | "ItemReceipt"
       | "CaseReceipt"
       | "RecordReceipt"
+      | "CorrectionReceipt"
       | "ExperienceReceipt"
     )
   | ("Difference" | "DifferenceReceipt" | "SimilarRecords" | "RecordChoices" | "RecordDetail")
@@ -95,6 +96,7 @@ export type SimilarRecord = Of<"SimilarRecords">["similar"][number];
 export type RecordDetail = Envelope<Of<"RecordDetail">>;
 export type ChangeRecordInput = (typeof contract)["ChangeRecordInput"]["_zod"]["input"];
 export type RecordReceipt = Of<"RecordReceipt">;
+export type CorrectionReceipt = Of<"CorrectionReceipt">;
 export type ExperienceReceipt = Of<"ExperienceReceipt">;
 export type Agenda = Envelope<Of<"Agenda">>;
 export type AgendaEntry = Agenda["data"]["entries"][number];

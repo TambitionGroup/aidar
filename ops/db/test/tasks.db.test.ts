@@ -577,7 +577,8 @@ describe("one item", () => {
     expect((await rowOf(own)).closed).toMatchObject({ reason: "Entered twice", self: true });
     const event_id = await entry({ kind: "document" }, { due_on: "2027-03-20" });
     expect(await steps(await make({ event_id }))).toBe("cancel done priority waiting"); // no date, so nothing can repeat
-    expect(await steps(await make({ event_id, due_on: "2027-03-20", kind: "bill" }))).toContain("repeat");
+    const dated = await entry({ kind: "document" }, { due_on: "2027-03-20" });
+    expect(await steps(await make({ event_id: dated, due_on: "2027-03-20", kind: "bill" }))).toContain("repeat");
     const bought = await make({
       kind: "invoice",
       repeat_every: 1,

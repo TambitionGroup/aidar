@@ -33,8 +33,12 @@ export const ENTERED_KINDS = [
   ...(["contract", "invoice", "vehicle", "trip_purpose"] as const),
 ] as const;
 export type EnteredKind = (typeof ENTERED_KINDS)[number];
+/** An entry of the log has its own page, which leads to the one that corrects or withdraws it. */
+export const CHANGED_KINDS = ["event", ...ENTERED_KINDS] as const;
+export type ChangedKind = (typeof CHANGED_KINDS)[number];
+const isChanged = (kind: string): kind is ChangedKind => CHANGED_KINDS.some((known) => known === kind);
 export const hasEnteredPage = (kind: string): kind is EnteredKind => ENTERED_KINDS.some((known) => known === kind);
-export const enteredPath = (kind: EnteredKind, id: string): string => `/record/${kind}/${encodeURIComponent(id)}`;
+export const enteredPath = (kind: ChangedKind, id: string): string => `/record/${kind}/${encodeURIComponent(id)}`;
 export type Hub = "knowledge" | "health";
 const ALONE = ["search"] as const; // on no list: a field
 export type Later = SurfaceName | (typeof ALONE)[number];
@@ -50,7 +54,7 @@ export type Route =
   | { screen: "file"; id: string }
   | { screen: "tasks"; group: TaskGroup }
   | { screen: "task"; id: string }
-  | { screen: "record"; kind: EnteredKind; id: string }
+  | { screen: "record"; kind: ChangedKind; id: string }
   | { screen: "proposals"; group: ProposalGroup }
   | { screen: "proposal"; id: string }
   | { screen: "log"; date: string | null; kind: LogKind | null }
@@ -97,7 +101,7 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
   const task = TASK.exec(pathname);
   if (task?.[1]) return { screen: "task", id: task[1] };
   const [, kind, entered] = RECORD.exec(pathname) ?? [];
-  if (kind && entered) return hasEnteredPage(kind) ? { screen: "record", kind, id: entered } : { screen: "notFound" };
+  if (kind && entered) return isChanged(kind) ? { screen: "record", kind, id: entered } : { screen: "notFound" };
   const proposal = PROPOSAL.exec(pathname);
   if (proposal?.[1]) return { screen: "proposal", id: proposal[1] };
   const [, page, predicate] = WIKI.exec(pathname) ?? [];

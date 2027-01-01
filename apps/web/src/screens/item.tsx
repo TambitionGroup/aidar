@@ -17,12 +17,12 @@ import {
   useApp,
   Waiting,
 } from "../parts.tsx";
-import { type Bucket, itemPath, originalAddress } from "../route.ts";
+import { type Bucket, enteredPath, itemPath, originalAddress } from "../route.ts";
 import { goBack } from "../router.ts";
 import { targetOf } from "../row.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
-import type { Detail } from "../types.ts";
+import type { Detail, RecordDetail } from "../types.ts";
 import { WaitingAmounts } from "./amounts.tsx";
 import { isClosed, OlderCopy } from "./answered.tsx";
 import { CaseLine, CaseParts } from "./case.tsx";
@@ -481,6 +481,22 @@ function EvidenceSheet({ id, event, from }: { id: string; event: Event; from: Bu
   );
 }
 
+/** The way to correct or withdraw an entry of the log. The service says which one a person entered and may still change. */
+function ChangeEntry({ id }: { id: string }) {
+  const { t } = useApp().text;
+  const { value } = useAnswer<RecordDetail>({ path: `/api/v1/records/event/${encodeURIComponent(id)}` });
+  const steps = value?.data.steps;
+  if (!steps?.correct && !steps?.withdraw) return null;
+  return (
+    <p>
+      <Link className="more" to={enteredPath("event", id)}>
+        {t("rec_change")}
+      </Link>
+    </p>
+  );
+}
+
+const LOGGED = ["event", "decision", "review"];
 type Props = { copy: Copy; id: string; evidence: boolean; from: Bucket | null };
 export function ItemScreen({ id, evidence, from }: Props) {
   const { text } = useApp();
@@ -519,6 +535,7 @@ export function ItemScreen({ id, evidence, from }: Props) {
           ) : (
             <>
               <Summary detail={value} />
+              {LOGGED.includes(event.kind) && <ChangeEntry id={id} />}
               <WaitingAmounts id={id} event={event} shown={question} />
               {event.comparison.map(
                 (set) => (set.withheld || set.lines.length > 0) && <Comparison key={set.currency} set={set} />,

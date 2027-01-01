@@ -152,7 +152,7 @@ describe("what it says", () => {
   });
   it("is not found for a kind that has no such page", async () => {
     const { page, open } = await opened();
-    await open("/record/event/rec-1");
+    await open("/record/case/rec-1");
     expect(await page.locator("h1").innerText()).toBe("Not found");
   });
 });

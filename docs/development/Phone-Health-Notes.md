@@ -170,7 +170,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D47 | "Is this the same?" stands once for each pair, above the days, and is put to the entry that the calendar made. | BOX-04. |
 | D48 | An urgent notice is a part of the page of its record and stands first there. While it is open the page is called "Urgent notice". 911 is named only when the service says that the guidance holds in Canada. Everywhere else, and when the place is not known, the page names the emergency number of the place. | UX 03.7. A wrong number is worse than none. |
 | D49 | The sheet answers the notice and the version that the person read. When another notice took its place in the meantime, nothing can be saved until the person has read that one. | G11 of UX 03.7, MED-07. |
-| D50 | "Add a record" stands in the Inbox. An entry that names a vehicle, a contract or a case starts on the page of that record, which fills this one field. The kind that needs such a record is not offered in the Inbox, with a sentence that says where it starts. | UX 21.1; nothing is filled in from a guess (NUM-02). The contract has no reading of what can be chosen yet (D-L21). |
+| D50 | "Add a record" stands in the Inbox. A field that names a vehicle, a contract, a case or a trip is chosen from a list of the service with a search field. On the page of such a record the entry starts with this one field filled. What a closed case taught starts only on the page of that case. | UX 21.1; nothing is filled in from a guess (NUM-02) |
 | D51 | The first press on Save asks what is similar and saves only when nothing is. The similar records are shown for exactly what was typed: after another change the next press asks again. | BOX-04: nothing is saved before the person has seen them. |
 | D52 | More than three characters of an account, card or membership number are not sent at all, in a new record and in a correction. | PUB-04: a longer one is not kept, so it need not leave the phone. |
 | D53 | A value that stands beside an empty first field (a time without its day, a currency without its amount) is named and not dropped. | A new record would lose it without a word. |
@@ -222,11 +222,11 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L18 | The agenda is tested with answers laid over the service. The tests are repeated with `GET /agenda` and the joining of two entries. This page joins only together with that service, because the tab and the count of Home open it. | Before the join, PA-02 part D |
 | D-L19 | Three parts of UX 03.7 have no field in the contract: that a newer report no longer carries the mark (G10), since when a source is not available (G12), and who can close a notice when this person may only read it (G13). The page says in words what holds in each case. | With PA-02 part D or the first health pages |
 | D-L20 | The pages of urgent notices are tested with answers laid over the service (D-L18). Evidence for a contact or a confirmation cannot be linked on the page yet. | Before the join; evidence next version |
-| D-L21 | To be built with the services of PA-02: choosing a vehicle, contract, case or trip in any form (POST /records/choices, part B), the purpose of a trip, which has no page to start from until then, "Propose to my calendar" on a saved record and "No" to "Is this the same?" (part D). The routes stand in PR 2 at 5b6b19e and not in the contract package yet. They settle D-L16 and D-L17 as well. | Parts B and D |
+| D-L21 | Choosing a vehicle, contract, case or trip in any form and the purpose of a trip are done with part B (POST /records/choices). "Propose to my calendar" on a saved record and "No" to "Is this the same?" are still to be built. | Part D |
 | D-L22 | The browser's own Back leaves an open sheet with its text and does not ask. Close, Escape and a press beside the sheet do ask. Every sheet of Aidar is the same in this. | Next version |
 | D-L23 | The reason of a correction is asked for on the page of a record and not on the page of an open item, where the contract does not need it either. | Next version |
 | D-L24 | Review of delivery 3, L24: the switch for facts can be turned on while a counted fact has no Confirm, Correct or Withdraw on the page before stage 5. | Settle before part C joins |
-| D-L25 | Review of delivery 4: L28 (an entry on a case with a health mark still says that every member can see it; the detail of a case carries no mark) and L29 (an entered event, decision, review, experience or case has no page that corrects or withdraws it, and no page sets a health mark after saving). | L28 before the first health pages; L29 next version |
+| D-L25 | Review of delivery 4: L28 (an entry on a case with a health mark still says that every member can see it; the detail of a case carries no mark) and L29 (no page sets a health mark after saving; the name and the dates of a case cannot be corrected and a case cannot be withdrawn on the phone). An event, a decision and a review are corrected and withdrawn from their page since part B (D82). | L28 before the first health pages; L29 next version |
 | D-L26 | Review of delivery 4: L30 (urgent notices must not leave the list after "Show more") and L33 (a day of repair after the day of confirmation). | Settle with part D |
 | D-L27 | Review of delivery 4: L31, L32 and L34 (words of a correction sheet and of a failed lookup). | Next version |
 | D-L28 | Review of delivery 4, round 2, L35: after an outcome that is not known, the question on leaving still says that the entry was not saved. | Next version |
@@ -250,3 +250,47 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L46 | Two sentences about a health marker have no page yet: that the first person is replaced when another one is chosen, said before saving, and that a refusal with `still_named` names no other record and leads through the case and the records that are shown. | With the first Health pages |
 | D-L47 | The evidence of a mail still says that marks of this sender do not count after the sender was let in again, because the mark on the evidence is never taken off (L37). | Next version |
 | D-L48 | The attention list leads from the question about an emptied calendar to Sources, where it has no answer. Only Activity has it (L38, with D-L32). | Next version |
+| D-L49 | Review of PA-01, round 2, page: the health folder is listed first and preselected on the Inbox (L40). | Before a real drive, CP-07 |
+| D-L50 | Review of PA-01, round 2: the line about an upload that did not finish also counts the one that is on its way (L41); "What arrived is kept" stands also when the provider dropped the upload (L43); "Check now" depends on the upload state of the folder (L44); small words (L45). | Next version; L44 before a real drive |
+| D-L51 | Health "No" is accepted for a file that lies in a health folder, and the page then says that every member sees it (L42). | Before a real drive, CP-07 |
+| D-L52 | `ops.hold_for_person` does not check the lease of its caller, which passes the leased entry (R2-1). A list of a calendar that names entries as cancelled leaves the version of the open question (L39). | Before a second caller; next version |
+
+## PA-02 part B: records, facts and cases (service and pages)
+
+Built from Data Design 09 ("Records that a person enters", "Facts that a person states", "Correcting and withdrawing", "Closing a case and what it taught", "An amount that waits for a person" rule 7) and the rows N113, N114, N315 to N317. Migrations 0092 to 0097 (provisional), one file each for the dates of a fact, the entry, the correction of a record, the correction of an event, the case, and the amount with the repetition. The rules that hold for all parts stand in `Core-Notes.md`.
+
+### How it works
+
+| Part | Rule in the code |
+| --- | --- |
+| One way in | `life.refuse_entry`, `life.similar_records` and `life.enter_record` check, compare and write every kind. The routes add receipt, origin and health choice. The same functions serve a confirmed proposal (part C). |
+| One way to change | `life.change_record`, `life.correct_event`, `life.change_case` and `life.change_experience` check the version, write the next one with its reason and bring the dates to the new values |
+| A date of a fact | An open item that names its record (`made_from_kind`, `made_from_id`). Only a renewal is owed. The others lapse and are in no count overdue. It is corrected on the record, not on its own page |
+| A fact of a person | `fact_state` stated. It enters no verified total: an expense without a receipt is `no_receipt` |
+| A case | Closed, corrected and opened again by a person only. Closing ends no item, reminder or proposal |
+
+### Choices and differences
+
+| No. | Choice or difference | Reason, and what follows |
+| --- | --- | --- |
+| D77 | The purpose of a trip is withdrawn and the trip stays. | The trip itself comes from documents |
+| D78 | An answer "keep" about a waiting amount makes the amount that stands the one of the person too. It then needs no source. One test of PA-04 that had passed a review was changed for this. | Data Design, "An amount that waits for a person", rules 3 and 7, read literally |
+| D79 | An amount whose sources are only out of scope keeps its place and is shown nowhere. The page says that it is withheld. No other amount moves up, also not one in another currency where one amount stands for the event. | Rule 7, settles PA04-9 |
+| D80 | The repetition that a person states for an item of a document is an action of its own (`repeats_changed`) and leaves the words of the item as they were. | Settles PA02-9. As a correction it would count as the word of the person for the whole item |
+| D81 | `Task` has the field `made_from` and the steps have `repeat`. The page of a date leads to its record and offers only what the service takes. | UX 16.3 |
+| D82 | The page of an event, a decision or a review has the link "Correct or withdraw" when the service allows it. It opens the page of records with the same sheets; the correction goes to `PATCH /events/{id}` with the version in `If-Match`. The sheet says that the words stay readable in the Daily Log. | UX 15.2, UX 05.2; DETAIL-05 |
+| D83 | `records-service.interface.test.ts` takes every step with the service itself: an expense entered, recognised as the same, corrected and withdrawn; a reading with a chosen vehicle; a contact whose birthday leads back to it; a decision corrected and withdrawn; a case with an entry, closed, taught and opened again. | Answers to D-L8 for this part |
+
+### Logged, not decided here
+
+| No. | Point | For |
+| --- | --- | --- |
+| D-L53 | Forgetting must follow the column `made_from_id`, which has no foreign key. | KD-09 |
+| D-L54 | On a database that is older than 0056, the marker of an invoice can count as taken from its contract. A later marking then hides more, never less (R3-1 of part A). | Before live data |
+| D-L55 | Dates: a birthday cannot be cancelled on its own; an expiry that an older statement names and a newer one does not stays; another record with a like name on the same day keeps a date of its own; the weekly list of keeping in touch is not built. | Next version; the list with the weekly edition |
+| D-L56 | Similar: an entry of the log without a day is similar to every one of its kind; a refusal with `held_already` can name a record whose sources are out of scope. | Next version |
+| D-L57 | Correction: one of an unrelated field is refused when the values that stay already break a rule between two fields, or when an inactive person stays on the entry. The kind of an entry cannot be corrected. | Next version |
+| D-L58 | Taking a person or a service away from an entry leaves its health marker and its domain. | With the first Health pages |
+| D-L59 | After a person corrected an event of a source, its words count as worded by a person, and the statement is kept with the version of the item only. Taking `awaiting_decision` back to proposed opens the item also when a proposal waits. | Parts C and D |
+| D-L60 | Cases: the reminder of a trigger stays in the count of Home until the trigger is taken out, and the line shows the title of the case and not the words of the trigger; done deadlines are not among the entries; a trigger does not follow the successor of a repeated item; a change of what a case taught raises the version of the case. | Next version |
+| D-L61 | A first amount in another currency than the one that waits becomes the current one. | Next version |

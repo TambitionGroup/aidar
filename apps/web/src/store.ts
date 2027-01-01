@@ -1,6 +1,6 @@
 // Everything that the interface holds about the person. It lives in the memory of the open page only and is never
 // stored on the device (PUB-03). The end of the session clears it at once.
-import { ask, Failure, type FailureCode, type Issue, type Method, read, write } from "./api.ts";
+import { ask, Failure, type FailureCode, type Issue, type Method, read, type Versioned, write } from "./api.ts";
 import { sameContent, throughVisit, type Visit } from "./counts.ts";
 import { nextCheck } from "./refresh.ts";
 import type { ProviderName } from "./refusal.ts";
@@ -231,14 +231,14 @@ export function createStore(onOtherPerson: () => void) {
   async function change<Value>(
     path: string,
     body?: object,
-    method?: Method,
+    way?: Method | Versioned,
     renew = false,
   ): Promise<Sent<Value> | null> {
-    const name = renew ? crypto.randomUUID() : `${method} ${keyOf({ path, body })}`;
+    const name = renew ? crypto.randomUUID() : `${JSON.stringify(way)} ${keyOf({ path, body })}`;
     const key = unsure.get(name) ?? crypto.randomUUID();
     try {
       unsure.set(name, key);
-      const answer = await forPerson(() => write(path, body, key, method));
+      const answer = await forPerson(() => write(path, body, key, way));
       if (!answer?.value) return null;
       unsure.delete(name);
       return { value: answer.value.body as Value };
@@ -266,10 +266,10 @@ export function createStore(onOtherPerson: () => void) {
     path: string,
     body: object | undefined,
     shown: Question | null,
-    method?: Method,
+    way?: Method | Versioned,
     renew = false,
   ): Promise<Sent<Value> | null> {
-    const answer = await change<{ data: Value }>(path, body, method, renew);
+    const answer = await change<{ data: Value }>(path, body, way, renew);
     if (!answer) return null;
     if ("failure" in answer && isUnsure(answer.failure)) {
       // After a lost answer the service says itself whether the change arrived.

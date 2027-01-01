@@ -323,7 +323,7 @@ Built from PR 2 at ce305515: Data Design 09 (An amount that waits for a person),
 | PA04-6 | The group completed of the outcomes needs an entry of the log when an item is closed. Closing an item is PA-02 | PA-02 |
 | PA04-7 | Activity puts all receipts or audit rows of a workspace in order before it takes a page: 66 and 94 ms with 100,000 rows each. In the other form one plan took more than 8 seconds while the table had no statistics | When a workspace holds more than 500,000 rows |
 | PA04-8 | With 50,000 entries of the log and 144 a day Home takes 320 ms and the Daily Log 290 | If such days are seen in use |
-| PA04-9 | Review, L1: while the source of an amount is out of scope, another amount can stand without a question, and it still stands when the source returns. Settled in Data Design 09, rule 7: the amount keeps its place and is withheld | PA-02 part B |
+| PA04-9 | Review, L1: while the source of an amount is out of scope, another amount can stand without a question, and it still stands when the source returns. Settled in Data Design 09, rule 7: the amount keeps its place and is withheld | Done in PA-02 part B (D79 of Phone-Health-Notes.md) |
 | PA04-10 | Review, L2: Activity shows every member of a workspace the receipts and audit rows of an account closure and the refused writes of another member's client | Before a second person uses a workspace, with PA04-2 |
 | PA04-11 | Review, L3: an entry written before a Home was read and committed after it is older than the visit which that Home sets, so since_last_visit never lists it. It stays in the Daily Log | Next version |
 
@@ -428,7 +428,7 @@ The contract of all parts comes first, in commits of its own, because the phone 
 | PA02-6 | The search document of an open item | KD-05 |
 | PA02-7 | replace_item leaves the case behind when the markers do not fit, and says so nowhere | Part D |
 | PA02-8 | The other date of a joined source beside the date of a person is not shown as a difference yet | Part D |
-| PA02-9 | The repetition of an item that belongs to a document cannot be stated by the person. Settled by PR 2: the person can state it, which writes a version of the item and changes nothing in the event | Part B |
+| PA02-9 | The repetition of an item that belongs to a document cannot be stated by the person. Settled by PR 2: the person can state it, which writes a version of the item and changes nothing in the event | Done in part B (D80 of Phone-Health-Notes.md) |
 | PA02-10 | record_event raises row_version of an item to pending_approval without a version of its own. The page shows it with the next one as found | Next version |
 | PA02-12 | INVALID with still_named says only that another record carries the person. Settled by PR 2: it stays so | None |
 | PA02-13 | Cancelling the whole series leaves an existing next item as it is | Next version |

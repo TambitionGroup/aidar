@@ -9,11 +9,18 @@ import { useProposalWords } from "../proposal-words.ts";
 import { RecordFields } from "../record-fields.tsx";
 import { recordForm } from "../record-form.ts";
 import { usePicked } from "../record-pick.tsx";
-import type { EnteredKind } from "../route.ts";
+import { type ChangedKind, itemPath } from "../route.ts";
 import { Button, Field, Problem, Refusal, type Refused, Said, Sheet } from "../sheet.tsx";
 import { useStep } from "../step.ts";
 import type { Question } from "../store.ts";
-import type { ChangeRecordInput, FieldValue, RecordDetail, RecordReceipt, SimilarRecord } from "../types.ts";
+import type {
+  ChangeRecordInput,
+  CorrectionReceipt,
+  FieldValue,
+  RecordDetail,
+  RecordReceipt,
+  SimilarRecord,
+} from "../types.ts";
 import { useValues } from "../values.ts";
 import { AddRecord, type Start } from "./add-record.tsx";
 import { Answered } from "./answered.tsx";
@@ -22,9 +29,13 @@ import { useTaskWords } from "./tasks.tsx";
 type Data = RecordDetail["data"];
 /** A step without its version: that is the one of the page at the time it is sent. */
 type Step = ChangeRecordInput extends infer One ? (One extends unknown ? Omit<One, "expected_version"> : never) : never;
+/** What a step answers. The correction of an entry of the log has an answer of its own. */
+type Receipt = Pick<RecordReceipt, "ended_changes"> & {
+  disposition: RecordReceipt["disposition"] | CorrectionReceipt["disposition"];
+};
 type Changes = Extract<ChangeRecordInput, { action: "correct" }>["changes"];
 
-export function RecordScreen({ kind, id }: { kind: EnteredKind; id: string }) {
+export function RecordScreen({ kind, id }: { kind: ChangedKind; id: string }) {
   const { text } = useApp();
   const words = useProposalWords();
   const answer = useAnswer<RecordDetail>({ path: `/api/v1/records/${kind}/${encodeURIComponent(id)}` });
@@ -33,7 +44,7 @@ export function RecordScreen({ kind, id }: { kind: EnteredKind; id: string }) {
       answer={answer}
       tab="/"
       title={words.record(kind)}
-      back="/"
+      back={kind === "event" ? itemPath(id) : "/"}
       head={({ data }) => ({
         title: text.title(data.title),
         sub: text.t("rec_version", { kind: words.record(kind), version: data.row_version }),
@@ -44,12 +55,12 @@ export function RecordScreen({ kind, id }: { kind: EnteredKind; id: string }) {
   );
 }
 
-type Props = { kind: EnteredKind; data: Data; shown: Question };
+type Props = { kind: ChangedKind; data: Data; shown: Question };
 function Entered({ kind, data, shown }: Props) {
   const { text } = useApp();
   const { t } = text;
   const [open, setOpen] = useState<"correct" | "withdraw" | null>(null);
-  const { off, receipt, refused, clear, act } = useStep<RecordReceipt>(shown);
+  const { off, receipt, refused, clear, act } = useStep<Receipt>(shown);
   const { id, row_version, state, fact_state, said_through, similar, steps } = data;
   const show = (form: typeof open) => {
     setOpen(form);
@@ -57,7 +68,12 @@ function Entered({ kind, data, shown }: Props) {
   };
   async function send(step: Step): Promise<void> {
     const path = `/api/v1/records/${kind}/${encodeURIComponent(id)}/versions`;
-    const done = await act(path, { ...step, expected_version: row_version });
+    const done =
+      kind === "event" && step.action === "correct"
+        ? await act(`/api/v1/events/${encodeURIComponent(id)}`, entryChange(step), {
+            ...{ method: "PATCH", version: row_version },
+          })
+        : await act(path, { ...step, expected_version: row_version });
     // Only the form that was sent is done. One that was opened meanwhile stays.
     if (done) setOpen((now) => (now === open ? null : now));
   }
@@ -69,7 +85,11 @@ function Entered({ kind, data, shown }: Props) {
       {receipt && <Done receipt={receipt} />}
       {!open && why}
       <Panel title={t("rec_says")}>
-        {gone ? <p>{t("rec_gone")}</p> : <p>{t(fact_state === "supported" ? "rec_supported" : "rec_stated")}</p>}
+        {gone ? (
+          <p>{t(kind === "event" ? "rec_log_gone" : "rec_gone")}</p>
+        ) : (
+          <p>{t(fact_state === "supported" ? "rec_supported" : "rec_stated")}</p>
+        )}
         {!gone && said_through && <p>{t("rec_through", { name: said_through })}</p>}
         <Values data={data} />
         {!gone && kind === "expense" && fact_state === "stated" && <Note>{t("add_no_receipt")}</Note>}
@@ -90,13 +110,18 @@ function Entered({ kind, data, shown }: Props) {
   );
 }
 
-function Done({ receipt: { disposition, ended_changes } }: { receipt: RecordReceipt }) {
+/** An entry of the log is corrected by its own route, which names no action and no kind. */
+function entryChange({ reason, changes, similar_seen }: Extract<Step, { action: "correct" }>): object {
+  return { reason, changes: changes.fields, ...(similar_seen && { similar_seen }) };
+}
+
+function Done({ receipt: { disposition, ended_changes } }: { receipt: Receipt }) {
   const { text } = useApp();
   const { t } = text;
-  const said = disposition === "created" || disposition === "linked" ? "corrected" : disposition;
+  const said = disposition === "withdrawn" || disposition === "confirmed" ? disposition : "corrected";
   return (
     <Said>
-      {t(`rec_done_${said}`)}
+      {t(disposition === "unchanged" ? "task_unchanged" : `rec_done_${said}`)}
       {ended_changes.length > 0 && (
         <span className="block">
           {t("task_ended_changes", { titles: ended_changes.map(({ title }) => text.title(title)).join(", ") })}
@@ -218,7 +243,7 @@ function Versions({ data: { versions } }: { data: Data }) {
 }
 
 type FormProps = {
-  kind: EnteredKind;
+  kind: ChangedKind;
   data: Data;
   off: boolean;
   refused: Refused | null;
@@ -306,7 +331,7 @@ function CorrectSheet({ kind, data, off, refused, send, close }: FormProps) {
   );
 }
 
-function WithdrawSheet({ off, refused, send, close }: FormProps) {
+function WithdrawSheet({ kind, off, refused, send, close }: FormProps) {
   const { t } = useApp().text;
   const [reason, setReason] = useState("");
   const [problem, setProblem] = useState<string | null>(null);
@@ -318,7 +343,7 @@ function WithdrawSheet({ off, refused, send, close }: FormProps) {
   };
   return (
     <Sheet title={t("pro_a_withdraw")} onSubmit={save} onClose={close}>
-      <p>{t("rec_withdraw_ask")}</p>
+      <p>{t(kind === "event" ? "rec_log_withdraw_ask" : "rec_withdraw_ask")}</p>
       <Field label={t("task_reason")} value={reason} onChange={setReason} />
       <Trouble {...{ problem, refused }} />
       <Submit words={t("pro_a_withdraw")} off={off} />

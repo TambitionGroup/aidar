@@ -43,6 +43,8 @@ async function send(path: string, init: RequestInit): Promise<Answer | null> {
 export const read = (path: string, etag?: string | null): Promise<Answer | null> =>
   send(path, etag ? { headers: { "if-none-match": etag } } : {});
 export type Method = "POST" | "PUT" | "PATCH" | "DELETE";
+/** A change whose version the service reads beside the body (If-Match). */
+export type Versioned = { method: Method; version: number };
 const post = (path: string, body: object | undefined, headers: Record<string, string>, method: Method = "POST") =>
   send(path, {
     ...{
@@ -58,5 +60,8 @@ export const write = (
   path: string,
   body?: object,
   key: string = crypto.randomUUID(),
-  method?: Method,
-): Promise<Answer | null> => post(path, body, { "idempotency-key": key }, method);
+  way?: Method | Versioned,
+): Promise<Answer | null> => {
+  const { method, version } = typeof way === "object" ? way : { method: way, version: null };
+  return post(path, body, { "idempotency-key": key, ...(version && { "if-match": `"${version}"` }) }, method);
+};

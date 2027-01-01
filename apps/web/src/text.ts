@@ -2360,6 +2360,10 @@ const en = {
   pick_no_match: "Nothing in the list has these words.",
   pick_health:
     "“{title}” is about health, so this entry gets the same mark. Only people who may read it can see the entry.",
+  rec_change: "Correct or withdraw",
+  rec_log_gone: "Withdrawn. It stays in the Daily Log and counts nowhere else.",
+  rec_log_withdraw_ask:
+    "It leaves every count, every case and the search. Whoever may see the Daily Log can still read it there. This cannot be undone. You can enter it again.",
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -4676,6 +4680,10 @@ const zh: Record<TextKey, string> = {
   pick_none: "目前没有可选的内容。",
   pick_no_match: "列表中没有包含这些字词的内容。",
   pick_health: "“{title}”涉及健康，因此这条记录会有相同的标记。只有可以查看它的人才能看到这条记录。",
+  rec_change: "更正或撤回",
+  rec_log_gone: "已撤回。它仍留在每日日志中，但不再计入其他任何地方。",
+  rec_log_withdraw_ask:
+    "它将不再出现在任何计数、案例和搜索中。能看每日日志的人仍可在日志中读到它。此操作无法撤销，您可以重新录入。",
 };
 export const UI: Record<Locale, Record<TextKey, string>> = { en, "zh-CN": zh };
 
