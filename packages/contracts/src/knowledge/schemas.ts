@@ -19,6 +19,7 @@ import {
   Total,
   Version,
 } from "../base.ts";
+import { MailReader, mailSchemas } from "./mail.ts";
 
 // Originals
 export const OpenOriginalFailure = object({
@@ -352,6 +353,7 @@ export const Sources = object({
       cleanup: object({ evidence_withdrawn: Total, derived_to_remove: Total }).nullable(),
     }),
   ),
+  mail_reader: MailReader.nullable().describe("The task that a mail button starts. Null while none is entered"),
 });
 const choice = {
   alias: Label.optional(),
@@ -451,6 +453,7 @@ export const UploadedItem = object({
 });
 
 export const knowledgeSchemas = {
+  ...mailSchemas,
   BriefRequest,
   ChangeSourceInput,
   ClaimReceipt,

@@ -9,8 +9,8 @@ The Owner approved stage 2 on 1 January 2027. The steps of this thread are XO-01
 | Step | State |
 | --- | --- |
 | XO-01 Run protocol and operator packs | Done. Independent review: PASSED in round 1 at 4522eb4. Joined as migration 0034. Neon test project: PASSED at 0497a1e together with F-05, run 53084578109 |
-| KD-03 Where a file lies, KD-04 OneDrive | Built, one delivery. Review passed in round 2, full GitHub run passed, joined at 4ce0e65 (pull request 16). Neon: see the test environment |
-| KD-02 A file from the browser | Built. Independent review, GitHub run and Neon run: see the pull request |
+| KD-03 Where a file lies, KD-04 OneDrive | Built, one delivery. Review passed in round 2, full GitHub run passed, joined at 4ce0e65 as migration 0038 (pull request 16). Neon test project: PASSED at 4ce0e65, run 53095024564 |
+| KD-02 A file from the browser | Built, migration 0039. Independent review: PASSED in round 1 at f9bbe61. Full GitHub run: 2,247 tests passed. Joined at f9bbe61 (pull request 18). Neon test project: PASSED at f9bbe61, run 53099195142 |
 
 ### XO-01 Run protocol and operator packs
 
@@ -76,7 +76,7 @@ Choices in the code:
 
 Logged, not blocking:
 
-1. **Before a real drive is connected:** the time for withdrawing very many files on the Neon test project. In the development container 20,000 files take less than 3 seconds of the 8. Above the limit the change is refused as a whole.
+1. Settled: the time for withdrawing very many files. On the Neon test project at 0.25 CU a sweep withdrew 19,500 files in 1.5 seconds and a change of the scope 9,750 files in 1.0 second, against the limit of 8 seconds for a statement (run 53095024564, one run, the compute was awake). Above the limit a change is refused as a whole. The Neon run uses `ops/db/test/source-scale.db.test.ts` by its name.
 2. **CP-08:** whether Graph answers 404 for an item in the recycle bin and for everything below a folder there, as the simulator does, and whether the IDs in `parentReference` are written exactly like the IDs of the folders. The pages of Microsoft do not say it. Reading a real OneDrive also needs OD-A12.
 3. When a folder is stopped, the leases of the other folders of the same workspace end with it (the epoch of F-03). They are read in the next hour.
 4. A Worker that is ended by the limit of its computing time would meet the same job first again.
@@ -134,6 +134,10 @@ Logged, not blocking:
 3. When the file is changed at the provider between the reading of the Worker and a sweep in the same second, the older revision can be the current one until the next sweep.
 4. A picture with the type `image/heif` is refused. The list of the design names HEIC only.
 5. An upload that was refused at `complete` leaves its file in the drive. The sweep stores it by its own rules, also with a type that is not on the list. The contract says so (rule 8).
+6. L218. The same key still answers with the address of an open upload after its Inbox was excluded or its source was paused. Contract rule 3 says that such a folder opens nothing. The person can go on sending into their own drive, but `complete` refuses and Aidar stores nothing.
+7. L219. The comparison of the health marker with an empty list of write rights would refuse every Inbox. An account always holds the rights for its own person, so this is not reachable today. Migration 0032 has the same pattern.
+
+Round 1 of the review, on f9bbe61, passed without a blocking finding (issuecomment-8274094106).
 
 ## Stage 1: KD-01 passed its independent review and is joined with DD-01
 
@@ -222,7 +226,7 @@ Points 3, 10, 15 to 18 and 20 are solved by KD-03. Point 2 stays until stage 3: 
 7. Too many folders or exclusions answer `issue.out_of_range`, not a reason of their own.
 8. Replacing an outer folder by one inside it withdraws the files until the next sweep.
 9. `private_folders` as a confirmation for OneDrive is an own reading of the design.
-10. **Before a real drive is connected:** one change that withdraws very many files at once is limited by the 8 seconds of a statement. In the development container 19,500 files took 4.6 seconds, nearly all of it in the triggers of each evidence row. Above the limit the change is refused as a whole and nothing is stored. On the Neon test project the limit is not measured.
+10. **Before a real drive is connected:** one change that withdraws very many files at once is limited by the 8 seconds of a statement. In the development container 19,500 files took 4.6 seconds, nearly all of it in the triggers of each evidence row. Above the limit the change is refused as a whole and nothing is stored. Settled in stage 2, see the first logged point of KD-03.
 11. An exclusion with a wrong drive reference is stored as it was sent. It is not compared with the drive.
 12. The jobs of a removed folder stay in the queue and end at once, once a day.
 13. One test of the interface, "shows its evidence in a sheet that closes back onto the record", failed three times in a row and then passed 14 times with the same code of the page. Its helper waits for a request of the browser that never reports its end. Thread C has a correction for the icon of the tab in `apps/web/test/phone.ts` (pull request 9), which fits the symptom. This branch does not change `apps/web`.

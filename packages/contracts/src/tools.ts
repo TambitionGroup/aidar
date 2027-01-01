@@ -28,6 +28,8 @@ export type Tool = {
   description: string;
   input: SchemaName;
   output: SchemaName;
+  /** A write that can find nothing to do answers OK with this shape, and stores nothing. */
+  empty?: SchemaName;
 };
 
 export const TOOLS: readonly Tool[] = [...coreTools, ...knowledgeTools, ...phoneTools];
