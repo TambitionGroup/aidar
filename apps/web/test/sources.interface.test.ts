@@ -105,6 +105,9 @@ describe("the sources of a person", () => {
 describe("a gap", () => {
   it("is never shown as verified: a lost connection, a failed message, a late folder, a stopped folder", async () => {
     await change("connection", "SRC-A-GD1", "state = 'disconnected', state_since = '2027-02-28T21:00:00-05:00'");
+    // Its folders end with it when the person disconnects it. A change by nobody ends nothing (PA-02, source.check_end).
+    await change("drive_binding", "SRC-A-GD1", "state = 'removed', knowledge_enabled = false");
+    await change("folder_binding", "SRC-A-GD1", "state = 'removed'");
     await change("coverage", "SRC-A-GMAIL", "open_failures = case folder_class when 'inbox' then 2 else 0 end");
     await change(
       "coverage",
