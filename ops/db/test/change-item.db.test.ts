@@ -287,6 +287,29 @@ describe("a correction", () => {
     expect((await correct(id, changes, { similar_seen: [seen] })).outcome).toBe("committed");
     // Without new words nobody asks again.
     expect((await correct(id, { priority: "low" })).outcome).toBe("committed");
+
+    // One that came after the person looked is asked about, with the one that the person saw.
+    const later = await make({ title: "Cancel a gym membership", due_on: "2027-06-02" });
+    const again = { what: "Cancel gym membership now" };
+    const asked = await correct(id, again, { similar_seen: [seen] });
+    expect(asked).toMatchObject({ outcome: "stale_version" });
+    const shown = (asked as unknown as { current: { fields: { similar: Row[] } } }).current.fields.similar.map(
+      (x) => x.id,
+    );
+    expect(shown.sort()).toEqual([seen, later].sort());
+    expect((await correct(id, again, { similar_seen: [seen, later] })).outcome).toBe("committed");
+  });
+
+  it("does not compare the words about one person's health with those about another's", async () => {
+    const other = await make({ title: "Ask about the blood test" }, { marker: [who("U-A1").self] });
+    const id = await make({ title: "Another thing" }, { marker: [person("S-A3")] });
+    expect((await correct(id, { what: "Ask about a blood test" })).outcome).toBe("committed");
+    // Words about nobody's health are compared with both, and the answer shows no word of these.
+    const plain = await make({ title: "Something else" });
+    const asked = await correct(plain, { what: "Ask about the blood tests" });
+    const { similar } = (asked as unknown as { current: { fields: { similar: Row[] } } }).current.fields;
+    expect(similar.map((x) => x.id).toSorted()).toEqual([other, id].toSorted());
+    for (const { title } of similar) expect(title).toEqual({ neutral_key: "title.health_follow_up" });
   });
 });
 

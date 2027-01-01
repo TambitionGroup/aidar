@@ -103,8 +103,8 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
     when life.item_worded(p_item) then 'statement' else 'none' end
 $$;
 
--- The words of an item for its list, its page and an answer. Words about somebody's health stand on the Health pages only.
-create function life.item_title(p_title text, p_persons uuid[]) returns jsonb
+-- The name of a case. Words about somebody's health stand on the Health pages only. Those of an item come from life.item_words.
+create function life.case_title(p_title text, p_persons uuid[]) returns jsonb
 language sql immutable set search_path = pg_catalog, life, pg_temp as $$
   select case when p_persons = '{}' then jsonb_build_object('text', p_title) else '{"neutral_key": "title.health_follow_up"}'::jsonb end
 $$;
@@ -113,16 +113,15 @@ $$;
 -- after p_but. p_persons: whose health the new words concern.
 create function life.similar_items(p_title text, p_but uuid, p_persons uuid[]) returns jsonb
 language sql stable set search_path = pg_catalog, life, pg_temp as $$
-  select coalesce(jsonb_agg(jsonb_build_object('kind', 'deadline', 'id', s.obligation_id, 'title', life.item_title(s.title, s.persons), 'date', s.day,
-      'amount', case when s.persons = '{}' and s.amount is not null then jsonb_build_object('amount', life.money_text(s.amount), 'currency', s.currency) end,
+  select coalesce(jsonb_agg(jsonb_build_object('kind', 'deadline', 'id', s.obligation_id, 'title', w.title, 'date', s.day, 'amount', w.amount,
       'evidence', life.item_support(s.obligation_id)) order by s.alike desc, s.day nulls last, s.obligation_id), '[]')
-  from (select o.obligation_id, o.title, o.amount, o.currency, life.local_day(o.due_on, o.due_at) as day, ops.marker_key(o.health_subject_id, o.health_also) as persons, a.alike
+  from (select o.obligation_id, life.local_day(o.due_on, o.due_at) as day, a.alike
     from (select life.plain_name(p_title) as name, life.name_threshold() as threshold) n, life.item o cross join lateral (select life.alike(life.plain_name(o.title), n.name, n.threshold) as alike) a
     where o.state in ('open', 'waiting', 'pending_approval') and o.kind <> 'writeback' and a.alike is not null
       and (p_but is null or o.obligation_id <> p_but and o.previous_id is distinct from p_but
         and not exists (select 1 from life.item b where b.obligation_id = p_but and b.previous_id = o.obligation_id))
       and (p_persons = '{}' or o.health_subject_id is null or ops.marker_key(o.health_subject_id, o.health_also) && p_persons)
-    order by a.alike desc, life.local_day(o.due_on, o.due_at) nulls last, o.obligation_id limit 5) s
+    order by a.alike desc, life.local_day(o.due_on, o.due_at) nulls last, o.obligation_id limit 5) s cross join lateral life.item_words(s.obligation_id) w
 $$;
 
 ------------------------------------------------------------------------------------------------------------------------
@@ -133,7 +132,7 @@ $$;
 -- for itself. since: the first attempt.
 create view life.open_change with (security_invoker = true, security_barrier = true) as
   select c.tenant_id, c.proposal_id, c.revision_no, c.item_no, c.effect_id, c.external_target_id, c.attempt_no, c.writeback_kind, c.state, c.attempted_action, c.recorded_at, c.since
-  from (select f.*, row_number() over w as newest, min(f.recorded_at) over (partition by f.tenant_id, coalesce(f.proposal_id, f.effect_id), f.revision_no, f.item_no) as since
+  from (select f.tenant_id, f.proposal_id, f.revision_no, f.item_no, f.effect_id, f.external_target_id, f.attempt_no, f.writeback_kind, f.state, f.attempted_action, f.recorded_at, f.ended_at, row_number() over w as newest, min(f.recorded_at) over (partition by f.tenant_id, coalesce(f.proposal_id, f.effect_id), f.revision_no, f.item_no) as since
     from life.effect f window w as (partition by f.tenant_id, coalesce(f.proposal_id, f.effect_id), f.revision_no, f.item_no order by f.attempt_no desc, f.effect_id)) c
   where c.newest = 1 and c.ended_at is null and c.state <> 'verified';
 grant select on life.open_change to aidar_app;
@@ -182,6 +181,7 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
       where e.for_item_id is null and e.kind <> 'case' and e.state not in ('withdrawn', 'cancelled', 'done') and not exists (select 1 from item i where i.event_id = e.event_id)
         and (v.due_on is not null or exists (select 1 from life.reminder r where r.event_id = e.event_id and r.state <> 'cancelled')) offset 0) d
     where case when d.due_on is not null or d.day is null then coalesce(d.day, t.day) >= t.day - 30 when d.starts_at is not null then d.ends_at >= p_at else coalesce(d.last, d.day) >= t.day end
+      and not life.event_held(d.event_id)
   )
   select r.kind, r.id, r.day, r.due_at, case r.priority when 'high' then 1 when 'medium' then 2 when 'low' then 4 else 3 end, r.made_at, r.closed_on, r.closed_at,
     coalesce(r.overdue, false), not r.closed and r.day between t.day and t.day + 30, r.waits, r.closed
@@ -218,7 +218,7 @@ $$;
 -- Design 08, When a later document names the next date, rule 2).
 create function life.possibly_same(p_event uuid, p_day date, p_persons uuid[]) returns jsonb
 language sql stable set search_path = pg_catalog, life, pg_temp as $$
-  select jsonb_build_object('id', n.obligation_id, 'title', life.item_title(n.title, p_persons))
+  select jsonb_build_object('id', n.obligation_id, 'title', (select w.title from life.item_words(n.obligation_id) w))
   from life.event e, life.item n
   where e.event_id = p_event and e.for_item_id is null and e.issuer is not null and p_day is not null
     and n.previous_id is not null and n.event_id is null and n.state in ('open', 'waiting') and n.repeat_every is not null and ops.marker_key(n.health_subject_id, n.health_also) = p_persons
@@ -236,6 +236,7 @@ declare
   o         life.item;
   e         record;
   m         record;
+  w         record;
   v_persons uuid[];
   v_health  boolean;
   v_open    boolean;
@@ -255,12 +256,13 @@ begin
   v_day := coalesce(o.due_on, (o.due_at at time zone c_zone)::date);
   v_late := v_open and coalesce(o.due_at < p_at or o.due_on < c_today, false);
   m := life.reminder_days(o.obligation_id, e.event_id, v_day, c_today);
-  v_amount := case when v_health then null when o.amount is not null then jsonb_build_object('amount', life.money_text(o.amount), 'currency', o.currency) else life.one_amount(e.event_id) end;
+  w := life.item_words(o.obligation_id);
+  v_amount := case when not v_health and not w.withheld then coalesce(w.amount, life.one_amount(e.event_id)) end;
   v_waits := v_open and exists (select 1 from life.waiting_amounts(e.event_id));
   v_quote := o.state = 'pending_approval' and exists (select 1 from life.event_evidence q where q.event_id = e.event_id and q.role = 'quote');
   v_action := case when not v_open then null when v_health then 'open_in_health' when v_waits then 'choose_amount' when o.waiting_on is not null then 'check_response'
     when v_quote then 'compare_and_decide' when o.state = 'pending_approval' then 'decide' else 'open' end;
-  return jsonb_build_object('id', o.obligation_id, 'kind', 'item', 'record_id', e.event_id, 'row_version', o.row_version, 'title', life.item_title(o.title, v_persons),
+  return jsonb_build_object('id', o.obligation_id, 'kind', 'item', 'record_id', e.event_id, 'row_version', o.row_version, 'title', w.title,
     'type', life.date_type(o.kind, e.kind, v_health), 'service', o.service_code, 'person', life.person_label(case when v_health then v_persons else array[e.subject_id] end),
     'store', case when o.case_id is not null then 'case' when e.event_id is not null then 'record' else 'open_item' end,
     'state', case when o.state = 'pending_approval' then 'open' else o.state end,
@@ -268,16 +270,16 @@ begin
     'priority', o.priority, 'due', coalesce(to_jsonb(o.due_on), to_jsonb(o.due_at)), 'days_left', v_day - c_today, 'overdue', v_late,
     'due_within_30_days', coalesce(v_day between c_today and c_today + 30, false), 'in_lead_window', coalesce(m.reached and v_day >= c_today, false), 'remind_on', case when v_open then m.next end,
     'amount', v_amount, 'amount_waits', v_waits,
-    'waiting', case when o.waiting_on is not null then jsonb_build_object('on', case when not v_health then o.waiting_on end, 'since', o.waiting_since, 'next_review_on', o.next_review_on,
+    'waiting', case when o.waiting_on is not null then jsonb_build_object('on', w.party, 'since', o.waiting_since, 'next_review_on', o.next_review_on,
       'last_check_at', o.last_check_at) end,
     'repeats', case when o.repeat_every is not null then jsonb_build_object('every', o.repeat_every, 'unit', o.repeat_unit, 'from', o.repeat_from, 'stated', (
       select jsonb_build_object('by', case s.kind when 'user_statement' then 'person' else 'document' end, 'on', (coalesce(s.source_at, s.observed_at) at time zone c_zone)::date)
       from source.evidence s where s.evidence_id = o.repeat_evidence_id)) end,
-    'case', (select jsonb_build_object('id', c.event_id, 'title', life.item_title(v.title, ops.marker_key(c.health_subject_id, c.health_also))) from life.event c
+    'case', (select jsonb_build_object('id', c.event_id, 'title', life.case_title(v.title, ops.marker_key(c.health_subject_id, c.health_also))) from life.event c
       join life.event_version v on v.event_id = c.event_id and v.version_no = c.row_version where c.event_id = o.case_id),
     'provider', life.item_provider(o.event_id), 'difference_open', false, 'possibly_same', case when v_open then life.possibly_same(e.event_id, v_day, v_persons) end,
     'closed', case when not v_open then (select jsonb_build_object('on', coalesce(case o.state when 'done' then o.done_on end, (coalesce(x.recorded_at, o.created_at) at time zone c_zone)::date),
-        'by', coalesce(x.actor_kind, 'job'), 'self', coalesce(x.actor = access.ctx_actor() and x.actor_kind <> 'job', false), 'reason', case when not v_health then x.reason end,
+        'by', coalesce(x.actor_kind, 'job'), 'self', coalesce(x.actor = access.ctx_actor() and x.actor_kind <> 'job', false), 'reason', case when not v_health and (x.actor_kind = 'user' or not w.withheld) then x.reason end,
         'evidence', (select s.evidence_id from source.evidence s where s.evidence_id = o.closure_evidence_id and s.kind <> 'user_statement'))
       from (select 1) one left join lateral (select y.recorded_at, y.actor, y.actor_kind, case when y.action = 'withdrawn' and y.reason = 'reopened' then null else y.reason end as reason
         from life.record_version y where y.record_kind = 'deadline' and y.record_id = o.obligation_id and y.action = o.state order by y.version_no desc limit 1) x on true) end,
@@ -301,7 +303,7 @@ begin
   select x.event_id, x.kind, x.subject_id, x.service_code, x.state, x.row_version, ops.marker_key(x.health_subject_id, x.health_also) as persons, v.title, v.due_on, v.starts_at,
       life.entry_day(x.kind, v, c_zone) as day, coalesce(v.ends_at, v.starts_at) as ends_at, (v.fields ->> 'last')::date as last into e
   from life.event x join life.event_version v on v.event_id = x.event_id and v.version_no = x.row_version
-  where x.event_id = p_event and x.for_item_id is null and x.kind <> 'case' and x.state <> 'withdrawn'
+  where x.event_id = p_event and x.for_item_id is null and x.kind <> 'case' and x.state <> 'withdrawn' and not life.event_held(x.event_id)
     and (v.due_on is not null or exists (select 1 from life.reminder r where r.event_id = x.event_id and r.state <> 'cancelled'));
   if not found then return null; end if;
   v_health := e.persons <> '{}';
@@ -367,14 +369,14 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
     (5, 'fact.amount', life.money_text((p_fields ->> 'amount')::numeric) || ' ' || (p_fields ->> 'currency')), (6, 'fact.priority', p_fields ->> 'priority'),
     (7, 'fact.waiting_on', p_fields ->> 'waiting_on'), (8, 'fact.waiting_since', p_fields ->> 'waiting_since'), (9, 'fact.next_review', p_fields ->> 'next_review_on'),
     (10, 'fact.repeats', (p_fields ->> 'repeat_every') || ' ' || (p_fields ->> 'repeat_unit') || ' ' || (p_fields ->> 'repeat_from')),
-    (11, 'fact.case', (select life.item_title(v.title, ops.marker_key(c.health_subject_id, c.health_also)) ->> 'text' from life.event c
+    (11, 'fact.case', (select life.case_title(v.title, ops.marker_key(c.health_subject_id, c.health_also)) ->> 'text' from life.event c
       join life.event_version v on v.event_id = c.event_id and v.version_no = c.row_version where c.event_id = (p_fields ->> 'case_id')::uuid)),
     (12, 'fact.state', case p_fields ->> 'state' when 'pending_approval' then 'open' else p_fields ->> 'state' end), (13, 'fact.done_on', p_fields ->> 'done_on')) f (place, label_key, value)
 $$;
 
 -- The newest 50 versions, each against the one before it. What an item said before its first change is how it was recorded. Words
--- about somebody's health stand on the Health pages only.
-create function life.item_versions(p_item uuid, p_health boolean) returns jsonb
+-- about somebody's health stand on the Health pages only, and those of a source that is gone nowhere.
+create function life.item_versions(p_item uuid, p_health boolean, p_withheld boolean) returns jsonb
 language sql stable set search_path = pg_catalog, life, pg_temp as $$
   with kept as (
     select v.version_no, v.recorded_at, v.actor, v.actor_kind, v.action, v.reason, v.fields, lag(v.fields) over (order by v.version_no) as was, row_number() over (order by v.version_no desc) as no
@@ -385,8 +387,8 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
       'actor', case k.action when 'found' then 'job' else k.actor_kind end, 'self', k.action <> 'found' and k.actor_kind <> 'job' and k.actor is not distinct from access.ctx_actor(),
       'change', jsonb_build_object('key', 'item.' || case k.action when 'found' then 'recorded' else k.action end),
       'fields', case when p_health or k.was is null then '[]' else (select coalesce(jsonb_agg(jsonb_build_object('label_key', n.label_key, 'before', w.value, 'after', n.value) order by n.place), '[]')
-        from life.version_facts(k.fields) n join life.version_facts(k.was) w on w.place = n.place where n.value is distinct from w.value) end,
-      'reason', case when not p_health and not (k.action = 'withdrawn' and k.reason = 'reopened') then k.reason end) order by k.version_no desc),
+        from life.version_facts(k.fields) n join life.version_facts(k.was) w on w.place = n.place where n.value is distinct from w.value and not (p_withheld and n.label_key in ('fact.title', 'fact.amount', 'fact.waiting_on'))) end,
+      'reason', case when not p_health and not (p_withheld and k.actor_kind <> 'user') and not (k.action = 'withdrawn' and k.reason = 'reopened') then k.reason end) order by k.version_no desc),
     (select jsonb_build_array(jsonb_build_object('row_version', o.row_version, 'recorded_at', o.created_at, 'actor', 'job', 'self', false, 'change', '{"key": "item.recorded"}'::jsonb,
       'fields', '[]'::jsonb, 'reason', null)) from life.item o where o.obligation_id = p_item))
   from kept k where k.no <= 50
@@ -431,7 +433,7 @@ begin
       'cancel', c_none || '{"scope_needed": false}', 'reopen', c_none, 'withdraw', c_none, 'confirm', c_none), 'versions', '[]'::jsonb, 'earlier', null, 'next', null));
   end if;
   return ops.frame(v_at, (select jsonb_build_object('row', life.item_row(o.obligation_id, v_at), 'steps', life.item_steps(o.obligation_id),
-      'versions', life.item_versions(o.obligation_id, o.health_subject_id is not null),
+      'versions', life.item_versions(o.obligation_id, o.health_subject_id is not null, life.item_withheld(o.obligation_id)),
       'earlier', (select jsonb_build_object('id', b.obligation_id, 'due', coalesce(to_jsonb(b.due_on), to_jsonb(b.due_at))) from life.item b where b.obligation_id = o.previous_id),
       'next', (select jsonb_build_object('id', n.obligation_id, 'due', coalesce(to_jsonb(n.due_on), to_jsonb(n.due_at))) from life.item n
         where n.previous_id = o.obligation_id and n.state <> 'withdrawn')) from life.item o where o.obligation_id = v_item));
@@ -582,7 +584,7 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
     'next_item_kept', (select jsonb_build_object('id', n.obligation_id, 'due', life.local_day(n.due_on, n.due_at)) from life.item n where n.obligation_id::text = p_kept ->> 'next_item_kept'),
     'ended_changes', '[]'::jsonb,
     'provider_task', (select jsonb_build_object('source_alias', x.task -> 'source_alias', 'title', x.title) from (
-      select life.item_provider(o.event_id) as task, life.item_title(o.title, ops.marker_key(o.health_subject_id, o.health_also)) as title from life.item o
+      select life.item_provider(o.event_id) as task, (select w.title from life.item_words(o.obligation_id) w) as title from life.item o
       where o.obligation_id::text = p_kept ->> 'id' and p_kept ->> 'disposition' in ('done', 'cancelled', 'withdrawn')) x where x.task is not null))
 $$;
 
@@ -648,7 +650,7 @@ begin
     v_done := life.end_item(v_id, 'cancelled', null, p ->> 'reason', life.item_statement(v_id), v_receipt, c_operation, p ->> 'scope' is distinct from 'all');
   elsif v_action = 'reopen' then
     if v_open then return ops.issue('["action"]', 'issue.item_open'); end if;
-    select x.obligation_id, life.item_title(x.title, ops.marker_key(x.health_subject_id, x.health_also)) as title into v_other from life.item x
+    select x.obligation_id, (select w.title from life.item_words(x.obligation_id) w) as title into v_other from life.item x
     where x.event_id = o.event_id and x.obligation_id <> v_id and x.state in ('open', 'waiting', 'pending_approval');
     if found then return ops.stale(o.row_version, jsonb_build_object('open_item', jsonb_build_object('id', v_other.obligation_id, 'title', v_other.title))); end if;
     v_evidence := life.item_statement(v_id);
@@ -738,8 +740,11 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
     'data', k.kept || jsonb_build_object(
       'unwritten', case when k.kept -> 'left' = 'null' then life.unwritten_changes(k.kept ->> 'kind', (k.kept ->> 'id')::uuid) else '[]' end,
       'left', case when k.kept -> 'left' <> 'null' then jsonb_set(k.kept -> 'left', '{rows}', (
-        select coalesce(jsonb_agg(r.value || jsonb_build_object('title', jsonb_build_object('text', r.title)) order by r.ordinality), '[]')
-        from (select x.value, x.ordinality, life.record_title(x.value ->> 'kind', (x.value ->> 'id')::uuid) as title from jsonb_array_elements(k.kept #> '{left,rows}') with ordinality x) r
+        select coalesce(jsonb_agg(r.value || jsonb_build_object('title', case when r.lost then '{"neutral_key": "title.source_unavailable"}' else jsonb_build_object('text', r.title) end)
+          order by r.ordinality), '[]')
+        from (select x.value, x.ordinality, life.record_title(x.value ->> 'kind', (x.value ->> 'id')::uuid) as title,
+            case x.value ->> 'kind' when 'deadline' then life.item_withheld((x.value ->> 'id')::uuid) when 'event' then life.event_withheld((x.value ->> 'id')::uuid) else false end as lost
+          from jsonb_array_elements(k.kept #> '{left,rows}') with ordinality x) r
         where r.title is not null)) end))
   from (select p_answer -> 'data' as kept) k
 $$;
@@ -820,7 +825,7 @@ begin
     if ops.ids_in(v_answer -> 'persons') <> r.persons then perform life.keep_marked(r.table_name, r.id, v_receipt, null); end if;
     perform ops.audit(c_operation, v_kind, r.id, 'committed', 'classified', v_subject);
     select count(*) into v_marked from (select distinct life.record_kind(q.value ->> 'table', (q.value ->> 'id')::uuid) as kind, q.value ->> 'id' as id from jsonb_array_elements(v_answer -> 'rows') q) y
-    where y.kind is not null and y.id <> r.id::text;
+    where y.kind is not null;
   else
     for x in select q.value, f.row_version from jsonb_array_elements(v_rows) q left join lateral life.find_record(q.value ->> 'kind', q.value ->> 'id') f on true loop
       if x.row_version is null then return '{"outcome": "not_found"}'; end if;
@@ -846,10 +851,10 @@ end $$;
 grant execute on function api.set_health_marker(jsonb) to aidar_app;
 
 grant execute on function life.marked_kinds(), life.keep_marked(regclass, uuid, uuid, text), life.plain_name(text), life.alike(text, text, real), life.name_threshold(),
-  life.item_support(uuid), life.item_title(text, uuid[]), life.similar_items(text, uuid, uuid[]), life.date_types(), life.date_type(text, text, boolean),
+  life.item_support(uuid), life.case_title(text, uuid[]), life.similar_items(text, uuid, uuid[]), life.date_types(), life.date_type(text, text, boolean),
   life.entry_day(text, life.event_version, text), life.task_set(timestamptz), life.person_label(uuid[]), life.item_provider(uuid), life.one_amount(uuid),
   life.reminder_days(uuid, uuid, date, date), life.possibly_same(uuid, date, uuid[]), life.item_row(uuid, timestamptz), life.date_row(uuid, timestamptz), life.version_facts(jsonb),
-  life.item_versions(uuid, boolean), life.item_own(uuid), life.item_steps(uuid), life.item_statement(uuid),
+  life.item_versions(uuid, boolean, boolean), life.item_own(uuid), life.item_steps(uuid), life.item_statement(uuid),
   life.new_changes(uuid, jsonb), life.refuse_changes(uuid, jsonb), life.correct_item(uuid, jsonb, text, uuid), life.item_answer(jsonb),
   life.record_kind(text, uuid), life.find_record(text, text), life.record_title(text, uuid), life.unwritten_changes(text, uuid), life.marker_answer(jsonb),
   life.clear_records(text, uuid, uuid, jsonb, uuid), ops.full_rights(), ops.full_name(regclass) to aidar_app;

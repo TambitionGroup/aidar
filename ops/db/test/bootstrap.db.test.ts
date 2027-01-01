@@ -94,6 +94,13 @@ describe("bootstrap", () => {
     expect(await admin((client) => findViolations(client, "bootstrap"))).toEqual([]);
   });
 
+  it("changes nothing when it runs again after every migration, as in an upgrade", async () => {
+    await owner(bootstrap);
+    await withClient(connection("aidar_migrator", DATABASE, "bootstrap"), (client) => migrate(client));
+    await owner(bootstrap);
+    expect(await admin((client) => findViolations(client, "bootstrap"))).toEqual([]);
+  });
+
   it.each([
     ["bypasses row security", "create role aidar_ddl nologin bypassrls"],
     ["can log in", "create role aidar_ctx login"],
