@@ -72,7 +72,7 @@ const IN_THIS_WORKSPACE = "(tenant_id = ( SELECT access.ctx_tenant() AS ctx_tena
 const INBOX_RIGHTS = [
   "source.drive_item SELECT tenant_id drive_item_id connection_id drive_binding_id drive_ref native_item_ref kind parent_ref current_revision_id removed_at last_seen_at health_subject_id health_also owner_account_id",
   "source.drive_item UPDATE current_revision_id removed_at drive_binding_id parent_ref last_seen_at owner_account_id",
-  "source.item_revision SELECT tenant_id item_revision_id drive_item_id revision_no revision_ref size_bytes digest",
+  "source.item_revision SELECT tenant_id item_revision_id drive_item_id revision_no revision_ref size_bytes digest name_label",
   "source.item_revision INSERT tenant_id item_revision_id drive_item_id revision_no revision_ref size_bytes digest modified_at name_label row_xid",
   "source.evidence SELECT tenant_id evidence_id item_revision_id availability owner_account_id",
   "source.evidence INSERT tenant_id evidence_id kind connection_id item_revision_id source_at health_subject_id health_also owner_account_id row_xid",

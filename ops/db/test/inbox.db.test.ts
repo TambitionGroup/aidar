@@ -127,3 +127,30 @@ describe("a file that moves", () => {
     });
   });
 });
+
+describe("what a file is from the start", () => {
+  it("is held when it is an archive, because nobody unpacks it", async () => {
+    await box.place("packed", { name: "Papers.ZIP" });
+    expect(await box.entry("packed")).toMatchObject({ state: "hold", held_reason: "archive", question: null });
+  });
+
+  it("waits again when it comes back into the Inbox", async () => {
+    await box.place("returns");
+    await box.place("returns", { binding: RECEIPTS, now: minutes(5) });
+    await box.place("returns", { binding: INBOX, now: minutes(10) });
+    expect(await box.entry("returns")).toMatchObject({
+      ...{
+        state: "waiting_for_processor",
+        closed_as: null,
+        owner_account_id: box.a.account,
+        item_owner: box.a.account,
+      },
+    });
+  });
+
+  it("does not become a duplicate of a file that still waits, so that one of the two is read in any case", async () => {
+    await box.place("copy-1", { digest: "same" });
+    await box.place("copy-2", { digest: "same", now: minutes(5) });
+    expect((await box.entry("copy-2")).state).toBe("waiting_for_processor");
+  });
+});
