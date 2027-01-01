@@ -6,6 +6,7 @@ import { Note, useAnswer, useApp, Waiting } from "../parts.tsx";
 import { useProposalWords } from "../proposal-words.ts";
 import { RecordFields } from "../record-fields.tsx";
 import { FORMS, type FormKind, hasForm, recordForm } from "../record-form.ts";
+import { usePicked } from "../record-pick.tsx";
 import { Field, Pick, Problem, Sheet } from "../sheet.tsx";
 import type { DecideProposalInput, Detail, Proposal, ProposedChange } from "../types.ts";
 import { useValues } from "../values.ts";
@@ -66,6 +67,7 @@ function EntrySheet({ data, kind, act, close, busy, refusal }: Props & { kind: F
   const words = useProposalWords();
   const form = recordForm(kind, data.fields, place.zone, data.row.type === "change");
   const draft = useDraft(data.row.revision, form.now, form.parts, form.settle);
+  const picked = usePicked();
   const [problem, setProblem] = useState<string | null>(null);
   const save = () => {
     const found = form.typed(draft);
@@ -84,7 +86,7 @@ function EntrySheet({ data, kind, act, close, busy, refusal }: Props & { kind: F
   };
   return (
     <Sheet title={t("pro_a_correct")} onSubmit={save} onClose={close}>
-      <RecordFields {...{ lines: form.lines, draft, records }} />
+      <RecordFields {...{ lines: form.lines, draft, records, picked }} />
       <Send {...{ problem, refusal, busy, data }} clash={draft.clash.map(words.field)} />
       <Note>{t("pro_correct_note")}</Note>
     </Sheet>

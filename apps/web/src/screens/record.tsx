@@ -8,6 +8,7 @@ import { Link, Note, Panel, Table, useAnswer, useApp } from "../parts.tsx";
 import { useProposalWords } from "../proposal-words.ts";
 import { RecordFields } from "../record-fields.tsx";
 import { recordForm } from "../record-form.ts";
+import { usePicked } from "../record-pick.tsx";
 import type { EnteredKind } from "../route.ts";
 import { Button, Field, Problem, Refusal, type Refused, Said, Sheet } from "../sheet.tsx";
 import { useStep } from "../step.ts";
@@ -241,9 +242,13 @@ function CorrectSheet({ kind, data, off, refused, send, close }: FormProps) {
     const held = own(name);
     return held && "record" in held ? [{ id: held.record.id, title: text.title(held.record.title) }] : [];
   };
-  // Another record cannot be chosen here, so a field that names none has nothing to offer.
-  const lines = form.lines.filter(([name, shape]) => shape !== "record" || records(name).length > 0);
+  const picked = usePicked();
+  const chosen = (id: string) => {
+    const one = picked.of(id);
+    return one && text.title(one.title);
+  };
   const titleOf = (id: string): string =>
+    chosen(id) ??
     (state.session?.subjects ?? []).find((person) => person.id === id)?.name ??
     form.lines.flatMap(([name]) => records(name)).find((record) => record.id === id)?.title ??
     t("pro_unnameable");
@@ -264,7 +269,7 @@ function CorrectSheet({ kind, data, off, refused, send, close }: FormProps) {
   };
   return (
     <Sheet title={t("correct")} onSubmit={save} onClose={close}>
-      <RecordFields {...{ lines, draft, records }} />
+      <RecordFields {...{ draft, records, picked }} lines={form.lines} />
       {decided.length > 0 && <Note>{t("rec_decided", { fields: decided.join(", ") })}</Note>}
       {changes.length > 0 && (
         <div>

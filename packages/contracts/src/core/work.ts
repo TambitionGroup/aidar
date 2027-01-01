@@ -14,7 +14,7 @@ import {
   Total,
   Version,
 } from "../base.ts";
-import { Action, Opens, Service } from "./parts.ts";
+import { Action, Opens, Service, Word } from "./parts.ts";
 
 export const TASK_GROUPS = ["all", "due_30", "overdue", "waiting", "closed"] as const;
 export const TaskGroup = z.enum(TASK_GROUPS);

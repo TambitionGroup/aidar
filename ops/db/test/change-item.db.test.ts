@@ -263,8 +263,15 @@ describe("a correction", () => {
     const repeats = { every: 1, unit: "year", from: "due" };
     expect((await correct(id, { repeats })).data.row_version).toBe(2);
     const item = await itemOf(id);
-    expect(item).toMatchObject({ repeat_every: 1, repeat_unit: "year", repeat_from: "due", title: "Renew the parking permit" });
-    const said = await db.admin.query("select kind from source.evidence where evidence_id = $1", [item.repeat_evidence_id]);
+    expect(item).toMatchObject({
+      repeat_every: 1,
+      repeat_unit: "year",
+      repeat_from: "due",
+      title: "Renew the parking permit",
+    });
+    const said = await db.admin.query("select kind from source.evidence where evidence_id = $1", [
+      item.repeat_evidence_id,
+    ]);
     expect(said.rows).toEqual([{ kind: "user_statement" }]);
     expect((await versions(id)).at(-1)).toMatchObject({ action: "repeats_changed", actor_kind: "user" });
     expect(await eventVersion()).toEqual(before);

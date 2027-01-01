@@ -2145,8 +2145,7 @@ const en = {
   add_what: "What is it?",
   add_choose: "Choose one",
   add_kind_first: "Choose first what it is.",
-  add_km_hint: "An odometer reading starts on the page of its vehicle.",
-  add_case_hint: "An entry of a case starts on the page of that case.",
+  add_case_hint: "What a closed case taught is written on the page of that case.",
   add_health: "This is about someone’s health",
   add_seen_all: "Every member of your Aidar can see this entry.",
   add_seen_health: "Only people who may read the health records of {name} can see this entry.",
@@ -2351,6 +2350,16 @@ const en = {
   box_q_health: "It seems to be about somebody's health. Nothing from it was recorded yet.",
   box_q_named: "{by} named this file {when}. It lies in no folder for files, so nobody reads it yet.",
   rec_a_linked: "Your statement was added",
+  task_change_repeat: "Change the repetition",
+  amount_withheld: "The amount that stands in {currency} cannot be shown, because its source is not available.",
+  pick_closed: "closed",
+  pick_ended: "ended",
+  pick_search: "Search the list: {field}",
+  pick_failed: "The list could not be read.",
+  pick_none: "There is nothing to choose yet.",
+  pick_no_match: "Nothing in the list has these words.",
+  pick_health:
+    "“{title}” is about health, so this entry gets the same mark. Only people who may read it can see the entry.",
 } as const;
 
 export type TextKey = keyof typeof en;
@@ -4455,8 +4464,7 @@ const zh: Record<TextKey, string> = {
   add_what: "这是什么？",
   add_choose: "请选择",
   add_kind_first: "请先选择这是什么。",
-  add_km_hint: "里程读数请从该车辆的页面录入。",
-  add_case_hint: "案例中的条目请从该案例的页面录入。",
+  add_case_hint: "已结案例的经验请在该案例的页面填写。",
   add_health: "这涉及某人的健康",
   add_seen_all: "您的 Aidar 中每位成员都能看到这条记录。",
   add_seen_health: "只有可以查看{name}健康记录的人才能看到这条记录。",
@@ -4659,6 +4667,15 @@ const zh: Record<TextKey, string> = {
   box_q_health: "它似乎涉及某人的健康，目前尚未记录其中任何内容。",
   box_q_named: "{by} 于 {when} 提到了此文件。它不在任何收件文件夹中，因此尚无人读取。",
   rec_a_linked: "加入您的说明",
+  task_change_repeat: "更改重复方式",
+  amount_withheld: "目前有效的 {currency} 金额无法显示，因为其来源不可用。",
+  pick_closed: "已关闭",
+  pick_ended: "已结束",
+  pick_search: "搜索列表：{field}",
+  pick_failed: "无法读取列表。",
+  pick_none: "目前没有可选的内容。",
+  pick_no_match: "列表中没有包含这些字词的内容。",
+  pick_health: "“{title}”涉及健康，因此这条记录会有相同的标记。只有可以查看它的人才能看到这条记录。",
 };
 export const UI: Record<Locale, Record<TextKey, string>> = { en, "zh-CN": zh };
 

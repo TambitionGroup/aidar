@@ -42,13 +42,13 @@ const tasks = (rows: Row[], more: Partial<Tasks["data"]> = {}): Tasks["data"] =>
     ...{ rows, ...more },
   }) as Tasks["data"];
 const steps = (more: Partial<Steps> = {}): Steps => ({
-  ...{ correct: { allowed: true }, priority: { allowed: true }, waiting: { allowed: true } },
+  ...{ correct: { allowed: true }, repeat: { allowed: true }, priority: { allowed: true }, waiting: { allowed: true } },
   ...{ done: { allowed: true, needs: null }, cancel: { allowed: true, scope_needed: false } },
   ...{ reopen: { allowed: false }, withdraw: { allowed: true }, confirm: { allowed: false }, ...more },
 });
 const task = (one: Row, more: Partial<Task["data"]> = {}): Task["data"] =>
   TaskShape.parse({
-    ...{ row: one, steps: steps(), versions: [], earlier: null, next: null, ...more },
+    ...{ row: one, steps: steps(), versions: [], earlier: null, next: null, made_from: null, ...more },
   }) as Task["data"];
 const receipt = (more: Partial<ItemReceipt> = {}): ItemReceipt => ({
   ...{ receipt_id: randomUUID(), id: randomUUID(), row_version: 4, disposition: "corrected", next_item: null },
@@ -563,13 +563,43 @@ describe("one open item", () => {
     expect(await button(page, "Confirm the repetition").count()).toBe(0);
   });
 
+  it("of a document can be given another repetition, and nothing else of it", async () => {
+    const due = dated("Water bill", "bill", "2027-04-10", { record_id: "EV-9" });
+    const given = () => task(due, { steps: steps({ correct: { allowed: false } }) });
+    const { page, open, changes } = await opened({ one: given });
+    await open(`/tasks/${due.id}`);
+    expect(await button(page, "Correct").count()).toBe(0);
+    await button(page, "Change the repetition").tap();
+    expect(await sheet(page).locator("label").allInnerTexts()).toEqual(["Repeats every", "Unit", "Counted from"]);
+    await sheet(page).getByLabel("Repeats every").fill("3");
+    await sheet(page).getByRole("button", { name: "Save" }).tap();
+    await expect.poll(() => changes[0]?.body.changes).toEqual({ repeats: { every: 3, unit: "month", from: "due" } });
+  });
+
+  it("of a record that was entered leads to that record, which alone corrects the words, the date and the amount", async () => {
+    const due = dated("Ada Page", "contact", "2027-04-10");
+    let made = task(due, { made_from: { kind: "contact", id: "CO-1" } });
+    const { page, open } = await opened({ one: () => made });
+    await open(`/tasks/${due.id}`);
+    expect(await textOf(page)).toContain("This date comes from something you recorded. Correct it there.");
+    expect(await page.getByRole("link", { name: "Open the record" }).getAttribute("href")).toBe("/record/contact/CO-1");
+    await button(page, "Correct").tap();
+    const labels = () => sheet(page).locator("label").allInnerTexts();
+    expect(await labels()).toEqual(["Reminder", "Repeats every", "Unit", "Counted from"]);
+    // A birthday comes every year, whatever somebody says.
+    made = task(due, { made_from: { kind: "contact", id: "CO-1" }, steps: steps({ repeat: { allowed: false } }) });
+    await open(`/tasks/${due.id}`);
+    await button(page, "Correct").tap();
+    expect(await labels()).toEqual(["Reminder"]);
+  });
+
   it("opens again when it is closed, and says why it cannot", async () => {
     const closed = { on: "2027-03-12", by: "user" as const, self: true, reason: "Plan stays as it is", evidence: null };
     const one = row("Compare phone plans", { state: "cancelled", closed });
     const none = { allowed: false };
     const given = task(one, {
       steps: steps({
-        ...{ correct: none, priority: none, waiting: none, done: { allowed: false, needs: null } },
+        ...{ correct: none, repeat: none, priority: none, waiting: none, done: { allowed: false, needs: null } },
         ...{ cancel: { allowed: false, scope_needed: false }, reopen: { allowed: true }, withdraw: none },
       }),
     });
@@ -621,7 +651,7 @@ describe("one open item", () => {
     const sent = () => {
       now = task(row("Entered twice", { state: "withdrawn", closed }), {
         steps: {
-          ...{ correct: none, priority: none, waiting: none, done: { allowed: false, needs: null } },
+          ...{ correct: none, repeat: none, priority: none, waiting: none, done: { allowed: false, needs: null } },
           ...{ cancel: { allowed: false, scope_needed: false }, reopen: none, withdraw: none, confirm: none },
         },
       });

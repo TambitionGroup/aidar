@@ -7,6 +7,7 @@ import { Link, Note, useApp } from "../parts.tsx";
 import { useProposalWords } from "../proposal-words.ts";
 import { RecordFields } from "../record-fields.tsx";
 import { type FormKind, recordForm } from "../record-form.ts";
+import { type Picked, usePicked } from "../record-pick.tsx";
 import { Button, Dialog, Pick, Problem, Refusal, type Refused, Said, Sheet } from "../sheet.tsx";
 import type { Question } from "../store.ts";
 import type { RecordReceipt, SimilarRecord } from "../types.ts";
@@ -14,8 +15,8 @@ import { SimilarTable } from "./similar.tsx";
 
 /** What a person can enter without a record to start from. */
 const ANYWHERE: readonly FormKind[] = [
-  ...(["event", "decision", "review", "case", "experience", "deadline", "expense", "points_balance"] as const),
-  ...(["membership", "contact", "contract", "invoice", "vehicle"] as const),
+  ...(["event", "decision", "review", "case", "experience", "deadline", "expense", "odometer"] as const),
+  ...(["points_balance", "membership", "contact", "contract", "invoice", "vehicle", "trip_purpose"] as const),
 ];
 /** The record that an entry starts from. It fills the field of this name, and nothing else is filled in (NUM-02). */
 export type Start = { field: "case" | "vehicle" | "contract"; id: string; title: string; kinds: readonly FormKind[] };
@@ -93,9 +94,11 @@ function AddSheet({ title, start, shown, saved, close }: SheetProps) {
   const [leaving, setLeaving] = useState(false);
   const form = kind && recordForm(kind, [], place.zone);
   const draft = useEntry(form?.now ?? {}, form?.parts ?? []);
-  // A field that names a record stands here only when there is one to choose from: the one that the entry starts from.
+  const picked = usePicked();
+  const inCase = start?.field === "case" || draft.form.case || draft.form.case_part;
+  // The record that the entry starts from is no question, and a part needs its case.
   const lines = (form?.lines ?? []).filter(
-    ([, shape]) => shape !== "record" && (shape !== "case_part" || start?.field === "case"),
+    ([name, shape]) => name !== start?.field && (shape !== "case_part" || inCase),
   );
   const off = busy !== null || !state.online;
 
@@ -190,14 +193,9 @@ function AddSheet({ title, start, shown, saved, close }: SheetProps) {
           </div>
         )}
         {kind ? (
-          <Fields {...{ kind, lines, draft, about, setAbout }} />
+          <Fields {...{ kind, lines, draft, picked, about, setAbout }} />
         ) : (
-          !start && (
-            <>
-              <Note>{t("add_km_hint")}</Note>
-              <Note>{t("add_case_hint")}</Note>
-            </>
-          )
+          !start && <Note>{t("add_case_hint")}</Note>
         )}
       </fieldset>
       {near && (
@@ -224,18 +222,25 @@ type FieldsProps = {
   kind: FormKind;
   lines: Parameters<typeof RecordFields>[0]["lines"];
   draft: Draft;
+  picked: Picked;
   about: string;
   setAbout: (id: string) => void;
 };
-function Fields({ kind, lines, draft, about, setAbout }: FieldsProps): ReactNode {
+function Fields({ kind, lines, draft, picked, about, setAbout }: FieldsProps): ReactNode {
   const { state, text } = useApp();
   const { t } = text;
   // Both rights are needed to say that something is about the health of a person.
   const persons = (state.session?.subjects ?? []).filter(({ health }) => health.read && health.write);
   const person = persons.find(({ id }) => id === about);
+  // The entry takes the mark of a record that it names.
+  const marked = lines
+    .filter(([, shape]) => shape === "record")
+    .map(([name]) => picked.of(draft.form[name]))
+    .find((one) => one?.about_health);
+  const seen = person ? t("add_seen_health", { name: person.name }) : !marked && t("add_seen_all");
   return (
     <>
-      <RecordFields {...{ lines, draft }} records={() => []} />
+      <RecordFields {...{ lines, draft, picked }} records={() => []} />
       {persons.length > 0 && (
         <Pick
           label={t("add_health")}
@@ -247,7 +252,8 @@ function Fields({ kind, lines, draft, about, setAbout }: FieldsProps): ReactNode
       {kind === "expense" && <Note>{t("add_no_receipt")}</Note>}
       {kind === "decision" && <Note>{t("add_decision")}</Note>}
       <Note>{t("add_unsaid")}</Note>
-      <p>{person ? t("add_seen_health", { name: person.name }) : t("add_seen_all")}</p>
+      {marked && <p>{t("pick_health", { title: text.title(marked.title) })}</p>}
+      {seen && <p>{seen}</p>}
     </>
   );
 }

@@ -3,7 +3,7 @@ import { type ReactNode, useState } from "react";
 import { type Part, useDraft } from "../draft.ts";
 import { addDays, dayOf, formatDay, formatNear } from "../format.ts";
 import { Icon } from "../icons.tsx";
-import { wayTo } from "../opens.ts";
+import { recordPath, wayTo } from "../opens.ts";
 import { Chip, Choice, Link, Note, Panel, Table, useAnswer, useApp } from "../parts.tsx";
 import { itemPath, taskPath, tasksPath } from "../route.ts";
 import { Field, Pick as PickOne, Problem, Refusal, type Refused, Said, Sheet } from "../sheet.tsx";
@@ -59,7 +59,7 @@ export function TaskScreen({ id }: { id: string }) {
           setResult(null);
         };
         const refused = result && "refused" in result ? result.refused : null;
-        const form = { row: data.row, steps: data.steps, act, busy, refused, close };
+        const form = { data, row: data.row, steps: data.steps, act, busy, refused, close };
         return (
           <>
             {result && "receipt" in result && <Saved receipt={result.receipt} />}
@@ -133,12 +133,18 @@ function Refusing({ refused }: { refused: Refused }) {
 
 const PRIORITIES = ["high", "medium", "low", "none"] as const;
 type Act = { act: (step: Step) => Promise<void>; busy: boolean };
-function Now({ data: { row, steps }, act, busy, show }: { data: Task["data"]; show: (open: Open) => void } & Act) {
+function Now({
+  data: { row, steps, made_from },
+  act,
+  busy,
+  show,
+}: { data: Task["data"]; show: (open: Open) => void } & Act) {
   const { state, text, place } = useApp();
   const { t } = text;
   const { full, say, left } = useTaskWords();
   const { waiting, due, closed, repeats, priority, possibly_same, opens } = row;
   const blocked = busy || !state.online || undefined;
+  const origin = made_from && recordPath(made_from);
   const elsewhere = opens && opens.kind !== "item" ? wayTo(opens) : null;
   const step = (open: Open, words: string, primary = false) => (
     <button type="button" data-step={open} className={primary ? "button primary" : "button"} onClick={() => show(open)}>
@@ -247,7 +253,15 @@ function Now({ data: { row, steps }, act, busy, show }: { data: Task["data"]; sh
           <span>{text.word(`why.needs_${steps.done.needs}`)}</span>
         </p>
       )}
-      {!closed && !steps.correct.allowed && row.record_id && (
+      {!closed && origin && (
+        <p>
+          {text.word("issue.belongs_to_record")}{" "}
+          <Link className="more" to={origin}>
+            {t("task_open_record")}
+          </Link>
+        </p>
+      )}
+      {!closed && !origin && !steps.correct.allowed && row.record_id && (
         <p>
           {text.word("issue.belongs_to_event")}{" "}
           <Link className="more" to={itemPath(row.record_id)}>
@@ -266,7 +280,8 @@ function Now({ data: { row, steps }, act, busy, show }: { data: Task["data"]; sh
         {steps.waiting.allowed &&
           (waiting ? at_once(t("task_not_waiting"), correct({ waiting: null })) : step("waiting", t("task_waiting")))}
         {steps.correct.allowed && step("correct", t(due ? "task_correct" : "task_correct_or_date"))}
-        {steps.correct.allowed &&
+        {!steps.correct.allowed && steps.repeat.allowed && step("correct", t("task_change_repeat"))}
+        {steps.repeat.allowed &&
           repeats &&
           !repeats.stated &&
           due &&
@@ -437,7 +452,13 @@ function History({ data: { versions, earlier, next } }: { data: Task["data"] }) 
   );
 }
 
-type FormProps = { row: TaskRow; steps: Task["data"]["steps"]; refused: Refused | null; close: () => void } & Act;
+type FormProps = {
+  data: Task["data"];
+  row: TaskRow;
+  steps: Task["data"]["steps"];
+  refused: Refused | null;
+  close: () => void;
+} & Act;
 /** The button that sends the form, with what stands in its way above it. */
 function Send({ words, problem, refused, busy, clash = [] }: SendProps & Sending) {
   const { state, text } = useApp();
@@ -562,7 +583,7 @@ const LABELS = {
   every: "task_every",
 } as const;
 /** Only what was typed is sent, so that nothing else is taken for the word of the person. */
-function CorrectSheet({ row, act, close, refused, busy }: FormProps) {
+function CorrectSheet({ data: { made_from }, row, steps, act, close, refused, busy }: FormProps) {
   const { text, place } = useApp();
   const { t } = text;
   const { short } = useTaskWords();
@@ -578,6 +599,8 @@ function CorrectSheet({ row, act, close, refused, busy }: FormProps) {
   const form = filled as typeof now;
   const [problem, setProblem] = useState<string | null>(null);
   const similar = (refused?.current.similar ?? []) as Similar[];
+  // A document or the record behind the date corrects the rest, so that has no field here.
+  const own = steps.correct.allowed && !made_from;
 
   function changesOf(): Changes | string {
     const changes: Changes = {};
@@ -614,37 +637,47 @@ function CorrectSheet({ row, act, close, refused, busy }: FormProps) {
   const choose = (names: readonly string[], name: (one: string) => string) =>
     names.map((value) => ({ value, name: name(value) }));
   return (
-    <Sheet title={t("task_correct")} onSubmit={save} onClose={close}>
-      <Field label={t("task_what")} value={form.what} onChange={put("what")} />
-      <PickOne
-        label={t("task_type")}
-        value={form.type}
-        options={[{ value: "", name: t("none") }, ...choose(TYPES, (one) => t(`date_type_${one as "bill"}`))]}
-        onChange={put("type")}
-      />
-      <div className="field-pair">
-        <Field label={t("task_due")} type="date" value={form.due} onChange={put("due")} />
-        <Field label={t("task_reminder")} type="date" value={form.remind_on} onChange={put("remind_on")} />
-      </div>
-      <div className="field-pair">
-        <Field label={t("task_amount")} inputMode="decimal" value={form.amount} onChange={put("amount")} />
-        <Field label={t("task_currency")} value={form.currency} onChange={put("currency")} />
-      </div>
-      <div className="field-pair">
-        <Field label={t("task_every")} inputMode="numeric" value={form.every} onChange={put("every")} />
-        <PickOne
-          label={t("task_unit")}
-          value={form.unit}
-          options={choose(UNITS, (one) => t(`unit_${one as "day"}`))}
-          onChange={put("unit")}
-        />
-        <PickOne
-          label={t("task_from")}
-          value={form.from}
-          options={choose(["due", "done"], (one) => t(`from_${one as "due"}`))}
-          onChange={put("from")}
-        />
-      </div>
+    <Sheet title={t(steps.correct.allowed ? "task_correct" : "task_change_repeat")} onSubmit={save} onClose={close}>
+      {own && (
+        <>
+          <Field label={t("task_what")} value={form.what} onChange={put("what")} />
+          <PickOne
+            label={t("task_type")}
+            value={form.type}
+            options={[{ value: "", name: t("none") }, ...choose(TYPES, (one) => t(`date_type_${one as "bill"}`))]}
+            onChange={put("type")}
+          />
+        </>
+      )}
+      {steps.correct.allowed && (
+        <div className="field-pair">
+          {own && <Field label={t("task_due")} type="date" value={form.due} onChange={put("due")} />}
+          <Field label={t("task_reminder")} type="date" value={form.remind_on} onChange={put("remind_on")} />
+        </div>
+      )}
+      {own && (
+        <div className="field-pair">
+          <Field label={t("task_amount")} inputMode="decimal" value={form.amount} onChange={put("amount")} />
+          <Field label={t("task_currency")} value={form.currency} onChange={put("currency")} />
+        </div>
+      )}
+      {(own || steps.repeat.allowed) && (
+        <div className="field-pair">
+          <Field label={t("task_every")} inputMode="numeric" value={form.every} onChange={put("every")} />
+          <PickOne
+            label={t("task_unit")}
+            value={form.unit}
+            options={choose(UNITS, (one) => t(`unit_${one as "day"}`))}
+            onChange={put("unit")}
+          />
+          <PickOne
+            label={t("task_from")}
+            value={form.from}
+            options={choose(["due", "done"], (one) => t(`from_${one as "due"}`))}
+            onChange={put("from")}
+          />
+        </div>
+      )}
       {similar.length > 0 ? (
         <>
           <div className="line tone-approval" role="alert">

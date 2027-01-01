@@ -2,7 +2,7 @@
 // and withdrawn with a reason, confirmed, and the entries that start on it (DETAIL-02, DETAIL-05, DOM-03, DOM-08).
 // Simulation: the answers are laid over the service and every request is read as the contract says.
 import { randomUUID } from "node:crypto";
-import { ChangeRecordInput, CreateRecordInput, RecordDetail, SimilarRecords } from "@aidar/contracts";
+import { ChangeRecordInput, CreateRecordInput, RecordChoices, RecordDetail, SimilarRecords } from "@aidar/contracts";
 import type { Page } from "playwright-core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Browser, pinClock, useStack } from "../../api/test/stack.ts";
@@ -85,6 +85,12 @@ async function opened({ one = expense, sent }: Given = {}, options: Parameters<t
   await made.context.route("**/api/v1/records/similar", async (route) =>
     route.fulfill(await envelope(SimilarRecords.parse({ similar: [] }))),
   );
+  await made.context.route("**/api/v1/records/choices", async (route) => {
+    const case_ = { kind: "case", id: "case-1", title: { text: "Dishwasher" }, state: "open", date: null };
+    await route.fulfill(
+      await envelope(RecordChoices.parse({ choices: [{ ...case_, about_health: false }], more: false })),
+    );
+  });
   await made.context.route("**/api/v1/records", async (route) => {
     saved.push(CreateRecordInput.parse(route.request().postDataJSON()));
     await route.fulfill(receipt("created", { kind: "odometer", id: "km-1", conflict: true }));
@@ -170,6 +176,18 @@ describe("a correction", () => {
         changes: { kind: "expense", fields: { amount: { amount: "94.10", currency: "CAD" } } },
       },
     ]);
+  });
+  it("can be put into a case, which the changes name", async () => {
+    const fields = [said("what", { text: "Winter tyres" }), said("case", null)];
+    const { page, changed } = await opened({ one: () => expense({ fields }) });
+    await button(page, "Correct").tap();
+    await field(page, "Case").selectOption({ label: "Dishwasher" });
+    expect(await lines(page, "What changes")).toEqual([["Case", "Not recorded", "Dishwasher"]]);
+    await field(page, "Reason").fill("Belongs there");
+    await button(page, "Save").tap();
+    await expect
+      .poll(() => changed)
+      .toMatchObject([{ action: "correct", changes: { kind: "expense", fields: { case: "case-1" } } }]);
   });
   it("leaves to the document what the document decides", async () => {
     const { page } = await opened({

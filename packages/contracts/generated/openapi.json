@@ -34721,6 +34721,33 @@
                 "type": "null"
               }
             ]
+          },
+          "made_from": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "pattern": "^[a-z_]{1,64}$"
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "Opaque reference"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The record that a person entered and that this date belongs to. Its page corrects the date"
           }
         },
         "required": [
@@ -34728,7 +34755,8 @@
           "steps",
           "versions",
           "earlier",
-          "next"
+          "next",
+          "made_from"
         ],
         "additionalProperties": false
       },

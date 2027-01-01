@@ -2,7 +2,13 @@
 // (LOG-02, DATE-01, DOM-03, BOX-04, NUM-02, PUB-03, PUB-04, DETAIL-02). Simulation: the answers are laid over the service
 // and every request is read as the contract says.
 import { randomUUID } from "node:crypto";
-import { CreateRecordInput, FindSimilarInput, SimilarRecords } from "@aidar/contracts";
+import {
+  CreateRecordInput,
+  FindRecordChoicesInput,
+  FindSimilarInput,
+  RecordChoices,
+  SimilarRecords,
+} from "@aidar/contracts";
 import type { Page } from "playwright-core";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Browser, pinClock, useStack } from "../../api/test/stack.ts";
@@ -48,15 +54,26 @@ function held() {
   return { until, go };
 }
 type Waits = { look?: Promise<void>; save?: Promise<void> };
-type Given = { similar?: () => object[]; sent?: () => Answer; health?: boolean; waits?: Waits };
+type Given = {
+  similar?: () => object[];
+  sent?: () => Answer;
+  health?: boolean;
+  waits?: Waits;
+  /** What can be chosen for a field that names a record. Null: the service does not answer. */
+  choices?: (asked: { kind: string; search?: string }) => { choices: object[]; more?: boolean } | null;
+};
+const choice = (kind: string, id: string, title: string, more: object = {}) => ({
+  ...{ kind, id, title: { text: title }, state: "open", date: null, about_health: false, ...more },
+});
 async function opened(
-  { similar = () => [], sent = receipt, health = false, waits = {} }: Given = {},
+  { similar = () => [], sent = receipt, health = false, waits = {}, choices = () => ({ choices: [] }) }: Given = {},
   options: Parameters<typeof phone>[1] = {},
   add = "Add a record",
 ) {
   const made = await phone(a, options);
   const asked: unknown[] = [];
   const saved: unknown[] = [];
+  const sought: unknown[] = [];
   if (health)
     await made.context.route("**/api/v1/session", async (route) => {
       const real = (await (await a.fetch("/api/v1/session")).json()) as { data: object };
@@ -72,6 +89,15 @@ async function opened(
     const home = (await (await a.fetch("/api/v1/home")).json()) as Home;
     await route.fulfill({ json: { ...home, data: SimilarRecords.parse({ similar: similar() }), next_cursor: null } });
   });
+  await made.context.route("**/api/v1/records/choices", async (route) => {
+    const body = FindRecordChoicesInput.parse(route.request().postDataJSON());
+    sought.push(body);
+    const found = choices(body as { kind: string; search?: string });
+    if (!found) return route.fulfill({ status: 503, json: { contract: "aidar.v1", code: "UNAVAILABLE" } });
+    const home = (await (await a.fetch("/api/v1/home")).json()) as Home;
+    const data = RecordChoices.parse({ more: false, ...found });
+    await route.fulfill({ json: { ...home, data, next_cursor: null } });
+  });
   await made.context.route("**/api/v1/records", async (route) => {
     saved.push(CreateRecordInput.parse(route.request().postDataJSON()));
     await waits.save;
@@ -80,7 +106,7 @@ async function opened(
   });
   await made.open("/inbox");
   await button(made.page, add).tap();
-  return { ...made, asked, saved };
+  return { ...made, asked, saved, sought };
 }
 const kind = (page: Page, label: string) => field(page, "What is it?").selectOption({ label });
 const sheet = async (page: Page) => (await page.getByRole("dialog").innerText()).replace(/\s+/g, " ");
@@ -106,7 +132,7 @@ describe("the kind comes first", () => {
     expect(await alert(page)).toBe("Choose first what it is.");
     await kind(page, "Event");
     const labels = () => page.getByRole("dialog").locator("label").allInnerTexts();
-    expect(await labels()).toEqual(["What is it?", "What", "When", "Time", "Person", "Service", "Note", ABOUT]);
+    expect(await labels()).toEqual(["What is it?", "What", "When", "Time", "Person", "Service", "Note", "Case", ABOUT]);
     await kind(page, "Vehicle");
     expect(await labels()).toEqual(["What is it?", "Make", "Model", "Year", "Short name", ABOUT]);
   });
@@ -115,9 +141,9 @@ describe("the kind comes first", () => {
     const names = await field(page, "What is it?").locator("option").allInnerTexts();
     expect(names).toEqual([
       ...["Choose one", "Event", "Decision", "Review", "Case", "Experience", "Deadline or open item", "Expense"],
-      ...["Points balance", "Membership", "Contact", "Contract", "Invoice that you issued", "Vehicle"],
+      ...["Odometer reading", "Points balance", "Membership", "Contact", "Contract", "Invoice that you issued"],
+      ...["Vehicle", "Purpose of a trip"],
     ]);
-    expect(await sheet(page)).toContain("An odometer reading starts on the page of its vehicle.");
   });
   it("keeps what was typed when another kind is chosen and back", async () => {
     const { page } = await opened();
@@ -126,6 +152,79 @@ describe("the kind comes first", () => {
     expect(await field(page, "What").inputValue()).toBe("Winter tyres");
     await kind(page, "Expense");
     expect(await field(page, "Amount").inputValue()).toBe("84.10");
+  });
+});
+
+describe("a field that names a record", () => {
+  const options = (page: Page, label: string) => field(page, label).locator("option").allInnerTexts();
+  it("offers the records that Aidar holds, and sends the one that was chosen", async () => {
+    const ended = { state: "closed", date: "2025-05-01" };
+    const { page, saved, sought } = await opened({
+      choices: ({ kind: of }) => ({
+        choices:
+          of === "vehicle"
+            ? [choice("vehicle", "car-1", "Family car"), choice("vehicle", "car-2", "Old van")]
+            : [choice("contract", "con-1", "Northwind"), choice("contract", "con-2", "Southwind", ended)],
+      }),
+    });
+    await kind(page, "Invoice that you issued");
+    await expect
+      .poll(() => options(page, "Contract"))
+      .toEqual(["Not recorded", "Northwind", "Southwind, Thu 1 May 2025, ended"]);
+    await kind(page, "Odometer reading");
+    await expect.poll(() => options(page, "Vehicle")).toEqual(["Not recorded", "Family car", "Old van"]);
+    await button(page, "Save").tap();
+    expect(await alert(page)).toBe("Write this first: vehicle");
+    await field(page, "Vehicle").selectOption({ label: "Old van" });
+    await field(page, "Kilometres").fill("84210");
+    await field(page, "Date").fill("2027-03-12");
+    await button(page, "Save").tap();
+    await expect
+      .poll(() => saved)
+      .toEqual([{ kind: "odometer", fields: { vehicle: "car-2", km: "84210", on: "2027-03-12" } }]);
+    expect(sought).toEqual([{ kind: "contract" }, { kind: "vehicle" }]);
+  });
+  it("is searched when there are more, and keeps what was chosen", async () => {
+    const { page, sought } = await opened({
+      choices: ({ search }) =>
+        search
+          ? { choices: [choice("case", "case-9", "Roof leak")] }
+          : { choices: [choice("case", "case-1", "Dishwasher")], more: true },
+    });
+    await kind(page, "Event");
+    await field(page, "Case").selectOption({ label: "Dishwasher" });
+    await field(page, "Search the list: case").fill("roof");
+    await expect.poll(() => options(page, "Case")).toEqual(["Not recorded", "Dishwasher", "Roof leak"]);
+    expect(await field(page, "Case").inputValue()).toBe("case-1");
+    expect(sought).toEqual([{ kind: "case" }, { kind: "case", search: "roof" }]);
+  });
+  it("asks for the part of a case only with a case", async () => {
+    const { page } = await opened({ choices: () => ({ choices: [choice("case", "case-1", "Dishwasher")] }) });
+    await kind(page, "Event");
+    expect(await field(page, "Part of the case").count()).toBe(0);
+    await field(page, "Case").selectOption({ label: "Dishwasher" });
+    expect(await field(page, "Part of the case").count()).toBe(1);
+  });
+  it("says that the entry gets the health mark of the record", async () => {
+    const about = { about_health: true };
+    const { page } = await opened({ choices: () => ({ choices: [choice("case", "case-1", "Knee", about)] }) });
+    await kind(page, "Expense");
+    await field(page, "Case").selectOption({ label: "Knee" });
+    const said =
+      "“Knee” is about health, so this entry gets the same mark. Only people who may read it can see the entry.";
+    expect(await sheet(page)).toContain(said);
+    expect(await sheet(page)).not.toContain("Every member of your Aidar can see this entry.");
+    await field(page, "Case").selectOption({ label: "Not recorded" });
+    expect(await sheet(page)).toContain("Every member of your Aidar can see this entry.");
+  });
+  it("says that there is nothing to choose, and that the list could not be read", async () => {
+    let there = false;
+    const { page } = await opened({ choices: () => (there ? { choices: [] } : null) });
+    await kind(page, "Odometer reading");
+    await expect.poll(() => sheet(page)).toContain("The list could not be read.");
+    there = true;
+    await button(page, "Try again").tap();
+    await expect.poll(() => sheet(page)).toContain("There is nothing to choose yet.");
   });
 });
 

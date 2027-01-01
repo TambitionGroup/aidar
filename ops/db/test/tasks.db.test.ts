@@ -284,7 +284,13 @@ describe("a dated row without an open item", () => {
       ...{ next_action: null, closed: null, due_within_30_days: true, priority: null },
     });
     const page = await task(warranty);
-    expect(page.data).toMatchObject({ versions: [], earlier: null, next: null, row: { id: warranty }, made_from: null });
+    expect(page.data).toMatchObject({
+      versions: [],
+      earlier: null,
+      next: null,
+      row: { id: warranty },
+      made_from: null,
+    });
     expect(JSON.stringify(page.data.steps)).not.toContain("true");
     expect(page.data.steps).toMatchObject({ repeat: { allowed: false } });
 
@@ -563,14 +569,15 @@ describe("one item", () => {
         .join(" ");
     };
     const own = await make({ due_on: "2027-03-20" });
-    expect(await steps(own)).toBe("cancel correct done priority waiting withdraw");
+    expect(await steps(own)).toBe("cancel correct done priority repeat waiting withdraw");
     await end(own);
     expect(await steps(own)).toBe("reopen withdraw");
     await run("life.withdraw_item($1, 'Entered twice', null, $receipt, 'change_item')", [own]);
     expect(await steps(own)).toBe("");
     expect((await rowOf(own)).closed).toMatchObject({ reason: "Entered twice", self: true });
     const event_id = await entry({ kind: "document" }, { due_on: "2027-03-20" });
-    expect(await steps(await make({ event_id }))).toBe("cancel done priority waiting");
+    expect(await steps(await make({ event_id }))).toBe("cancel done priority waiting"); // no date, so nothing can repeat
+    expect(await steps(await make({ event_id, due_on: "2027-03-20", kind: "bill" }))).toContain("repeat");
     const bought = await make({
       kind: "invoice",
       repeat_every: 1,
@@ -579,7 +586,7 @@ describe("one item", () => {
       repeat_evidence_id: await said(),
       due_on: "2027-03-20",
     });
-    expect(await steps(bought)).toBe("cancel correct priority waiting withdraw");
+    expect(await steps(bought)).toBe("cancel correct priority repeat waiting withdraw");
     expect((await task(bought)).data.steps).toMatchObject({
       ...{ done: { needs: "settlement" }, cancel: { scope_needed: true } },
     });

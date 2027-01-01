@@ -61,6 +61,33 @@ const rows = (page: Page) =>
       ),
     );
 
+describe("an amount whose source is not available", () => {
+  const revoke = (path: string, amount: string) =>
+    stack.admin.query(
+      `update source.evidence s set availability = 'revoked' from life.event_evidence x
+       where x.evidence_id = s.evidence_id and x.event_id = $1 and x.amount = $2`,
+      [path.slice(6), amount],
+    );
+  it("is said to stand without being shown, beside the earlier amounts and also alone", async () => {
+    const earlier = { amount: "900.00", received_at: "2027-04-09T08:00:00-04:00" };
+    const path = await renewal(earlier, { amount: "950.00", received_at: "2027-04-10T08:00:00-04:00" });
+    const { page, open } = await phone(a);
+    await revoke(path, "950.00");
+    await open(path);
+    const said = "The amount that stands in CAD cannot be shown, because its source is not available.";
+    const comparison = page
+      .locator("section.panel")
+      .filter({ has: page.getByRole("heading", { name: "Present term and quotes compared", exact: true }) });
+    expect(await comparison.innerText()).toContain(said);
+    expect(await comparison.innerText()).toContain("900.00");
+    expect(await textOf(page)).not.toContain("950.00");
+    await revoke(path, "900.00");
+    await open(path);
+    expect(await comparison.innerText()).toContain(said);
+    expect(await comparison.getByRole("table").count()).toBe(0);
+  });
+});
+
 describe("an amount that waits", () => {
   it("stands beside the current one with its source and time, and in no comparison", async () => {
     const path = await two();

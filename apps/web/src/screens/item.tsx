@@ -117,13 +117,15 @@ function Summary({ detail: { data: event, as_of } }: { detail: Detail }) {
 function Comparison({ set }: { set: Event["comparison"][number] }) {
   const { text } = useApp();
   const { t } = text;
-  const { currency, lines, difference, payment_evidence } = set;
+  const { currency, lines, difference, payment_evidence, withheld } = set;
   const name = ({ kind, revision }: (typeof lines)[number]) =>
     kind === "quote"
       ? revision === null
         ? t("line_quote_plain")
         : t("line_quote", { revision })
       : t(kind === "term" ? "line_term" : "line_payment");
+  const gone = withheld && <p>{t("amount_withheld", { currency })}</p>;
+  if (lines.length === 0) return <Panel title={t("comparison")}>{gone}</Panel>;
   const largest = Math.max(...lines.map(({ amount }) => Number(amount)), 1);
   const against = (line: (typeof lines)[number]): ReactNode => {
     if (line.kind === "term") return t("baseline");
@@ -165,6 +167,7 @@ function Comparison({ set }: { set: Event["comparison"][number] }) {
     });
   return (
     <Panel title={t("comparison")}>
+      {gone}
       <div
         className="bars"
         role="img"
@@ -517,7 +520,9 @@ export function ItemScreen({ id, evidence, from }: Props) {
             <>
               <Summary detail={value} />
               <WaitingAmounts id={id} event={event} shown={question} />
-              {event.comparison.map((set) => set.lines.length > 0 && <Comparison key={set.currency} set={set} />)}
+              {event.comparison.map(
+                (set) => (set.withheld || set.lines.length > 0) && <Comparison key={set.currency} set={set} />,
+              )}
             </>
           )}
           <Evidence id={id} event={event} from={from} />

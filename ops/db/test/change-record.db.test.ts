@@ -403,8 +403,8 @@ describe("the dates of a corrected record", () => {
       pages[one.kind as string] = (await ask<{ data: Row }>("getTask", "get_task", { id: one.id }, {}, "read")).data;
     const { birthday, contact } = pages;
     const made_from = { kind: "contact", id };
-    expect(birthday).toMatchObject({ made_from, steps: { correct: { allowed: false }, repeat: { allowed: false } } });
-    expect(contact).toMatchObject({ made_from, steps: { correct: { allowed: false }, repeat: { allowed: true } } });
+    expect(birthday).toMatchObject({ made_from, steps: { correct: { allowed: true }, repeat: { allowed: false } } });
+    expect(contact).toMatchObject({ made_from, steps: { correct: { allowed: true }, repeat: { allowed: true } } });
   });
 
   it("of points move by the day that changed, and another statement of the program takes over its own", async () => {

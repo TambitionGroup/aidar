@@ -261,6 +261,7 @@ describe("an event whose sources are all gone", () => {
     });
     expect(said.outcome).toBe("committed");
     await revoke(given.mail);
-    for (const [where, reading] of Object.entries(await readings(given))) expect([where, tells(reading)]).toEqual([where, []]);
+    for (const [where, reading] of Object.entries(await readings(given)))
+      expect([where, tells(reading)]).toEqual([where, []]);
   });
 });

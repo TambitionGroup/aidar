@@ -4,6 +4,7 @@ import type { Draft } from "./draft.ts";
 import { useApp } from "./parts.tsx";
 import { useProposalWords } from "./proposal-words.ts";
 import { type Line, more, packed, type Row, rowsOf, type Shape } from "./record-form.ts";
+import { type Picked, RecordPick } from "./record-pick.tsx";
 import { Field, Pick } from "./sheet.tsx";
 import type { TextKey } from "./text.ts";
 
@@ -16,17 +17,19 @@ type Choices = { id: string; title: string }[];
 type FieldsProps = {
   lines: readonly Line[];
   draft: Draft;
-  /** The records that a field of this name can take: the present one first. */
+  /** The records that the form itself offers for a field of this name: the present one first. */
   records: (name: string) => Choices;
+  picked: Picked;
 };
-export function RecordFields({ lines, draft, records }: FieldsProps) {
-  return lines.map(([name, shape]) => <One key={name} {...{ name, shape, draft, records }} />);
+export function RecordFields({ lines, draft, records, picked }: FieldsProps) {
+  return lines.map(([name, shape]) => <One key={name} {...{ name, shape, draft, records, picked }} />);
 }
 function One({
   name,
   shape,
   draft: { form, put },
   records,
+  picked,
 }: Omit<FieldsProps, "lines"> & { name: string; shape: Shape }) {
   const { state, text } = useApp();
   const { t } = text;
@@ -86,7 +89,7 @@ function One({
         })),
       );
     case "record":
-      return among(records(name));
+      return <RecordPick {...{ name, picked }} value={own.value} onChange={own.onChange} held={records(name)} />;
     case "case_part":
       return pick(PARTS, "part_");
     case "type":

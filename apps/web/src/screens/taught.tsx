@@ -7,6 +7,7 @@ import { Note, Panel, Table, useApp } from "../parts.tsx";
 import { useProposalWords } from "../proposal-words.ts";
 import { RecordFields } from "../record-fields.tsx";
 import { recordForm } from "../record-form.ts";
+import { usePicked } from "../record-pick.tsx";
 import { Button, Field, Problem, Refusal, Said, Sheet } from "../sheet.tsx";
 import { useStep } from "../step.ts";
 import type { Question } from "../store.ts";
@@ -187,7 +188,7 @@ function Form({ one, title, send, off, refused, close }: FormProps) {
     .flatMap(({ on, title: name }) => (on ? [`${formatShort(on, place.locale)} ${text.title(name)}`] : []))
     .join("; ");
   const at = form.lines.findIndex(([name]) => name === "lead_times") + 1;
-  const fields = { draft, records: () => [] };
+  const fields = { draft, records: () => [], picked: usePicked() };
   return (
     <Sheet title={title} onSubmit={save} onClose={close}>
       <RecordFields {...fields} lines={form.lines.slice(0, at)} />
