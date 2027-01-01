@@ -49,7 +49,7 @@ Built from pull request 2 at 71356af (rows A-78, A-85, A-86, A-90 and A-91, Data
 
 | Part | Where |
 | --- | --- |
-| The place of each item, questions by ID at the end of a sweep, the daily check of a stopped folder, `stopped_by` and `not_listed`, proposals on hold, the order of the jobs | Migration 0051 (provisional number) |
+| The place of each item, questions by ID at the end of a sweep, the daily check of a stopped folder, `stopped_by` and `not_listed`, proposals on hold, the order of the jobs | Migration 0036, 0051 in the commit of the first review |
 | Questions, answers, resuming | `apps/worker/src/sweep.ts` |
 | Readers of Google Drive and OneDrive | `apps/worker/src/drive.ts` |
 | One simulated drive that answers as Google Drive v3 and as Microsoft Graph v1.0 | `packages/simulators/src/drive.ts` |

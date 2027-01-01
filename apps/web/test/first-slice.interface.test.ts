@@ -371,8 +371,9 @@ describe("the first integrated slice", () => {
     const again = await side(worker, SUBJECTS.a);
     expect((await placeOf(again.browser)).tenant).toBe(place.tenant);
     await noTrace(again);
+    // Its row is on hold by folder rule 16 (A-85): kept as it was, and shown by no reading, as the lines above say.
     expect(await onDatabase(restored, "select state from life.proposal where kind <> 'task_move'")).toEqual([
-      { state: "withdrawn" },
+      { state: "proposed" },
     ]);
     // The job goes on from the state of the copy and registers the new file once.
     drive.put({
