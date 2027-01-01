@@ -1,6 +1,7 @@
 // The health marker of a submission (Data Design 05, "Health content outside the health tables"): what arrives from a
 // source of somebody's health carries the marker of that person in every row, and a caller without health access learns
-// nothing of it. The database refuses an unmarked row behind a marked source or event, whatever function writes it.
+// nothing of it. The database refuses an unmarked row behind a marked source, and a row about a marked event takes the
+// marker, whatever function writes it.
 import { createHash, randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Actor, idOf, put } from "./seed.ts";
@@ -308,7 +309,7 @@ describe("an unmarked row behind health content", () => {
         certainty: "evidenced",
       },
     ],
-  ])("is refused: %s", async (_name, table, values) => {
+  ])("is refused, or takes the marker: %s", async (_name, table, values) => {
     await put(db.admin, "life.event", {
       ...{ tenant_id: a.tenant, event_id: id("EVENT"), domain: "personal", kind: "policy_renewal", state: "proposed" },
       health_subject_id: a.self,
@@ -320,16 +321,23 @@ describe("an unmarked row behind health content", () => {
       name,
       ["MAIL-HEALTH", "SRC-A-GMAIL", "EVENT"].includes(`${value}`) ? id(`${value}`) : value,
     ]);
-    const insert = (more: [string, unknown][]) => {
+    const insert = async (more: [string, unknown][]) => {
       const all = [["tenant_id", a.tenant], ...row, ...more];
-      const sql = `insert into ${table} (${all.map(([name]) => name)}) values (${all.map((_, n) => `$${n + 1}`)})`;
-      return errorOf(
-        sql,
-        all.map(([, value]) => value),
-      );
+      const sql = `insert into ${table} (${all.map(([name]) => name)}) values (${all.map((_, n) => `$${n + 1}`)})
+        returning health_subject_id`;
+      await db.admin.query("begin");
+      const made = await db.admin
+        .query(
+          sql,
+          all.map(([, value]) => value),
+        )
+        .then(({ rows }) => rows[0].health_subject_id)
+        .catch((error) => error.code);
+      await db.admin.query("rollback");
+      return made;
     };
-    expect(await insert([])).toBe("23514");
-    expect(await insert([["health_subject_id", a.self]])).toBe("no error");
+    expect(await insert([])).toBe(table.startsWith("source.") ? "23514" : a.self);
+    expect(await insert([["health_subject_id", a.self]])).toBe(a.self);
   });
   it("is refused as the event of marked evidence", async () => {
     const values = [a.tenant, id("EVT-RENEWAL-2027"), id("evidence/DOC-HEALTH/1")];

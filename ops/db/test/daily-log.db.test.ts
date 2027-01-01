@@ -241,7 +241,7 @@ describe("the evening of 12 February", () => {
       current_revision_no: 2,
     });
     const { rows } = await db.admin.query(
-      "select evidence_id from source.evidence where tenant_id = $1 and availability = 'available' order by evidence_id limit 2",
+      "select evidence_id from source.evidence where tenant_id = $1 and availability = 'available' and health_subject_id is null order by evidence_id limit 2",
       [a.tenant],
     );
     for (const [n, { evidence_id }] of rows.entries())

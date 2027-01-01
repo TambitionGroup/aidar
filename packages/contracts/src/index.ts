@@ -1,3 +1,4 @@
+export { MARKED_KINDS } from "./core/records.ts";
 export { MASK_REMOVED, maskFreeText, maskText, unmarkedText } from "./masking.ts";
 export { MESSAGES, type MessageKey, messageKeys } from "./messages.ts";
 export { KEYS, type KeyName, requestKey } from "./operators/keys.ts";

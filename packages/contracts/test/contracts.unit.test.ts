@@ -135,6 +135,32 @@ describe("published examples", () => {
     });
   });
 
+  test("the sample of the dated rows holds the utility bill of FX-DATES", () => {
+    const dates = fixtures.get("FX-DATES") as never as {
+      as_of: string;
+      rows: (Record<string, unknown> & { id: string; status: string; reminders: string[] })[];
+    };
+    const { group, numbers, rows } = example("tasks-fx-dates") as {
+      group: string;
+      numbers: Record<string, number>;
+      rows: Record<string, unknown>[];
+    };
+    const kept = dates.rows.filter((row) => row.status !== "done");
+    const due = kept.filter((row) => row.due_within_30_days);
+    expect([group, numbers]).toEqual([
+      "due_30",
+      { all: kept.length, due_30: due.length, overdue: 0, waiting: 0, closed: dates.rows.length - kept.length },
+    ]);
+    expect(rows).toMatchObject(
+      due.map((row) => ({
+        ...{ id: row.id, type: row.type, title: { text: row.label }, date_state: row.status, due: row.date },
+        ...{ days_left: row.days_left, overdue: row.overdue, due_within_30_days: true },
+        ...{ in_lead_window: row.inside_lead_window, remind_on: row.reminders[0] },
+        ...{ amount: { amount: row.amount, currency: "CAD" } },
+      })),
+    );
+  });
+
   test("the history sample answers the second published query of FX-NORTHWIND", () => {
     const query = (fixtures.get("FX-NORTHWIND") as never as { queries_brd: Record<string, string>[] }).queries_brd[1];
     expect(example("history-request")).toMatchObject({ effective_at: query?.effective_at, known_at: query?.known_at });
@@ -312,6 +338,149 @@ describe("Home and Attention", () => {
   });
 });
 
+describe("the next version of an open item", () => {
+  const change = (value: unknown) =>
+    validate("ChangeItemInput", value) && schemas.ChangeItemInput.safeParse(value).success;
+  const expected_version = 3;
+  test.each([
+    ["a new priority", { action: "correct", expected_version, changes: { priority: "high" } }, true],
+    ["no priority any more", { action: "correct", expected_version, changes: { priority: null } }, true],
+    ["a correction of nothing", { action: "correct", expected_version, changes: {} }, false],
+    ["a state as a field", { action: "correct", expected_version, changes: { state: "done" } }, false],
+    ["a party that it waits for", { action: "correct", expected_version, changes: { waiting: { on: "Shop" } } }, true],
+    ["waiting for nobody in particular", { action: "correct", expected_version, changes: { waiting: {} } }, false],
+    ["done on a day", { action: "done", expected_version, done_on: "2027-03-12" }, true],
+    ["done without a day", { action: "done", expected_version }, false],
+    ["cancelled with a reason", { action: "cancel", expected_version, reason: "Not needed" }, true],
+    ["cancelled without a reason", { action: "cancel", expected_version }, false],
+    ["the whole series", { action: "cancel", expected_version, reason: "Moved", scope: "all" }, true],
+    ["open again", { action: "reopen", expected_version }, true],
+    ["no version", { action: "reopen" }, false],
+    ["withdrawn without a reason", { action: "withdraw", expected_version }, false],
+  ])("%s", (_name, value, valid) => expect(change(value)).toBe(valid));
+});
+
+describe("a decision on a proposal", () => {
+  const decide = (value: unknown) =>
+    validate("DecideProposalInput", value) && schemas.DecideProposalInput.safeParse(value).success;
+  const revision = 2;
+  const at = "2027-03-12T09:20:00-05:00";
+  const entry = (type: string, fields: unknown) => ({
+    decision: "correct",
+    revision,
+    changes: { entry: { type, fields } },
+  });
+  test.each([
+    ["approve one revision", { decision: "approve", revision }, true],
+    ["approve without a revision", { decision: "approve" }, false],
+    ["approve with changed fields", { decision: "approve", revision, changes: {} }, false],
+    ["the due date of a deadline", entry("deadline", { due: "2027-06-01" }), true],
+    ["a deadline without a due date", entry("deadline", { due: null }), true],
+    ["a deadline without words", entry("deadline", { what: null }), false],
+    ["a field of another kind", entry("deadline", { km: "52000" }), false],
+    ["a correction of nothing", entry("expense", {}), false],
+    ["a card number", entry("membership", { reference: "4417" }), false],
+    ["the last characters of a card", entry("membership", { reference: "417" }), true],
+    ["another calendar", { decision: "correct", revision, changes: { change: { target: "source-1" } } }, true],
+    ["an item left out", { decision: "correct", revision, changes: { left_out: [3] } }, true],
+    ["no item left out", { decision: "correct", revision, changes: { left_out: [] } }, false],
+    [
+      "withdraw and keep what was read",
+      { decision: "withdraw", revision, keep: { side: "provider", event_version: 3, read_at: at } },
+      true,
+    ],
+    [
+      "keep without the time of a reading",
+      { decision: "withdraw", revision, keep: { side: "provider", event_version: 3 } },
+      false,
+    ],
+    ["check and keep", { decision: "check", revision, keep: { side: "aidar", event_version: 3, read_at: at } }, false],
+    ["a decision of Aidar", { decision: "drop", revision }, false],
+  ])("%s", (_name, value, valid) => expect(decide(value)).toBe(valid));
+});
+
+describe("records, cases and answers of a person", () => {
+  const expected_version = 3;
+  const closing = { closed_on: "2027-03-12", result: "reached", outcome: "The roof is dry" };
+  const at = "2027-03-12T09:20:00-05:00";
+  const confirmed = { state: "confirmed", expected_version, confirmed_on: "2027-03-12", confirmed_by: "retailer" };
+  const spent = { what: "Brake pads", on: "2027-03-12" };
+  test.each([
+    ["CreateRecordInput", "a deadline", { kind: "deadline", fields: { what: "Library card" } }, true],
+    [
+      "CreateRecordInput",
+      "a deadline with a field of a vehicle",
+      { kind: "deadline", fields: { what: "Card", make: "X" } },
+      false,
+    ],
+    [
+      "CreateRecordInput",
+      "an amount with its currency",
+      { kind: "expense", fields: { ...spent, amount: { amount: "80", currency: "CAD" } } },
+      true,
+    ],
+    [
+      "CreateRecordInput",
+      "an amount without a currency",
+      { kind: "expense", fields: { ...spent, amount: { amount: "80" } } },
+      false,
+    ],
+    ["CreateRecordInput", "a record of health", { kind: "allergy", fields: { what: "Nuts" } }, false],
+    [
+      "FindSimilarInput",
+      "similar records that were seen",
+      { kind: "vehicle", fields: { make: "A", model: "B" }, similar_seen: [] },
+      false,
+    ],
+    ["ChangeRecordInput", "withdrawn without a reason", { action: "withdraw", expected_version }, false],
+    [
+      "ChangeRecordInput",
+      "a correction of an entry",
+      { action: "correct", expected_version, changes: { kind: "event", fields: { what: "A" } } },
+      false,
+    ],
+    [
+      "ChangeRecordInput",
+      "another day of a reading",
+      { action: "correct", expected_version, changes: { kind: "odometer", fields: { on: "2027-03-01" } } },
+      true,
+    ],
+    ["ChangeCaseInput", "a closing", { action: "close", expected_version, ...closing, open_items_seen: [] }, true],
+    ["ChangeCaseInput", "a closing that names no open items", { action: "close", expected_version, ...closing }, false],
+    [
+      "ChangeCaseInput",
+      "a closing without an outcome",
+      { action: "close", expected_version, ...closing, outcome: "", open_items_seen: [] },
+      false,
+    ],
+    [
+      "SetHealthMarkerInput",
+      "a marker set with rows",
+      { action: "set", expected_version, subject: "P1", rows: [] },
+      false,
+    ],
+    [
+      "AnswerDifferenceInput",
+      "the value that was read",
+      { target: "T1", answer: "provider", event_version: 2, read_at: at },
+      true,
+    ],
+    ["AnswerDifferenceInput", "no time", { target: "T1", answer: "provider", event_version: 2 }, false],
+    [
+      "AnswerDifferenceInput",
+      "both times",
+      { target: "T1", answer: "aidar", event_version: 2, read_at: at, base_at: at },
+      false,
+    ],
+    ["CloseNoticeInput", "a vehicle that is not affected", { ...confirmed, affected: false }, true],
+    ["CloseNoticeInput", "a confirmation without an answer", confirmed, false],
+    ["SetEntrySwitchInput", "a switch for money", { kind: "amount", on: true, expected_version: 0 }, false],
+    ["SetEntrySwitchInput", "the first switch", { kind: "date", on: true, expected_version: 0 }, true],
+  ] as const)("%s: %s", (name, _case, value, valid) =>
+    expect(validate(name, value) && schemas[name].safeParse(value).success).toBe(valid),
+  );
+});
+
 describe("REST document", () => {
   test("is a valid OpenAPI 3.1 document", async () => {
     expect(openapi.openapi).toMatch(/^3\.1\./);
@@ -434,10 +603,7 @@ test("what waits for a review or a later step is listed and has no schema", () =
   for (const now of ["post /api/v1/rules/{id}/versions", "get /api/v1/monitors/{id}", "publish_brief"])
     expect(built).toContain(now);
   expect(waiting.routes.map((r: { name: string }) => r.name)).toEqual(
-    expect.arrayContaining([
-      ...["get /api/v1/proposals", "post /api/v1/proposals/{id}/decisions", "post /api/v1/records"],
-      ...["post /api/v1/account/export", "get /api/v1/tasks"],
-    ]),
+    expect.arrayContaining([...["get /api/v1/inbox", "get /api/v1/services", "post /api/v1/account/export"]]),
   );
   expect(TOOLS.length + waiting.tools.length).toBe(26);
 });

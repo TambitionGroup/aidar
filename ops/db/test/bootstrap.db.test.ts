@@ -1,7 +1,7 @@
 // Data Design 04 rules 6 to 8 and section 17: the fail-closed bootstrap.
 // Roles belong to a cluster, so these tests use the second container and clean it before each case.
 import { beforeEach, describe, expect, it } from "vitest";
-import { addEraser, bootstrap } from "../src/bootstrap.ts";
+import { addEraser, addMarkerCloser, bootstrap } from "../src/bootstrap.ts";
 import { connection, withClient } from "../src/connect.ts";
 import { findViolations } from "../src/deployment-check.ts";
 import { migrate } from "../src/migrate.ts";
@@ -40,15 +40,17 @@ beforeEach(async () => {
 });
 
 describe("bootstrap", () => {
-  it("creates the seven design roles, and the platform owner named after the database owns no Aidar object", async () => {
+  it("creates the nine design roles, and the platform owner named after the database owns no Aidar object", async () => {
     await owner(bootstrap);
     expect(await designRoles()).toEqual([
       "aidar_app",
       "aidar_census",
+      "aidar_closer",
       "aidar_ctx",
       "aidar_ddl",
       "aidar_eraser",
       "aidar_export",
+      "aidar_marker",
       "aidar_migrator",
     ]);
     await withClient(connection("aidar_migrator", DATABASE, "bootstrap"), (client) => migrate(client));
@@ -67,7 +69,7 @@ describe("bootstrap", () => {
     expect(owned).toEqual([]);
   });
 
-  it("lets only the migrator act as the four roles without login, and nobody act as a login role", async () => {
+  it("lets only the migrator act as the six roles without login, and nobody act as a login role", async () => {
     await owner(bootstrap);
     const { rows } = await admin((client) =>
       client.query(
@@ -78,9 +80,11 @@ describe("bootstrap", () => {
     );
     expect(rows).toEqual([
       { holder: "aidar_migrator", role: "aidar_census" },
+      { holder: "aidar_migrator", role: "aidar_closer" },
       { holder: "aidar_migrator", role: "aidar_ctx" },
       { holder: "aidar_migrator", role: "aidar_ddl" },
       { holder: "aidar_migrator", role: "aidar_eraser" },
+      { holder: "aidar_migrator", role: "aidar_marker" },
     ]);
   });
 
@@ -141,26 +145,29 @@ describe("bootstrap", () => {
   });
 });
 
-// A role that comes later has a change set of its own (Data Design 04 rule 7). The database of the former version is one
-// that has the other six roles and no aidar_eraser.
-describe("the change set of step DD-04", () => {
+// A role that comes later has a change set of its own (Data Design 04 rule 7). The database of a former version is one that
+// has the other roles and not these.
+describe.each([
+  ["DD-04", addEraser, ["aidar_eraser", "aidar_marker", "aidar_closer"]],
+  ["PA-02", addMarkerCloser, ["aidar_marker", "aidar_closer"]],
+] as const)("the change set of step %s", (_step, changeSet, later) => {
   const formerVersion = async () => {
     await owner(bootstrap);
-    await admin((client) => client.query("drop role aidar_eraser"));
+    await admin((client) => client.query(`drop role ${later.join(", ")}`));
   };
 
-  it("gives a database of the former version the role aidar_eraser, and the bootstrap then finds nothing to do", async () => {
+  it("gives a database of the former version the later roles, and the bootstrap then finds nothing to do", async () => {
     await formerVersion();
     await expect(owner(bootstrap)).rejects.toThrow(/aidar_migrator does not hold exactly SET/);
-    await owner(addEraser);
-    expect(await designRoles()).toContain("aidar_eraser");
+    await owner(changeSet);
+    expect(await designRoles()).toEqual(expect.arrayContaining([...later]));
     await owner(bootstrap);
     expect(await admin((client) => findViolations(client, "bootstrap"))).toEqual([]);
   });
 
   it("changes nothing when it runs again", async () => {
     await owner(bootstrap);
-    await owner(addEraser);
+    await owner(changeSet);
     expect(await admin((client) => findViolations(client, "bootstrap"))).toEqual([]);
   });
 
@@ -168,20 +175,26 @@ describe("the change set of step DD-04", () => {
     ["a former role has changed", "alter role aidar_ctx login"],
     ["a former role is missing", "drop role aidar_census"],
     ["somebody else may act as a former role", "create role stranger login; grant aidar_ctx to stranger"],
-    ["aidar_eraser is there with other attributes", "create role aidar_eraser login"],
-    ["aidar_eraser is there and nobody may act as it", "create role aidar_eraser nologin"],
+    ["a later role is there with other attributes", "create role aidar_closer login"],
+    ["a later role is there and nobody may act as it", "create role aidar_marker nologin"],
   ])("refuses and creates nothing when %s", async (_case, statement) => {
     await formerVersion();
     await admin((client) => client.query(statement));
     const before = await designRoles();
-    await expect(owner(addEraser)).rejects.toThrow(/change set refused/);
+    await expect(owner(changeSet)).rejects.toThrow(/change set refused/);
     expect(await designRoles()).toEqual(before);
   });
 
   it("refuses to run as a design role", async () => {
     await formerVersion();
-    await expect(withClient(connection("aidar_migrator", DATABASE, "bootstrap"), addEraser)).rejects.toThrow(
+    await expect(withClient(connection("aidar_migrator", DATABASE, "bootstrap"), changeSet)).rejects.toThrow(
       /project default owner/,
     );
   });
+});
+
+it("refuses the change set of step PA-02 for a database that has no aidar_eraser", async () => {
+  await owner(bootstrap);
+  await admin((client) => client.query("drop role aidar_eraser, aidar_marker, aidar_closer"));
+  await expect(owner(addMarkerCloser)).rejects.toThrow(/aidar_eraser does not exist/);
 });

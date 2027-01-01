@@ -27,7 +27,7 @@ export const coreTools: readonly Tool[] = [
     scopes: ["aidar.context"],
     description: "Current permitted fields and version of one event.",
     input: "GetEventInput",
-    output: "EventDetail",
+    output: "EventForClient",
   },
   {
     name: "submit_event",

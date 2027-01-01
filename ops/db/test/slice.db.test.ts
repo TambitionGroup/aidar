@@ -3,7 +3,15 @@ import type pg from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seedAnswers, seedMeetings, seedReviewDay } from "./northwind-seed.ts";
 import { type Actor, idOf, seedTenants } from "./seed.ts";
-import { type ExamFixture, type Places, rowsOf, SLICE_TABLES, seedHome0412, seedSlice } from "./slice-seed.ts";
+import {
+  type ExamFixture,
+  type Places,
+  rowsOf,
+  SLICE_TABLES,
+  seedHome0412,
+  seedKept,
+  seedSlice,
+} from "./slice-seed.ts";
 import { asPrincipal, errorOf, everybody, grantClient, useDatabase } from "./suite.ts";
 
 const db = useDatabase("slice");
@@ -131,7 +139,8 @@ describe("denial on every new table", () => {
       for (const { name } of tables) {
         const { rows } = await db.admin.query(
           `select array_agg(a.attname::text) filter (where has_column_privilege('aidar_app', a.attrelid, a.attnum, 'INSERT')) as ins,
-             array_agg(a.attname::text) filter (where has_column_privilege('aidar_app', a.attrelid, a.attnum, 'UPDATE')) as upd
+             array_agg(a.attname::text) filter (where has_column_privilege('aidar_app', a.attrelid, a.attnum, 'UPDATE')) as upd,
+             array_agg(a.attname::text) filter (where has_column_privilege('aidar_app', a.attrelid, a.attnum, 'SELECT')) as sel
            from pg_attribute a where a.attrelid = $1::regclass and a.attnum > 0 and not a.attisdropped`,
           [name],
         );
@@ -141,7 +150,8 @@ describe("denial on every new table", () => {
         const text = `insert into ${name} (${insert}) select ${insert} from jsonb_populate_record(null::${name}, $1)`;
         expect(`${name} ${await errorOf(db.app, text, [row])}`).toBe(`${name} 42501`);
         for (const column of (rows[0].upd as string[] | null) ?? []) {
-          const changed = await db.app.query(`update ${name} set ${column} = ${column}`);
+          const value = (rows[0].sel as string[]).includes(column) ? column : "null"; // it may write beside_event_id, never read it
+          const changed = await db.app.query(`update ${name} set ${column} = ${value}`);
           const own = await count(db.admin, `${name} where tenant_id = $1`, [who("U-B1").tenant]);
           expect(`${name}.${column} ${changed.rowCount}`).toBe(`${name}.${column} ${own}`);
         }
@@ -326,4 +336,10 @@ describe("rules that the tables hold themselves", () => {
       expect(await errorOf(db.app, log, [actor.tenant, event, actor.account])).toBe("no error");
     });
   });
+});
+
+it("the rows that only a person or a client writes come once, one of each kind", async () => {
+  for (let run = 0; run < 2; run += 1) await seedKept(db.admin, who("U-A1"));
+  const kept = ["ops.rules", "report.brief", "report.brief_section", "report.monitor_result", "life.urgent_notice"];
+  expect(await Promise.all(kept.map((table) => count(db.admin, table)))).toEqual([1, 1, 1, 1, 1]);
 });

@@ -392,6 +392,172 @@
     }
   },
   {
+    "name": "tasks-fx-dates",
+    "schema": "Tasks",
+    "source": "API contract, section 05A, fixture FX-DATES on 15 March 2027, shortened to the utility bill",
+    "value": {
+      "group": "due_30",
+      "numbers": {
+        "all": 14,
+        "due_30": 1,
+        "overdue": 0,
+        "waiting": 0,
+        "closed": 1
+      },
+      "writeback": null,
+      "rows": [
+        {
+          "id": "DT-05",
+          "kind": "item",
+          "record_id": "EVT-DT-05",
+          "row_version": 1,
+          "title": {
+            "text": "Utility bill"
+          },
+          "type": "bill",
+          "service": "SVC-08",
+          "person": null,
+          "store": "open_item",
+          "state": "open",
+          "date_state": "watching",
+          "priority": null,
+          "due": "2027-03-25",
+          "days_left": 10,
+          "overdue": false,
+          "due_within_30_days": true,
+          "in_lead_window": false,
+          "remind_on": "2027-03-18",
+          "amount": {
+            "amount": "118.40",
+            "currency": "CAD"
+          },
+          "amount_waits": false,
+          "waiting": null,
+          "repeats": null,
+          "case": null,
+          "provider": null,
+          "difference_open": false,
+          "possibly_same": null,
+          "closed": null,
+          "said_through": null,
+          "next_action": {
+            "label_key": "action.open",
+            "kind": "open"
+          },
+          "opens": {
+            "kind": "item",
+            "id": "DT-05"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "proposal-fx-northwind",
+    "schema": "Proposal",
+    "source": "API contract, section 05C, fixture FX-NORTHWIND, the move of the weekly review series",
+    "value": {
+      "row": {
+        "id": "PROP-NW-SERIES",
+        "row_version": 1,
+        "kind": "calendar_change",
+        "type": null,
+        "title": {
+          "text": "Move the weekly review series to Mondays from 2027-02-15"
+        },
+        "stage": "awaits_you",
+        "revision": 1,
+        "items": null,
+        "found_again": 0,
+        "source": {
+          "alias": "Meeting notes",
+          "evidence": "evidence-nw-3"
+        },
+        "first_proposed_at": "2027-02-12T09:20:00-05:00",
+        "drops_at": null,
+        "said": null,
+        "missing": [
+          "record",
+          "target"
+        ],
+        "similar": 0,
+        "waits_because": null,
+        "not_written_because": "no_writer",
+        "private": false
+      },
+      "fields": [
+        {
+          "field": "weekday",
+          "value": {
+            "word": "monday"
+          },
+          "now": {
+            "word": "thursday"
+          }
+        },
+        {
+          "field": "starting_on",
+          "value": {
+            "on": "2027-02-15"
+          },
+          "now": {
+            "on": "2027-02-18"
+          }
+        }
+      ],
+      "record": null,
+      "choose_from": [],
+      "similar": [],
+      "change": {
+        "action": "change",
+        "scope": "series",
+        "target": null,
+        "choices": [],
+        "notice_to_others": null,
+        "before": null,
+        "after": null,
+        "event": null,
+        "pick_from": [],
+        "occurrence": null,
+        "sends": null,
+        "same_time": [],
+        "private_text": false
+      },
+      "list": null,
+      "approved": null,
+      "stages": {
+        "proposed": {
+          "at": "2027-02-12T09:20:00-05:00"
+        },
+        "approved": null,
+        "sent": null,
+        "read_back": null,
+        "error": null,
+        "check": null,
+        "ended": null,
+        "written_late": false
+      },
+      "waits_for_health_client": false,
+      "scope_needed": false,
+      "may_activate": null,
+      "decisions": [
+        "correct",
+        "reject"
+      ],
+      "blocked_by": "target_not_allowed",
+      "became": null,
+      "closed": null,
+      "revisions": [
+        {
+          "revision": 1,
+          "made_at": "2027-02-12T09:20:00-05:00",
+          "by": "user",
+          "self": true
+        }
+      ]
+    }
+  },
+  {
     "name": "activity-exceptions",
     "schema": "Activity",
     "source": "API contract, section 05A, synthetic",

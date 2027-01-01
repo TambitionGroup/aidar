@@ -7,8 +7,8 @@ begin
   if current_setting('server_version_num')::int / 10000 <> 18 then
     raise exception 'bootstrap: PostgreSQL 18 is required, found %', current_setting('server_version');
   end if;
-  if current_user in ('aidar_ddl', 'aidar_ctx', 'aidar_census', 'aidar_eraser', 'aidar_migrator', 'aidar_app', 'aidar_export',
-                      'aidar_loader', 'aidar_restore') then
+  if current_user in ('aidar_ddl', 'aidar_ctx', 'aidar_census', 'aidar_eraser', 'aidar_marker', 'aidar_closer', 'aidar_migrator', 'aidar_app',
+                      'aidar_export', 'aidar_loader', 'aidar_restore') then
     raise exception 'bootstrap: run as the project default owner, not as a design role';
   end if;
 end $$;
@@ -19,6 +19,8 @@ language sql as $$
          ('aidar_ctx',      false, true,  '{}'),
          ('aidar_census',   false, true,  '{}'),
          ('aidar_eraser',   false, true,  '{}'),
+         ('aidar_marker',   false, true,  '{}'),
+         ('aidar_closer',   false, true,  '{}'),
          ('aidar_migrator', true,  true,  '{lock_timeout=5s}'),
          ('aidar_app',      true,  false, '{statement_timeout=10s,lock_timeout=3s,idle_in_transaction_session_timeout=10s}'),
          ('aidar_export',   true,  false, '{default_transaction_read_only=on,statement_timeout=5min}')
