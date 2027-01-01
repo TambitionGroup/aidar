@@ -48,6 +48,21 @@ const item = async (title: string, due_on: string | null, due_at: string | null 
       [a.tenant, title, state, due_on, due_at],
     )
   )[0].obligation_id as string;
+/** A person corrects an item on its page. */
+const correct = async (id: string, changes: object) => {
+  const [o] = await sql("select row_version from life.obligation where obligation_id = $1", [id]);
+  const answer = await callApi<Any>(
+    db.app,
+    ["user", a.session, "rest:changeItem"],
+    "api.change_item",
+    {
+      ...{ id, expected_version: o.row_version, action: "correct", changes },
+      ...{ request_key: randomUUID(), fingerprint: "0".repeat(64) },
+    },
+    { now: at(MON, "12"), mode: "write" },
+  );
+  expect(answer.outcome).toBe("committed");
+};
 const lines = () => sql("select * from ops.exception where state = 'open' and object_kind = 'tasks'");
 const missing = (answer: Any): Any[] => answer.data.missing.tasks;
 const done = (day: string, hour: string, now: Task | null = null) => ({ completed_at: at(day, hour, "00"), now });
@@ -329,6 +344,20 @@ describe("a task that is missing", () => {
     expect(await held()).toMatchObject([{ state: "open", last_reading: { present: false } }]);
     expect((await list(TUE, [])).data.missing.total).toBe(0);
   });
+  it.each([
+    ["its type", { type: "return" }],
+    ["its priority", { priority: "high" }],
+    ["its reminder", { remind_on: TUE }],
+  ])("stays when it is gone and a person corrected only %s", async (_, changes) => {
+    await list(MON, [task("a", WED), task("b", WED)]);
+    const [one] = await held();
+    await correct(one.obligation_id, changes);
+    await gone(await list(MON, [], evening), "22");
+    expect((await held()).map((x) => [x.ref, x.state])).toEqual([
+      ["a", "open"],
+      ["b", "cancelled"],
+    ]);
+  });
   it("stays when nobody could read it, and the next complete list names it again", async () => {
     await list(MON, [task("a", WED)]);
     const answer = await list(MON, [], evening);
@@ -363,6 +392,11 @@ describe("a task that is missing", () => {
       );
     expect((await answer("removed_there")).outcome).toBe("committed");
     expect((await held()).map((x) => x.state)).toEqual(Array(6).fill("cancelled"));
+    // The answer is no correction of the items, so they go on following the list.
+    await list(TUE, many);
+    expect(await open()).toHaveLength(6);
+    await check(TUE, "22", [[missing(await list(TUE, many.slice(1), evening))[0], "gone"]]);
+    expect((await held()).find((x) => x.ref === "m-0")).toMatchObject({ state: "cancelled" });
   });
   it("is another question when other tasks would end, and an answer to the earlier one ends nothing", async () => {
     const many = Array.from({ length: 24 }, (_, k) => task(`m-${k}`, WED));

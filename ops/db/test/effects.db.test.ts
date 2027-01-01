@@ -432,6 +432,27 @@ describe("the report of an attempt", () => {
     expect(await attempt(effect, "no_answer", at("10:08"), {}, by(), key)).toEqual({ ...first, outcome: "replay" });
     expect(await attempt(effect, "written", at("10:08"), {}, by(), key)).toEqual({ outcome: "conflict_key" });
   });
+
+  it("leaves a receipt with every person of the record, also for a client that may not read it", async () => {
+    const both = [a.self, db.seed.subjects["U-A2"] as string].sort();
+    for (const client of [by(), blind]) {
+      const { effect, target: id } = await moveIt({ marker: a.self });
+      await sql(
+        "update life.external_target set health_subject_id = $2, health_also = $3 where external_target_id = $1",
+        [...[id, both[0], [both[1]]]],
+      );
+      const key = randomUUID();
+      const first = await attempt(effect, "no_answer", at("10:07"), {}, client, key);
+      expect(first).toMatchObject({ outcome: "committed", data: { state: "uncertain" } });
+      expect(
+        await sql("select health_subject_id, health_also from ops.receipt where receipt_id = $1", [
+          first.data.receipt_id,
+        ]),
+      ).toEqual([{ health_subject_id: both[0], health_also: [both[1]] }]);
+      expect(await attempt(effect, "no_answer", at("10:08"), {}, client, key)).toEqual({ ...first, outcome: "replay" });
+      expect(await attempt(effect, "written", at("10:08"), {}, client, key)).toEqual({ outcome: "conflict_key" });
+    }
+  });
 });
 
 describe("what a report changes at the entry", () => {
@@ -648,6 +669,19 @@ describe("what a report changes at the entry", () => {
     const stored = JSON.stringify([await row(effect), await target(id)]);
     expect(stored).not.toMatch(/Heart|Hospital/);
     expect((await row(effect)).state).toBe("verified");
+  });
+
+  it("does not store them from the present date of a completed task either", async () => {
+    const on = { on: WED, time: "09:30", repeats: true };
+    const one = await approve({ source: TASKS, ref: "w", action: "complete", at: at("10:00"), occurrence: on });
+    const now = weekly("w", "2027-04-21", "09:30", { title: "Heart clinic", about_health: "yes" });
+    const found = read("10:06", { completed_at: at("10:05"), now });
+    await attempt(one.effect, "no_answer", at("10:07"), { list: refs.tasks, before: found });
+    await ask(one.effect, at("10:08"));
+    await checked(one.effect, 1, "present", at("10:10"), { ...found, read_at: at("10:09") }, refs.tasks);
+    const stored = JSON.stringify([await row(one.effect), await target(one.target), await check(one.effect)]);
+    expect(stored).not.toMatch(/Heart/);
+    expect((await row(one.effect)).state).toBe("verified");
   });
 });
 

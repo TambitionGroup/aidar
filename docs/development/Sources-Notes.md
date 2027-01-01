@@ -11,8 +11,8 @@ The Owner approved stage 3 on 1 January 2027. This thread has the side of the ex
 | XO-08 Mail reading on request | Done, with the final migration 0050. Review passed in round 1 of 3 at 741a3ff (L220 to L224 logged), full GitHub run passed at 741a3ff. Neon test project: PASSED, run 53166511154 |
 | XO-04 Brief author and Watch, PA-03 Morning Brief | Done, one delivery, with the final migrations 0051 to 0053. Review passed in round 3 of 3 at e400208 (L225 to L231 logged). On GitHub the full run passed at e400208 and the page tests at 4b841e7, after a correction of their helper. Neon test project: PASSED at a12d2fc, run 53173951869 |
 | XO-02 Mail operators | Done, with the final migrations 0054 and 0055. Review passed in round 2 of 3 and the full GitHub run passed, both at 47e0566. Round 1 at 3a70e58 found one blocker (B22). Neon test project: PASSED at b39f285, 18:01 UTC on 1 January 2027, run 53176805587 |
-| XO-03 Calendar reading | In the common branch at ac359b4 (pull request 27), with the migration 0062, on PA-02 part A. Review rounds 1 and 2 of 3 did not pass (B23 and B24, then B25), all three corrected. Round 3 of 3 PASSED at d256c06 (L245 logged). What changed after that round stands under "After the third round" and has no independent review yet. It is part of round 1 of XO-05. Full GitHub run 53206666690 at ac359b4: PASSED, 3,530 tests, 1 January 2027, 22:13 UTC. Neon test project: NOT_RUN, asked for together with PA-02 part A |
-| XO-05 Calendar and task changes | Written, with the provisional migration 0077. The final number is given when it joins. Review round 1 of 3 is done by ChatGPT, rounds 2 and 3 by Claude Sonnet. Review and full GitHub run: the state is in the pull request of this step. Neon test project: NOT_RUN |
+| XO-03 Calendar reading | In the common branch at ac359b4 (pull request 27), with the migration 0062, on PA-02 part A. Review rounds 1 and 2 of 3 did not pass (B23 and B24, then B25), all three corrected. Round 3 of 3 PASSED at d256c06 (L245 logged). What changed after that round stands under "After the third round" and has no independent review yet. It is part of round 1 of XO-05. Full GitHub run 53206666690 at ac359b4: PASSED, 3,530 tests, 1 January 2027, 22:13 UTC. Neon test project: PASSED together with PA-02 part A, run 53208387482 at 7484d31, 1 January 2027, 22:25 UTC |
+| XO-05 Calendar and task changes | Written, with the provisional migration 0077. The final number is given when it joins. Review round 1 of 3 by ChatGPT: NOT PASSED, three findings, all three proven and corrected (see "Review" of this step). Rounds 2 and 3 by Claude Sonnet: the state is in pull request 31, and the state of the full GitHub run too. Neon test project: NOT_RUN |
 
 ### XO-08 Mail reading on request
 
@@ -235,9 +235,12 @@ Choices in the code, approved changes:
 13. A new entry is bound by the report or by the list, whichever comes first. A list that the client may not join with a marked event leaves the entry for the report. When the entry belongs to another event already, nothing is joined, and a person joins them (`life.join_target`).
 14. `before_state` is kept once, from the first report that has it.
 15. Every client of the account may report, because a report writes nothing at a provider. Only the writer of the function `effects` gets changes.
-16. New words about health in a reading are not stored at a record without a marker. The next list marks the record first and writes them then.
+16. New words about health in a reading are not stored at a record without a marker, also not those of the present date of a completed task. The next list marks the record first and writes them then.
 17. An ID that is no ID of a change gets no change, and its report answers NOT_FOUND.
 18. The question about many entries or tasks that would end gets a new version when it is about more, fewer or other ones (`would_end` and `which`, the digest of their IDs). An answer to the earlier question is then stale and ends nothing. The development track of the phone found this fault for the calendar. It was proven here for task lists: an old answer ended another task. The calendar writes `which` with the migration of that track.
+
+19. An item that a person corrected in any field is not supported by its list alone, also when only its type, priority or reminder was corrected. When its task is gone, it stays open with the difference. The answer of a person that the tasks were removed there is no such correction.
+20. The receipt of a report has every person of its record. `access.take_effect_report` writes it and finds it again, because a client without the health rights may report too and may not read such a receipt. It gets the same answer for the same key.
 
 Logged for the next version, none blocking as far as this thread can judge:
 
@@ -251,6 +254,15 @@ For other threads:
 
 1. Thread A: `life.operator_available(p_connection, p_persons)`, the columns `asked_at`, `read_at` and `wrote` of `life.effect`, `held_by` and `held_until` of `access.writer_role`, the words `reason.<class>` of the error classes, and `last_reading` with `present: false` after a verified cancel or complete.
 2. Thread C: a source has `write_target` with the name of its list and `write_allowed`, and an exception can have the object kind `tasks`.
+
+Review:
+
+- Round 1 of 3, 1 January 2027, 22:49 UTC, by ChatGPT, started by a comment in pull request 31 (range 7484d31..a84337c, and the changes of XO-03 after its third round). Model as it stated: "GPT-6.1 Sol, shown by my environment". Effort and task: not visible to it. It read code and ran only the scan, no test. Verdict: NOT PASSED. Its three findings were each proven by a failing database test and corrected:
+  1. The receipt of a report about a record with a marker had no marker, so a member without the health right saw in Activity that and when it was reported (choice 20).
+  2. New words about health in the present date of a completed task were stored at a record without a marker (choice 16).
+  3. An item of which a person had corrected only the type, the priority or the reminder was cancelled when its task was gone (choice 19).
+- The same faults were looked for in the reading of calendars and task lists. None was found: a list marks a record before it writes its words, its receipt holds only counts, and a correction of a calendar entry by a person is always a version of its event.
+- What round 1 did not read in full, as it stated: `effects.db.test.ts`, `report-tasks.db.test.ts`, the whole excerpt of the contract, the differences of the packs R2 and R4, and the sentences 7 to 10 of the request (the changes of XO-03). Round 2 covers them.
 
 ### XO-02 Mail operators
 

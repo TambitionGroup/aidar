@@ -177,6 +177,10 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
     and not access.event_is_named(p_event, p_item)
     and not exists (select 1 from life.event_version v where v.event_id = p_event and v.actor_kind = 'user')
     and not exists (select 1 from life.event_evidence x join source.evidence s on s.evidence_id = x.evidence_id where x.event_id = p_event and s.kind <> 'operator_readback')
+    -- A correction of the type, the priority or the reminder is a version of the item alone. What the item said before its first
+    -- change is no change, and the answer of a person about tasks that are gone rests on the list.
+    and not exists (select 1 from life.record_version v left join source.evidence s on s.evidence_id = v.evidence_id
+      where v.record_kind = 'deadline' and v.record_id = p_item and v.action <> 'found' and (v.actor_kind = 'user' or s.kind is not null) and s.kind is distinct from 'operator_readback')
 $$;
 
 /* Takes the reading of a task that is there. The item follows its title or its due date only where it had the value of the
@@ -764,7 +768,7 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
     when f ? 'entry_ref' then life.calendar_reading(f, p_provider) || jsonb_build_object('about', f ->> 'about_health' = 'yes')
     when f ? 'task_ref' then life.task_reading(f, p_provider) || jsonb_build_object('about', f ->> 'about_health' = 'yes')
     when f ? 'completed_at' then jsonb_build_object('present', false, 'completed_at', f -> 'completed_at',
-      'now', case when jsonb_typeof(f -> 'now') = 'object' then life.task_reading(f -> 'now', p_provider) end)
+      'now', case when jsonb_typeof(f -> 'now') = 'object' then life.task_reading(f -> 'now', p_provider) || jsonb_build_object('about', f -> 'now' ->> 'about_health' = 'yes') end)
     else '{"present": false}' end
 $$;
 
@@ -792,14 +796,20 @@ language sql stable set search_path = pg_catalog, life, pg_temp as $$
     else f ->> 'entry_ref' = coalesce(t.entry_ref, t.provider_object_ref) or a ->> 'scope' = 'series' and f ->> 'entry_ref' = t.series_ref end
 $$;
 
-/* A reading without words that say something new about somebody's health at a record without a marker. The next list marks the
-   record first and writes them then. */
-create function life.known_words(t life.external_target, r jsonb, a jsonb) returns jsonb
+/* One entry or task without words that say something new about somebody's health at a record without a marker. */
+create function life.known_part(t life.external_target, r jsonb, a jsonb) returns jsonb
 language sql immutable set search_path = pg_catalog, life, pg_temp as $$
   select case when t.health_subject_id is null and r -> 'about' = 'true' and not coalesce(
       (r ->> 'title' is null or r ->> 'title' in (a -> 'set' ->> 'title', a -> 'expect' ->> 'title', t.last_reading ->> 'title'))
       and (r ->> 'place' is null or r ->> 'place' in (a -> 'set' ->> 'place', a -> 'expect' ->> 'place', t.last_reading ->> 'place')), false)
     then r - '{title,place,words,link}'::text[] else r end
+$$;
+
+/* A reading without such words, also in what is left of a completed task. The next list marks the record first and writes them
+   then. */
+create function life.known_words(t life.external_target, r jsonb, a jsonb) returns jsonb
+language sql immutable set search_path = pg_catalog, life, pg_temp as $$
+  select life.known_part(t, r, a) || case when jsonb_typeof(r -> 'now') = 'object' then jsonb_build_object('now', life.known_part(t, r -> 'now', a)) else '{}' end
 $$;
 
 -- The client that carries changes out holds no right to write a life record, and a report must not be lost because its client may
@@ -823,8 +833,9 @@ grant select (proposal_id, health_subject_id, health_also, current_revision_no, 
 grant select (provider, health_also, list_ref, list_name, write_allowed) on source.connection to aidar_ctx;
 grant select on life.open_change to aidar_ctx;
 grant execute on function life.values_stand(jsonb, jsonb), life.change_seen(jsonb, jsonb), life.found_reading(jsonb, text), life.found_issue(jsonb, text, timestamptz),
-  life.found_here(life.external_target, jsonb, jsonb), life.known_words(life.external_target, jsonb, jsonb), life.clean_words(text, integer), life.entry_link(text, text), life.calendar_reading(jsonb, text), life.task_link(text, text), life.task_reading(jsonb, text),
-  life.entry_issue(jsonb), life.task_issue(jsonb), life.occurrence_day(jsonb), life.place_text(date, time), life.reading_place(jsonb), life.lock_reference(uuid, text), ops.is_zone(text) to aidar_ctx;
+  life.found_here(life.external_target, jsonb, jsonb), life.known_part(life.external_target, jsonb, jsonb), life.known_words(life.external_target, jsonb, jsonb), life.clean_words(text, integer), life.entry_link(text, text), life.calendar_reading(jsonb, text), life.task_link(text, text), life.task_reading(jsonb, text),
+  life.entry_issue(jsonb), life.task_issue(jsonb), life.occurrence_day(jsonb), life.place_text(date, time), life.reading_place(jsonb), life.lock_reference(uuid, text), ops.is_zone(text),
+  ops.earlier_receipt(text, jsonb) to aidar_ctx;
 grant execute on function life.values_stand(jsonb, jsonb) to aidar_app;
 grant create on schema access to aidar_ctx;
 set local role aidar_ctx;
@@ -883,10 +894,14 @@ end $$;
 /* Stores what an operator found and did. What counts is the reading: verified needs one that shows the intended state, from after
    the approval or the question. verified is final, and every other state gives way to a later reading. Each report stands in the
    audit trail. The target takes only the values of this change from the reading. The next list takes the rest, so that the
-   event follows what somebody else changed. */
-create function access.take_effect_report(i jsonb, p_receipt uuid) returns jsonb
+   event follows what somebody else changed. The receipt has the marker of the record, so it is written and found again here: its
+   client may not be allowed to read it. */
+create function access.take_effect_report(p jsonb) returns jsonb
 language plpgsql security definer set search_path = pg_catalog, access, pg_temp as $$
 declare
+  i         constant jsonb := p -> 'input';
+  v_receipt constant uuid := gen_random_uuid();
+  v_answer  jsonb;
   c_operation constant text := 'report_effect';
   c_time  constant text[] := '{start,end,zone,first,last,day,time,due_at}';
   r       jsonb := i -> 'report';
@@ -916,6 +931,9 @@ declare
   e record;
   t life.external_target;
 begin
+  v_answer := ops.earlier_receipt(c_operation, p);
+  if v_answer ? 'conflict' then return '{"outcome": "conflict_key"}'; end if;
+  if v_answer is not null then return v_answer; end if;
   select x.effect_id, x.external_target_id, c.connection_id, c.kind, c.provider, c.list_ref into f from life.effect x
     join life.external_target o on o.tenant_id = x.tenant_id and o.external_target_id = x.external_target_id and o.purpose in ('calendar', 'task')
     join source.connection c on c.tenant_id = x.tenant_id and c.connection_id::text = o.target_ref and c.owner_account_id = access.ctx_actor()
@@ -932,8 +950,8 @@ begin
 
   -- A list that is read at the same time waits, or this report does.
   perform life.lock_reference(f.connection_id, x.ref) from (select '' as ref where f.kind = 'calendar'
-    union select r -> p -> 'found' ->> 'task_ref' from unnest('{before,readback}'::text[]) p where r -> p -> 'found' ->> 'task_ref' is not null
-    union select r -> p -> 'found' -> 'now' ->> 'task_ref' from unnest('{before,readback}'::text[]) p where r -> p -> 'found' -> 'now' ->> 'task_ref' is not null order by 1) x;
+    union select r -> side -> 'found' ->> 'task_ref' from unnest('{before,readback}'::text[]) side where r -> side -> 'found' ->> 'task_ref' is not null
+    union select r -> side -> 'found' -> 'now' ->> 'task_ref' from unnest('{before,readback}'::text[]) side where r -> side -> 'found' -> 'now' ->> 'task_ref' is not null order by 1) x;
   select * into strict t from life.external_target o where o.tenant_id = access.ctx_tenant() and o.external_target_id = f.external_target_id for update;
   select x.effect_id, x.attempted_action as a, x.state, x.error_class, x.recorded_at, x.read_at, x.wrote, x.ended_at is not null as ended, x.late_open, x.before_state, x.provider_readback into strict e
     from life.effect x where x.tenant_id = access.ctx_tenant() and x.effect_id = f.effect_id for update;
@@ -980,7 +998,7 @@ begin
       v_error := case when v_seen <> 'present' then 'target_changed' end;
     end if;
     if not v_answered and not (v_did = 'unavailable' and e.ended and e.state = 'prepared') then
-      update life.effect_check x set checked_at = v_now, outcome = v_did, readback = v_read, receipt_id = p_receipt
+      update life.effect_check x set checked_at = v_now, outcome = v_did, readback = v_read, receipt_id = v_receipt
       where x.tenant_id = access.ctx_tenant() and x.effect_id = e.effect_id and x.check_no = v_check;
     end if;
   end if;
@@ -990,7 +1008,7 @@ begin
     update life.effect x set state = v_state, error_class = v_error, late_open = v_late,
       before_state = coalesce(x.before_state, case when jsonb_typeof(r -> 'before') = 'object' then life.known_words(t, life.found_reading(r -> 'before' -> 'found', f.provider), e.a) end),
       provider_readback = case when v_takes then coalesce(v_read, x.provider_readback) else x.provider_readback end,
-      read_at = case when v_takes then coalesce(v_at, x.read_at) else x.read_at end, receipt_id = case when v_takes then p_receipt else x.receipt_id end,
+      read_at = case when v_takes then coalesce(v_at, x.read_at) else x.read_at end, receipt_id = case when v_takes then v_receipt else x.receipt_id end,
       wrote = case when v_check is null and v_did = 'written' then true when v_check is null and v_did = 'already_there' and x.state = 'prepared' then false else x.wrote end
     where x.tenant_id = access.ctx_tenant() and x.effect_id = e.effect_id;
   end if;
@@ -1037,7 +1055,11 @@ begin
   v_marker := ops.marker_key(t.health_subject_id, t.health_also);
   insert into ops.audit_event (tenant_id, actor, principal_kind, action, object_kind, object_id, outcome, reason_code, health_subject_id, health_also)
     values (access.ctx_tenant(), access.ctx_actor(), access.ctx_kind(), c_operation, 'effect', e.effect_id, 'committed', v_did, v_marker[1], nullif(v_marker[2:], '{}'));
-  return jsonb_build_object('outcome', 'committed', 'data', jsonb_build_object('effect_id', e.effect_id, 'state', v_state, 'error_class', v_error, 'ended', e.ended));
+  v_answer := jsonb_build_object('effect_id', e.effect_id, 'state', v_state, 'error_class', v_error, 'ended', e.ended);
+  insert into ops.receipt (tenant_id, receipt_id, principal_kind, principal_id, operation, request_key, fingerprint, outcome, result, health_subject_id, health_also)
+    values (access.ctx_tenant(), v_receipt, access.ctx_kind(), access.ctx_principal(), c_operation, p ->> 'request_key', decode(p ->> 'fingerprint', 'hex'), 'committed', v_answer,
+      v_marker[1], nullif(v_marker[2:], '{}')) returning committed_at into v_at;
+  return jsonb_build_object('outcome', 'committed', 'data', v_answer || jsonb_build_object('receipt_id', v_receipt, 'committed_at', v_at));
 end $$;
 
 /* The target of an approved new entry that was not reported yet, when this reading has exactly its values. So a list that comes
@@ -1064,7 +1086,7 @@ language sql stable security definer set search_path = pg_catalog, access, pg_te
   left join access.writer_role w on w.tenant_id = access.ctx_tenant() and w.account_id = access.ctx_actor() and w.function = 'effects'
   left join access.client_grant g on g.tenant_id = w.tenant_id and g.client_grant_id = w.client_grant_id
 $$;
-grant execute on function access.pending_changes(text), access.take_effect_report(jsonb, uuid), access.coming_target(uuid, jsonb), access.effect_writer(uuid[]) to aidar_app;
+grant execute on function access.pending_changes(text), access.take_effect_report(jsonb), access.coming_target(uuid, jsonb), access.effect_writer(uuid[]) to aidar_app;
 set local role aidar_ddl;
 revoke create on schema access from aidar_ctx;
 
@@ -1094,20 +1116,13 @@ create function api.report_effect(p jsonb) returns jsonb
 language plpgsql set search_path = pg_catalog, api, pg_temp as $$
 declare
   c_operation constant text := 'report_effect';
-  v_receipt uuid := gen_random_uuid();
-  v_answer  jsonb;
+  v_answer jsonb;
 begin
   perform access.require_route('mcp:report_effect');
-  v_answer := ops.earlier_receipt(c_operation, p);
-  if v_answer ? 'conflict' then
-    perform ops.refuse_write(c_operation, p, 'conflict_key', null);
-    return '{"outcome": "conflict_key"}';
-  end if;
-  if v_answer is not null then return v_answer; end if;
-  v_answer := access.take_effect_report(p -> 'input', v_receipt);
+  v_answer := access.take_effect_report(p);
+  if v_answer ->> 'outcome' = 'conflict_key' then perform ops.refuse_write(c_operation, p, 'conflict_key', null); end if;
   if v_answer ->> 'outcome' = 'not_found' then perform ops.audit(c_operation, 'effect', null, 'denied', 'not_found'); end if;
-  if v_answer ->> 'outcome' <> 'committed' then return v_answer; end if;
-  return ops.keep_receipt(c_operation, p, v_receipt, 'committed', v_answer -> 'data');
+  return v_answer;
 end $$;
 
 do $$
