@@ -643,6 +643,9 @@ main.bare {
   padding: 6px 12px;
   font-size: calc(14 * var(--u));
 }
+td .button + .button {
+  margin-top: 6px;
+}
 .button.wide {
   display: flex;
 }
@@ -1491,6 +1494,7 @@ fieldset.choice {
 }
 .fields > * {
   flex: 1 1 100%;
+  min-width: 0;
 }
 .field {
   flex: 1 1 calc(140 * var(--u));
@@ -1815,4 +1819,21 @@ fieldset.choice {
   .clocks-value {
     forced-color-adjust: none;
   }
+}
+
+/* A proposal: its kind, its stage and its revision above the title */
+.marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-bottom: 6px;
+}
+.marks .tag {
+  margin: 0;
+}
+.marks-end {
+  margin-left: auto;
+  font-size: calc(12 * var(--u));
+  color: var(--ink2);
 }

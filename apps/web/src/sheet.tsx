@@ -87,7 +87,7 @@ export function useUnsent(holds: boolean): void {
 
 type FieldProps = {
   label: string;
-  type?: "text" | "date";
+  type?: "text" | "date" | "time";
   value: string;
   onChange: (value: string) => void;
   min?: string;
@@ -146,4 +146,11 @@ export const Problem = ({ children }: { children: ReactNode }) => (
     <Icon name="failed" size={16} />
     <span>{children}</span>
   </p>
+);
+/** What a change did, in the place where a refusal would stand. */
+export const Said = ({ children }: { children: ReactNode }) => (
+  <div className="line tone-ok" role="status">
+    <Icon name="check" size={16} />
+    <span>{children}</span>
+  </div>
 );

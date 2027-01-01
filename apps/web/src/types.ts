@@ -5,7 +5,8 @@ type Name =
   | ("Coverage" | "Session" | "Home" | "Attention" | "EventDetail")
   | ("MeetingBrief" | "Claims" | "ClaimReceipt" | "WikiPage" | "HistoryAnswer")
   | ("Sources" | "Clients" | "ConnectionOffer" | "ConnectionAnswer")
-  | ("DailyLog" | "AmountReceipt" | "Activity" | "ExceptionReceipt" | "Tasks" | "Task" | "ItemReceipt");
+  | ("DailyLog" | "AmountReceipt" | "Activity" | "ExceptionReceipt" | "Tasks" | "Task" | "ItemReceipt")
+  | ("Proposals" | "Proposal" | "DecisionReceipt");
 type Of<Key extends Name> = (typeof contract)[Key]["_zod"]["output"];
 export type Envelope<Data> = {
   as_of: string;
@@ -31,6 +32,15 @@ export type TaskRow = Task["data"]["row"];
 export type Opens = NonNullable<TaskRow["opens"]>;
 export type ItemReceipt = Of<"ItemReceipt">;
 export type ChangeItemInput = (typeof contract)["ChangeItemInput"]["_zod"]["input"];
+export type Proposals = Envelope<Of<"Proposals">>;
+export type ProposalRow = Proposals["data"]["rows"][number];
+export type Proposal = Envelope<Of<"Proposal">>;
+export type ProposedField = Proposal["data"]["fields"][number];
+export type FieldValue = NonNullable<ProposedField["value"]>;
+export type ProposedChange = NonNullable<Proposal["data"]["change"]>;
+export type Times = NonNullable<ProposedChange["after"]>;
+export type DecisionReceipt = Of<"DecisionReceipt">;
+export type DecideProposalInput = (typeof contract)["DecideProposalInput"]["_zod"]["input"];
 export type LogEntry = DailyLog["data"]["entries"][number];
 export type MailButtons = NonNullable<Home["data"]["mail_buttons"]>;
 export type MailProvider = keyof MailButtons;
@@ -38,6 +48,7 @@ export type MailButton = NonNullable<MailButtons[MailProvider]>;
 export type MailReader = NonNullable<Sources["data"]["mail_reader"]>;
 export type Attention = Envelope<Of<"Attention">>;
 export type Detail = Envelope<Of<"EventDetail">>;
+export type CaseDetail = NonNullable<Detail["data"]["case"]>;
 export type Item = Home["data"]["next_items"][number];
 export type Unfiled = NonNullable<Home["data"]["unfiled_urgent"]>[number];
 export type Brief = Envelope<Of<"MeetingBrief">>;

@@ -367,11 +367,7 @@ describe("the page and the history after the correction", () => {
     ]);
     expect(await textOf(page)).toContain("Move the weekly review series to Mondays from 2027-02-15");
     const proposed = page.getByRole("link", { name: /^Move the weekly review series/ });
-    expect(await proposed.getAttribute("href")).toMatch(/^\/item\//);
-    await proposed.tap();
-    await settled(page);
-    expect(await page.locator("h1").innerText()).not.toContain("Not found");
-    expect(await textOf(page)).toContain("Move the weekly review series");
+    expect(await proposed.getAttribute("href")).toMatch(/^\/proposals\/[0-9a-f-]{36}$/);
   });
   it.each(northwind().queries_brd)("answer $effective_at as known at $known_at: $expected_answer", async (query) => {
     const { page, open } = await phone(a.browser);

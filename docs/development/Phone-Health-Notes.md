@@ -134,7 +134,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D11 | Activity has no tab Effects yet and says so below the runs. | The contract has no group for it. It comes with the writes at a provider (XO-05). |
 | D12 | Every request of Home names the kind of device (phone, tablet, desktop). | The last visit is kept for each kind (A-97). A tablet is a touch device whose shorter side has 600 points or more. |
 | D13 | In the log a client is named only when the entry was said through it. For what a client read from a source, the line says "An AI client from" and the source. | The origin of such an entry names the source and not the client. |
-| D14 | Until the page of the proposals is built (PA-02), a proposed change opens on the page of a record, from Today, from the lists, from the log and from a page of knowledge. | `GET /events/{id}` answers for the ID of a proposal and gives the value before and after. An earlier form led to the place of the later page, where the change could not be seen (review of UX-02, MF-1). |
+| D14 | A proposed change opens on its own page where the service names it in `opens`, and from a page of knowledge. Where the service only names the record (older rows of Today, the lists and the log), it still opens on the page of a record. | `GET /events/{id}` answers for the ID of a proposal and gives the value before and after. `opens` arrives with the services of PA-02. An earlier form led to the place of the later page, where the change could not be seen (review of UX-02, MF-1). |
 | D15 | The table "Open items" of Tasks and dates holds the items without a due date and the row of the write-backs. Every item with a date stands in the bars (the nearest 14) and in the table "Dated items", with what waits beside it. | Otherwise an item would stand twice, and its two rows could differ while pages are loaded. |
 | D16 | The steps stand on the page of the item, not in the list. "Set a date" and a closed item lead there. | A step needs the version that the person has seen. |
 | D17 | An amount with a comma is refused with a word and not read as a guess. | "1,234" means two things in the two languages of the accounts. |
@@ -145,6 +145,15 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D22 | The question before a sign-out comes for a statement of a meeting that is being corrected and for the entry of the mail button. Every other form is a sheet, over which nothing else can be pressed. | UX 21.12 rule 1. |
 | D23 | "Use another account" on the page of a refused account, and "Change account" while a client connects, say nothing about the provider of the person who was signed in. | That person may be somebody else. |
 | D24 | The sheet "Correct" compares its fields with the version that it was filled from. When a newer version comes while it is open, what the person typed stays, every other field takes the new value, and only what was typed is sent. An amount with its currency, and the three fields of a repetition, count as one field each. | Review of PR 24, MF-1: otherwise a second "Save" writes old values over newer ones. |
+| D25 | On the page of a proposal, Approve is drawn and is off with the reason in words while something stands in the way: a missing field, a record not picked, the scope not said, or a calendar that Aidar may not write to. | The person sees what is needed. Nothing is chosen for them (ACT-04). |
+| D26 | When the client that writes is paused, missing or without the right, the change can still be approved and the page says that it then waits. | The approval is the person's, the writing is the client's (UX 16.2). |
+| D27 | The times of a change are corrected in the time zone of that change, and its first and last moment are always sent together. | One half of a period in another zone would move the appointment. |
+| D28 | When the first day is corrected and the last one is left alone, the last day moves by the same distance. | The length of the appointment is not what the person changed. |
+| D29 | Withdraw and Close read the two values again when the sheet opens. Each button names the value that it keeps. Without a difference there is one button and nothing is sent about a value. | `keep` needs the time of the reading that the person saw. |
+| D30 | The closing of a case that was asked for in an AI client shows the open items of the case and sends exactly these. Approve is off until they are read. | UX 16.5 and 16.7. Closing ends none of them. |
+| D31 | A closing of a case and a rule have no "Correct". | Their fields are in no form of a record. The words are changed in the conversation, or the case is closed on its own page. |
+| D32 | A check, another attempt and a closing of an approved list stand beside each item. Only the withdrawal is offered for all that is not written. | The contract wants the numbers of the items for the other three. |
+| D33 | A field that this release cannot name is shown as "Another field", and a value that it cannot name is said to be there. | A person decides on the whole proposal. Nothing may be left out silently. |
 
 ### Logged, not decided here
 
@@ -157,3 +166,6 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L5 | "What changed" has no view since the brief cutoff, and no line for a missing brief (L4). | With PA-03 |
 | D-L6 | A correction in the log has no link to the entry that it corrects (L5). The name of the client of a reported entry is not sent (L3, PA-04). | Next version |
 | D-L7 | Signing out is hard to find: the button stands only at the very bottom of All of Aidar and of Settings (first real sign-in on the test deployment, 1 January 2027). | Done (UX 21.12) |
+| D-L8 | The pages of the proposals are tested with answers laid over the service. When `GET /proposals`, `GET /proposals/{id}` and the decisions exist (PA-02, part C), the tests are repeated with the service, and the test of the page of knowledge opens the proposal again. These pages join only together with that service. | Before the join |
+| D-L9 | The service of an entry ("SVC-06") does not fit the form of a word in the contract (`FieldValue`). Asked of thread A. | Before part C |
+| D-L10 | A proposal cannot be marked as concerning somebody's health on its page (`concerns_health_of`). | With the first Health pages |

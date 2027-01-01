@@ -58,14 +58,11 @@ describe("every surface", () => {
       expect([path, await textOf(page)]).not.toEqual([path, expect.stringContaining("does not open anything")]);
     }
   });
-  it("that is not built says so, says what it will show, and leads to what there is now", async () => {
+  it("that is not built says so, and says what it will show", async () => {
     const { page, open } = await phone(a);
     await open("/menu");
-    await tap(page, "main a[href='/proposals']");
-    expect(await page.locator("h1").innerText()).toBe("Proposals");
+    await tap(page, "main a[href='/monitors']");
     expect(await textOf(page)).toContain("Not built yet");
-    await tap(page, "main a.button[href='/attention?bucket=approval_needed']");
-    expect(await page.locator("h1").innerText()).toBe("Approval needed");
     await open("/service/2");
     expect(await textOf(page)).toMatch(/Travel[\s\S]*Not built yet/);
   });

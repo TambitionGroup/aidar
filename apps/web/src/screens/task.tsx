@@ -1,12 +1,13 @@
 // SCR-TASKS/item: one open item, what it waits for, the steps that a person can take and its versions (UX 16.3).
 import { type ReactNode, useState } from "react";
+import { type Part, useDraft } from "../draft.ts";
 import { addDays, dayOf, formatDay, formatNear } from "../format.ts";
 import { Icon } from "../icons.tsx";
 import { wayTo } from "../opens.ts";
 import { Chip, Choice, Link, Note, Panel, Table, useAnswer, useApp } from "../parts.tsx";
 import { itemPath, taskPath, tasksPath } from "../route.ts";
 import { navigate } from "../router.ts";
-import { Field, Pick as PickOne, Problem, Refusal, type Refused, Sheet } from "../sheet.tsx";
+import { Field, Pick as PickOne, Problem, Refusal, type Refused, Said, Sheet } from "../sheet.tsx";
 import type { ChangeItemInput, ItemReceipt, Task, TaskRow } from "../types.ts";
 import { Answered } from "./answered.tsx";
 import { ClosedBy, STATE_TONE, useTaskWords } from "./tasks.tsx";
@@ -82,12 +83,6 @@ export function TaskScreen({ id }: { id: string }) {
   );
 }
 
-const Said = ({ children }: { children: ReactNode }) => (
-  <div className="line tone-ok" role="status">
-    <Icon name="check" size={16} />
-    <span>{children}</span>
-  </div>
-);
 /** What the step did, and what it did not do. */
 function Saved({ receipt }: { receipt: ItemReceipt }) {
   const { text } = useApp();
@@ -544,40 +539,28 @@ const TYPES = [
   ...(["health", "appointment", "birthday", "contact", "points"] as const),
 ] satisfies NonNullable<TaskRow["type"]>[];
 const UNITS = ["day", "week", "month", "year"] as const;
-type Values = Record<"what" | "type" | "due" | "remind_on" | "amount" | "currency" | "every" | "unit" | "from", string>;
-/** The fields that say one thing together. Only the first of them says that there is anything. */
-const PARTS = [["what"], ["type"], ["due"], ["remind_on"], ["amount", "currency"], ["every", "unit", "from"]] as const;
-type Part = (typeof PARTS)[number];
-const isTyped = ([first, ...rest]: Part, form: Values, known: Values) => {
-  const differs = (name: keyof Values) => form[name].trim() !== known[name];
-  return differs(first) || (form[first].trim() !== "" && rest.some(differs));
-};
-/** What the person typed, over a newer version of everything else. */
-const over = (form: Values, known: Values, newer: Values): Values => {
-  const kept = PARTS.filter((part) => isTyped(part, form, known)).flatMap((part) => [...part]);
-  return { ...newer, ...Object.fromEntries(kept.map((name) => [name, form[name]])) };
-};
+const PARTS: readonly Part[] = [
+  ...([["what"], ["type"], ["due"], ["remind_on"]] as const),
+  ...([
+    ["amount", "currency"],
+    ["every", "unit", "from"],
+  ] as const),
+];
 /** Only what was typed is sent, so that nothing else is taken for the word of the person. */
 function CorrectSheet({ row, act, close, refused, busy }: FormProps) {
   const { text, place } = useApp();
   const { t } = text;
   const { short } = useTaskWords();
-  const now: Values = {
+  const now = {
     ...{ what: "text" in row.title ? row.title.text : "", type: row.type ?? "" },
     ...{ due: row.due ? dayOf(row.due, place.zone) : "", remind_on: row.remind_on ?? "" },
     ...{ amount: row.amount?.amount ?? "", currency: row.amount?.currency ?? "" },
     ...{ every: row.repeats ? `${row.repeats.every}` : "", unit: row.repeats?.unit ?? "month" },
     from: row.repeats?.from ?? "due",
   };
-  // The form is compared with the version that it was filled from, never with one that came later.
-  const [filled, setFilled] = useState({ version: row.row_version, known: now, form: now });
-  if (filled.version !== row.row_version)
-    setFilled({ version: row.row_version, known: now, form: over(filled.form, filled.known, now) });
-  const { form, known } = filled;
+  const { form: filled, put, typed } = useDraft(row.row_version, now, PARTS);
+  const form = filled as typeof now;
   const [problem, setProblem] = useState<string | null>(null);
-  const put = (name: keyof Values) => (value: string) =>
-    setFilled((last) => ({ ...last, form: { ...last.form, [name]: value } }));
-  const typed = (first: Part[0]) => PARTS.some((part) => part[0] === first && isTyped(part, form, known));
   const similar = (refused?.current.similar ?? []) as Similar[];
 
   function changesOf(): Changes | string {
