@@ -140,6 +140,10 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D17 | An amount with a comma is refused with a word and not read as a guess. | "1,234" means two things in the two languages of the accounts. |
 | D18 | After "Withdraw" the page goes to the list. | The item has no page any more. |
 | D19 | The page of an item offers to take it out of its case, not to move it to another one. | No reading gives the open cases yet. Asked of thread A. |
+| D20 | The sheet of the account has no choice of the scope. | An account has one workspace in the contract of today (UX 21.12, block 3: only with more than one). |
+| D21 | After a sign-out the sign-in page names "Google or Microsoft" while `GET /session` does not say with which provider the account signs in, or when it names both. | Nothing is guessed. The field comes with PA-02. |
+| D22 | The question before a sign-out comes for a statement of a meeting that is being corrected and for the entry of the mail button. Every other form is a sheet, over which nothing else can be pressed. | UX 21.12 rule 1. |
+| D23 | "Use another account" on the page of a refused account, and "Change account" while a client connects, say nothing about the provider of the person who was signed in. | That person may be somebody else. |
 
 ### Logged, not decided here
 
@@ -151,4 +155,4 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L4 | The sheet offers all six reasons for every kind of line (L2). | Next version |
 | D-L5 | "What changed" has no view since the brief cutoff, and no line for a missing brief (L4). | With PA-03 |
 | D-L6 | A correction in the log has no link to the entry that it corrects (L5). The name of the client of a reported entry is not sent (L3, PA-04). | Next version |
-| D-L7 | Signing out is hard to find: the button stands only at the very bottom of All of Aidar and of Settings (first real sign-in on the test deployment, 1 January 2027). | A coming step of stage 3 |
+| D-L7 | Signing out is hard to find: the button stands only at the very bottom of All of Aidar and of Settings (first real sign-in on the test deployment, 1 January 2027). | Done (UX 21.12) |

@@ -7,7 +7,7 @@ import { Icon } from "../icons.tsx";
 import { useSay } from "../lines.tsx";
 import { Chip, Link, Note, Panel, Table, type Tone, useAnswer, useApp } from "../parts.tsx";
 import { briefPath, historyPath } from "../route.ts";
-import { Field } from "../sheet.tsx";
+import { Field, useUnsent } from "../sheet.tsx";
 import type { Question } from "../store.ts";
 import type { Claim, ClaimReceipt, Claims, ReviewClaimInput } from "../types.ts";
 import { Answered } from "./answered.tsx";
@@ -86,6 +86,8 @@ function Card({ claim, shown, onDone }: CardProps) {
   const [review, setReview] = useState(addDays(place.today, 7));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const changed = words !== known || owner !== (claim.owner ?? "") || due !== (claim.due_on ?? "");
+  useUnsent(claim.state === "proposed" && open === "correct" && changed);
   const blocked = !state.online || busy;
   const pending = claim.state === "proposed";
   // A correction goes back to the day that the note names. A later change begins on the day it was learned.

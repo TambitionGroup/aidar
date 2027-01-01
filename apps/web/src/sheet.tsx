@@ -1,12 +1,27 @@
 // A sheet over the page, with a form in it, and the fields of a form.
-import { type FormEvent, type HTMLAttributes, type ReactNode, useId, useRef } from "react";
+import {
+  type CSSProperties,
+  type FormEvent,
+  type HTMLAttributes,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+} from "react";
 import type { FailureCode, Issue } from "./api.ts";
 import { Icon } from "./icons.tsx";
 import { useApp } from "./parts.tsx";
 import { isUnsure } from "./store.ts";
 
-type SheetProps = { title: string; onSubmit: () => void; onClose: () => void; children: ReactNode };
-export function Sheet({ title, onSubmit, onClose, children }: SheetProps) {
+type DialogProps = {
+  title: string;
+  onClose: () => void;
+  className?: string;
+  style?: CSSProperties;
+  children: ReactNode;
+};
+/** A sheet over the page. Escape, the button and a press beside it close it. */
+export function Dialog({ title, onClose, className = "sheet", style, children }: DialogProps) {
   const { t } = useApp().text;
   const heading = useId();
   const sheet = useRef<HTMLDialogElement>(null);
@@ -17,7 +32,8 @@ export function Sheet({ title, onSubmit, onClose, children }: SheetProps) {
         sheet.current = dialog;
         if (dialog && !dialog.open) dialog.showModal();
       }}
-      className="sheet"
+      className={className}
+      style={style}
       aria-labelledby={heading}
       onCancel={(event) => {
         event.preventDefault();
@@ -25,14 +41,7 @@ export function Sheet({ title, onSubmit, onClose, children }: SheetProps) {
       }}
       onClick={(event) => event.target === sheet.current && onClose()}
     >
-      <form
-        className="sheet-body fields"
-        noValidate
-        onSubmit={(event: FormEvent) => {
-          event.preventDefault();
-          onSubmit();
-        }}
-      >
+      <div className="sheet-body">
         <div className="panel-head">
           <h2 id={heading}>{title}</h2>
           <button type="button" className="round" aria-label={t("close")} onClick={onClose}>
@@ -40,9 +49,40 @@ export function Sheet({ title, onSubmit, onClose, children }: SheetProps) {
           </button>
         </div>
         {children}
-      </form>
+      </div>
     </dialog>
   );
+}
+
+type SheetProps = { title: string; onSubmit: () => void; onClose: () => void; children: ReactNode };
+/** A sheet with a form in it. */
+export const Sheet = ({ title, onSubmit, onClose, children }: SheetProps) => (
+  <Dialog title={title} onClose={onClose}>
+    <form
+      className="fields"
+      noValidate
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        onSubmit();
+      }}
+    >
+      {children}
+    </form>
+  </Dialog>
+);
+
+/** The forms on the page that hold something typed and not sent. A sheet needs none: nothing below it can be pressed. */
+const typed = new Set<object>();
+export const hasUnsent = (): boolean => typed.size > 0;
+export function useUnsent(holds: boolean): void {
+  useEffect(() => {
+    if (!holds) return;
+    const form = {};
+    typed.add(form);
+    return () => {
+      typed.delete(form);
+    };
+  }, [holds]);
 }
 
 type FieldProps = {

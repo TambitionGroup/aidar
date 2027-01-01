@@ -3,6 +3,7 @@
 import { ask, Failure, type FailureCode, type Issue, type Method, read, write } from "./api.ts";
 import { sameContent, throughVisit, type Visit } from "./counts.ts";
 import { nextCheck } from "./refresh.ts";
+import type { ProviderName } from "./refusal.ts";
 import type { Bucket } from "./route.ts";
 import type { Attention, Home, Item, MailProvider, Session } from "./types.ts";
 
@@ -21,6 +22,8 @@ export type State = {
   phase: "starting" | "in" | "out";
   /** Why the page is signed out, when it was signed in before. */
   ended: boolean;
+  /** The person signed out here or in another tab: the providers where this browser may still be signed in. */
+  left: ProviderName[] | null;
   session: Session | null;
   copy: Copy | null;
   /** A newer copy with other content. It waits, so that nothing moves under the finger (UX 03.5). */
@@ -36,7 +39,16 @@ export type State = {
   answers: Record<string, Slot<unknown>>;
 };
 const EMPTY: State = {
-  ...{ phase: "starting", ended: false, session: null, copy: null, newer: null, online: true, failure: null },
+  ...{
+    phase: "starting",
+    ended: false,
+    left: null,
+    session: null,
+    copy: null,
+    newer: null,
+    online: true,
+    failure: null,
+  },
   ...{ checking: false, recounted: null, refusal: null, lists: {}, answers: {} },
 };
 
@@ -299,8 +311,12 @@ export function createStore(onOtherPerson: () => void) {
     return "value" in sent && sent.value.data.state !== "not_started";
   }
 
-  /** Ends the session of this browser, whoever holds it. With `another` the next sign-in asks which account. */
-  async function signOut(another = false): Promise<boolean> {
+  /**
+   * Ends the session of this browser, whoever holds it. With `another` the next sign-in asks which account. With `say`
+   * the sign-in page tells the person that the account of the provider may still be signed in.
+   */
+  async function signOut({ another = false, say = false } = {}): Promise<boolean> {
+    const left = say ? (state.session?.sign_in_with ?? []) : null;
     try {
       await write("/api/v1/session/logout");
     } catch (error) {
@@ -309,14 +325,17 @@ export function createStore(onOtherPerson: () => void) {
     sessionStorage.removeItem(ACCOUNT);
     if (another) sessionStorage.setItem(ANOTHER, "1");
     clear(false);
-    tabs?.postMessage(null);
+    set({ left });
+    tabs?.postMessage(left && { left });
     return true;
   }
 
   tabs?.addEventListener("message", ({ data }) => {
     if (state.phase !== "in" || data === state.session?.account_id) return;
-    clear(true);
-    if (data !== null) start();
+    const left: ProviderName[] | null = data?.left ?? null;
+    clear(left === null);
+    if (left) set({ left });
+    else if (data !== null) start();
   });
   const resume = () => {
     interactedAt = Date.now();

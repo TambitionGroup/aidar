@@ -1,5 +1,6 @@
 // SCR-HOME: what matters now. Every number is the number of the service, and every number opens its list.
 import { useEffect } from "react";
+import { AccountButton } from "../account.tsx";
 import { LogToday, WhatChanged } from "../changes.tsx";
 import { type Count, countView, firstUse } from "../counts.ts";
 import { dayOf, formatDate, formatDay, formatTime, zoneName } from "../format.ts";
@@ -49,10 +50,7 @@ function Top({ copy: { home } }: { copy: Copy }) {
           <p>{t(state.online ? "counted" : "offline_copy", when)}</p>
           <p>{total === 0 ? t("coverage_none") : `${t("sources_of", { verified, total })} · ${state_of_all}`}</p>
         </div>
-        <p className="scope">
-          {state.session?.display_name}
-          <small>{text.word(home.data.header.scope_key)}</small>
-        </p>
+        <AccountButton />
       </div>
       <div className="header-row">
         <Link to="/search" className="search">
