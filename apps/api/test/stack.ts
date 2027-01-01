@@ -199,6 +199,10 @@ export class Browser {
   }
 }
 
+/** An answer as text without its IDs. They are random, so one of them can hold any three digits that a test looks for. */
+export const wordsOf = (answer: unknown): string =>
+  JSON.stringify(answer).replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "");
+
 /** The value with another tag. The last character of a tag holds two bits that count for nothing, so a change at the end
  *  can leave the tag as it was, about once in a thousand runs. The first character always counts. */
 export const withAnotherTag = (sealed: string): string =>

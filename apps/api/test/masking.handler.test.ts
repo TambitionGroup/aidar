@@ -6,7 +6,7 @@ import { seedMorning } from "@aidar/db/testing";
 import { runBrief } from "@aidar/simulators/brief-author";
 import { beforeAll, describe, expect, it } from "vitest";
 import { connect, type Operator } from "./mcp-client.ts";
-import { AiClient, Browser, listedPerson, pinClock, placeOf, useStack } from "./stack.ts";
+import { AiClient, Browser, listedPerson, pinClock, placeOf, useStack, wordsOf } from "./stack.ts";
 
 const stack = useStack("api_masking");
 const NOW = "2027-02-12T06:10:00-05:00";
@@ -60,7 +60,7 @@ describe("a government number in a text of a person", () => {
   it.each(GOVERNMENT)("leaves no digit when it is written as %s", async (number) => {
     const answer = await write(RULES, { what: `Never show ${number} to anybody`, scope });
     expect(answer).toMatchObject({ code: "COMMITTED", masked: [["what"]] });
-    expect(JSON.stringify(answer)).not.toMatch(/046.?454.?286/);
+    expect(wordsOf(answer)).not.toContain("454");
     expect(await places(number)).toEqual([]);
     const { rows } = await stack.admin.query("select rule_text from ops.rules where rule_id = $1", [
       answer.data.rule_id,

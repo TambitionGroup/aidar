@@ -11,8 +11,8 @@ The Owner approved stage 3 on 1 January 2027. This thread has the side of the ex
 | XO-08 Mail reading on request | Done, with the final migration 0050. Review passed in round 1 of 3 at 741a3ff (L220 to L224 logged), full GitHub run passed at 741a3ff. Neon test project: PASSED, run 53166511154 |
 | XO-04 Brief author and Watch, PA-03 Morning Brief | Done, one delivery, with the final migrations 0051 to 0053. Review passed in round 3 of 3 at e400208 (L225 to L231 logged). On GitHub the full run passed at e400208 and the page tests at 4b841e7, after a correction of their helper. Neon test project: PASSED at a12d2fc, run 53173951869 |
 | XO-02 Mail operators | Done, with the final migrations 0054 and 0055. Review passed in round 2 of 3 and the full GitHub run passed, both at 47e0566. Round 1 at 3a70e58 found one blocker (B22). Neon test project: PASSED at b39f285, 18:01 UTC on 1 January 2027, run 53176805587 |
-| XO-03 Calendar reading | Written, with the provisional migration 0076. Review rounds 1 and 2 of 3 did not pass (B23 and B24, then B25), all three corrected. Round 3 of 3 PASSED at d256c06 (L245 logged). The full GitHub run passed at b44b0c7, before B25 was corrected, and the tests of a push at d256c06. Waits for PA-02 part A before it joins. Neon test project: NOT_RUN |
-| XO-05 Calendar and task changes | Written, with the provisional migration 0077. Waits for PA-02 part A and XO-03 before it gets its pull request. Review: NOT_RUN. Full GitHub run: NOT_RUN. Neon test project: NOT_RUN |
+| XO-03 Calendar reading | Written, with the migration 0062, on PA-02 part A. Review rounds 1 and 2 of 3 did not pass (B23 and B24, then B25), all three corrected. Round 3 of 3 PASSED at d256c06 (L245 logged). What changed after that round stands under "After the third round" and goes into the review of XO-05. Full GitHub run on part A: the state is in pull request 27. Neon test project: NOT_RUN |
+| XO-05 Calendar and task changes | Written, with the provisional migration 0077. Waits until XO-03 has joined before it gets its pull request. Review: NOT_RUN. Full GitHub run: NOT_RUN. Neon test project: NOT_RUN |
 
 ### XO-08 Mail reading on request
 
@@ -134,8 +134,8 @@ Built from pull request 2 at 9e58603 (rows A-102 and A-103, log N279 to N282; Da
 | Part | Where |
 | --- | --- |
 | One form of a provider reference, whatever the provider does with its equals signs (A-103) | `packages/contracts/src/base.ts`, `knowledge/mail.ts`, `apps/api/src/original.ts` |
-| The lists, the windows, the readings, joining, missing entries, health, `report_calendar` | Migration 0076 |
-| What Home, the sources, the exceptions and the run say about a calendar | Migration 0076, last part |
+| The lists, the windows, the readings, joining, missing entries, health, `report_calendar` | Migration 0062 |
+| What Home, the sources, the exceptions and the run say about a calendar | Migration 0062, last part |
 | The contract, the key `calendar`, the pack R2 | `packages/contracts/src/knowledge/calendar.ts`, `operators`, written to `integrations/operators` |
 | A simulated calendar and the operator that reads it | `packages/simulators/src/calendar.ts`, `operator.ts` |
 | Tests | `ops/db/test/calendar.db.test.ts`, `calendar-entries.db.test.ts`, `calendar-views.db.test.ts`, `apps/api/test/calendar-run.handler.test.ts` |
@@ -191,7 +191,7 @@ After the third round, and not seen by it, two findings of a trial review by Cha
 - Two first lists of a calendar that arrived together both took the calendar as new. The second now waits for the first, which names the calendar, and is a later list.
 - A look-up for an entry outside the days of its list could end it. An answer now counts only for the days that the list holds.
 
-Also after that round: the words about health come from one vocabulary for the whole project (`packages/contracts/src/health-words.ts`, written by thread C). The Worker asks it before the call and sets `about_health`, and the database has no list of words of its own. The marking of choice 12 came with PA-02 part A.
+Also after that round: the words about health come from one vocabulary for the whole project (`packages/contracts/src/health-words.ts`, written by thread C). The Worker asks it before the call and sets `about_health`, and the database has no list of words of its own. The marking of choice 12 came with PA-02 part A. With part A an event also keeps the words of a person when its sources are gone. What a person answers about a missing entry is no such word, so `life.event_worded` leaves out the versions that a calendar wrote.
 
 For other threads:
 

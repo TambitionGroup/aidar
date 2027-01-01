@@ -135,6 +135,17 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D12 | Every request of Home names the kind of device (phone, tablet, desktop). | The last visit is kept for each kind (A-97). A tablet is a touch device whose shorter side has 600 points or more. |
 | D13 | In the log a client is named only when the entry was said through it. For what a client read from a source, the line says "An AI client from" and the source. | The origin of such an entry names the source and not the client. |
 | D14 | Until the page of the proposals is built (PA-02), a proposed change opens on the page of a record, from Today, from the lists, from the log and from a page of knowledge. | `GET /events/{id}` answers for the ID of a proposal and gives the value before and after. An earlier form led to the place of the later page, where the change could not be seen (review of UX-02, MF-1). |
+| D15 | The table "Open items" of Tasks and dates holds the items without a due date and the row of the write-backs. Every item with a date stands in the bars (the nearest 14) and in the table "Dated items", with what waits beside it. | Otherwise an item would stand twice, and its two rows could differ while pages are loaded. |
+| D16 | The steps stand on the page of the item, not in the list. "Set a date" and a closed item lead there. | A step needs the version that the person has seen. |
+| D17 | An amount with a comma is refused with a word and not read as a guess. | "1,234" means two things in the two languages of the accounts. |
+| D18 | After "Withdraw" the page goes to the list. | The item has no page any more. |
+| D19 | The page of an item offers to take it out of its case, not to move it to another one. | No reading gives the open cases yet. Asked of thread A. |
+| D20 | The sheet of the account has no choice of the scope. | An account has one workspace in the contract of today (UX 21.12, block 3: only with more than one). |
+| D21 | After a sign-out the sign-in page names "Google or Microsoft" while `GET /session` does not say with which provider the account signs in, or when it names both. | Nothing is guessed. The field comes with PA-02. |
+| D22 | The question before a sign-out comes for a statement of a meeting that is being corrected and for the entry of the mail button. Every other form is a sheet, over which nothing else can be pressed. | UX 21.12 rule 1. |
+| D23 | "Use another account" on the page of a refused account, and "Change account" while a client connects, say nothing about the provider of the person who was signed in. | That person may be somebody else. |
+| D24 | The sheet "Correct" compares its fields with the version that it was filled from (`draft.ts`). When a newer version comes while it is open, each field that the person typed stays and every other field takes the newer value, also a field that is sent together with a typed one (the amount with its currency, the three fields of a repetition). Only the parts that were typed are sent. A part that was typed here and changed elsewhere is named in the sheet: "Look again at what you typed here". Where nothing was recorded before, the preset beside the typed value (currency, unit) counts as seen. | Reviews of PR 24, MF-1 twice: otherwise a second "Save" writes old values over newer ones. |
+| D34 | The sheet "Waiting" says for whom an item waits already when another device said so while the sheet is open. Every other form was checked for the fault of D24: the forms of a claim rest on a text that the service cannot change (the role has no right to it), the sheets for an amount, a client, a mail order, a log line and a reason write no value that they were filled with. | Request of the coordinator with MF-1. |
 
 ### Logged, not decided here
 
@@ -142,8 +153,8 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | --- | --- | --- |
 | D-L1 | Confirm, correct and withdraw an entry that a client reported; the activity of five weeks; search in the log | The steps that bring the routes: KD-09, CP-05, statistics |
 | D-L2 | A run of Activity has no marker, no "not eligible" and no filter in the contract | Next version |
-| D-L3 | The sheet that closes a line keeps the version it opened with: after a refusal it has to be opened again (L1 of the review). | With PA-02 |
+| D-L3 | The sheet that closes a line keeps the version it opened with: after a refusal it has to be opened again (L1 of the review). | Done with the pages of PA-02 |
 | D-L4 | The sheet offers all six reasons for every kind of line (L2). | Next version |
 | D-L5 | "What changed" has no view since the brief cutoff, and no line for a missing brief (L4). | With PA-03 |
 | D-L6 | A correction in the log has no link to the entry that it corrects (L5). The name of the client of a reported entry is not sent (L3, PA-04). | Next version |
-| D-L7 | Signing out is hard to find: the button stands only at the very bottom of All of Aidar and of Settings (first real sign-in on the test deployment, 1 January 2027). | A coming step of stage 3 |
+| D-L7 | Signing out is hard to find: the button stands only at the very bottom of All of Aidar and of Settings (first real sign-in on the test deployment, 1 January 2027). | Done (UX 21.12) |
