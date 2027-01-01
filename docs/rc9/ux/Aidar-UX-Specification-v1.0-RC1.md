@@ -840,7 +840,7 @@ The state of one limit is found in this order. The first rule that applies decid
 | Not seen | An entry that the last complete reading did not hold keeps its place and says "Not seen 08:10", until the calendar says that it is gone. | ACT-03 |
 | Not answered, tentative | In the agenda with that word. An overlap counts all the same. A declined or cancelled entry is in no agenda and no conflict. | ACT-03 |
 | Whole day | Stands above the hours with its first and last day. | ACT-03 |
-| Same appointment twice | An entry with the title and times of another event asks "Is this the same?". Yes joins the two, No keeps both. Nothing is joined by itself. Yes is refused when a person wrote the entry of the calendar, when an open item, a case or a meeting names it, when only one of the two is about health, or when both stand in one calendar: "These two cannot be joined. Withdraw the one that you do not need." | BOX-04 |
+| Same appointment twice | An entry with the title and times of another event asks "Is this the same?". Yes joins the two, No keeps both. After No the question does not come back while title and times stay as they are, and the two are shown as overlapping. Nothing is joined by itself. Yes is refused when a person wrote the entry of the calendar, when an open item, a case or a meeting names it, when only one of the two is about health, or when both stand in one calendar: "These two cannot be joined. Withdraw the one that you do not need." | BOX-04 |
 | A series | Its listed occurrences. The entry of the whole series stands only while no occurrence of it was listed. | ACT-03 |
 | Aidar and the calendar differ | Both values, and the earlier one holds. Opens section 16.6. | ACT-06 |
 | Overlap | The row and the next-appointment note on Today name the other entry. An entry that the person may not see makes no overlap and no note. | ACT-03, PUB-03 |
@@ -1843,7 +1843,8 @@ A record is corrected or marked as wrong with its history, as everywhere (DETAIL
 | No field is filled in from a guess. An empty field is saved as "Not recorded". | NUM-02 |
 | When a similar record exists, the sheet shows it before saving: "Looks like the same item. Link to it, or save as new." A similar record that appears in the meantime is shown first, and nothing is saved before the person has seen it. For a medicine, an allergy and an emergency contact the current list stands beside the fields (section 20.16). | BOX-04, NUM-03 |
 | Save, or Cancel. Leaving with text asks once. The record can be corrected later with its history. | DETAIL-05 |
-| Nothing goes to a calendar or a task list. The saved record offers "Propose to my calendar" (section 16.2). | ACT-11 |
+| Nothing goes to a calendar or a task list. The saved record offers "Propose to my calendar" (section 16.2) for an event and for an open deadline, a deadline also to a task list. The person chooses the calendar, and the card of the proposal then waits for the approval. It is not offered for a case, for a day that has passed, or when the entry is there already. | ACT-11 |
+| A field that names a vehicle, a contract, a case or a trip opens a list: open ones first, the newest first, with the date and the state, and a search word above it. A closed case can be chosen and says so. When there are more than 50, the list says "More are not shown. Search for a word." | DETAIL-02, BOX-04 |
 
 ### 21.2 Sources and coverage (SCR-SOURCES)
 
@@ -2477,6 +2478,7 @@ The review of `8e1eb5a`, which passed in round 1, logged L47 to L50. L51 to L58 
 | L70 | Sign out stood at the bottom of two long pages and was not found | Section 21.12. Two taps from Today, and first on All of Aidar and in Settings. |
 | L71 | More than three marked mails of one mailbox, and the question about the sender (N298 of the architecture track) | Section 03.7, in words. Not drawn. |
 | L72 | What a closed case taught had a contract and no place on a page (D-L15 of the phone development track) | Section 16.7, in words. Not drawn. |
+| L73 | No to "Is this the same?", the way from a saved record to a calendar, and the list behind a field that names a record (N301, N303 and N304 of the architecture track) | Sections 16.1 and 21.1, in words. Not drawn. |
 
 The phone development track found that rule N4 contradicts rules S7 and S8 on the Health tab (point U3 of its review in draft pull request 9). Settled in section 02.3: the tab is absent for an account without any health right.
 
