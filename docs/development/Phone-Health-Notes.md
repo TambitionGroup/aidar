@@ -11,8 +11,8 @@ The Owner approved stage 2 on 2027-01-01. The part of this track is the pages of
 | Part | State |
 | --- | --- |
 | UX-01, SCR-ALLOW with the two lists in SCR-SOURCES | Stage 1. Reviews PASSED, joined. |
-| F-05: page of an account that is not on the list, text of the sign-in page, choice of another account (R6) | Built. Not reviewed. |
-| F-05: line and page on the end of Microsoft sign-in | Built against the contract rows A-80 and A-84. Not reviewed. |
+| F-05: page of an account that is not on the list, text of the sign-in page, choice of another account (R6) | Built at 3ac6680. Review PASSED in round 1 of 3, 2027-01-01 03:38 UTC. |
+| F-05: line and page on the end of Microsoft sign-in | Built at 3ac6680 against the contract rows A-80 and A-84. Part of the same review. |
 | F-05: the same with the real answers of the service (`9828c48` of the core thread) | Joined and tested: from the press on the sign-in page over the simulated provider to the page, and the notice by date for the first and the second account of the list |
 | DD-05, mail buttons, OP-02, OP-01, OP-06, OP-03, DD-06, UX-02 | Later stages |
 
@@ -27,7 +27,7 @@ Built from UX 21.3 and 21.10 at `0cf1e37` and the contract rows A-80, A-81 and A
 | No. | Choice or difference | Reason, and what follows |
 | --- | --- | --- |
 | F1 | The service sends the browser to `/?sign_in=not_listed&provider=P#ENTRY.TEXT` and sets the cookie `__Host-aidar_refused=TEXT`. `refusal.ts` shows the number only when both texts are equal, exactly one such cookie exists, and the number has the grammar of this provider. | N216: a prepared link could otherwise show the number of a stranger, and the owner would let the stranger in. |
-| F2 | The number is read once, before anything else reads the address. The cookie is deleted and the part behind the # leaves the address and the history. The number is never stored. A reload shows the page without a number. | It names an account. |
+| F2 | The number is read once, before anything else reads the address. The cookie is deleted and the part behind the # leaves the address bar and the entry of this tab (Back and reload show no number). Aidar stores the number nowhere. The list of visited pages that the browser keeps by itself still holds the address (F05-2). A reload shows the page without a number. | It names an account. |
 | F3 | Without a number the page has another title and text and one button to the sign-in page. It names no provider and says nothing about an account or a try. | Nobody has confirmed anything then. |
 | F4 | "Nothing was saved about this try." in place of "Nothing." | L57 |
 | F5 | The sign-in page has no link "Privacy". | There is no text behind it (L59, before public registration opens). |
@@ -40,6 +40,16 @@ Built from UX 21.3 and 21.10 at `0cf1e37` and the contract rows A-80, A-81 and A
 | F12 | The address of the page is `/sign-in-ends`. For an account that gets no notice it is "not found". | Only the first account of the list may learn of it. |
 
 Limits: a request of an AI client that was waiting behind the sign-in is lost after a refusal, and the client has to ask again. When a copy of Today is some days old, the days left are those of the copy, as every figure on it, and the line above it says so.
+
+### Logged by the review of F-05
+
+Nothing here is repaired. The full text stands in the review in pull request 12.
+
+| No. | Point | Due |
+| --- | --- | --- |
+| F05-1 | After a real refusal on a phone where somebody else is still signed in, "Use another account" opens Today of that person, without the sign-in page and the chooser. No access is gained. The button should end that session first, as "Change account" does. | **Before live use with a second listed person** |
+| F05-2 | The browser's own list of visited pages keeps the address with the number (seen in Chromium; Safari NOT_RUN). The number is no password. Either accept it, or let the service pass the number another way (A-84). The comment in `refusal.ts` still says "history": correct it with the next change of code. | Decision **before live use**, architecture |
+| F05-3 | After the end date the column "Now" says as a fact that Microsoft sign-in stops. It holds only if the secret was not renewed. | Next version |
 
 ## SCR-ALLOW and the lists in SCR-SOURCES
 
