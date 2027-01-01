@@ -1,6 +1,6 @@
 # Access list and provider sign-in: notes for the reviewer and for a deployment
 
-Step F-05. Design: AIDAR-ACS-1.0-RC1, Data Design 05 to 07 and API 05B on pull request 2, rows A-80, A-81 and A-84 (A-84 at 3018ba3, in review when this was built). Synthetic people and simulated providers only. No live sign-in was made.
+Step F-05. Design: AIDAR-ACS-1.0-RC1, Data Design 05 to 07 and API 05B on pull request 2, rows A-80, A-81 and A-84, all passed (A-84 at 3ae4aef). Synthetic people and simulated providers only. No live sign-in was made.
 
 ## How it works
 
@@ -42,6 +42,8 @@ Every value is entered as a Secret in the Cloudflare Dashboard. None stands in t
 | `MICROSOFT_SECRET_EXPIRES` | The last day of the client secret, as YYYY-MM-DD | The first listed account reads on Home that the date is not known |
 | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Entered by the Owner | The Worker serves nothing |
 
+`AIDAR_ACCOUNT_LIMIT` and `AIDAR_MICROSOFT_TENANTS` are not read any more.
+
 Rules for whoever deploys:
 
 1. After every rollback the present list is pasted again. Do not rely on the extra confirmation of Cloudflare: it is documented for the Deployments API only (N214). Until the list is pasted, somebody who was removed can get in again.
@@ -51,4 +53,14 @@ Rules for whoever deploys:
 5. The callback address of the environment must stand in the registration of the provider before the first live sign-in. The Owner adds it, and no address is removed.
 
 ## Evidence
+
+Everything here is simulation: a local PostgreSQL 18 container, synthetic people and simulated providers.
+
+| Check | Result |
+| --- | --- |
+| Projects L1, L2 and L3, full local run | PASSED, 1,669 tests in 65 files |
+| Mutation checks: 20 changes, one at a time (the test in the database, the order of the list, the trigger, the former signatures, the reading of the list, the levels of the notice) | 17 were found at once. For the other three (the account of a job when it is claimed, a source as the object of a job, the digest of an identity that is changed) the tests were extended, and now all 20 are found |
+| Upgrade of a database with the rows of the slice, from 0032 to 0033, by the role that migrates | PASSED. 367 rows in 35 tables. Only access.identity changed, in the new column and in row_xid. That is intended (N217) |
+| Interface tests (L4) with the service of this step | PASSED, 152 tests in 7 files |
+| Live sign-in with Google and with Microsoft | NOT_RUN. It belongs to CP-08 |
 

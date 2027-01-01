@@ -62,8 +62,10 @@ it("every identity carries the digest of its issuer and subject, whoever writes 
   for (const { issuer, subject, digest } of rows) expect(digest).toEqual(digestOf(issuer, subject));
   const forged = { issuer: ISSUER, subject: "forged", account_id: who("U-A1").account, digest: entry("U-B1") };
   await put(db.admin, "access.identity", forged);
-  const stored = await db.admin.query("delete from access.identity where subject = 'forged' returning digest");
-  expect(stored.rows[0].digest).toEqual(entry("forged"));
+  const stored = "update access.identity set subject = $2 where subject = $1 returning digest";
+  expect((await db.admin.query(stored, ["forged", "forged"])).rows).toEqual([{ digest: entry("forged") }]);
+  expect((await db.admin.query(stored, ["forged", "renamed"])).rows).toEqual([{ digest: entry("renamed") }]);
+  await db.admin.query("delete from access.identity where subject = 'renamed'");
 });
 
 describe.each(Object.keys(ROUTE) as Kind[])("the credential of a %s", (kind) => {
@@ -118,12 +120,11 @@ it("only the first account of the list is told so, with its local date, and only
 });
 
 describe("a job", () => {
-  const binding = randomUUID();
+  const [connection, binding] = [randomUUID(), randomUUID()];
   const [owner, source] = [() => who("U-A1"), () => who("U-B1")];
   const both = () => [entry("U-A1"), entry("U-B1")];
   beforeAll(async () => {
     // U-B1 is a member of the workspace of U-A1 and owns a source in it.
-    const connection = randomUUID();
     const { tenant } = owner();
     await put(db.admin, "access.membership", { tenant_id: tenant, account_id: source().account, role: "viewer" });
     await put(db.admin, "source.connection", {
@@ -142,6 +143,7 @@ describe("a job", () => {
       [await lease(owner(), owner()), [true, false, true]],
       [await lease(owner(), source()), [false, false, true]],
       [await lease(owner(), owner(), binding), [false, false, true]],
+      [await lease(owner(), owner(), connection), [false, false, true]],
     ];
     for (const [verifier, expected] of cases) {
       const opened = [];
@@ -165,12 +167,12 @@ describe("a job", () => {
       "commit",
       null, // the scheduled handler is no person and needs no entry
     );
-  const queue = async (actor: Actor, minutes: number, more: object = {}) => {
+  const queue = async (actor: Actor, minutes: number, more: object = {}, account = actor.account) => {
     const { rows } = await db.admin.query(
       `insert into ops.job (tenant_id, kind, scope, due_at, account_id, grant_epoch, object_id, recurring)
        select $1, 'test', '{"purposes": []}', now() - make_interval(mins => $3), $2, x.epoch, x.object_id, coalesce(x.recurring, false)
        from jsonb_to_record($4) x (epoch bigint, object_id uuid, recurring boolean) returning job_id`,
-      [actor.tenant, actor.account, minutes, JSON.stringify({ epoch: 1, ...more })],
+      [actor.tenant, account, minutes, JSON.stringify({ epoch: 1, ...more })],
     );
     return rows[0].job_id as string;
   };
@@ -180,6 +182,7 @@ describe("a job", () => {
     await db.admin.query("update access.tenant set grant_epoch = 7");
     const ofSource = await queue(owner(), 50, { object_id: binding, recurring: true });
     const stale = await queue(owner(), 40, { epoch: 3 });
+    const ofMember = await queue(owner(), 35, { epoch: 7 }, source().account);
     const plain = await queue(owner(), 30, { epoch: 7 });
     const other = await queue(source(), 10, { epoch: 7 });
     const rows = async () =>
@@ -188,16 +191,14 @@ describe("a job", () => {
     for (const list of [null, []]) expect(await claim(50, list)).toEqual([]);
     expect(await claim(1, [entry("U-B1")])).toEqual([other]);
     expect(await rows()).toEqual(before);
-    // Without the owner of the source only that source waits. The old job is then set aside, as before.
+    // Without the other person only the job for them and the one of their source wait. The old job is set aside, as before.
     expect(await claim(50, [entry("U-A1")])).toEqual([plain]);
     const states = await db.admin.query("select job_id, state, attempt from ops.job where job_id = any ($1)", [
-      [ofSource, stale],
+      [ofSource, ofMember, stale],
     ]);
-    expect(states.rows.sort((x, y) => x.state.localeCompare(y.state))).toEqual([
-      { job_id: stale, state: "blocked", attempt: 0 },
-      { job_id: ofSource, state: "queued", attempt: 0 },
-    ]);
-    expect(await claim(50, both())).toEqual([ofSource]);
+    const stateOf = Object.fromEntries(states.rows.map((row) => [row.job_id, [row.state, row.attempt]]));
+    expect(stateOf).toEqual({ [stale]: ["blocked", 0], [ofSource]: ["queued", 0], [ofMember]: ["queued", 0] });
+    expect((await claim(50, both())).sort()).toEqual([ofSource, ofMember].sort());
   });
 });
 
