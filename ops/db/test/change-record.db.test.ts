@@ -12,7 +12,8 @@ const db = useDatabase("change_record");
 const who = (id: string) => db.seed.actors[id] as Actor;
 const person = (id: string) => db.seed.subjects[id] as string;
 const calls = recordCalls(db);
-const { ask, enter, entered, near, page, shown, change, correct, withdraw, rows, row, versions, dates } = calls;
+const { ask, enter, entered, near, page, shown, change, correct, withdraw, rows, row, versions, dates, receipt } =
+  calls;
 const { itemOf, send, end, reminders, versions: itemVersions } = itemCalls(db);
 beforeAll(async () => {
   await keepSessions(db.admin);
@@ -361,15 +362,50 @@ describe("the dates of a corrected record", () => {
     expect(await dates(id)).toMatchObject([{ due: "2028-02-29", reminds: [] }]);
   });
 
-  it("end when the record names them no more or the day has passed, and new ones are made", async () => {
+  it("end when the record names them no more, and new ones are made", async () => {
     const id = await entered("membership", { issuer: "End Club", program: "End Card", renews_on: "2027-10-01" });
     const answer = await correct("membership", id, { renews_on: null, expires_on: "2027-11-01" });
     expect(answer.data.dates).toMatchObject([{ type: "contract", due: "2027-11-01", made: true }]);
     expect(await plan(id)).toEqual(["bill 2027-10-01 withdrawn", "contract 2027-11-01 open"]);
-    await correct("membership", id, { expires_on: "2027-01-31" });
+    await correct("membership", id, { expires_on: null });
     expect(await plan(id)).toEqual(["bill 2027-10-01 withdrawn", "contract 2027-11-01 withdrawn"]);
     await correct("membership", id, { expires_on: "2027-12-01" });
     expect((await plan(id))[2]).toBe("contract 2027-12-01 open");
+  });
+
+  it("stay open when their day has passed: a renewal that is owed is never lost by a correction", async () => {
+    const later = { on: "2027-04-02" };
+    const fields = { issuer: "Overdue Club", program: "Overdue Card", renews_on: "2027-03-20", fee: cad("40") };
+    const id = await entered("membership", fields);
+    const item = (await dates(id))[0]?.id;
+    const answer = await correct("membership", id, { fee: cad("45"), program: "Overdue Card Plus" }, {}, later);
+    expect(answer.data.dates).toEqual([{ id: item, type: "bill", due: "2027-03-20", made: true }]);
+    const open = { id: item, state: "open", title: "Overdue Card Plus", amount: 45 };
+    expect(await dates(id)).toMatchObject([{ ...open, due: "2027-03-20" }]);
+    // Another day that has passed is the day on which it was due. It gives no reminder of its own.
+    await correct("membership", id, { renews_on: "2027-03-22" }, {}, later);
+    expect(await dates(id)).toMatchObject([{ ...open, due: "2027-03-22", reminds: [] }]);
+    await correct("membership", id, { renews_on: "2027-05-22" }, {}, later);
+    await correct("membership", id, { renews_on: "2027-04-01" }, {}, later);
+    expect(await dates(id)).toMatchObject([{ ...open, due: "2027-04-01", reminds: [] }]);
+    await correct("membership", id, { renews_on: null }, {}, later);
+    expect(await plan(id)).toEqual(["bill 2027-04-01 withdrawn"]);
+  });
+
+  it("stand in the answer and not in the receipt, and the same request gets the same answer after a later change", async () => {
+    const fields = { issuer: "Receipt Club", program: "Receipt Card", renews_on: "2027-08-01" };
+    const [first, second] = [{ key: randomUUID() }, { key: randomUUID() }];
+    const made = await enter("membership", fields, {}, first);
+    const id = made.data.id;
+    const moved = { action: "correct", changes: { kind: "membership", fields: { renews_on: "2027-09-01" } } };
+    const body = { ...moved, expected_version: 1 };
+    const changed = await change("membership", id, body, second);
+    await correct("membership", id, { renews_on: "2027-10-01" });
+    expect(made.data.dates).toMatchObject([{ type: "bill", due: "2027-08-01" }]);
+    expect(changed.data.dates).toMatchObject([{ type: "bill", due: "2027-09-01" }]);
+    expect(await enter("membership", fields, {}, first)).toEqual({ outcome: "replay", data: made.data });
+    expect(await change("membership", id, body, second)).toEqual({ outcome: "replay", data: changed.data });
+    for (const answer of [made, changed]) expect(await receipt(answer.data.receipt_id)).not.toMatch(/\d{4}-\d\d-\d\d/);
   });
 
   it("leave what is done as it is, and another day is a new item", async () => {
@@ -394,6 +430,18 @@ describe("the dates of a corrected record", () => {
     expect(await titles()).toEqual(["Cara Newname open", "Cara Newname open"]);
     await correct("contact", id, { keep_in_touch: false, birthday: null });
     expect(await titles()).toEqual(["Cara Newname withdrawn", "Cara Newname withdrawn"]);
+  });
+
+  it("of a contact are answered with the day of the item, also when only the name changed on a later day", async () => {
+    const fields = { name: "Dora Day", birthday: { month: 2, day: 3 }, keep_in_touch: true };
+    const asked = { key: randomUUID() };
+    const made = await enter("contact", fields, {}, asked);
+    const days = (answer: typeof made) => answer.data.dates.map(({ type, due }) => `${type} ${due}`).sort();
+    expect(days(made)).toEqual(["birthday 2028-02-03", "contact 2027-06-08"]);
+    const named = await correct("contact", made.data.id, { name: "Dora Night" }, {}, { on: "2027-03-20" });
+    expect(days(named)).toEqual(days(made));
+    await correct("contact", made.data.id, { birthday: { month: 5, day: 6 } });
+    expect(await enter("contact", fields, {}, asked)).toEqual({ outcome: "replay", data: made.data });
   });
 
   it("say on their own page which record they belong to, and that it corrects them", async () => {

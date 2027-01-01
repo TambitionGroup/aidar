@@ -306,6 +306,7 @@ begin
 end $$;
 
 /* Brings the open items of a record to its new values. Only those move whose day, words or amount changed. What is done stays, and another day is then a new item.
+   One ends only when the record names it no more. When its day has passed, it stays as it is: a renewal that is owed is overdue until the person says what became of it.
    Points are told apart by their day. Every other record has one date of each type. Gives the items that moved and those that were made. */
 create function life.keep_dates(p_kind text, p_id uuid, p_was jsonb, p_now jsonb, p_persons uuid[], p_reason text, p_evidence uuid, p_receipt uuid, p_operation text) returns jsonb
 language plpgsql set search_path = pg_catalog, life, pg_temp as $$
@@ -339,13 +340,13 @@ begin
       if d.due is not null and (d.was_due, d.was_first) is distinct from (d.due, d.first_on) then v_new := v_new || (d.type || d.due); end if;
       continue;
     end if;
-    if d.due is null or d.due < life.today() then
+    if d.due is null then
       perform life.withdraw_item(v_item, coalesce(p_reason, 'record_changed'), p_evidence, p_receipt, p_operation);
       v_ended := v_ended || d.was_due;
       continue;
     end if;
     -- The reminders follow the rule, unless the person set another day for the item or took the reminder away.
-    v_rule := (d.was_due, d.was_leads) is distinct from (d.due, d.leads) and d.type <> 'birthday'
+    v_rule := (d.was_due, d.was_leads) is distinct from (d.due, d.leads) and d.type <> 'birthday' and d.due >= life.today()
       and exists (select 1 from life.reminder r where r.obligation_id = v_item and r.state <> 'cancelled')
       and not exists (select 1 from life.reminder r where r.obligation_id = v_item and r.state = 'active' and coalesce(r.lead_days <> all (d.was_leads), true)
         and not exists (select 1 from life.record_version x where x.record_kind = 'deadline' and x.record_id = v_item and (x.recorded_at at time zone access.ctx_zone())::date = r.remind_on));
@@ -356,7 +357,7 @@ begin
     perform life.change_item(v_item, v_set, 'corrected', p_reason, p_evidence, p_receipt, p_operation);
     if v_rule then perform life.remind_by_rule(v_item, d.type, d.due, d.leads); end if;
     if c_points then v_ended := v_ended || array_remove(array[nullif(d.was_due, d.due)], null); end if;
-    v_answer := v_answer || jsonb_build_object('id', v_item, 'type', d.type, 'due', d.due, 'made', true);
+    v_answer := v_answer || (select jsonb_build_object('id', v_item, 'type', d.type, 'due', life.local_day(o.due_on, o.due_at), 'made', true) from life.item o where o.obligation_id = v_item);
   end loop;
   if v_new <> '{}' then v_answer := v_answer || life.make_dates(p_kind, p_id, p_now, p_persons, p_evidence, p_receipt, v_new); end if;
   if c_points then perform life.hand_over_points(p_id, p_was, v_ended, p_receipt); end if;
@@ -479,7 +480,7 @@ begin
   perform access.require_route('rest:changeRecord');
   v_answer := ops.earlier_receipt(c_operation, p);
   if v_answer ? 'conflict' then return '{"outcome": "conflict_key"}'; end if;
-  if v_answer is not null then return v_answer; end if;
+  if v_answer is not null then return life.record_answer(v_answer); end if;
   select r.id into v_id from life.find_record(c_kind, p ->> 'id') r;
   if not found then return '{"outcome": "not_found"}'; end if;
   -- An entry that was said in an AI client counts at once from part C of this step on. Until then there is nothing to confirm.
@@ -497,7 +498,8 @@ begin
     v_answer := life.change_record(c_kind, v_id, c_expected, c_action, c_changes, p ->> 'reason', null, c_receipt, c_operation);
   end if;
   if v_answer ? 'outcome' then return life.at_path(v_answer, '["changes", "fields"]'); end if;
-  return ops.keep_receipt(c_operation, p, c_receipt, 'committed', v_answer || '{"ended_changes": []}', (select r.persons[1] from life.find_record(c_kind, v_id::text) r));
+  return life.record_answer(ops.keep_receipt(c_operation, p, c_receipt, 'committed', life.kept_answer(v_answer) || '{"ended_changes": []}',
+    (select r.persons[1] from life.find_record(c_kind, v_id::text) r)));
 end $$;
 
 select ops.swap_text('access.marking_routes()', $q$'rest:createRecord'$q$, $q$'rest:createRecord', 'rest:changeRecord'$q$);

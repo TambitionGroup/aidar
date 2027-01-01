@@ -1,5 +1,6 @@
 // PA-02, PATCH /events/{id}: a person corrects an entry of the log, a case, or the dates and the state of an event that a
 // source made. Synthetic values only.
+import { randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { itemCalls } from "./item-calls.ts";
 import { type Answer, invalid, type Near, recordCalls } from "./record-calls.ts";
@@ -10,7 +11,7 @@ import { keepSessions, useDatabase } from "./suite.ts";
 const db = useDatabase("correct_event");
 const who = (id: string) => db.seed.actors[id] as Actor;
 const person = (id: string) => db.seed.subjects[id] as string;
-const { ask, entered, page, shown, withdraw, rows, row, versions } = recordCalls(db);
+const { ask, entered, page, shown, withdraw, rows, row, versions, receipt } = recordCalls(db);
 const { itemOf, reminders, logged, make } = itemCalls(db);
 beforeAll(async () => {
   await keepSessions(db.admin);
@@ -231,6 +232,18 @@ describe("the correction of an event that a source made", () => {
     expect(await itemOf(item)).toMatchObject({ due_on: "2027-06-20", state: "open" });
     expect(await reminders(item)).toEqual(["2027-06-10: 2027-05-11 cancelled", "2027-06-20: 2027-05-21 active"]);
     expect(await logged(id)).toEqual(["event.corrected"]);
+  });
+
+  it("keeps no date in the receipt, and the same request gets the same answer after a later change", async () => {
+    const { id } = await renewal();
+    const key = randomUUID();
+    const body = [{ due: "2027-06-20" }, { expected_version: 1 }, { key }] as const;
+    const first = await patch(id, ...body);
+    await patch(id, { due: "2027-07-20" });
+    await patch(id, { next_reminder: "2027-07-01" });
+    expect(first.data).toMatchObject({ due: "2027-06-20", next_reminder: "2027-05-21" });
+    expect(await patch(id, ...body)).toEqual({ outcome: "replay", data: first.data });
+    expect(await receipt(first.data.receipt_id)).not.toMatch(/\d{4}-\d\d-\d\d/);
   });
 
   it("moves the reminder alone, or takes it away", async () => {

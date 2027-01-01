@@ -203,6 +203,22 @@ begin
     'due', case when v_set ? 'due' then v_set -> 'due' else to_jsonb(v.due_on) end, 'next_reminder', life.event_reminder(p_id));
 end $$;
 
+/* The reminder of that day. */
+create function life.event_reminder_id(p_event uuid) returns uuid
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select r.reminder_id from life.reminder r
+  where r.state = 'active' and (r.event_id = p_event or r.obligation_id in (select o.obligation_id from life.obligation o where o.event_id = p_event))
+  order by life.local_day(r.remind_on, r.remind_at), r.reminder_id limit 1
+$$;
+
+/* A receipt holds no value (section 07). It names the version of the event and its next reminder, and the answer reads the two days there. A reminder that moves to another day is another row. */
+create function life.event_answer(p_answer jsonb) returns jsonb
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select jsonb_set(p_answer, '{data}', (p_answer -> 'data') - 'reminder' || jsonb_build_object(
+    'due', (select v.due_on from life.event_version v where v.event_id = (p_answer #>> '{data,event_id}')::uuid and v.version_no = (p_answer #>> '{data,row_version}')::integer),
+    'next_reminder', (select life.local_day(r.remind_on, r.remind_at) from life.reminder r where r.reminder_id = (p_answer #>> '{data,reminder}')::uuid)))
+$$;
+
 /* p: request_key, fingerprint, id, expected_version, changes, similar_seen, reason. */
 create function api.correct_event(p jsonb) returns jsonb
 language plpgsql set search_path = pg_catalog, api, pg_temp as $$
@@ -218,7 +234,7 @@ begin
   perform access.require_route('rest:correctEvent');
   v_answer := ops.earlier_receipt(c_operation, p);
   if v_answer ? 'conflict' then return '{"outcome": "conflict_key"}'; end if;
-  if v_answer is not null then return v_answer; end if;
+  if v_answer is not null then return life.event_answer(v_answer); end if;
   select e.event_id, e.kind into v_id, v_kind from life.event e where e.event_id::text = p ->> 'id';
   if not found then return '{"outcome": "not_found"}'; end if;
   perform pg_advisory_xact_lock(hashtextextended(jsonb_build_array('records', access.ctx_tenant(), life.kind_word(v_kind))::text, 0));
@@ -231,12 +247,13 @@ begin
     v_answer := life.correct_event(v_id, c_expected, p -> 'changes', p ->> 'reason', null, c_receipt, c_operation);
   end if;
   if v_answer ? 'outcome' then return life.at_path(v_answer, '["changes"]'); end if;
-  return ops.keep_receipt(c_operation, p, c_receipt, 'committed', v_answer || '{"ended_changes": []}', (select e.health_subject_id from life.event e where e.event_id = v_id));
+  return life.event_answer(ops.keep_receipt(c_operation, p, c_receipt, 'committed', v_answer - '{due,next_reminder}'::text[] || jsonb_build_object('reminder', life.event_reminder_id(v_id), 'ended_changes', '[]'::jsonb),
+    (select e.health_subject_id from life.event e where e.event_id = v_id)));
 end $$;
 
 select ops.swap_text('access.marking_routes()', $q$'rest:changeRecord'$q$, $q$'rest:changeRecord', 'rest:correctEvent'$q$);
 
 grant execute on function life.said_day(text), life.move_entry(uuid, jsonb), life.event_reminder(uuid), life.event_changes(uuid, jsonb), life.event_after(uuid, jsonb), life.refuse_event_change(uuid, integer, jsonb, text),
-  life.similar_event_after(uuid, jsonb), life.correct_event(uuid, integer, jsonb, text, uuid, uuid, text), api.correct_event(jsonb) to aidar_app;
+  life.similar_event_after(uuid, jsonb), life.correct_event(uuid, integer, jsonb, text, uuid, uuid, text), life.event_reminder_id(uuid), life.event_answer(jsonb), api.correct_event(jsonb) to aidar_app;
 
 drop function ops.swap_text(regprocedure, text, text);

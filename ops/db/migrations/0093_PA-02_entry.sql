@@ -564,6 +564,26 @@ begin
   return ops.frame(ops.clock_now(), jsonb_build_object('similar', life.similar_records(p ->> 'kind', p -> 'fields', c_persons)));
 end $$;
 
+/* A receipt holds no value (section 07). So it keeps the version of each date that the answer names, and not its day. */
+create function life.kept_answer(p_answer jsonb) returns jsonb
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select p_answer || jsonb_build_object('dates', (select coalesce(jsonb_agg(d.value - 'due' || jsonb_build_object('version', o.row_version) order by d.ordinality), '[]')
+    from jsonb_array_elements(p_answer -> 'dates') with ordinality d join life.item o on o.obligation_id = (d.value ->> 'id')::uuid))
+$$;
+
+/* The answer of a receipt with the days of its dates, read from the versions that it names. An item that was never changed has none yet. One that the caller may not read any more is left out. A birthday has its day from the time of the answer on. */
+create function life.record_answer(p_answer jsonb) returns jsonb
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select jsonb_set(p_answer, '{data,dates}', (select coalesce(jsonb_agg(d.value - 'version' || jsonb_build_object('due', x.due) order by d.ordinality), '[]')
+    from jsonb_array_elements(p_answer #> '{data,dates}') with ordinality d
+    join life.item o on o.obligation_id = (d.value ->> 'id')::uuid
+    left join life.record_version v on v.record_kind = 'deadline' and v.record_id = o.obligation_id and v.version_no = (d.value ->> 'version')::integer
+    cross join lateral (select case when v.version_no is null then life.local_day(o.due_on, o.due_at)
+      when d.value ->> 'type' = 'birthday' then life.yearly_day((v.fields ->> 'repeat_anchor')::date, life.local_day(null, (p_answer #>> '{data,committed_at}')::timestamptz))
+      else life.local_day((v.fields ->> 'due_on')::date, (v.fields ->> 'due_at')::timestamptz) end as due) x
+    where x.due is not null))
+$$;
+
 /* p: request_key, fingerprint, kind, fields, concerns_health_of, similar_seen, link_to. */
 create function api.create_record(p jsonb) returns jsonb
 language plpgsql set search_path = pg_catalog, api, pg_temp as $$
@@ -578,7 +598,7 @@ begin
   perform access.require_route('rest:createRecord');
   v_answer := ops.earlier_receipt(c_operation, p);
   if v_answer ? 'conflict' then return '{"outcome": "conflict_key"}'; end if;
-  if v_answer is not null then return v_answer; end if;
+  if v_answer is not null then return life.record_answer(v_answer); end if;
   -- Two entries of one kind come one after the other, so the second one sees the first.
   perform pg_advisory_xact_lock(hashtextextended(jsonb_build_array('records', access.ctx_tenant(), life.kind_word(c_kind))::text, 0));
   v_answer := life.refuse_entry(c_kind, p -> 'fields', c_persons);
@@ -594,8 +614,8 @@ begin
   end if;
   if v_answer ->> 'outcome' = 'denied' then return ops.not_changeable(c_operation, life.kind_word(c_kind)); end if;
   if v_answer ? 'outcome' then return life.at_path(v_answer, '["fields"]'); end if;
-  return ops.keep_receipt(c_operation, p, c_receipt, 'committed', v_answer || '{"ended_changes": []}',
-    (select r.persons[1] from life.find_record(v_answer ->> 'kind', v_answer ->> 'id') r));
+  return life.record_answer(ops.keep_receipt(c_operation, p, c_receipt, 'committed', life.kept_answer(v_answer) || '{"ended_changes": []}',
+    (select r.persons[1] from life.find_record(v_answer ->> 'kind', v_answer ->> 'id') r)));
 end $$;
 
 /* p: kind, search. The records that a field of an entry can name: the open ones first, then the newest. One that the caller may not read is left out without a word. */
@@ -635,6 +655,6 @@ grant execute on function life.entry_map(text), life.entry_values(text, jsonb), 
   life.similar_records(text, jsonb, uuid[], uuid), life.likeness(text, text, real), life.odometer_conflict(uuid), life.period_days(text), life.fact_dates(text, jsonb),
   life.reminders_before(text, date, integer[]), life.make_dates(text, uuid, jsonb, uuid[], uuid, uuid, text[]), life.state_it(uuid, uuid[]),
   life.enter_event(text, jsonb, uuid[], uuid, uuid, uuid, text), life.entry_differs(text, uuid, jsonb), life.link_statement(text, jsonb, uuid[], uuid, uuid, uuid, text),
-  life.enter_record(text, jsonb, uuid[], uuid, uuid, uuid, text), api.similar_records(jsonb), api.create_record(jsonb), api.record_choices(jsonb) to aidar_app;
+  life.enter_record(text, jsonb, uuid[], uuid, uuid, uuid, text), life.kept_answer(jsonb), life.record_answer(jsonb), api.similar_records(jsonb), api.create_record(jsonb), api.record_choices(jsonb) to aidar_app;
 
 drop function ops.swap_text(regprocedure, text, text);

@@ -280,6 +280,8 @@ Built from Data Design 09 ("Records that a person enters", "Facts that a person 
 | D81 | `Task` has the field `made_from` and the steps have `repeat`. The page of a date leads to its record and offers only what the service takes. | UX 16.3 |
 | D82 | The page of an event, a decision or a review has the link "Correct or withdraw" when the service allows it. It opens the page of records with the same sheets; the correction goes to `PATCH /events/{id}` with the version in `If-Match`. The sheet says that the words stay readable in the Daily Log. | UX 15.2, UX 05.2; DETAIL-05 |
 | D83 | `records-service.interface.test.ts` takes every step with the service itself: an expense entered, recognised as the same, corrected and withdrawn; a reading with a chosen vehicle; a contact whose birthday leads back to it; a decision corrected and withdrawn; a case with an entry, closed, taught and opened again. | Answers to D-L8 for this part |
+| D84 | A correction ends an open item only when the record names its date no more. An item whose day has passed keeps its state and takes the new words, amount or day, and a day that has passed gives no reminder. Entering a fact with a day that has passed still makes no item. | Round 1 of part B: a renewal that was overdue was withdrawn when only its fee was corrected |
+| D85 | The receipts of an entry and of a correction hold no day. They name the version of each date and the reminder, and the answer and its repetition read the days there (`life.kept_answer`, `life.record_answer`, `life.event_answer`). A date that the caller may not read any more is left out of a repeated answer. | Round 1 of part B; Data Design 05: a receipt holds no stored value |
 
 ### Logged, not decided here
 
@@ -294,3 +296,4 @@ Built from Data Design 09 ("Records that a person enters", "Facts that a person 
 | D-L59 | After a person corrected an event of a source, its words count as worded by a person, and the statement is kept with the version of the item only. Taking `awaiting_decision` back to proposed opens the item also when a proposal waits. | Parts C and D |
 | D-L60 | Cases: the reminder of a trigger stays in the count of Home until the trigger is taken out, and the line shows the title of the case and not the words of the trigger; done deadlines are not among the entries; a trigger does not follow the successor of a repeated item; a change of what a case taught raises the version of the case. | Next version |
 | D-L61 | A first amount in another currency than the one that waits becomes the current one. | Next version |
+| D-L62 | A repeated answer about a case names the present day of a trigger that was moved after it, because such a reminder is moved in its own row. | Next version |

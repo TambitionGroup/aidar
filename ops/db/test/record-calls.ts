@@ -119,6 +119,9 @@ export function recordCalls(db: ReturnType<typeof useDatabase>) {
         [id],
       )
     ).rows;
+  /** What the receipt of an answer keeps, as text. */
+  const receipt = async (id: unknown): Promise<string> =>
+    (await db.admin.query("select result::text as kept from ops.receipt where receipt_id = $1", [id])).rows[0]?.kept;
   const count = async (table: string): Promise<number> =>
     Number((await db.admin.query(`select count(*) from ${table}`)).rows[0].count);
   return {
@@ -136,6 +139,7 @@ export function recordCalls(db: ReturnType<typeof useDatabase>) {
     row,
     versions,
     dates,
+    receipt,
     count,
   };
 }
