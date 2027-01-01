@@ -2,7 +2,7 @@
 // "Write without read" rule 6, 08 "Who writes a coverage row", API 07 get_context, report_coverage and close_run).
 import { createHash, randomUUID } from "node:crypto";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { type Actor, idOf } from "./seed.ts";
+import { type Actor, idOf, put } from "./seed.ts";
 import { type Places, seedSources } from "./slice-seed.ts";
 import { callApi, connectClient, keepSessions, useDatabase } from "./suite.ts";
 
@@ -306,6 +306,30 @@ describe("close_run", () => {
     const second = await write("close_run", input);
     expect(first.data.missing).toHaveLength(3);
     expect([second.outcome, second.data.missing]).toEqual(["replay", first.data.missing]);
+  });
+  it("does not wait for the mail of another account of the household, and does not name it", async () => {
+    const other = db.seed.actors["U-B1"] as Actor;
+    const mailbox = id("SRC-OTHER-MAIL");
+    await put(db.admin, "access.membership", { tenant_id: a.tenant, account_id: other.account, role: "owner" });
+    await put(db.admin, "source.connection", {
+      ...{ tenant_id: a.tenant, connection_id: mailbox, kind: "mail", provider: "outlook" },
+      ...{ account_alias: "Outlook • Other", owner_account_id: other.account, state: "active" },
+    });
+    await db.admin.query(
+      `insert into source.coverage (tenant_id, connection_id, folder_class, mode, slot_times, verified_through, last_outcome, last_outcome_at, slots_from)
+       select tenant_id, $2, folder_class, mode, slot_times, $3, 'failed', $3, slots_from from source.coverage
+       where connection_id = $1 and folder_class = 'inbox'`,
+      [id("SRC-A-OUTLOOK"), mailbox, THROUGH],
+    );
+    await all();
+    const { data } = await close();
+    await db.admin.query("delete from source.coverage where connection_id = $1", [mailbox]);
+    await db.admin.query("delete from source.connection where connection_id = $1", [mailbox]);
+    await db.admin.query("delete from access.membership where tenant_id = $1 and account_id = $2", [
+      a.tenant,
+      other.account,
+    ]);
+    expect(data).toMatchObject({ state: "closed", missing: [] });
   });
   it("closes with gaps and names no source that carries a health marker, because the receipt carries none", async () => {
     await db.admin.query("update source.connection set health_subject_id = $1 where connection_id = $2", [
