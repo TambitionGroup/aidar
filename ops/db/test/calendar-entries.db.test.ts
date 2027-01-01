@@ -683,12 +683,75 @@ describe("an entry about health", () => {
     await list(DAY, [entry("e-1", DAY), checkup("e-2")], { hour: "10" });
     expect(await openLines()).toEqual([]);
   });
-  it("that had nothing to do with health before never writes its new words where everyone reads them", async () => {
+  /** The words that stand where every member reads them. */
+  const openWords = async () =>
+    (
+      await sql(`select v.title from life.event_version v join life.event e using (event_id) where e.health_subject_id is null
+        union all select last_reading ->> 'title' from life.external_target where health_subject_id is null
+        union all select title from life.obligation where health_subject_id is null`)
+    ).map((x) => x.title);
+  const markers = async () =>
+    (await held(db.admin)).map((x) => [x.entry_ref, x.health_subject_id, x.health_also, x.row_version, x.change_key]);
+  it("that had nothing to do with health before is marked before its new words are written", async () => {
     await list(DAY, [entry("e-1", NEXT, "10:00", { title: "Visit" })]);
+    const answer = await list(DAY, [checkup("e-1")], { hour: "10" });
+    expect(answer.data).toMatchObject({ changed: 1, held: [] });
+    expect(await openWords()).toEqual([]);
+    expect(await markers()).toEqual([["e-1", a.self, null, 3, "event.calendar_changed"]]);
+    expect(await sql("select version_no, title, change_key from life.event_version order by version_no")).toEqual([
+      { version_no: 1, title: "Visit", change_key: "event.created" },
+      { version_no: 2, title: "Visit", change_key: "event.classified" },
+      { version_no: 3, title: "Annual visit", change_key: "event.calendar_changed" },
+    ]);
+    const proof =
+      "select health_subject_id from source.evidence where kind = 'operator_readback' order by observed_at desc limit 1";
+    expect(await sql(proof)).toEqual([{ health_subject_id: a.self }]);
+    // The same list again marks nothing a second time.
+    await list(DAY, [checkup("e-1")], { hour: "11" });
+    expect((await markers())[0]?.[3]).toBe(3);
+  });
+  it("is not marked by a client without the rights, and its new words are stored nowhere", async () => {
+    await list(DAY, [entry("e-1", NEXT, "10:00", { title: "Visit" })]);
+    await useClient(blind);
+    const answer = await list(DAY, [checkup("e-1")], { hour: "10" }, blind);
+    expect(answer.data.held).toEqual([{ entry: 1, reason: "no_health_right" }]);
+    expect(await markers()).toEqual([["e-1", null, null, 1, "event.created"]]);
+    expect(await openWords()).toEqual(["Visit", "Visit"]);
+  });
+  it("marks the item that the event belongs to, and what stands beside it", async () => {
+    await list(DAY, [entry("e-1", NEXT, "10:00", { title: "Visit" })]);
+    const [{ event_id }] = await held(db.admin);
+    const item = await openItem(event_id);
+    await sql("update life.event set for_item_id = $1 where event_id = $2", [item, event_id]);
     await list(DAY, [checkup("e-1")], { hour: "10" });
-    const open = `select v.title from life.event_version v join life.event e using (event_id) where e.health_subject_id is null
-      union all select last_reading ->> 'title' from life.external_target where health_subject_id is null`;
-    expect((await sql(open)).map((x) => x.title)).not.toContain("Annual visit");
+    const [row] = await sql("select health_subject_id, row_version from life.obligation where obligation_id = $1", [
+      item,
+    ]);
+    expect(row).toEqual({ health_subject_id: a.self, row_version: 2 });
+    expect((await held(db.admin))[0].health_subject_id).toBe(a.self);
+    expect(await sql("select action from life.record_version where record_id = $1", [item])).toEqual([
+      { action: "classified" },
+    ]);
+  });
+  it("takes each person of its series in one version, and stays as it is when one of them is hidden", async () => {
+    const child = db.seed.subjects["S-A3"] as string;
+    const both = { read: [a.self, child], add: [a.self, child] };
+    const family = await connectClient(db.admin, a, [...SCOPES, "aidar.health.read", "aidar.health.write"], both);
+    const visit = (day: string) => occurrence("s-1", day, day, "10:00", { title: "Visit" });
+    await list(DAY, [visit(NEXT), visit("2027-04-20")]);
+    const [first] = await held(db.admin);
+    for (const table of ["life.event", "life.external_target"])
+      await sql(`update ${table} set health_subject_id = $2, health_also = array[$3::uuid] where event_id = $1`, [
+        first.event_id,
+        a.self,
+        child,
+      ]);
+    const answer = await list(DAY, [visit(NEXT), visit("2027-04-20")], { hour: "10" });
+    expect(answer.data.held.length).toBeGreaterThan(0);
+    expect((await markers())[1]).toEqual(["s-1.2027-04-20", null, null, 1, "event.created"]);
+    await useClient(family);
+    await list(DAY, [visit(NEXT), visit("2027-04-20")], { hour: "11" }, family);
+    expect((await markers())[1]).toEqual(["s-1.2027-04-20", a.self, [child], 2, "event.classified"]);
   });
   it("is held from a client that may not read it, also when it says nothing about health", async () => {
     await list(DAY, [checkup("e-1"), occurrence("s-1", NEXT, NEXT, "12:00", { title: "Visit", about_health: "yes" })]);
