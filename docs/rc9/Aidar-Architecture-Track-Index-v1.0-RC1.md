@@ -197,6 +197,8 @@ Round 1 on 695d4c2..baf3f11 passed both rows without a blocker. KD-02, and the f
 
 Row A-92 is a scope of its own with its own count of rounds. Development thread A found in DD-03 that nothing removes the generations of a projection that are no longer shown, and asked for the rule before DD-04. It starts from 71356af. The author ran a small model of parts, marks that are set later, builds in steps, refused switches and removals that stop at a limit: in 20,000 random sequences no shown part lost a row. When the number alone decides, shown parts lost rows in the same sequences. The moment of rule 4, the limits and the job were reasoned, not run.
 
+Round 1 on 71356af..ea673b0 passed A-92 without a blocker. The reviewer ran rules 1 and 2 as SQL on the tables of DD-03: no shown part lost a row in 500 random steps with two builders. The items L211 to L215 are N253 to N257. N253 must be built as written there, because another reading of section 04 takes shown rows.
+
 The answers to the questions of step KD-01, all in Data Design 08 (Folders, exclusions and what a sweep may read) and API 05C (Sources and folders):
 
 | Question | Answer |
@@ -638,10 +640,15 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N250 | L204. An upload that expires gets no ended_at, so the removal 30 days after the end does not apply to it. | The small row stays. Its encrypted address can stay up to a day longer than its expiry. | KD-02: its end is expires_at |
 | N251 | L205. The host for uploads in connect-src also serves other interfaces of the provider. | The page could reach more than it needs | KD-02: name the path of the upload. CP-07: show that an upload into the chosen folder works under drive.file, together with N240. |
 | N252 | Row A-92. The snapshots of Home in report.projection have no rule that removes them. | None today: Home is read anew each time and nothing is stored there. | The step that stores a Home snapshot: how long it is kept |
+| N253 | L211. Data Design 04 asks for one policy per table with the rule for generations in it. With the state and the age in the policy for reading the register, the removal does not see the parts that are shown. | The reviewer lost 23 of 23 shown rows with that reading, and none when the register is read in full | DD-04: aidar_eraser reads every row of report.generation under its kind and route. Rule 2 stands in the policy for DELETE only, and the question whether rows are left is asked by the function and not by a policy. The test row of section 17 shows the fault. |
+| N254 | L212. A part holds the records of one person or of nobody. A record of two persons has no part. | From PA-02 on such a record would be missing in the series, and the page would still say complete | PA-02, design: which part holds it and who sees it. It needs the right to both persons (section 05). |
+| N255 | L213. Rule 5 counts builds that stopped, and rule 1 keeps their rows for a day although nothing can switch them after one hour. | After five such failures and a change of rights, the series can stay not built for up to a day. The page says so. | DD-04: six hours in rules 1 and 2 in place of one day. A rebuild that meets the limit leaves a line in ops.exception. |
+| N256 | L214. A live part of an earlier grant epoch is never shown, and its rows stay when nobody can build that part any more. | Some rows without use | Next version |
+| N257 | L215. A build that runs at the same moment as the forgetting of a record can still write its row. | None: that part is refused, is never shown, and leaves with the next run | Next version |
 
 ### Where this track stopped
 
-The pause of 30 December 2026 ended on 31 December 2026 with a new way of working: seven stages, each with an Owner gate (Plan 02A). This track's part of stage 1 is the design of rows A-80 to A-83 and its independent review. The Owner approved stage 2 on 1 January 2027. This track's part of it is rows A-84 to A-89, and one extra check of the correction of B5, which the Owner allowed as a single exception to the three rounds. Rows A-90 and A-91 were added for development thread B. All of that has passed. Row A-92 was added for development thread A and is in review. After it this track stops until the gate of stage 2.
+The pause of 30 December 2026 ended on 31 December 2026 with a new way of working: seven stages, each with an Owner gate (Plan 02A). This track's part of stage 1 is the design of rows A-80 to A-83 and its independent review. The Owner approved stage 2 on 1 January 2027. This track's part of it is rows A-84 to A-89, and one extra check of the correction of B5, which the Owner allowed as a single exception to the three rounds. Rows A-90 and A-91 were added for development thread B. All of that has passed. Row A-92 was added for development thread A and has passed too. No scope is open, and this track has stopped until the gate of stage 2.
 
 | State | Rows |
 | --- | --- |
@@ -653,19 +660,19 @@ The pause of 30 December 2026 ended on 31 December 2026 with a new way of workin
 | Stage 2, row A-88 with EA-01 | Reviewed and passed in round 2 at 9a84743. The closure and removal parts of DD-04 can be built. |
 | Stage 2, row A-85 with EB-01 | Reviewed and passed in round 3 at 695d4c2. |
 | Stage 2, rows A-90 and A-91 | Reviewed and passed in round 1 at baf3f11. |
-| Stage 2, row A-92 | In review, round 1. In DD-04 the removal of generations and the job that rebuilds them wait for it. Nothing else does. |
+| Stage 2, row A-92 | Reviewed and passed in round 1 at ea673b0. |
 
-The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. N242, N243 and N248 to N251 are the exception: they come from the last reviews, block nothing, and name the answer that the reviewer or this track gives. The step builds that answer, and its own review checks it. All other items of this section wait for the step in their last column.
+The logged items that are due next, by the step that needs them. A step does not start on such a point before it is settled and reviewed. N242, N243, N248 to N251, N253 and N255 are the exception: they come from the last reviews, block nothing, and name the answer that the reviewer or this track gives. The step builds that answer, and its own review checks it. All other items of this section wait for the step in their last column.
 
 | Before | Items |
 | --- | --- |
 | F-05 | N213 to N215, N217, N232 |
 | DD-02 | N231 |
-| DD-04 | N233, N234, N235 |
+| DD-04 | N233, N234, N235, N253, N255 |
 | KD-02 | N250, N251 |
 | KD-03 | N236, N242, N243, N248, N249 |
 | XO-08, CP-14 | N218, N219, N220 |
-| PA-02 | N199, N200, N202, N209, N224, N242, N244. For calendar and task changes also N245 to N247, N125, N145, N147, N164, N165, N196 |
+| PA-02 | N199, N200, N202, N209, N224, N242, N244, N254. For calendar and task changes also N245 to N247, N125, N145, N147, N164, N165, N196 |
 | PA-01 | N64, N141, N194, N201 |
 | XO-02 | N13, N22, N31, N34, N48, N230 |
 | XO-03 | N22, N196, N208 for a calendar |
