@@ -876,6 +876,8 @@ end $$;
 do $$
 begin
   perform ops.swap_text('access.marking_routes()', $t$'rest:setHealthMarker'$t$, $t$'rest:setHealthMarker', 'mcp:report_calendar'$t$);
+  -- An answer of the person about a missing entry, or a joining, writes what the calendar says. That is no word of the person.
+  perform ops.swap_text('life.event_worded(uuid)', $t$not in ('event.withdrawn', 'event.classified')$t$, $t$not in ('event.withdrawn', 'event.classified') and v.change_key not like 'event.calendar\_%'$t$);
   perform ops.swap_text('access.tools()', $t$('submit_event', 'aidar.events.write', true, true)$t$,
     $t$('submit_event', 'aidar.events.write', true, true), ('report_calendar', 'aidar.events.write', true, true)$t$);
   -- A calendar has no position. Its window and the list that it is are named instead.
