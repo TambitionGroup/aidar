@@ -5,7 +5,7 @@ type Name =
   | ("Coverage" | "Session" | "Home" | "Attention" | "EventDetail")
   | ("MeetingBrief" | "Claims" | "ClaimReceipt" | "WikiPage" | "HistoryAnswer")
   | ("Sources" | "Clients" | "ConnectionOffer" | "ConnectionAnswer")
-  | "DailyLog";
+  | ("DailyLog" | "AmountReceipt");
 type Of<Key extends Name> = (typeof contract)[Key]["_zod"]["output"];
 export type Envelope<Data> = {
   as_of: string;
@@ -35,6 +35,8 @@ export type Brief = Envelope<Of<"MeetingBrief">>;
 export type BriefLine = Brief["data"]["items"][number];
 export type Claims = Envelope<Of<"Claims">>;
 export type Claim = Claims["data"]["claims"][number];
+export type AmountReceipt = Of<"AmountReceipt">;
+export type ChooseAmountInput = (typeof contract)["ChooseAmountInput"]["_zod"]["input"];
 export type ClaimReceipt = Of<"ClaimReceipt">;
 export type ReviewClaimInput = (typeof contract)["ReviewClaimInput"]["_zod"]["input"];
 export type WikiPage = Envelope<Of<"WikiPage">>;

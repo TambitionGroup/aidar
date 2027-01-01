@@ -919,6 +919,7 @@ li.row + li.row {
   overflow-wrap: anywhere;
   hyphens: auto;
 }
+.panel > p + .table,
 .choice + .table {
   margin-top: 8px;
 }

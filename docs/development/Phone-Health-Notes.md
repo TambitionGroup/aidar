@@ -116,3 +116,23 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | P-L2 | A list beside its detail on a wide window | UX-03 |
 | P-L3 | The menu shows no state of a service yet, because no service has a summary route. | PA-05 |
 
+
+## UX-02: Home and daily use
+
+| No. | Choice or difference | Reason, and what follows |
+| --- | --- | --- |
+| D1 | Each press of a mail button has a request key of its own. | The service finds the request that is still open by itself. An old key would answer with the past. |
+| D2 | A visit ends when the app was hidden for more than 30 minutes, or starts again. The service is told once for each visit, and only while Today is on the screen. | The contract asks for one call for each visit and names no length. |
+| D3 | The list of changes stays for the whole visit. What the service counts as new after the call is put above it. | Otherwise the next count after a minute would empty the list before the person has read it. Without an answer the list is held and the call is made again with the next copy. |
+| D4 | At most five changes stand on Today, with the number of all. The way to all of them is the Daily Log. | A-97 names Activity. The contract of Activity has no list of changes, and the log holds each of them. Told to the design thread. |
+| D5 | The counts through the day show at most three times: the first and the last two. The title says how many there are. | Four figures do not fit beside each other on a phone. |
+| D6 | A group that the service leaves out draws nothing. A day whose open items are not known any more says so. | An empty panel would read as "nothing". |
+| D7 | An amount that waits stands above the comparison, with every message that names an amount, and two answers that name their amount. | Data Design 09 rule 6. There was no drawing: the words went to the design thread for the specification. |
+| D8 | "Nothing here can be changed by mistake" is gone from the page of a record. | The choice of an amount changes it. |
+
+### Logged, not decided here
+
+| No. | Point | For |
+| --- | --- | --- |
+| D-L1 | Confirm, correct and withdraw an entry that a client reported; the activity of five weeks; search in the log | The steps that bring the routes: KD-09, CP-05, statistics |
+| D-L2 | A run of Activity has no marker, no "not eligible" and no filter in the contract | Next version |
