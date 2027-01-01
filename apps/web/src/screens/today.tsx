@@ -8,7 +8,7 @@ import { MailRow } from "../mail.tsx";
 import { Notices } from "../notices.tsx";
 import { Chip, Header, Link, Outside, Screen, type Tone, toneOf, useApp, useWide } from "../parts.tsx";
 import { attentionPath, type Bucket, briefPath, itemPath } from "../route.ts";
-import { ShortRow, targetOf } from "../row.tsx";
+import { hasPage, ShortRow, targetOf } from "../row.tsx";
 import { SignInLine, signInNotice } from "../sign-in-notice.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
@@ -137,7 +137,7 @@ function Lead({ item }: { item: Item }) {
       <div className="lead-top">
         <span className="rank">{item.rank}</span>
         <Chip tone={toneOf(item.status)}>{text.word(`status.${item.status}`)}</Chip>
-        {item.evidence_count > 0 && (
+        {item.evidence_count > 0 && hasPage(item) && (
           <Link
             className="more"
             to={itemPath(item.record_id, true)}

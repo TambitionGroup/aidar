@@ -1,46 +1,21 @@
 // SCR-LOG: one business date with what is unfinished, its counts and its entries (UX 15.2; LOG-01, LOG-02).
-import { useEffect, useState } from "react";
 import { entriesOf, OUTCOME_TONE, OUTCOMES, OutcomeBar } from "../changes.tsx";
 import { type Count, countView } from "../counts.ts";
 import { dayOf, formatDate, formatNear, formatTime } from "../format.ts";
 import { Icon } from "../icons.tsx";
+import { BeganAgain, type More, MoreButton, useMore } from "../more.tsx";
 import { Chip, Choice, Link, Note, Panel, Table, useAnswer, useApp } from "../parts.tsx";
 import { itemPath, LOG_KINDS, type LogKind, logPath } from "../route.ts";
 import { navigate } from "../router.ts";
-import { keyOf } from "../store.ts";
 import type { DailyLog, LogEntry } from "../types.ts";
 import { Answered } from "./answered.tsx";
-
-/** The further pages of one list. When the list changed between two pages, it begins again and says so. */
-function useMore(path: string) {
-  const { store, state } = useApp();
-  const [known, setKnown] = useState({ path, cursors: [] as string[], again: false });
-  const { cursors, again } = known.path === path ? known : { cursors: [] as string[], again: false };
-  const question = (cursor: string) => ({ path: `${path}${path.includes("?") ? "&" : "?"}cursor=${cursor}` });
-  const slots = cursors.map((cursor) => state.answers[keyOf(question(cursor))]);
-  const stale = slots.some((slot) => slot?.failure === "STALE_CURSOR");
-  useEffect(() => {
-    if (!stale) return;
-    setKnown({ path, cursors: [], again: true });
-    store.open({ path });
-  }, [store, path, stale]);
-  const last = slots.at(-1);
-  const ask = (cursor: string) => {
-    store.open(question(cursor));
-    setKnown({ path, again, cursors: cursors.includes(cursor) ? cursors : [...cursors, cursor] });
-  };
-  return {
-    ...{ ask, again, loading: last?.loading === true, failure: stale ? undefined : last?.failure },
-    pages: slots.flatMap((slot) => (slot?.value === undefined ? [] : [slot.value as DailyLog])),
-  };
-}
 
 export function LogScreen({ date, kind }: { date: string | null; kind: LogKind | null }) {
   const { text, place } = useApp();
   const { t } = text;
   const path = `/api/v1/daily-log${logPath(date, kind).slice("/log".length)}`;
   const answer = useAnswer<DailyLog>({ path });
-  const more = useMore(path);
+  const more = useMore<DailyLog>(path);
   const head = ({ data }: DailyLog) => ({
     sub: `${formatDate(data.date, data.zone, place.locale)} · ${t(entriesOf(data.total), { count: data.total })}`,
   });
@@ -269,9 +244,9 @@ function Who({ entry: { actor, origin, evidence, record_id } }: { entry: LogEntr
   );
 }
 
-type EntriesProps = { value: DailyLog; kind: LogKind | null; more: ReturnType<typeof useMore> };
+type EntriesProps = { value: DailyLog; kind: LogKind | null; more: More<DailyLog> };
 function Entries({ value, kind, more }: EntriesProps) {
-  const { state, text } = useApp();
+  const { text } = useApp();
   const { t } = text;
   const { data } = value;
   const entries = [value, ...more.pages].flatMap((page) => page.data.entries);
@@ -288,11 +263,7 @@ function Entries({ value, kind, more }: EntriesProps) {
         value={kind ?? "all"}
         choose={(chosen) => navigate(logPath(date, chosen === "all" ? null : chosen), { replace: true })}
       />
-      {more.again && (
-        <p className="line" role="status">
-          {t("log_again")}
-        </p>
-      )}
+      <BeganAgain more={more} />
       {entries.length === 0 ? (
         <p>{t(kind ? "log_none_of_kind" : "log_none")}</p>
       ) : (
@@ -313,21 +284,7 @@ function Entries({ value, kind, more }: EntriesProps) {
           }))}
         />
       )}
-      {more.failure && (
-        <p className="line tone-failed" role="alert">
-          {t(more.failure === "OFFLINE" ? "offline_title" : "failed_title")}
-        </p>
-      )}
-      {next && (
-        <button
-          type="button"
-          className="button"
-          aria-disabled={more.loading || !state.online || undefined}
-          onClick={() => !more.loading && state.online && more.ask(next)}
-        >
-          {t("log_more")}
-        </button>
-      )}
+      <MoreButton more={more} next={next} />
       <Note>{t("log_note")}</Note>
     </Panel>
   );

@@ -7,6 +7,7 @@ import { isRefusal, type Refused } from "./refusal.ts";
 import type { Bucket } from "./route.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { scrollOf, usePlace } from "./router.ts";
+import { ActivityScreen } from "./screens/activity.tsx";
 import { BriefScreen } from "./screens/brief.tsx";
 import { ClaimsScreen } from "./screens/claims.tsx";
 import { Connect, NotTrusted } from "./screens/connect.tsx";
@@ -82,6 +83,8 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
       return <Settings copy={copy} />;
     case "signInEnds":
       return <SignInEnds copy={copy} />;
+    case "activity":
+      return <ActivityScreen group={route.group} until={route.until} />;
     case "log":
       return <LogScreen key={route.date} date={route.date} kind={route.kind} />;
     case "mailRead":

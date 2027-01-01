@@ -61,30 +61,38 @@ export const OUTCOME_TONE: Record<Outcome, Tone> = {
   ...{ completed: "ok", waiting: "waiting", failed: "failed" },
   ...{ deferred: "plain", pending: "pending", approval: "approval" },
 };
-/** The items by outcome, as parts of one bar. Every part also stands below it in words with its number (VIS-05). */
-export function OutcomeBar({ totals }: { totals: Record<Outcome, number> }) {
-  const { text } = useApp();
-  const parts = OUTCOMES.filter((outcome) => totals[outcome] > 0).map((outcome) => ({
-    ...{ outcome, tone: OUTCOME_TONE[outcome], total: totals[outcome], name: text.word(`outcome.${outcome}`) },
-  }));
-  if (parts.length === 0) return <p className="muted">{text.t("log_no_item")}</p>;
-  const said = parts.map(({ name, total }) => `${name} ${total}`).join(", ");
+export type Part = { id: string; name: string; tone: Tone; total: number };
+/** Parts of a whole in one bar. Every part also stands below it in words with its number (VIS-05). */
+export function PartsBar({ parts, label }: { parts: Part[]; label: (said: string) => string }) {
+  const shown = parts.filter(({ total }) => total > 0);
   return (
     <>
-      <div className="stack" role="img" aria-label={text.t("log_bar", { said })}>
-        {parts.map(({ outcome, tone, total }) => (
-          <span key={outcome} className={`tone-${tone}`} style={{ flexGrow: total }} />
+      <div
+        className="stack"
+        role="img"
+        aria-label={label(shown.map(({ name, total }) => `${name} ${total}`).join(", "))}
+      >
+        {shown.map(({ id, tone, total }) => (
+          <span key={id} className={`tone-${tone}`} style={{ flexGrow: total }} />
         ))}
       </div>
       <ul className="legend">
-        {parts.map(({ outcome, tone, total, name }) => (
-          <li key={outcome}>
+        {shown.map(({ id, tone, total, name }) => (
+          <li key={id}>
             <span className={`swatch stack-swatch tone-${tone}`} /> {name} <b>{total}</b>
           </li>
         ))}
       </ul>
     </>
   );
+}
+export function OutcomeBar({ totals }: { totals: Record<Outcome, number> }) {
+  const { text } = useApp();
+  if (OUTCOMES.every((outcome) => !totals[outcome])) return <p className="muted">{text.t("log_no_item")}</p>;
+  const parts = OUTCOMES.map((id) => ({
+    ...{ id, total: totals[id], tone: OUTCOME_TONE[id], name: text.word(`outcome.${id}`) },
+  }));
+  return <PartsBar parts={parts} label={(said) => text.t("log_bar", { said })} />;
 }
 
 export const entriesOf = (count: number) => (count === 1 ? "log_entries_one" : "log_entries");

@@ -21,7 +21,7 @@ const entries = map({
   monitors: { path: "/monitors", icon: "document" },
   stats: { path: "/stats", icon: "ledger" },
   rules: { path: "/rules", icon: "approval" },
-  activity: { path: "/activity", icon: "refresh" },
+  activity: { path: "/activity", icon: "refresh", built: true },
   settings: { path: "/settings", icon: "people", built: true },
   widget: { path: "/widget", icon: "dot" },
 });

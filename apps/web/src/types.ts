@@ -5,7 +5,7 @@ type Name =
   | ("Coverage" | "Session" | "Home" | "Attention" | "EventDetail")
   | ("MeetingBrief" | "Claims" | "ClaimReceipt" | "WikiPage" | "HistoryAnswer")
   | ("Sources" | "Clients" | "ConnectionOffer" | "ConnectionAnswer")
-  | ("DailyLog" | "AmountReceipt");
+  | ("DailyLog" | "AmountReceipt" | "Activity" | "ExceptionReceipt");
 type Of<Key extends Name> = (typeof contract)[Key]["_zod"]["output"];
 export type Envelope<Data> = {
   as_of: string;
@@ -22,6 +22,9 @@ export type SignInNotice = NonNullable<Home["data"]["sign_in_notice"]>;
 export type Changes = NonNullable<Home["data"]["changes"]>;
 export type LogSummary = NonNullable<Home["data"]["log_summary"]>;
 export type DailyLog = Envelope<Of<"DailyLog">>;
+export type Activity = Envelope<Of<"Activity">>;
+export type ExceptionReceipt = Of<"ExceptionReceipt">;
+export type CloseExceptionInput = (typeof contract)["CloseExceptionInput"]["_zod"]["input"];
 export type LogEntry = DailyLog["data"]["entries"][number];
 export type MailButtons = NonNullable<Home["data"]["mail_buttons"]>;
 export type MailProvider = keyof MailButtons;

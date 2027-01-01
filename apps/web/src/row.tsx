@@ -2,17 +2,19 @@
 import { formatDay, formatTime } from "./format.ts";
 import { Icon } from "./icons.tsx";
 import { Chip, iconOf, Link, Outside, toneOf, useApp } from "./parts.tsx";
-import { type Bucket, itemPath, originalAddress, reviewPath } from "./route.ts";
+import { activityPath, type Bucket, itemPath, originalAddress, reviewPath } from "./route.ts";
 import type { TextKey } from "./text.ts";
 import type { Item, Unfiled } from "./types.ts";
 
-/** A failure is no record: what is known about it stands with its source. */
-export const targetOf = ({ next_action, record_id }: Item): string =>
-  next_action?.kind === "open_failure"
-    ? "/sources"
-    : next_action?.kind === "review_claim"
-      ? reviewPath("claim", record_id)
-      : itemPath(record_id);
+/** A failure and a message that no record holds have no page of their own. */
+export const hasPage = ({ next_action }: Item): boolean =>
+  next_action?.kind !== "open_failure" && next_action?.kind !== "close_line";
+/** What is known about a failure stands with its source. The line of a message is closed in the list of exceptions. */
+export function targetOf({ next_action, record_id }: Item): string {
+  if (next_action?.kind === "open_failure") return "/sources";
+  if (next_action?.kind === "close_line") return activityPath("exceptions");
+  return next_action?.kind === "review_claim" ? reviewPath("claim", record_id) : itemPath(record_id);
+}
 
 function useWhen() {
   const { text, place } = useApp();
