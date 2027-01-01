@@ -85,6 +85,21 @@ export const FolderClass = z.enum([
   "drive_knowledge",
 ]);
 
+// Messages of a source that is read one by one, and the request of a reading on request
+export const Attempt = z.int().min(1).max(10_000);
+export const OpenMessages = object({
+  total: Total,
+  messages: z
+    .array(object({ message_ref: Id, first_seen: Instant, last_attempt_at: Instant, next_attempt: Attempt }))
+    .max(50)
+    .describe("The one that waited longest first"),
+})
+  .nullable()
+  .describe("Messages to read again. Null for a source that is read in ranges");
+export const ReadRequestId = Id.optional().describe(
+  "In a reading on request: the request that this run has claimed. Left out in every other run",
+);
+
 // Envelopes
 export const envelope = <Data extends z.ZodType>(data: Data) =>
   object({

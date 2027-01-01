@@ -25,6 +25,10 @@ export const knowledgeEn = {
   "issue.size_differs": "The file does not have the announced size.",
   "issue.upload_ended":
     "The time for this upload is over. A file that arrived is found by the next reading of the folder.",
+  "issue.no_mail_connection": "No mail account of this provider is connected.",
+  "issue.set_up_needed": "The task that reads the mail is not set up yet.",
+  "issue.no_reader": "The AI client that reads the mail is no longer connected. Choose one among the sources.",
+  "issue.read_request_ended": "This reading on request is over, or another run has it. Nothing was stored.",
 } as const;
 
 export const knowledgeZhCN: Record<keyof typeof knowledgeEn, string> = {
@@ -53,4 +57,8 @@ export const knowledgeZhCN: Record<keyof typeof knowledgeEn, string> = {
   "issue.not_in_folder": "文件不在所选的文件夹中。",
   "issue.size_differs": "文件的大小与事先说明的不同。",
   "issue.upload_ended": "这次上传的时间已过。已经送达的文件会在下次读取文件夹时找到。",
+  "issue.no_mail_connection": "没有连接这个提供方的邮箱。",
+  "issue.set_up_needed": "还没有设置读取邮件的任务。",
+  "issue.no_reader": "读取邮件的 AI 客户端已不再连接。请在来源中另选一个。",
+  "issue.read_request_ended": "这次读取已经结束，或者由另一次运行负责。没有保存任何内容。",
 };
