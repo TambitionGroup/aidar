@@ -417,6 +417,30 @@ api.expire_rows for 50,000 rows took 423, 425, 437 and 428 ms in four runs, with
 
 Not covered on Neon: the synthetic rows of the upgrade hold none in report.brief, report.brief_section and report.monitor_result, the tables that get new columns. The functions of 0051 to 0053 are installed and not called. The database tests of PR 10 cover them on a local database.
 
+### Repeat with the mail operators of XO-02
+
+Run on GitHub at commit f9f129b, 1 January 2027, 18:01 UTC, workflow run 53176805587. Code under test: commit b39f285 of PR 10, with the new migrations 0054 and 0055. A later fix commit needs a repeat.
+
+| Part | Upgrade from a12d2fc | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0053 with the old version, then 0054 and 0055 with the new one | PASSED, 0002 to 0055 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 26 of 26 before and after | PASSED, 26 of 26 |
+| Rows of the old version | PASSED, 270 rows in 53 tables are unchanged | Not applicable |
+| Cases with many rows, 5 tests | Not run | PASSED, 5 of 5 |
+
+| New column on rows that existed before | Rows | With a value after the upgrade |
+| --- | --- | --- |
+| source.coverage.moved_mail_unknown | 12 | 12, from the default |
+| source.evidence.sender_calls_urgent | 13 | 13, from the default |
+| source.coverage.unbroken_since | 12 | 0, as the migration intends |
+| ops.exception: trigger_ref, attachment_ref, sender_key, sender_domain | 2 | 0, as the migration intends |
+
+api.expire_rows for 50,000 rows took 403, 479, 413 and 433 ms in four runs, with a limit of 8,000 ms.
+
+Not covered on Neon: the synthetic rows of the upgrade hold none in life.urgent_notice, which also gets new columns. The functions that 0054 and 0055 add or change are installed and not called for the mail cases. The database tests of PR 10 cover them on a local database.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
