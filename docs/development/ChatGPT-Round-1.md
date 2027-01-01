@@ -1,6 +1,6 @@
 # First review round by ChatGPT
 
-Decision of the Owner, 1 January 2027: between major steps the first review round is done by ChatGPT, and ChatGPT answers in the repository. The thread of the step starts the review with a comment. The Owner wants GPT-6.2 Sol, at High or Medium (decision of 1 January 2027). This file is the prompt for ChatGPT (section 02) and the rule for the threads (sections 01, 03 and 04). It is used again for every step. It is retired when the Owner ends this way of reviewing.
+Decision of the Owner, 1 January 2027: between major steps the first review round is done by ChatGPT, and ChatGPT answers in the repository. The thread of the step starts the review with a comment. The Owner accepts the model that this kind of review uses, because it cannot be chosen. This file is the prompt for ChatGPT (section 02) and the rule for the threads (sections 01, 03 and 04). It is used again for every step. It is retired when the Owner ends this way of reviewing.
 
 ## 01 / Which reviews
 
@@ -56,7 +56,7 @@ PASSED means that you read the whole range and found nothing that blocks. When y
 3. Post a new comment in the pull request of the step with the words `@codex review` and nothing else. ChatGPT does not read other comments, and with more words the comment is often taken for a coding task and refused.
 4. Push nothing to the branch until the answer is there. It took one to four minutes in the trials.
 
-**Model and depth.** The request names the wanted ones: GPT-6.2 Sol, High for a step that sets permissions or writes data, Medium for the rest. The record names the model and the effort that ChatGPT sees, or "not visible to me". Compare the two and report a difference as it is. Never write that a model or a depth was used because the request or a setting named it. So far this kind of review reported GPT-6.1 Sol, and no way to set another model is known (section 05).
+**Model and depth.** They cannot be chosen for a review that is started by a comment (section 05). The Owner asked for GPT-6.2 Sol at High or Medium, was told this, and chose on 1 January 2027 to go on with the comment. The record names the model and the effort that ChatGPT sees, or "not visible to me". So far it was GPT-6.1 Sol with no visible effort. Copy into the notes what the record says, and tell the coordinator when the model changes.
 
 **The second way**, when the comment does not work or the Owner wants to choose in person: the coordinator fills in the values and gives the Owner this text. The Owner starts a task in Codex on this repository and the branch of the step, chooses the model and the depth, and pastes it:
 
@@ -81,7 +81,6 @@ Form of the request file:
 
 Range: <base commit>..<head commit before this file>
 Notes: docs/development/<file>, section <step>
-Wanted: GPT-6.2 Sol, <High or Medium>
 GitHub run: <link, commit, result>
 
 The step must achieve:

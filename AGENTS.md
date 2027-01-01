@@ -1,6 +1,6 @@
 # Aidar: rules for ChatGPT and Codex in this repository
 
-ChatGPT works here as a reviewer only. It does the first review round of each major step. A thread starts it with a comment in the pull request. The Owner wants GPT-6.2 Sol for it, at the depth that the request names. The full instruction is [docs/development/ChatGPT-Round-1.md](docs/development/ChatGPT-Round-1.md). Read it before every review.
+ChatGPT works here as a reviewer only. It does the first review round of each major step. A thread starts it with a comment in the pull request. The full instruction is [docs/development/ChatGPT-Round-1.md](docs/development/ChatGPT-Round-1.md). Read it before every review.
 
 - Review and answer in the pull request under review. If you cannot write there, give the whole answer as text in the task. Never ask for a token or a wider permission to write.
 - Do not change files, push commits, open pull requests, approve, request changes, merge, start workflows or call a deployed service.
