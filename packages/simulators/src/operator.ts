@@ -3,6 +3,7 @@
 // not evidence about a real AI client, a real mailbox or an unattended run.
 import { CONTRACT, type KeyName, PACK_VERSION, ROLES, requestKey } from "@aidar/contracts";
 import { readCalendar, SimulatedCalendar } from "./calendar.ts";
+import { readTasks, SimulatedTaskList } from "./tasks.ts";
 
 export type SimulatedMessage = {
   ref: string;
@@ -79,6 +80,7 @@ export class SimulatedFolder {
 export type Mailbox = {
   folder(binding: string, folderClass: string): SimulatedFolder;
   calendar(binding: string): SimulatedCalendar;
+  tasks(binding: string): SimulatedTaskList;
   signOut(): void;
   /** How many requests reached the provider. */
   reads(): number;
@@ -86,6 +88,7 @@ export type Mailbox = {
 export function createMailbox(): Mailbox {
   const folders = new Map<string, SimulatedFolder>();
   const calendars = new Map<string, SimulatedCalendar>();
+  const lists = new Map<string, SimulatedTaskList>();
   let [requests, signedIn] = [0, true];
   const request = () => {
     requests++;
@@ -102,6 +105,11 @@ export function createMailbox(): Mailbox {
       const calendar = calendars.get(binding) ?? new SimulatedCalendar(binding, request);
       calendars.set(binding, calendar);
       return calendar;
+    },
+    tasks(binding) {
+      const list = lists.get(binding) ?? new SimulatedTaskList(binding, request);
+      lists.set(binding, list);
+      return list;
     },
     signOut() {
       signedIn = false;
@@ -286,7 +294,7 @@ export async function guarded(run: Run<Desk>, work: () => Promise<void>): Promis
   return run.report;
 }
 
-/** Operator R2: one slot of the Outlook folders and the calendars. */
+/** Operator R2: one slot of the Outlook folders, the calendars and the task lists. */
 export function runSlot(setting: Setting): Promise<Report> {
   const run = new Run("R2", setting);
   return guarded(run, async () => {
@@ -307,6 +315,8 @@ export function runSlot(setting: Setting): Promise<Report> {
         await readFolder(run, boundary, local_time);
     for (const boundary of run.context.boundaries)
       if (boundary.calendar_window) await readCalendar(run, boundary, local_time, Stop);
+    for (const boundary of run.context.boundaries)
+      if (boundary.folder_class === "tasks") await readTasks(run, boundary, local_time, Stop);
     await run.close("mail_slot", local_time, run.hour);
   });
 }

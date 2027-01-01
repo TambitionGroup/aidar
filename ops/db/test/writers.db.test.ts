@@ -418,7 +418,13 @@ describe("the scope of close_run follows the run", () => {
     await fresh();
     const client = await connect(a, ["aidar.context", "aidar.effects"]);
     const { writer_roles, capabilities } = await context(client);
-    expect([writer_roles, capabilities.close_run]).toEqual([["effects"], "blocked"]);
+    expect([writer_roles, capabilities.close_run, capabilities.list_pending_actions]).toEqual([
+      ["effects"],
+      "blocked",
+      "available",
+    ]);
+    const second = await context(await connect(a, ["aidar.context", "aidar.effects"]));
+    expect(second.capabilities).toMatchObject({ list_pending_actions: "blocked", report_effect: "available" });
     await expect(tool(client, "close_run", run("mail_event"))).rejects.toMatchObject({ code: "42501" });
     // Nor does one that may write for the mail but has only the approved changes.
     const other = await connect(a);

@@ -7,7 +7,6 @@ export const knowledgePending = {
     "memory_propose",
     "submit_meeting_claims",
     "claim_review",
-    "report_tasks",
   ],
   routes: ["post /api/v1/search"],
 };

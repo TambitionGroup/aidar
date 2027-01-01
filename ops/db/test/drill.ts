@@ -132,6 +132,7 @@ export const NARROWER: Record<string, (restored: never, captured: never, row: Ro
   enabled_types: both,
   fields: both,
   knowledge_enabled: (restored: boolean, captured: boolean) => restored && captured,
+  write_allowed: (restored: boolean, captured: boolean) => restored && captured,
   epoch: (restored: number, captured: number) => Math.max(restored, captured),
   health_subject_id: (restored: string | null, captured: string | null) => captured ?? restored,
   health_also: (_: null, __: null, row: Row, now: Row) => {

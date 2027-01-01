@@ -595,7 +595,7 @@ test("work that goes on later answers ACCEPTED, and a repeated press REPLAY", ()
 
 test("what waits for a review or a later step is listed and has no schema", () => {
   const waiting = read("pending.json");
-  expect(waiting.tools.map((t: { name: string }) => t.name)).toContain("report_effect");
+  expect(waiting.tools.map((t: { name: string }) => t.name)).toContain("knowledge_search");
   const built = new Set([...REST.map((o) => `${o.method} ${o.path}`), ...TOOLS.map((t) => t.name)]);
   for (const entry of waiting.tools) expect(built.has(entry.name)).toBe(false);
   for (const entry of waiting.routes) expect(built.has(entry.name)).toBe(false);

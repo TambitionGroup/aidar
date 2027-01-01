@@ -279,6 +279,10 @@ export const OPERATIONS = {
     Repeatable & { client: string } & { [Part in keyof KeptTask]: KeptTask[Part] | null },
     Stored<object> | Refused
   >("api.set_mail_reader", "write"),
+  setWriteTarget: principalOperation<
+    Repeatable & { id: string; on: boolean; expected_version: number },
+    Stored<object> | Refused | Stale
+  >("api.set_write_target", "write"),
   unmuteSender: principalOperation<Repeatable & { id: string; key: string }, Stored<object> | Refused>(
     "api.unmute_sender",
     "write",
@@ -316,6 +320,19 @@ export const OPERATIONS = {
   ),
   reportCalendar: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>(
     "api.report_calendar",
+    "write",
+  ),
+  reportTasks: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>(
+    "api.report_tasks",
+    "write",
+  ),
+  // A read for the client. It notes when a change was asked for, so that two runs do not write the same one.
+  listPendingActions: principalOperation<{ effect_id?: string }, Frame<object> | Refused>(
+    "api.list_pending_actions",
+    "write",
+  ),
+  reportEffect: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>(
+    "api.report_effect",
     "write",
   ),
   claimMailRead: principalOperation<

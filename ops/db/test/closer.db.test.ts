@@ -207,6 +207,7 @@ describe("what aidar_ctx keeps", () => {
     expect(
       Object.fromEntries(rows.filter((row) => row.tables).map((row) => [row.name.split("(")[0], row.tables])),
     ).toEqual({
+      "access.coming_target": ["life.effect", "life.external_target"],
       "access.entry_is_hidden": ["life.external_target"],
       "access.event_is_named": [
         "knowledge.case_link",
@@ -216,7 +217,16 @@ describe("what aidar_ctx keeps", () => {
         "source.source_event",
       ],
       "access.job_listed": ["source.connection", "source.drive_binding"],
+      "access.pending_changes": [
+        "life.effect",
+        "life.effect_check",
+        "life.external_target",
+        "life.open_change",
+        "life.proposal",
+        "source.connection",
+      ],
       "access.run_gaps": ["source.connection", "source.coverage"],
+      "access.take_effect_report": ["life.effect", "life.effect_check", "life.external_target", "source.connection"],
       "ops.claim_jobs": ["source.folder_binding"],
       "ops.lease_sweep": ["source.connection", "source.drive_binding"],
       "ops.follow_job": ["ops.exception"],

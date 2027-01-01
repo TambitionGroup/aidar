@@ -209,7 +209,9 @@ export function SourceTables({ copy: { home } }: { copy: Copy }) {
             cells: [
               <>
                 {source.alias}{" "}
-                <small>{[t(`src_kind_${source.kind}`), source.list_name].filter(Boolean).join(", ")}</small>
+                <small>
+                  {[t(`src_kind_${source.kind}`), source.write_target?.list_name].filter(Boolean).join(", ")}
+                </small>
               </>,
               uses(source),
               <SourceState key="state" source={source} late={late.has(source.source_id)} />,

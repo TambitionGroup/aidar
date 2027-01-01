@@ -8,6 +8,8 @@
     "./identity": "./src/identity.ts",
     "./drive": "./src/drive.ts",
     "./calendar": "./src/calendar.ts",
+    "./tasks": "./src/tasks.ts",
+    "./effects": "./src/effects.ts",
     "./operator": "./src/operator.ts",
     "./brief-author": "./src/brief-author.ts",
     "./routine": "./src/routine.ts"
