@@ -239,7 +239,7 @@ Run on GitHub at commit 8510dc0, 1 January 2027 UTC, workflow run 53067668757. C
 
 The run before it, 53067580531, ended with an error of the workflow file: a wrong name of a setting. It stopped before its first request to Neon and says nothing about the code under test.
 
-Not covered on Neon: the new api functions, rows in the tables of files received and chosen folders, and the time of one change that withdraws very many files against the limit of 8 seconds for a statement. That time is NOT_RUN here and is needed before a real drive is connected.
+Not covered on Neon: the new api functions, rows in the tables of files received and chosen folders, and the time of one change that withdraws very many files against the limit of 8 seconds for a statement. That time was NOT_RUN here. It was measured later, in the repeat for KD-03 and KD-04 below.
 
 ### Repeat with the access list of F-05 and the run protocol of XO-01
 
