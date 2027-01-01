@@ -23,7 +23,14 @@ const renewal = (instance_ref: string, amount = "1495.00") => ({
 // biome-ignore lint/suspicious/noExplicitAny: an answer is read freely after the client has validated it.
 type Any = any;
 type Call = { name: string; args: Any; answer: Any };
-type Household = { tenant: string; tools: Tools; calls: Call[]; mailbox: Mailbox; id: (name: string) => string };
+type Household = {
+  browser: Browser;
+  tenant: string;
+  tools: Tools;
+  calls: Call[];
+  mailbox: Mailbox;
+  id: (name: string) => string;
+};
 
 /** A new household with the sources of FX-TENANTS, verified until 08:00, and one connected client. */
 async function household(): Promise<Household> {
@@ -32,22 +39,17 @@ async function household(): Promise<Household> {
   const place = await placeOf(browser);
   await stack.admin.query("update access.tenant set zone = $2 where tenant_id = $1", [place.tenant, ZONE]);
   await seedSources(stack.admin, { "WS-A": place, "WS-B": place }, at("08:00"));
-  await stack.admin.query(
-    "update source.coverage set range_marker = 'c-0' where tenant_id = $1 and folder_class = 'calendar'",
-    [place.tenant],
-  );
   const scopes = ["aidar.context", "aidar.events.write"];
   const client = await connect(stack, (await new AiClient(stack.worker).connect(browser, scopes)).access_token);
   const id = (name: string) => idOf(place.tenant, name);
   const mailbox = createMailbox();
-  mailbox.folder(id("SRC-A-CAL"), "calendar").startAt("c-0");
   const calls: Call[] = [];
   const tools: Tools = async (name, args) => {
     const answer = await client.tool(name, args);
     calls.push({ name, args, answer });
     return answer;
   };
-  return { tenant: place.tenant, tools, calls, mailbox, id };
+  return { browser, tenant: place.tenant, tools, calls, mailbox, id };
 }
 const slot = (home: Household, hour = "09", tools = home.tools) =>
   runSlot({ tools, mailbox: home.mailbox, zone: ZONE, now: () => at(`${hour}:05`) });
@@ -57,7 +59,7 @@ const event = (home: Household, id: string, refs: string[] | null, tools = home.
     { id, binding: home.id(GMAIL), folder_class: "inbox", refs },
   );
 const writes = (calls: Call[]) =>
-  calls.filter((call) => ["submit_event", "report_coverage", "close_run"].includes(call.name));
+  calls.filter((call) => ["submit_event", "report_coverage", "report_calendar", "close_run"].includes(call.name));
 const contextOf = async (home: Household) => (await home.tools("get_context", {})).data;
 const boundary = async (home: Household, source: string, folder = "inbox") =>
   (await contextOf(home)).boundaries.find((x: Any) => x.binding === home.id(source) && x.folder_class === folder);
@@ -284,10 +286,28 @@ describe("a slot run", () => {
     expect((await stored(home)).events).toHaveLength(3);
   });
 
-  it("says so when a calendar cannot be continued, and never closes as complete", async () => {
+  it("stores the reference of a message as the provider gives it, also when it is sent with tildes", async () => {
     const home = await household();
-    home.mailbox.folder(home.id("SRC-A-CAL"), "calendar").expirePositions();
-    expect(await slot(home)).toMatchObject({ state: "closed_with_gaps", missing: [{ folder_class: "calendar" }] });
+    const inbox = home.mailbox.folder(home.id(OUTLOOK), "inbox");
+    inbox.deliver({ ref: "AAMkAGE1/bs+IAAA=", at: at("08:20"), event: renewal("policy-1") });
+    inbox.deliver({ ref: "AAMkAGE1/bs+IAAB==", at: at("08:30"), event: renewal("policy-2") });
+    expect(await slot(home)).toMatchObject({ state: "closed", problems: [] });
+    // The packs before this one wrote a tilde, and the same message sent so is no second one.
+    const first = home.calls.find((call) => call.name === "submit_event")?.args;
+    expect(first.request_key).toBe(`R2/event/${home.id(OUTLOOK)}/AAMkAGE1~bs~IAAA~/-/1`);
+    const again = { ...first, source: { ...first.source, message_ref: "AAMkAGE1/bs+IAAA~" } };
+    expect((await home.tools("submit_event", again)).code).toBe("REPLAY");
+    expect((await home.tools("submit_event", { ...again, request_key: "another" })).code).toBe("COMMITTED");
+    const evidence = (await stored(home)).evidence.map((one: Any) => one.message_ref);
+    expect(evidence).toEqual(["AAMkAGE1/bs+IAAA=", "AAMkAGE1/bs+IAAB=="]);
+    const { rows } = await stack.admin.query(
+      "select evidence_id from source.evidence where tenant_id = $1 and message_ref like '%==' and connection_id = $2",
+      [home.tenant, home.id(OUTLOOK)],
+    );
+    const opened = await home.browser.fetch(`/api/v1/evidence/${rows[0].evidence_id}/open`, {
+      headers: { "sec-fetch-mode": "navigate" },
+    });
+    expect(opened.headers.get("location")).toContain("?ItemID=AAMkAGE1%2Fbs%2BIAAB%3D%3D&");
   });
 
   it("names two messages whose keys are the same, and never takes the one for the other", async () => {
@@ -515,11 +535,14 @@ it("leaves each source to one role", async () => {
   const aliases = (role: string) =>
     new Set(
       home.calls
-        .filter((call) => call.name === "report_coverage" && call.args.request_key.startsWith(`${role}/`))
-        .map((call) => call.args.source_alias),
+        .filter(
+          (call) =>
+            ["report_coverage", "report_calendar"].includes(call.name) && call.args.request_key.startsWith(`${role}/`),
+        )
+        .map((call) => call.args.source_alias ?? call.args.list_name),
     );
   expect([...aliases("R1")]).toEqual(["Gmail • Personal"]);
-  expect([...aliases("R2")].sort()).toEqual(["Outlook calendar • Personal primary", "Outlook • Personal"]);
+  expect([...aliases("R2")].sort()).toEqual(["Calendar", "Outlook • Personal"]);
   const key = requestKey("closing", { role: "R2", kind: "mail_slot", date: "2027-02-12", event_ref: "09" });
   expect((await home.tools("get_receipt", { lookup: { request_key: key } })).code).toBe("OK");
   expect((await home.tools("get_receipt", { lookup: { request_key: randomUUID() } })).code).toBe("NOT_FOUND");

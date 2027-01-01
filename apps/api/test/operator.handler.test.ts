@@ -3,7 +3,7 @@
 // simulated. Nothing here is evidence about a real AI client.
 import { randomUUID } from "node:crypto";
 import { MESSAGES, TOOLS } from "@aidar/contracts";
-import { idOf, seedSources } from "@aidar/db/testing";
+import { emptyList, idOf, seedSources } from "@aidar/db/testing";
 import { loadFixtures } from "@aidar/fixtures";
 import { beforeAll, describe, expect, it } from "vitest";
 import { connect as connectTo, type Operator } from "./mcp-client.ts";
@@ -100,8 +100,14 @@ describe("a run of the simulated operator", () => {
     const { data: stored } = await operator.tool(receipt.readback.tool, receipt.readback.arguments);
     expect(stored).toMatchObject({ event_id: receipt.data.event_id, row_version: receipt.data.row_version });
 
-    for (const { source_alias, folder_class, verified_through } of context.boundaries) {
+    for (const { binding, source_alias, folder_class, verified_through, calendar_window } of context.boundaries) {
       if (source_alias.startsWith("Gmail")) continue; // it announces each message and has no slot
+      if (calendar_window) {
+        const listed = emptyList(binding, "2027-02-12", "09");
+        const list = { ...listed, report: { ...listed.report, window: calendar_window } };
+        expect(await operator.tool("report_calendar", list)).toMatchObject({ code: "COMMITTED", data: { same: 0 } });
+        continue;
+      }
       const covered = await operator.tool("report_coverage", report(folder_class, verified_through, source_alias));
       expect(covered).toMatchObject({ code: "COMMITTED", data: { source_alias, folder_class, open_failures: 0 } });
       expect(covered.readback).toEqual({

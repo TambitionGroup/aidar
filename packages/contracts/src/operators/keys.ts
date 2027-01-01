@@ -20,6 +20,11 @@ const KEY = {
     use: "report_coverage of a slot. policy is policy_digest of get_context, hour is the slot, such as 09.",
     example: { role: "R2", binding: "b-3", folder_class: "inbox", policy: DIGEST, date: "2027-03-13", hour: "09" },
   },
+  calendar: {
+    pattern: "{role}/calendar/{binding}/{policy}/{date}/{hour}/{mode}/{part}",
+    use: "report_calendar. mode is list or check, part the number of the part from 1, also for the answers to missing entries.",
+    example: { role: "R2", binding: "b-5", policy: DIGEST, date: "2027-03-13", hour: "09", mode: "list", part: 1 },
+  },
   event_coverage: {
     pattern: "{role}/coverage/{binding}/{folder_class}/{reference}/{attempt}",
     use: "report_coverage of one message. attempt is 1, or next_attempt of get_context. For a notification that names no message its own reference stands here, with attempt 1.",
@@ -77,15 +82,15 @@ export const LONGEST: Record<string, number> = {
   digest: 16,
 };
 
+/** The parts that a provider names. A character that a key does not allow becomes a tilde, and nothing reads it back. */
+const REFERENCES = ["reference", "event_ref", "attachment"];
+
 export function requestKey(name: KeyName, parts: Record<string, string | number>): string {
   return KEYS[name].pattern.replace(/\{(\w+)\}/g, (_all, part: string) => {
-    const value = String(parts[part] ?? "");
+    const given = String(parts[part] ?? "");
+    const value = REFERENCES.includes(part) ? given.replace(/[^A-Za-z0-9_.:~-]/g, "~") : given;
     // The stroke divides the parts and is allowed in none of them.
     if (!/^[A-Za-z0-9_.:~-]+$/.test(value)) throw new Error(`${name}: ${part} is missing or not allowed`);
     return value.slice(-(LONGEST[part] ?? value.length));
   });
 }
-
-// The reference of an Outlook message ends with =, which no reference in Aidar may hold. No provider uses ~ in one.
-export const storedRef = (ref: string): string => ref.replaceAll("=", "~");
-export const providerRef = (ref: string): string => ref.replaceAll("~", "=");

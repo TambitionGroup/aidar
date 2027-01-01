@@ -28,13 +28,20 @@ export type Role = {
 };
 
 const MAIL_TOOLS = ["get_context", "submit_event", "report_coverage", "close_run", "get_receipt", "get_event"] as const;
+const CALENDAR = [
+  "A calendar is read as a state and not as changes, after the mail, and it never holds up the mail. Take the time, then list every entry in the days of its calendar_window at the provider, with every page and each occurrence of a repeating entry by itself. Send the whole list with report_calendar, at most 100 entries and 60 KB in a part, and fill last only in the last part. read_started_at is the time that you took, the same in every part.",
+  "Send each entry as it stands and leave none out. Write no title of your own, and send no description, guest or dial-in data. Say about_health by the title and the place alone. Send the link only when the provider gives one.",
+  "When you could list only some of the entries, send them with the outcome partial. When you could list nothing, or your tool shows only a series and not its occurrences, call report_coverage for the class calendar with the outcome failed. Call it for a calendar in no other case.",
+  "The answer to the last part names in missing the entries that Aidar holds and the list does not. Look up each one at the provider by its entry_ref, never by its series, and send what you found with mode check, with entry_ref, series_ref and occurrence_on as the answer gave them. Say gone only when the provider says that this entry does not exist or is cancelled. An error, a time limit, a refusal, and the series or another date in its place are cannot_read.",
+  "When the answer to a part of a calendar is lost, send the same part again with the same request_key instead of calling get_receipt, because the receipt does not name the missing entries. When question is true, a person is asked in Aidar. Send nothing more for it.",
+];
 const MAIL_SCOPES = ["aidar.context", "aidar.events.write"] as const;
 const READ =
   "Read each message. When it states a business fact that submit_event has a kind for, submit one event for it. Most messages need none.";
 const RECEIVED =
   "Send source.received_at with every event: the time at which the provider received the message, as the provider states it.";
 const REFERENCE =
-  "A reference holds only letters, digits and _ . : ~ -. Write ~ for = in the reference of a message, and = again when you look for the message.";
+  "Send a reference as the provider gives it, with its equals signs. Only in a request_key write ~ for each character of it that is no letter, digit or _ . : ~ -.";
 const HELD =
   "When an answer is HELD with resend with_received_at, read that time at the provider and send the same event once more with it, under the next revision. After any other HELD do nothing more.";
 const END_FIRST =
@@ -96,9 +103,9 @@ export const ROLES: readonly Role[] = [
     function: "mail_slot",
     purpose: "Read the permitted Outlook folders and the calendars at 15 local slots a day.",
     trigger: "One task every hour. The slots are the hours 08 to 22 in the zone of the person.",
-    tools: MAIL_TOOLS,
+    tools: [...MAIL_TOOLS, "report_calendar"],
     scopes: MAIL_SCOPES,
-    keys: ["mail_event", "mail_mark", "slot_coverage", "closing"],
+    keys: ["mail_event", "mail_mark", "slot_coverage", "calendar", "closing"],
     first:
       "Look at the local hour. Before 08 or after 22 end at once, without a read at the provider and without a call to Aidar.",
     stop: [
@@ -106,10 +113,9 @@ export const ROLES: readonly Role[] = [
       "get_receipt knows the key of the closing of this slot. The slot is done.",
     ],
     steps: [
-      "Work only with the sources of get_context of which every open_messages is null, and there with the folder classes inbox, sent, junk and calendar.",
-      "Before each folder ask get_receipt for the key of its report. When it is known, leave the folder out in this run, whatever its outcome was.",
+      "Work only with the sources of get_context of which every open_messages is null, and there with the folder classes inbox, sent and junk, and with every calendar whose calendar_window is not null.",
+      "Before each folder ask get_receipt for the key of its report. When it is known, leave the folder out in this run, whatever its outcome was. For a calendar ask for the key of part 1 of its list, and for the key of its report. A list that was begun and not ended is not continued. The next slot reads it whole.",
       "Each folder has a position of its own. Read the changes since position. When position is null, or the provider no longer accepts it, read by time from verified_through on, and from start_from on while verified_through is null. A range by time includes the instant at which it starts.",
-      "A calendar that was verified before cannot be continued by time. When its stored position is missing or no longer accepted, report it as partial.",
       READ,
       ...MARKED,
       REFERENCE,
@@ -118,12 +124,13 @@ export const ROLES: readonly Role[] = [
       MASKED,
       END_FIRST,
       "Report each folder in mode range, with the position at which you started, or null when you read by time, and the new position, or null when the provider gave none. Never report a position that you did not use. A message that could not be read makes its folder partial. A folder that fails does not stop the others.",
+      ...CALENDAR,
       "Count each item once: filed record, open item, event entry or no action. Items without an action are counted and not listed.",
       "Never move, delete or mark mail, also in junk.",
       "Close the run with kind mail_slot, the local date and the slot. Never repair a missed slot. The next one covers it.",
     ],
     report: [
-      "Slot, and for each folder whether it was read completely.",
+      "Slot, and for each folder and calendar whether it was read completely.",
       "Counted: filed records, open items, event entries and items without an action.",
       "Closed, or closed with gaps and what is missing, as close_run answered.",
     ],

@@ -605,7 +605,7 @@ test("what waits for a review or a later step is listed and has no schema", () =
   expect(waiting.routes.map((r: { name: string }) => r.name)).toEqual(
     expect.arrayContaining([...["get /api/v1/inbox", "get /api/v1/services", "post /api/v1/account/export"]]),
   );
-  expect(TOOLS.length + waiting.tools.length).toBe(24);
+  expect(TOOLS.length + waiting.tools.length).toBe(26);
 });
 
 describe("the folders of the development threads", () => {

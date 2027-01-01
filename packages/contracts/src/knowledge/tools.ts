@@ -41,4 +41,14 @@ export const knowledgeTools: readonly Tool[] = [
     output: "MailReadClaim",
     empty: "NoMailRead",
   },
+  {
+    name: "report_calendar",
+    title: "Report calendar",
+    kind: "write",
+    scopes: ["aidar.events.write"],
+    description:
+      "One calendar as it stands: every entry in the days of calendar_window of get_context, with every page and each occurrence by itself, at most 100 in a part. The answer to the last part names the entries that Aidar holds and the list does not. Look them up and send what you found with mode check.",
+    input: "ReportCalendarInput",
+    output: "CalendarReceipt",
+  },
 ];

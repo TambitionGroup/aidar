@@ -10,8 +10,9 @@ The Owner approved stage 3 on 1 January 2027. This thread has the side of the ex
 | --- | --- |
 | XO-08 Mail reading on request | Done, with the final migration 0050. Review passed in round 1 of 3 at 741a3ff (L220 to L224 logged), full GitHub run passed at 741a3ff. Neon test project: PASSED, run 53166511154 |
 | XO-04 Brief author and Watch, PA-03 Morning Brief | Done, one delivery, with the final migrations 0051 to 0053. Review passed in round 3 of 3 at e400208 (L225 to L231 logged). On GitHub the full run passed at e400208 and the page tests at 4b841e7, after a correction of their helper. Neon test project: PASSED at a12d2fc, run 53173951869 |
-| XO-02 Mail operators | Done, with the final migrations 0054 and 0055. Review passed in round 2 of 3 and the full GitHub run passed, both at 47e0566. Round 1 at 3a70e58 found one blocker (B22). Neon test project: NOT_RUN |
-| XO-03, XO-05 | Not begun |
+| XO-02 Mail operators | Done, with the final migrations 0054 and 0055. Review passed in round 2 of 3 and the full GitHub run passed, both at 47e0566. Round 1 at 3a70e58 found one blocker (B22). Neon test project: PASSED at b39f285, run 53176805587 |
+| XO-03 Calendar reading | Written, with the provisional migration 0076. Review rounds 1 and 2 of 3 did not pass (B23 and B24, then B25), all three corrected, round 3 is open. Full GitHub run passed at b44b0c7, before B25 was corrected. Waits for PA-02 part A before it joins. Neon test project: NOT_RUN |
+| XO-05 | Not begun |
 
 ### XO-08 Mail reading on request
 
@@ -125,6 +126,66 @@ Logged by the review for the next version, none blocking:
 5. L229: a `close_run` sent before `publish_brief` leaves the Watch at `closed_with_gaps` for the day.
 6. L231: an open item shows its words again only when a person wrote a version of its event. A correction of the item alone does not count yet. It shows less and never more.
 7. L230: `report.record_state` reads `health_subject_id` only. Part A of PA-02 adds `health_also` to tables that it reads, so this is settled when both are joined.
+
+### XO-03 Calendar reading
+
+Built from pull request 2 at 9e58603 (rows A-102 and A-103, log N279 to N282; Data Design 08, Reading a calendar; API 05C; Operator Contracts R2, points 9 and 10). The agenda itself, its rule for a series (N282) and the route that joins two entries come with part D of PA-02, which calls `life.join_target`, `life.take_reading` and `life.follow_dates` of this step.
+
+| Part | Where |
+| --- | --- |
+| One form of a provider reference, whatever the provider does with its equals signs (A-103) | `packages/contracts/src/base.ts`, `knowledge/mail.ts`, `apps/api/src/original.ts` |
+| The lists, the windows, the readings, joining, missing entries, health, `report_calendar` | Migration 0076 |
+| What Home, the sources, the exceptions and the run say about a calendar | Migration 0076, last part |
+| The contract, the key `calendar`, the pack R2 | `packages/contracts/src/knowledge/calendar.ts`, `operators`, written to `integrations/operators` |
+| A simulated calendar and the operator that reads it | `packages/simulators/src/calendar.ts`, `operator.ts` |
+| Tests | `ops/db/test/calendar.db.test.ts`, `calendar-entries.db.test.ts`, `calendar-views.db.test.ts`, `apps/api/test/calendar-run.handler.test.ts` |
+
+Evidence is simulation only. NOT_RUN: a real calendar at either provider, a run that nobody watches, a physical phone.
+
+Choices in the code:
+
+1. References: a tilde is turned back for every provider. No database holds an old row with a tilde. Two references that differ only in `+` and `/` share a key, and the second answers CONFLICT_KEY.
+2. A list that was read before the newest one is accepted and changes nothing. A newer list needs a later slot. Within one list the slot and the window stay the same, no part comes twice, none comes after the last, and the last is not smaller than an earlier part.
+3. A near list is still accepted for one hour after a full one became due. A full list is always accepted.
+4. An entry outside the window, or cancelled and unknown, is counted and not stored.
+5. A new entry stands in Activity only when a complete list ends, the calendar was verified before, and the entry lies on a day that was verified. So the first reading of a calendar does not fill Activity.
+6. The limits for missing entries count every entry that waits, also those that this list has already ended. New entries do not count in the base.
+7. Missing entries are never kept in the receipt. A replay of the last part works them out again, so the operator repeats a lost part and does not ask `get_receipt`. With more than 50 missing the list names none, and the question is raised at once.
+8. A list that a stopped run began is not continued. The next slot reads the calendar from its start.
+9. An occurrence with a known `entry_ref` and another series becomes a new entry and is joined at the last part.
+10. Until XO-05 brings the value that a change was made from, a created entry is joined by title and start.
+11. Without a person for the account the marker is unknown, and the entry is held. The answer of a person stands until the title changes. A marked new event has the domain health, every other personal.
+12. An entry that was open and becomes about health is held with `no_health_right`, and its new words are stored nowhere, until `ops.mark_health` of PA-02 part A can mark the event.
+13. The exception `calendar_held` belongs to the owner and names no entry and no day. `calendar_emptied` asks whether many entries were really removed (log N302 of pull request 2 at 5b6b19e). Its column `detail` has the days, `held`, `listed`, `would_end` and `read_at`, and no word. A second such reading replaces them. A later complete list within the limits closes the line with the reason `replaced`. A near list does not close a question about the days behind it, because it says nothing about them: without this rule a few new entries in the near days would have ended many later ones unasked.
+14. A part holds at most 100 entries and 60 KB, because long Outlook references can pass the limit of a request first.
+15. `report_coverage` takes a calendar only with the outcome failed. Every other outcome comes with the last part of a list, which also writes `slot_outcome`, so a run of the mail slot ends without gaps.
+16. Home counts an entry of several days on each of its days, and leaves out a declined one.
+
+Measured on the local database: a part of 100 entries takes about 0.25 s, the last part of a first list of 1,000 entries 2.0 s, a later one below 0.3 s. The limit is 8 s. PostgreSQL has no statistics for a fresh table and then asks an expensive function for every pair of rows, so the joins first select with cheap comparisons.
+
+Logged for the next version, none blocking as far as this thread can judge:
+
+1. When a series gets a second occurrence on one date and the new one is listed first, the two can change places.
+2. L239: an entry that Aidar holds as open and that becomes about health raises `calendar_held` with `no_health_right` also for a client that has both rights. This ends with the marking of PA-02 part A, and has to be closed before a real calendar is connected.
+3. L240: the pack R2 does not say that `until_day` is sent for a list that was cut at 500 entries.
+4. L241: a reminder that had ended before its entry was gone comes back when the entry is listed again.
+5. L242: entries that the list itself names as cancelled end before the look-ups are counted, so both together can pass the limit of one half.
+
+Review round 1 (1d22cf1, pull request 27, issuecomment-8288088908) did not pass. Corrected:
+
+- B23: a look-up for an earlier list, which came after a newer list had begun or ended partial, ended entries while the question to the person was open. Only the complete list that stands now decides what ends. An answer about an earlier list changes nothing and counts as the same.
+- B24: an entry that stayed after it was gone or cancelled, because an open item, a case or a person needs it, never followed its calendar again. The reading now keeps the earlier values beside `present: false`, so the event, its item and its reminder follow when the entry is listed again.
+- Settled with them, log N302 of pull request 2: a near list that comes after a wider one does not answer the question of the wider one and ends nothing while that question is open.
+
+Review round 2 (b44b0c7, pull request 27, issuecomment-8288322052) closed B23 and B24 and did not pass on one more:
+
+- B25: with a question open, the full list of the next day ended the entries of the day before, which it does not hold, and closed the question. A list now answers the question only when it holds every day of it, from the first to the last.
+- L244, a consequence for the next version: as the list of a later day never holds the first day, no later list ends anything until the person answers or the entries are listed again. Entries that were really removed in the meantime are added to `would_end`, while `held` and `listed` stay those of the reading that asked. The safe side was chosen: Aidar may show an entry too long, and never takes one away unasked.
+
+For other threads:
+
+1. Thread A: the functions above, `ops.health_words`, and the additional key `about` in `last_reading`. `life.entry_marker` and `life.join_listed` read `life.event.health_also` as soon as part A has it.
+2. Thread C: a source has `list_name`, and its calendar class has `near_until`, `full_until` and `full_verified_through`. An exception has the kinds `calendar_held` and `calendar_emptied`, `entries` and the answer `emptied_calendar`, and it closes with `removed_there` or `reading_wrong`. No page is built for them.
 
 ### XO-02 Mail operators
 

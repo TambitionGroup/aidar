@@ -2,6 +2,7 @@
 // the tools from outside and draws nothing at random, so the same mailbox and the same answers give the same calls. It is
 // not evidence about a real AI client, a real mailbox or an unattended run.
 import { CONTRACT, type KeyName, PACK_VERSION, ROLES, requestKey } from "@aidar/contracts";
+import { readCalendar, SimulatedCalendar } from "./calendar.ts";
 
 export type SimulatedMessage = {
   ref: string;
@@ -77,12 +78,14 @@ export class SimulatedFolder {
 
 export type Mailbox = {
   folder(binding: string, folderClass: string): SimulatedFolder;
+  calendar(binding: string): SimulatedCalendar;
   signOut(): void;
   /** How many requests reached the provider. */
   reads(): number;
 };
 export function createMailbox(): Mailbox {
   const folders = new Map<string, SimulatedFolder>();
+  const calendars = new Map<string, SimulatedCalendar>();
   let [requests, signedIn] = [0, true];
   const request = () => {
     requests++;
@@ -94,6 +97,11 @@ export function createMailbox(): Mailbox {
       const folder = folders.get(name) ?? new SimulatedFolder(request);
       folders.set(name, folder);
       return folder;
+    },
+    calendar(binding) {
+      const calendar = calendars.get(binding) ?? new SimulatedCalendar(binding, request);
+      calendars.set(binding, calendar);
+      return calendar;
     },
     signOut() {
       signedIn = false;
@@ -126,7 +134,7 @@ export type Notification = { id: string; binding: string; folder_class: string; 
 export class Stop extends Error {}
 const LOST_ACCESS = ["UNAUTHENTICATED", "DENIED", "CAPABILITY_BLOCKED"];
 const AT_MOST = 10;
-const MAIL = ["inbox", "sent", "junk", "calendar"];
+const MAIL = ["inbox", "sent", "junk"];
 const SLOTS = { first: 8, last: 22 };
 const NOTHING: Counts = { filed_record: 0, open_item: 0, event_entry: 0, no_action: 0 };
 const NO_DELIVERY = {
@@ -190,6 +198,10 @@ export class Run<Needs extends Desk = Setting> {
       answer = (await this.known(input.request_key)) ?? (await this.setting.tools(name, input));
     }
     return this.#checked(answer);
+  }
+  /** Writes once more with the same content when the answer is lost, for a write whose receipt does not hold the answer. */
+  async repeat(name: string, input: { request_key: string; [field: string]: unknown }): Promise<Any> {
+    return this.#checked(await this.setting.tools(name, input).catch(() => this.setting.tools(name, input)));
   }
   /** Asks for the open request. The same key gives the same answer, so a lost one is simply asked for again. */
   async claim(request_key: string): Promise<Any> {
@@ -293,6 +305,8 @@ export function runSlot(setting: Setting): Promise<Report> {
     for (const boundary of run.context.boundaries)
       if (!announced.has(boundary.binding) && MAIL.includes(boundary.folder_class))
         await readFolder(run, boundary, local_time);
+    for (const boundary of run.context.boundaries)
+      if (boundary.calendar_window) await readCalendar(run, boundary, local_time, Stop);
     await run.close("mail_slot", local_time, run.hour);
   });
 }
@@ -310,9 +324,8 @@ async function readFolder(run: Run, boundary: Any, local_time: string): Promise<
   let start_position: string | null = position;
   let read: Read = position ? folder.list({ position }, read_at) : { state: "expired" };
   if (read.state === "expired") {
-    // By time. Older entries of a calendar can have changed, so there this continues nothing that was verified before.
     start_position = null;
-    if (folder_class !== "calendar" || verified_through === null) read = folder.list({ since: start }, read_at);
+    read = folder.list({ since: start }, read_at);
   }
   if (read.state === "signed_out") throw new Stop("signed_out");
 

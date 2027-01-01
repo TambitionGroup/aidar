@@ -1,14 +1,9 @@
-// The address of an original at its provider. A mail reference in Aidar has ~ where the provider has = (operator packs).
-import { providerRef, storedRef } from "@aidar/contracts";
+// The address of an original at its provider, built from the reference as the provider gave it.
 import { expect, it } from "vitest";
 import { originalAddress } from "../src/original.ts";
 
-const OUTLOOK = "AAMkAGE1M2_bs-IAAA=="; // the form of an Outlook message
-
 it("opens a mail by the reference that its provider gave", () => {
-  expect(storedRef(OUTLOOK)).toBe("AAMkAGE1M2_bs-IAAA~~");
-  expect(providerRef(storedRef(OUTLOOK))).toBe(OUTLOOK);
-  expect(originalAddress("outlook", storedRef(OUTLOOK))).toContain("?ItemID=AAMkAGE1M2_bs-IAAA%3D%3D&");
+  expect(originalAddress("outlook", "AAMkAGE1M2/bs+IAAA==")).toContain("?ItemID=AAMkAGE1M2%2Fbs%2BIAAA%3D%3D&");
   expect(originalAddress("gmail", "18c0f2a7b1d3e4f5")).toBe("https://mail.google.com/mail/#all/18c0f2a7b1d3e4f5");
 });
 

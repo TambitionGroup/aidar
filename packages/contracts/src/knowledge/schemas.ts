@@ -20,6 +20,7 @@ import {
   Version,
 } from "../base.ts";
 import { briefSchemas } from "./brief.ts";
+import { calendarSchemas } from "./calendar.ts";
 import { MailReader, mailSchemas } from "./mail.ts";
 import { ruleSchemas } from "./rules.ts";
 
@@ -337,6 +338,7 @@ export const Sources = object({
         ]),
       ),
       allowed_locations: z.array(object({ ...Location, since: Instant })),
+      list_name: Label.nullable().optional().describe("The name of this calendar at the provider, once it was read"),
       folder_classes: z.array(
         object({
           folder_class: FolderClass,
@@ -349,6 +351,9 @@ export const Sources = object({
             .boolean()
             .describe("Older mail that was moved into the folder may be missing, since a position was lost"),
           next_slot: Instant.nullable(),
+          near_until: LocalDate.nullable().optional().describe("Of a calendar: the last day that the last list held"),
+          full_until: LocalDate.nullable().optional().describe("Of a calendar: the last day of the last full list"),
+          full_verified_through: Instant.nullable().optional().describe("When that full list was read"),
         }),
       ),
       limited: z.boolean().describe("An Inbox works and knowledge is off"),
@@ -464,6 +469,7 @@ export const UploadedItem = object({
 
 export const knowledgeSchemas = {
   ...briefSchemas,
+  ...calendarSchemas,
   ...mailSchemas,
   ...ruleSchemas,
   BriefRequest,

@@ -7,6 +7,7 @@
     "./neon-http": "./src/neon-http.ts",
     "./identity": "./src/identity.ts",
     "./drive": "./src/drive.ts",
+    "./calendar": "./src/calendar.ts",
     "./operator": "./src/operator.ts",
     "./brief-author": "./src/brief-author.ts",
     "./routine": "./src/routine.ts"

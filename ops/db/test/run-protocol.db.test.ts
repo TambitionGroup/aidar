@@ -2,6 +2,7 @@
 // "Write without read" rule 6, 08 "Who writes a coverage row", API 07 get_context, report_coverage and close_run).
 import { createHash, randomUUID } from "node:crypto";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { emptyList } from "./calendar-run.ts";
 import { type Actor, idOf, put } from "./seed.ts";
 import { type Places, seedSources } from "./slice-seed.ts";
 import { callApi, connectClient, everybody, keepSessions, useDatabase } from "./suite.ts";
@@ -53,12 +54,8 @@ const range = (start: string | null, change: object = {}) =>
     report: { mode: "range", start_position: null, end_position: "p-1" },
     ...change,
   });
-/** The report of the calendar, whose changes since the stored position are complete. */
-const calendar = (start_position: string | null = "c-0", change: object = {}) =>
-  range(THROUGH, {
-    ...{ source_alias: CALENDAR, folder_class: "calendar" },
-    ...{ report: { mode: "range", start_position, end_position: "c-1" }, ...change },
-  });
+/** The calendar was listed to its end for the slot of 09:00. */
+const calendar = () => write("report_calendar", emptyList(id("SRC-A-CAL"), "2027-02-12", "09"));
 const close = (kind = "mail_slot", local_time: string | null = "09:00") =>
   write("close_run", {
     request_key: randomUUID(),
@@ -87,7 +84,7 @@ beforeEach(async () => {
   await db.admin.query(
     `update source.coverage set verified_through = case mode when 'slot' then $1::timestamptz end, range_marker = case folder_class when 'calendar' then 'c-0' end,
        last_outcome = case when mode in ('slot', 'event') then 'completed' end, last_outcome_at = $1, open_failures = 0,
-       slots_from = $2, moved_mail_unknown = false, unbroken_since = null where folder_class not like 'drive%'`,
+       listing = null, slots_from = $2, moved_mail_unknown = false, unbroken_since = null where folder_class not like 'drive%'`,
     [THROUGH, BEGAN],
   );
 });
@@ -229,12 +226,6 @@ describe("a later range", () => {
     await range("2027-02-12T08:30:00-05:00");
     await range(THROUGH, { report: { mode: "range", start_position: "p-9", end_position: "p-10" } });
     expect([await moved(OUTLOOK), (await boundary(OUTLOOK)).position]).toEqual([false, "p-0"]);
-  });
-  it("of a calendar moves the boundary from the stored position only", async () => {
-    await calendar(null);
-    expect(await moved(CALENDAR, "calendar")).toBe(false);
-    await calendar();
-    expect(await moved(CALENDAR, "calendar")).toBe(true);
   });
 });
 

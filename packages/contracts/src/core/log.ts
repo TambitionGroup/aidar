@@ -182,11 +182,12 @@ const exceptionLine = object({
     .regex(/^[a-z_.]{1,100}$/)
     .nullable(),
   answer: z
-    .enum(["close", "waiting_amount", "location"])
+    .enum(["close", "waiting_amount", "location", "emptied_calendar"])
     .nullable()
     .describe(
-      "close: POST /exceptions/{id}/closure. waiting_amount: on the event. location: on the source. Null: none is asked",
+      "close: POST /exceptions/{id}/closure. waiting_amount: on the event. location: on the source. emptied_calendar: the closure with removed_there or reading_wrong. Null: none is asked",
     ),
+  entries: Total.nullable().optional().describe("Of an emptied calendar: how many entries would end"),
   closed: object({ at: Instant, reason: Word, by_person: z.boolean(), note: Text.nullable() }).nullable(),
 });
 export const ACTIVITY_GROUPS = ["runs", "exceptions", "receipts", "audit", "counted_at_once"] as const;

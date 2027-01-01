@@ -45,6 +45,10 @@
       "reason": "Added by the step that builds it"
     },
     {
+      "name": "report_tasks",
+      "reason": "Added by the step that builds it"
+    },
+    {
       "name": "submit_health_revision",
       "reason": "Added by the step that builds it"
     },

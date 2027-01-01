@@ -250,7 +250,7 @@ describe("the state of the sources", () => {
       },
     ]);
     await db.admin.query(
-      `update source.coverage set verified_through = '2027-04-12T08:10:00-04:00', last_outcome = 'completed' where ${row}`,
+      `update source.coverage set verified_through = '2027-04-12T08:10:00-04:00', last_outcome = 'completed', near_until = '2027-05-12' where ${row}`,
       [mail()],
     );
     const whole = await home();

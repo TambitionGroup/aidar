@@ -21,6 +21,7 @@ import {
   Provider,
   Readback,
   ReadRequestId,
+  Reference,
   RequestKey,
   Text,
   Total,
@@ -30,6 +31,7 @@ import {
   Zone,
 } from "../base.ts";
 import { BriefWork, HomeBrief, HomeMonitors, MonitorStates } from "../knowledge/brief.ts";
+import { CalendarLists, CalendarWindow } from "../knowledge/calendar.ts";
 import { MailButtons } from "../knowledge/mail.ts";
 import { GivenRules } from "../knowledge/rules.ts";
 import { SCOPES } from "../tools.ts";
@@ -374,7 +376,19 @@ export const Attention = object({
 });
 export const CloseExceptionInput = object({
   expected_version: Version,
-  reason: z.enum(["handled_elsewhere", "not_urgent", "filed_by_hand", "not_needed", "no_mark_in_source", "not_health"]),
+  reason: z
+    .enum([
+      ...([
+        "handled_elsewhere",
+        "not_urgent",
+        "filed_by_hand",
+        "not_needed",
+        "no_mark_in_source",
+        "not_health",
+      ] as const),
+      ...(["removed_there", "reading_wrong"] as const),
+    ])
+    .describe("removed_there and reading_wrong answer an emptied calendar, and only that"),
   note: Text.optional(),
   sender_counts: z
     .boolean()
@@ -419,13 +433,13 @@ export const SubmitEventInput = object({
   request_key: RequestKey,
   source: object({
     binding: Id,
-    message_ref: Id,
+    message_ref: Reference,
     revision: Id,
     received_at: Instant.optional().describe(
       "When the provider received this message, as the provider states it. For mail only: Aidar knows the time of a file. " +
         "Without it another amount is held, because the later one is not known.",
     ),
-    attachment_ref: Id.optional().describe(
+    attachment_ref: Reference.optional().describe(
       "For mail only: the reference of the attachment in which the fact or the mark stands",
     ),
   }),
@@ -577,7 +591,7 @@ const Missing = object({
   binding: Id,
   source_alias: Label,
   folder_class: FolderClass,
-  message_ref: Id.nullable().describe("A message of an event source that was not read. Null for a whole folder"),
+  message_ref: Reference.nullable().describe("A message of an event source that was not read. Null for a whole folder"),
 });
 export const Receipt = object({
   receipt_id: Id,
@@ -588,9 +602,19 @@ export const Receipt = object({
   result: z
     .record(
       z.string(),
-      z.union([z.string(), z.number(), z.boolean(), z.null(), z.array(Missing).max(50), MonitorStates]),
+      z.union([
+        z.string(),
+        z.number(),
+        z.boolean(),
+        z.null(),
+        z.array(Missing).max(50),
+        MonitorStates,
+        ...CalendarLists,
+      ]),
     )
-    .describe("Identifiers, version and disposition, what a run has not read, and the monitor states of a brief"),
+    .describe(
+      "Identifiers, version and disposition, what a run has not read, the monitor states of a brief, and what a part of a calendar left out",
+    ),
 });
 
 // MCP inputs and results
@@ -619,13 +643,17 @@ export const Context = object({
         source_alias: Label,
         folder_class: FolderClass,
         verified_through: Instant.nullable(),
-        position: Id.nullable(),
+        position: Reference.nullable(),
         start_from: Instant.nullable().describe("Where the first range starts, while nothing was verified"),
         last_outcome: Outcome.nullable(),
         open_messages: OpenMessages,
         open_triggers: Total.nullable().describe(
           "Notifications whose message is not known. While it is above 0, read the range from position on. Null as above",
         ),
+        calendar_window: CalendarWindow.nullable().describe(
+          "The days to list with report_calendar. Null for no calendar",
+        ),
+        list_ref: Reference.nullable().describe("The calendar that this source reads, once it was read"),
       }),
     )
     .describe("Last verified boundary per source and folder class"),
@@ -647,7 +675,7 @@ export const ReportCoverageInput = object({
   folder_class: FolderClass,
   trigger: z.union([
     object({ slot: object({ local_date: LocalDate, local_time: LocalTime }) }),
-    object({ event_ref: Id }),
+    object({ event_ref: Reference }),
   ]),
   read_at: Instant,
   interval: object({ start: Instant, end: Instant }).nullable(),
@@ -657,19 +685,23 @@ export const ReportCoverageInput = object({
       read_started_at: Instant.describe(
         "When the reading began. Take the end of the range before that. What comes in later belongs to the next range",
       ),
-      start_position: Id.nullable().describe(
+      start_position: Reference.nullable().describe(
         "The stored position, when the read started there. Null for a read by time",
       ),
-      end_position: Id.nullable().describe("Null when the provider gave none. The next range is then read by time"),
+      end_position: Reference.nullable().describe(
+        "Null when the provider gave none. The next range is then read by time",
+      ),
     }),
     object({
       mode: z.literal("message"),
-      message_ref: Id,
+      message_ref: Reference,
       attempt: Attempt.describe("1, or next_attempt of get_context for a message that was not read before"),
     }),
     object({
       mode: z.literal("message"),
-      trigger_ref: Id.describe("The notification, when its message cannot be found out. Only with the outcome held"),
+      trigger_ref: Reference.describe(
+        "The notification, when its message cannot be found out. Only with the outcome held",
+      ),
     }),
   ]),
   counts: object({ filed_record: Total, open_item: Total, event_entry: Total, no_action: Total }),
