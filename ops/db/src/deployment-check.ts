@@ -23,6 +23,105 @@ const MARKER_WRITES = ["ops.tenant_clock marked_seq"];
 /** The three functions of aidar_closer, which owns nothing else. They end what rests on a source (Data Design 04). */
 export const CLOSER_FUNCTIONS = ["source.withdraw", "source.end_folders", "source.count_evidence"];
 
+/**
+ * What aidar_closer may do, and it has one workspace, that of the signed context: table, right and columns. Each table has
+ * a policy to read, and one to change whose new row is an end.
+ */
+const CLOSER_RIGHTS = [
+  "source.connection SELECT tenant_id connection_id owner_account_id state row_version row_xid",
+  "source.connection UPDATE row_version",
+  "source.scope_rule SELECT tenant_id connection_id drive_binding_id kind drive_ref target_ref ended_at",
+  "source.scope_rule UPDATE ended_at",
+  "source.drive_binding SELECT tenant_id connection_id drive_binding_id drive_ref root_item_ref root_chain root_gone_at stopped_by state knowledge_enabled",
+  "source.drive_binding UPDATE state knowledge_enabled",
+  "source.folder_binding SELECT tenant_id connection_id drive_binding_id state",
+  "source.folder_binding UPDATE state state_since",
+  "source.drive_item SELECT tenant_id connection_id drive_item_id drive_binding_id drive_ref native_item_ref kind parent_ref removed_at last_seen_at",
+  "source.drive_item UPDATE last_seen_at",
+  "source.item_revision SELECT tenant_id item_revision_id drive_item_id",
+  "source.evidence SELECT tenant_id connection_id item_revision_id availability",
+  "source.evidence UPDATE availability",
+  "source.scan_checkpoint SELECT tenant_id drive_binding_id run_id",
+  "source.scan_checkpoint UPDATE cursor folder_ref waiting run_id started_at last_outcome last_outcome_at verified_at",
+  "source.coverage SELECT tenant_id connection_id folder_class mode",
+  "source.coverage UPDATE mode slot_times slots_from verified_through last_outcome last_outcome_at",
+  "ops.run SELECT tenant_id run_id",
+  "ops.run UPDATE ended_at status",
+  "ops.exception SELECT tenant_id kind object_id state",
+  "ops.exception UPDATE state closed_at closed_reason",
+];
+const CLOSER_ENDS: Record<string, string> = {
+  "source.connection": "(state = ANY (ARRAY['disconnected'::text, 'removed'::text]))",
+  "source.scope_rule": "(ended_at IS NOT NULL)",
+  "source.drive_binding": "(state = 'removed'::text) AND (NOT knowledge_enabled)",
+  "source.folder_binding": "(state = 'removed'::text)",
+  "source.drive_item": "(last_seen_at IS NULL)",
+  "source.evidence": "(availability = ANY (ARRAY['revoked'::text, 'suppressed'::text]))",
+  "source.scan_checkpoint": "(run_id IS NULL)",
+  "source.coverage": "(mode = 'not_connected'::text)",
+  "ops.run": "(ended_at IS NOT NULL)",
+  "ops.exception": "(state = 'resolved'::text)",
+};
+
+/**
+ * What aidar_ctx may do outside the schemas access and family, which are its own work: for the access list of a job, the
+ * gaps of a run, the order of the sweeps, the uploads, the jobs and their lines, receipts, audit rows and the clock. A star is every column.
+ */
+const CONTEXT_RIGHTS = [
+  "source.connection SELECT tenant_id connection_id owner_account_id kind state health_subject_id",
+  "source.coverage SELECT tenant_id connection_id folder_class mode slot_times slots_from verified_through slot_outcome slot_outcome_at open_failures",
+  "source.drive_binding SELECT tenant_id drive_binding_id connection_id state knowledge_enabled",
+  "source.folder_binding SELECT tenant_id drive_binding_id state",
+  "source.scan_checkpoint SELECT tenant_id drive_binding_id turn_at",
+  "source.upload SELECT tenant_id upload_id account_id folder_binding_id state encrypted_address key_no expires_at",
+  "source.upload UPDATE state encrypted_address key_no ended_at",
+  "ops.exception INSERT tenant_id kind object_kind object_id reason next_action owner_account_id health_subject_id",
+  "ops.exception SELECT tenant_id kind object_kind object_id state",
+  "ops.exception UPDATE state closed_at closed_reason",
+  "ops.job SELECT *",
+  "ops.job INSERT tenant_id kind object_id account_id scope due_at grant_epoch recurring",
+  "ops.job UPDATE due_at state attempt lease_verifier lease_generation lease_expires_at grant_epoch error_class",
+  "ops.receipt SELECT *",
+  "ops.receipt INSERT *",
+  "ops.audit_event INSERT *",
+  "ops.revocation_journal INSERT *",
+  "ops.tombstone INSERT *",
+  "ops.tenant_clock SELECT *",
+  "ops.tenant_clock INSERT *",
+  "ops.tenant_clock UPDATE change_seq changed_at",
+];
+const IN_THIS_WORKSPACE = "(tenant_id = ( SELECT access.ctx_tenant() AS ctx_tenant))";
+const OF_A_FAILED_JOB = "((kind = 'job_failed'::text) AND (object_kind = 'job'::text))";
+
+/** The policies of the two on these tables: table, name, command, and the rule for the old and for the new row. */
+const SOURCE_POLICIES: string[][] = [
+  ...[...new Set(CLOSER_RIGHTS.map((right) => right.split(" ")[0] as string))].map((table) => [
+    ...["aidar_closer", table, "closer_read", "r"],
+    ...[IN_THIS_WORKSPACE, "-"],
+  ]),
+  ...Object.entries(CLOSER_ENDS).map(([table, end]) => [
+    ...["aidar_closer", table, "closer_end", "w"],
+    ...[IN_THIS_WORKSPACE, `(${IN_THIS_WORKSPACE} AND ${end})`],
+  ]),
+  ...["connection", "drive_binding"].map((t) => ["aidar_ctx", `source.${t}`, "ctx_read", "r", "true", "-"]),
+  ...["folder_binding", "scan_checkpoint"].map((t) => [
+    ...["aidar_ctx", `source.${t}`, "ctx_read", "r"],
+    ...["(( SELECT access.ctx_kind() AS ctx_kind) = 'job_service'::text)", "-"],
+  ]),
+  ["aidar_ctx", "source.coverage", "ctx_read", "r", IN_THIS_WORKSPACE, "-"],
+  ["aidar_ctx", "source.upload", "ctx_read", "r", "true", "-"],
+  ["aidar_ctx", "source.upload", "ctx_end", "w", "true", "(state = 'expired'::text)"],
+  ["aidar_ctx", "ops.exception", "ctx_read", "r", OF_A_FAILED_JOB, "-"],
+  [
+    ...["aidar_ctx", "ops.exception", "ctx_end", "w"],
+    ...[OF_A_FAILED_JOB, OF_A_FAILED_JOB.replace(/\)$/, " AND (state = 'resolved'::text))")],
+  ],
+  [
+    ...["aidar_ctx", "ops.exception", "ctx_failed", "a"],
+    ...["-", OF_A_FAILED_JOB.replace(/\)$/, " AND (state = 'open'::text))")],
+  ],
+];
+
 /** The only tables with a workspace whose rows a closure leaves: states and times, and no content. */
 export const KEPT_BY_A_CLOSURE = ["access.tenant", "access.closure_request", "ops.revocation_journal"];
 
@@ -105,7 +204,7 @@ export const CONTROL_POLICIES = new Set([
   ),
   "ops.job ctx_read aidar_ctx r",
   "ops.job ctx_update aidar_ctx w",
-  // What the owner of a source ends is ended for every row. The policies for a change allow nothing but an end.
+  // Until 0059 aidar_ctx ended what rests on a source. From there on aidar_closer does, and aidar_ctx keeps five of these.
   ...[
     "connection",
     "scope_rule",
@@ -137,8 +236,7 @@ export const CONTROL_POLICIES = new Set([
     `family.${t} ctx_insert aidar_ctx a`,
     `family.${t} ctx_update aidar_ctx w`,
   ]),
-  "source.connection ctx_read aidar_ctx r",
-  "source.coverage ctx_read aidar_ctx r",
+  ...SOURCE_POLICIES.map(([role, table, name, command]) => `${table} ${name} ${role} ${command}`),
   // The closure of a workspace: its request, and what ends with it. Each is bound to the job of this closure.
   ...["ctx_read aidar_ctx r", "ctx_request aidar_ctx a", "ctx_cancel aidar_ctx w", "ctx_begin aidar_ctx w"].map(
     (policy) => `access.closure_request ${policy}`,
@@ -480,6 +578,40 @@ const CHECKS: Check[] = [
       select t.name::text, 'aidar_app may change the marker of a row: ' || a.attname from t join pg_attribute a on a.attrelid = t.name and not a.attisdropped
         where a.attname in ('health_subject_id', 'health_also', 'health_taken', 'key_row') and has_column_privilege('aidar_app', t.name, a.attnum, 'UPDATE')`,
     values: () => [MARKER_READS, MARKER_WRITES],
+  },
+  {
+    id: "source-rights",
+    stages: ["release"],
+    needs: "closer",
+    sql: `with c as materialized (select c.oid, c.oid::regclass::text as name, n.nspname from pg_class c join (${NAMESPACES}) n on n.oid = c.relnamespace
+          where c.relkind in ('r', 'p')),
+        told as materialized (select x[1] as role, x[2] as name, x[3] as verb, x[4:] as columns from (select string_to_array(t, ' ') as x from unnest($1::text[]) t) s)
+      select c.name as object, r.role || case when has_column_privilege(r.role, c.oid, a.attnum, v.verb) then ' may ' else ' cannot ' end || v.verb || ' ' || a.attname as detail
+        from c cross join (values ('aidar_closer'), ('aidar_ctx')) r (role) cross join (values ('SELECT'), ('INSERT'), ('UPDATE')) v (verb)
+          join pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+        where (r.role = 'aidar_closer' or c.nspname not in ('access', 'family'))
+          and has_column_privilege(r.role, c.oid, a.attnum, v.verb) <> exists (select 1 from told t where t.role = r.role and t.name = c.name and t.verb = v.verb
+            and (a.attname = any (t.columns) or '*' = any (t.columns)))
+      union all
+      select c.name, r.role || ' may ' || p from c cross join (values ('aidar_closer'), ('aidar_ctx')) r (role), unnest(array['DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p
+        where (r.role = 'aidar_closer' or c.nspname not in ('access', 'family')) and has_table_privilege(r.role, c.oid, p)
+      union all
+      select t.name, t.role || ' has a right on a table that is not there' from told t where not exists (select 1 from c where c.name = t.name)
+      union all
+      select distinct c.name, 'aidar_closer cannot run ' || f from c, ops.row_functions(c.oid) f
+        where exists (select 1 from told t where t.role = 'aidar_closer' and t.name = c.name and t.verb = 'UPDATE') and not has_function_privilege('aidar_closer', f, 'EXECUTE')
+      union all
+      select c.name, 'the policy ' || p.polname || ' is not the one of the design' from pg_policy p join c on c.oid = p.polrelid
+        where (p.polroles = array['aidar_closer'::regrole::oid] or p.polroles = array['aidar_ctx'::regrole::oid] and (c.nspname = 'source' or c.name = 'ops.exception'))
+          and not exists (select 1 from jsonb_array_elements($2::jsonb) w where w = jsonb_build_array(pg_get_userbyid(p.polroles[1]), c.name, p.polname, p.polcmd,
+            coalesce(pg_get_expr(p.polqual, p.polrelid), '-'), coalesce(pg_get_expr(p.polwithcheck, p.polrelid), '-')))`,
+    values: () => [
+      [
+        ...CLOSER_RIGHTS.map((right) => `aidar_closer ${right}`),
+        ...CONTEXT_RIGHTS.map((right) => `aidar_ctx ${right}`),
+      ],
+      JSON.stringify(SOURCE_POLICIES),
+    ],
   },
   {
     id: "credential-columns",

@@ -64,8 +64,14 @@ const stored = async (ref: string) =>
     )
   ).rows;
 const ONCE = { revision_ref: "r1", revision_no: 1, current: true, parent_ref: ROOT, evidence: 1, receipts: 1 };
+/** What the owner of the source does. */
 const end = (table: string, key: string, state: string) =>
-  db.admin.query(`update source.${table} set state = $2 where ${table}_id = $1`, [id(key), state]);
+  asPrincipal(
+    db.app,
+    ["user", a.session, "rest:changeSource"],
+    () => db.app.query(`update source.${table} set state = $2 where ${table}_id = $1`, [id(key), state]),
+    "commit",
+  );
 
 beforeAll(async () => {
   [a, b] = [db.seed.actors["U-A1"] as Actor, db.seed.actors["U-B1"] as Actor];
