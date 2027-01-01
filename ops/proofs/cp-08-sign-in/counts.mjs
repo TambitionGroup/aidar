@@ -28,8 +28,15 @@ try {
     `select action || ' ' || outcome || coalesce(' ' || reason_code, '') as name, count(*)::int as n
      from ops.audit_event group by 1 order by 1`,
   );
+  const times = await c.query(
+    `select to_char(a.occurred_at at time zone 'UTC', 'HH24:MI:SS') || ' ' || a.action || ' ' ||
+            case when i.issuer = 'https://accounts.google.com' then 'google' else 'microsoft' end as line
+     from ops.audit_event a join access.identity i on i.account_id = a.actor
+     where a.action in ('sign_in', 'sign_out') order by a.occurred_at desc limit 12`,
+  );
   const said = [...Object.entries(rows[0]), ...audit.rows.map((row) => [`audit ${row.name}`, row.n])];
   console.log(said.map(([name, n]) => `${name} ${n}`).join(", "));
+  console.log(`UTC: ${times.rows.map((row) => row.line).join(", ")}`);
 } catch (error) {
   console.log(`database error ${error.code ?? "without a code"}`);
   process.exitCode = 1;

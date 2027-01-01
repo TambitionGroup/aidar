@@ -349,6 +349,20 @@ async function accessList(account, origin) {
   record("access list as the Worker reads it", status, `${found[1]} valid entries, ${found[2]} invalid`);
 }
 
+/** A list that was entered as plain text can be counted by provider. Its entries are not printed. */
+function listOf(bindings) {
+  const list = bindings.find((b) => b.name === "ALLOWED_USERS");
+  if (list?.type !== "plain_text") return `list is ${list?.type ?? "missing"}`;
+  const entries = list.text
+    .split(/[\n,;]/)
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+  const count = (form) => entries.filter((entry) => form.test(entry)).length;
+  const google = count(/^google:[A-Za-z0-9_-]{1,255}$/);
+  const microsoft = count(/^microsoft:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}:[A-Za-z0-9_-]{1,255}$/i);
+  return `google ${google}, microsoft ${microsoft}, other text ${entries.length - google - microsoft}`;
+}
+
 /** When a setting was changed last, and whether each one is still a secret. Values are neither asked for nor printed. */
 async function settings(account) {
   const { bindings = [] } = await cfOk(`/accounts/${account}/workers/scripts/${SCRIPT}/settings`);
@@ -373,22 +387,13 @@ async function settings(account) {
     other ? `${other} with another name` : "",
   ];
   record("settings: all there, all secret", good ? "PASSED" : "BLOCKED", detail.filter(Boolean).join("; "));
-  // A list that was entered as plain text can be counted by provider. Its entries are not printed.
-  const list = bindings.find((b) => b.name === "ALLOWED_USERS" && b.type === "plain_text")?.text;
-  if (list !== undefined) {
-    const entries = list
-      .split(/[\n,;]/)
-      .map((entry) => entry.trim())
-      .filter(Boolean);
-    const count = (form) => entries.filter((entry) => form.test(entry)).length;
-    const google = count(/^google:[A-Za-z0-9_-]{1,255}$/);
-    const microsoft = count(/^microsoft:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}:[A-Za-z0-9_-]{1,255}$/i);
-    const rest = entries.length - google - microsoft;
-    record("access list by provider", "PASSED", `google ${google}, microsoft ${microsoft}, other text ${rest}`);
-  }
   const { deployments = [] } = await cfOk(`/accounts/${account}/workers/scripts/${SCRIPT}/deployments`);
-  const last = deployments.slice(0, 5).map((d) => d.created_on.slice(0, 19));
-  record("last deployments", "PASSED", `${deployments.length}, newest ${last.join(", ")}`);
+  const lines = [];
+  for (const { created_on, versions } of deployments.slice(0, 8)) {
+    const version = await cfOk(`/accounts/${account}/workers/scripts/${SCRIPT}/versions/${versions[0].version_id}`);
+    lines.push(`${created_on.slice(0, 19)} ${listOf(version.resources?.bindings ?? [])}`);
+  }
+  record("last deployments and their access list", "PASSED", `${deployments.length} in all; ${lines.join("; ")}`);
 }
 
 async function cpu(account) {
