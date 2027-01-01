@@ -1,6 +1,6 @@
 // SCR-INBOX (UX 21.1): where a file goes, what came in this week, what waits and for whom. An original goes to the drive
 // of the person and never into the store of Aidar (BOX-01 to BOX-05).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PartsBar } from "../changes.tsx";
 import { formatDay } from "../format.ts";
 import { Icon } from "../icons.tsx";
@@ -48,6 +48,17 @@ function useLookOnce({ value, loading }: { value?: Inbox | undefined; loading?: 
   return looking;
 }
 
+/** Asks the list again when an upload arrived while it was on the screen. */
+function useArrivals(path: string) {
+  const { store, uploads } = useApp();
+  const receipt = useSyncExternalStore(uploads.subscribe, () => uploads.get()?.receipt ?? null);
+  const known = useRef(receipt);
+  useEffect(() => {
+    if (receipt && receipt !== known.current) void store.open({ path });
+    known.current = receipt;
+  }, [store, receipt, path]);
+}
+
 export function InboxScreen({ group }: { group: InboxGroup }) {
   const { text, place } = useApp();
   const { t } = text;
@@ -55,6 +66,7 @@ export function InboxScreen({ group }: { group: InboxGroup }) {
   const answer = useAnswer<Inbox>({ path });
   const more = useMore<Inbox>(path);
   const looking = useLookOnce(answer, { path });
+  useArrivals(path);
   return (
     <Answered
       answer={answer}
@@ -103,7 +115,7 @@ export function InboxScreen({ group }: { group: InboxGroup }) {
             </Panel>
             <Panel title={t("add_title")}>
               <p>{t("add_about")}</p>
-              <AddRecord shown={null} />
+              <AddRecord shown={{ path }} />
             </Panel>
           </>
         );

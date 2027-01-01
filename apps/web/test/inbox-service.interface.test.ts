@@ -143,7 +143,48 @@ describe("a file from the phone", () => {
     expect(after[1]?.range).toBe(`bytes ${(sent - 1) * 8 * MB}-${Math.min(sent * 8, 17) * MB - 1}/${17 * MB}`);
   });
 
-  it("goes on while another page of Aidar is open, and is forgotten when the person gives up", async () => {
+  it("takes nothing away that the person types meanwhile", async () => {
+    const { context, page } = await opened();
+    let go = () => {};
+    const until = new Promise<void>((done) => {
+      go = done;
+    });
+    await context.route("**/api/v1/uploads/*/complete", async (route) => {
+      await until;
+      await route.continue();
+    });
+    await choose(page, "Meanwhile.pdf", 700);
+    await button(page, "Upload").tap();
+    await page.getByText("Aidar checks that it arrived").waitFor();
+    await button(page, "Add a record").tap();
+    await field(page, "What is it?").selectOption({ label: "Expense" });
+    await field(page, "What").fill("Winter tyres");
+    const arrived = page.waitForResponse((response) => response.url().endsWith("/complete"));
+    go();
+    await arrived;
+    await page.getByText("arrived and was verified").waitFor({ state: "attached" });
+    await settled(page);
+    expect(await field(page, "What").inputValue()).toBe("Winter tyres");
+    expect(await waiting(page)).toContain("Meanwhile.pdf Personal Only you see it");
+  });
+
+  it("is gone with the session: nothing of it stays for the next person of this phone", async () => {
+    const { page } = await opened();
+    lose = 1;
+    await choose(page, "Private.pdf", 1000);
+    await button(page, "Upload").tap();
+    await page.getByText("Private.pdf was interrupted").waitFor();
+    await page.context().clearCookies();
+    await button(page, "Check now").tap();
+    await page.getByRole("heading", { name: "Inbox" }).waitFor({ state: "detached" });
+    expect(await textOf(page)).not.toContain("Private.pdf");
+    const before = puts.length;
+    await page.evaluate(() => dispatchEvent(new Event("online")));
+    await settled(page);
+    expect(puts.length).toBe(before);
+  });
+
+  it("is still there after another page of Aidar, and is forgotten when the person gives up", async () => {
     const { page } = await opened();
     lose = 1;
     await choose(page, "Left.pdf", 1000);

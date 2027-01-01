@@ -122,11 +122,12 @@ export function createUploads(store: Store) {
     }
     set({ phase: "checking", sent: file.size, refused: null });
     const path = `/api/v1/uploads/${encodeURIComponent(session.id)}/complete`;
-    const stored = await store.send<UploadedItem>(path, { provider_ref: reference }, null);
+    // No screen asked for this answer, so it takes none away: the person may be typing on one of them.
+    const stored = await store.change<{ data: UploadedItem }>(path, { provider_ref: reference }, "POST");
     if (gone() || !stored) return;
     if ("failure" in stored) return stopWith(stored);
     [session, held, reference] = [null, null, null];
-    set({ phase: "arrived", receipt: stored.value });
+    set({ phase: "arrived", receipt: stored.value.data });
   }
   function stopWith(refused: Refused): void {
     const again = isUnsure(refused.failure);
