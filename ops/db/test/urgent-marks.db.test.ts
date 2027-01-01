@@ -180,6 +180,16 @@ describe("a mark that finds no person", () => {
     await asClinical(async () => expect(await send({ message: "m-whose" })).toMatchObject(held("owner_needed")));
     expect([await notices(), (await lines()).length]).toEqual([[], 1]);
   });
+  it("waits for the owner also when that mail was marked as health, because nobody said that the mark is theirs", async () => {
+    await asClinical(async () => {
+      await send({ message: "m-marked" });
+      await db.admin.query("update source.evidence set health_subject_id = $1 where message_ref = 'm-marked'", [
+        a.self,
+      ]);
+      expect(await send({ message: "m-marked" })).toMatchObject(held("owner_needed"));
+    });
+    expect([await notices(), (await lines()).length]).toEqual([[], 1]);
+  });
   it("waits for the owner when it is about a vehicle, because the payload names none", async () => {
     const vehicle = mark({ kind: "vehicle_safety" });
     expect(await send({ mark: vehicle })).toMatchObject(held("owner_needed"));
@@ -307,6 +317,12 @@ describe("a mark in a document of a folder", () => {
         await send({ ...file, revision: "2", mark: given }),
       ]);
       expect([one, two]).toMatchObject([NOTED, NOTED]);
+      // The notice of the first revision is taken away, as if that one had never been read: it then comes late.
+      await db.admin.query("update life.urgent_notice set notice_key = 'other' where notice_id = $1", [
+        one.data.notice_id,
+      ]);
+      const late = await asClinical(() => send({ ...file, revision: "1", mark: given }));
+      expect(late.data.notice_id).toBe(two.data.notice_id);
       const stored = await notices();
       expect(stored.map((n) => [n.notice_id, n.state, n.marked_by_kind, n.marked_by_name])).toEqual(
         expect.arrayContaining([
@@ -414,6 +430,24 @@ describe("a sender whose marks do not count", () => {
     expect((await mute(SENDER, { reason: "no_mark_in_source" })).outcome).toBe("committed");
     expect((await mute("b@other.example", { sender_counts: true })).outcome).toBe("committed");
     expect((await mutedOf("SRC-A-GMAIL")).map((one: Any) => one.domain)).toEqual(["news.example"]);
+  });
+  it("is no question to somebody who may not write the health that the mailbox belongs to", async () => {
+    await send({ message: "m-other" });
+    const [line] = await lines();
+    const bind = (subject: string | null) =>
+      db.admin.query("update source.connection set health_subject_id = $2 where connection_id = $1", [
+        id("SRC-A-GMAIL"),
+        subject,
+      ]);
+    await bind(db.seed.subjects["S-A4"] as string);
+    try {
+      expect(await close(line.exception_id, { sender_counts: false })).toEqual(
+        invalid(["sender_counts"], "issue.not_allowed"),
+      );
+    } finally {
+      await bind(null);
+    }
+    expect((await close(line.exception_id, { sender_counts: false })).outcome).toBe("committed");
   });
   it("is one of at most 200, and nothing is closed by the call that would add one more", async () => {
     await db.admin.query(

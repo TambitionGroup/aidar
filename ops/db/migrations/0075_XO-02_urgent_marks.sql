@@ -275,8 +275,8 @@ select ops.swap_text('api.submit_event(jsonb)', $was$<> 'unchanged'$was$, $now$n
 select ops.swap_text('api.close_exception(jsonb)', $was$  update ops.exception e set state = 'resolved', closed_at = coalesce$was$, $now$  if p ->> 'sender_counts' is not null then
     if x.sender_key is null or p ->> 'reason' not in ('not_urgent', 'no_mark_in_source') then return ops.issue('["sender_counts"]', 'issue.not_allowed'); end if;
     if not (p ->> 'sender_counts')::boolean then
-      if exists (select 1 from source.connection c where c.connection_id = x.connection_id and c.health_subject_id is not null
-          and c.health_subject_id <> all (access.ctx_subjects('health.write'))) then
+      if not exists (select 1 from source.connection c where c.connection_id = x.connection_id
+          and (c.health_subject_id is null or c.health_subject_id = any (access.ctx_subjects('health.write')))) then
         return ops.issue('["sender_counts"]', 'issue.not_allowed');
       elsif not source.mute_sender(x.connection_id, x.sender_key, x.sender_domain) then
         return ops.issue('["sender_counts"]', 'issue.out_of_range');
