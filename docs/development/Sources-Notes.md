@@ -153,9 +153,9 @@ Choices in the code:
 7. Missing entries are never kept in the receipt. A replay of the last part works them out again, so the operator repeats a lost part and does not ask `get_receipt`. With more than 50 missing the list names none, and the question is raised at once.
 8. A list that a stopped run began is not continued. The next slot reads the calendar from its start.
 9. An occurrence with a known `entry_ref` and another series becomes a new entry and is joined at the last part.
-10. Until XO-05 brings the value that a change was made from, a created entry is joined by title and start.
+10. A created entry is joined by title and start. An entry that an approved change announces is bound by XO-05.
 11. Without a person for the account the marker is unknown, and the entry is held. The answer of a person stands until the title changes. A marked new event has the domain health, every other personal.
-12. An entry that was open and becomes about health is held with `no_health_right`, and its new words are stored nowhere, until `ops.mark_health` of PA-02 part A can mark the event.
+12. An entry that was open and becomes about health is marked with `ops.mark_health` and a version of its record (`life.keep_marked`) before its new words are written. One marking takes 45 to 80 ms, so a call marks at most 25 entries, and the next list goes on with the others. From a client without the health rights the entry is held with `no_health_right`, and its new words are stored nowhere.
 13. The exception `calendar_held` belongs to the owner and names no entry and no day. `calendar_emptied` asks whether many entries were really removed (log N302 of pull request 2 at 5b6b19e). Its column `detail` has the days, `held`, `listed`, `would_end` and `read_at`, and no word. A second such reading replaces them. A later complete list within the limits closes the line with the reason `replaced`. A near list does not close a question about the days behind it, because it says nothing about them: without this rule a few new entries in the near days would have ended many later ones unasked.
 14. A part holds at most 100 entries and 60 KB, because long Outlook references can pass the limit of a request first.
 15. `report_coverage` takes a calendar only with the outcome failed. Every other outcome comes with the last part of a list, which also writes `slot_outcome`, so a run of the mail slot ends without gaps.
@@ -166,7 +166,7 @@ Measured on the local database: a part of 100 entries takes about 0.25 s, the la
 Logged for the next version, none blocking as far as this thread can judge:
 
 1. When a series gets a second occurrence on one date and the new one is listed first, the two can change places.
-2. L239: an entry that Aidar holds as open and that becomes about health raises `calendar_held` with `no_health_right` also for a client that has both rights. This ends with the marking of PA-02 part A, and has to be closed before a real calendar is connected.
+2. L239 is closed by choice 12, after the marking of PA-02 part A was there.
 3. L240: the pack R2 does not say that `until_day` is sent for a list that was cut at 500 entries.
 4. L241: a reminder that had ended before its entry was gone comes back when the entry is listed again.
 5. L242: entries that the list itself names as cancelled end before the look-ups are counted, so both together can pass the limit of one half.
@@ -186,9 +186,16 @@ Review round 3 of 3 (d256c06, pull request 27, issuecomment-8288508499) closed B
 
 - L245: the closing sheet of Activity offers neither `removed_there` nor `reading_wrong`, so the question of an emptied calendar cannot be answered in the app yet. The pages belong to the thread for the phone. To close before a real calendar is connected.
 
+After the third round, and not seen by it, two findings of a trial review by ChatGPT (pull request 29) were both proven with a failing test and corrected:
+
+- Two first lists of a calendar that arrived together both took the calendar as new. The second now waits for the first, which names the calendar, and is a later list.
+- A look-up for an entry outside the days of its list could end it. An answer now counts only for the days that the list holds.
+
+Also after that round: the words about health come from one vocabulary for the whole project (`packages/contracts/src/health-words.ts`, written by thread C). The Worker asks it before the call and sets `about_health`, and the database has no list of words of its own. The marking of choice 12 came with PA-02 part A.
+
 For other threads:
 
-1. Thread A: the functions above, `ops.health_words`, and the additional key `about` in `last_reading`. `life.entry_marker` and `life.join_listed` read `life.event.health_also` as soon as part A has it.
+1. Thread A: the functions above, and the additional key `about` in `last_reading`. `life.entry_marker` and `life.join_listed` read `life.event.health_also` as soon as part A has it.
 2. Thread C: a source has `list_name`, and its calendar class has `near_until`, `full_until` and `full_verified_through`. An exception has the kinds `calendar_held` and `calendar_emptied`, `entries` and the answer `emptied_calendar`, and it closes with `removed_there` or `reading_wrong`. No page is built for them.
 
 ### XO-02 Mail operators
