@@ -116,6 +116,21 @@ describe("a calendar that is suddenly empty", () => {
     expect(await page.getByRole("dialog").innerText()).toContain("30 entries are gone");
     expect(await page.getByRole("dialog").getByRole("alert").count()).toBe(0);
   });
+  it("does not say that an answer was not recorded when only its reply was lost", async () => {
+    let now: object = gone(12);
+    const { page, sent } = await opened({
+      one: () => now,
+      answer: () => {
+        now = { ...gone(12, 4), last_seen: at("08:10") };
+        return { status: 503, json: {} };
+      },
+    });
+    await button(page, REMOVED).tap();
+    await button(page, "Save").tap();
+    await expect.poll(() => alert(page)).toContain("This line has changed. Close this and look again.");
+    expect(await alert(page)).not.toContain("not recorded");
+    expect(sent).toHaveLength(1);
+  });
   it.each<[Options, string]>([
     [{ face: "DejaVu Sans", type: 1.35 }, SAY],
     [{ type: 3.1 }, SAY],

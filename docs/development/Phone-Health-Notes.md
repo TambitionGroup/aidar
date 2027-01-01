@@ -195,6 +195,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D72 | A withdrawn item keeps its page, with the reason and no button. After Withdraw the person stays there. An item whose source is out of reach says "The source is not available" in place of its words. "By your word" stands at everything that the person ended without evidence, with the note beside it. | UX 16.3, L74; N308 and N309. |
 | D73 | A refused decision about a proposal is read with the words of the contract (`newer_revision`, `similar_exists`, `open_items`) and with the numbers of the items. Any other word, such as `record_changed`, shows the general sentence that the record changed in the meantime. | Contract of part A (packages/contracts/src/base.ts); note of thread A, 2027-01-01 |
 | D74 | `tasks-service.interface.test.ts` takes every step on the page of an open item with the service itself: priority, correction, waiting, done, open again, cancelled, a version of another device, withdrawn. The other tests of these pages lay the answers over the service. | Condition of thread A for joining PA-01 |
+| D75 | The open question about an emptied calendar gets a new version when a later reading would end other entries, so an answer about the earlier number is refused and ends nothing (migration 0090, provisional). The same reading once more is no news. The sheet says that an answer was not recorded only after a refusal, not when the reply was lost. | Review of PR 24, delivery 5, MF-1 and L36. Before, 24 entries could be cancelled by an answer about 11. |
 
 ### Logged, not decided here
 
@@ -246,3 +247,5 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L44 | `urgent_mark_absent` of the findings has no effect before the notices exist. | With PA-02 part D |
 | D-L45 | Adding a record needs the reading of the Inbox: when that one fails, the button is not there. The same sheet opens from a record and from a case. | Next version |
 | D-L46 | Two sentences about a health marker have no page yet: that the first person is replaced when another one is chosen, said before saving, and that a refusal with `still_named` names no other record and leads through the case and the records that are shown. | With the first Health pages |
+| D-L47 | The evidence of a mail still says that marks of this sender do not count after the sender was let in again, because the mark on the evidence is never taken off (L37). | Next version |
+| D-L48 | The attention list leads from the question about an emptied calendar to Sources, where it has no answer. Only Activity has it (L38, with D-L32). | Next version |
