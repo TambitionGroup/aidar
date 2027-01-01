@@ -26,13 +26,13 @@ jobs:
       - name: Previous version, pinned to the commit that passed before
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: 747ec67d47c1503fcbc8ffa1d29d04daea42982a
+          ref: d93466ca6c4663e8a0ed48649c84ab2dfcb3dc23
           path: previous
           persist-credentials: false
       - name: Database base under test, pinned to one commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: d93466ca6c4663e8a0ed48649c84ab2dfcb3dc23
+          ref: 4ce0e65ae906be7930853789e9be0cb7fbe3e383
           path: base
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -43,6 +43,8 @@ jobs:
       - run: npm run --silent fixtures:fetch # the synthetic rows of the upgrade
         working-directory: previous
       - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: base
+      - run: npm run --silent fixtures:fetch # the people of the scale case
         working-directory: base
       - run: node ops/proofs/cp-02-conformance/run-conformance.mjs
         env:

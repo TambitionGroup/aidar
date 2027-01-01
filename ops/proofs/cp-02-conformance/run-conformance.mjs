@@ -71,6 +71,7 @@ class Stop extends Error {}
 
 const CLI = "ops/db/src/cli.ts";
 const ROWS = fileURLToPath(new URL("slice-rows.mjs", import.meta.url));
+const SCALE = fileURLToPath(new URL("scale.config.mjs", import.meta.url));
 const COPY = join(process.env.RUNNER_TEMP ?? tmpdir(), "rows-before.json");
 // The conformance suite leaves its test schema behind. The release check refuses it, so it goes before a check.
 // Its synthetic rows stay. This runs only on the temporary branch.
@@ -134,17 +135,29 @@ async function install(label, base, target) {
 }
 
 function conformance(label, base, { app, migrator }) {
-  const check = `${label}: conformance suite, Neon adapter`;
+  suite(`${label}: conformance suite, Neon adapter`, base, ["--project", "PROVIDER"], {
+    AIDAR_NEON_TEST_APP_URL: app,
+    AIDAR_NEON_TEST_MIGRATOR_URL: migrator,
+  });
+}
+/** The project's own scale case: 20,000 files of one source, under the statement limit of the data access (8 seconds). */
+function scale(label, base, { app, migrator }, owner) {
+  const times = join(process.env.RUNNER_TEMP ?? tmpdir(), "scale-times.txt");
+  rmSync(times, { force: true });
+  const env = { SCALE_OWNER_URL: owner, SCALE_APP_URL: app, AIDAR_DB_URL: migrator, SCALE_TIMES: times };
+  const measured = () => {
+    try {
+      return readFileSync(times, "utf8").trim().replace(/ ok$/gm, " ms").replaceAll("\n", ", ");
+    } catch {
+      return "nothing measured";
+    }
+  };
+  suite(`${label}: 20,000 files, each call under 8 s`, base, ["--config", SCALE], env, measured);
+}
+function suite(check, base, args, env, more) {
   const file = join(base, "provider-result.json");
   rmSync(file, { force: true });
-  const tests = run(
-    base,
-    ["node_modules/.bin/vitest", "run", "--project", "PROVIDER", "--reporter=json", `--outputFile=${file}`],
-    {
-      AIDAR_NEON_TEST_APP_URL: app,
-      AIDAR_NEON_TEST_MIGRATOR_URL: migrator,
-    },
-  );
+  const tests = run(base, ["node_modules/.bin/vitest", "run", ...args, "--reporter=json", `--outputFile=${file}`], env);
   let result;
   try {
     result = JSON.parse(readFileSync(file, "utf8"));
@@ -152,9 +165,9 @@ function conformance(label, base, { app, migrator }) {
     record(check, "FAILED", `no result file: ${tests.text.slice(-1500)}`);
     throw new Stop();
   }
-  for (const suite of result.testResults) {
-    if (suite.message) console.log(clean(suite.message).slice(0, 1500));
-    for (const t of suite.assertionResults) {
+  for (const part of result.testResults) {
+    if (part.message) console.log(clean(part.message).slice(0, 1500));
+    for (const t of part.assertionResults) {
       const why =
         t.status === "passed"
           ? ""
@@ -166,7 +179,8 @@ function conformance(label, base, { app, migrator }) {
     }
   }
   const good = tests.ok && result.success && result.numTotalTests > 0 && result.numPassedTests === result.numTotalTests;
-  record(check, good ? "PASSED" : "FAILED", `${result.numPassedTests} of ${result.numTotalTests} tests passed`);
+  const passed = `${result.numPassedTests} of ${result.numTotalTests} tests passed`;
+  record(check, good ? "PASSED" : "FAILED", more ? `${passed}: ${more()}` : passed);
   if (!good) throw new Stop();
 }
 
@@ -188,7 +202,9 @@ async function upgrade(project) {
 }
 async function fresh(project) {
   const target = await temporaryBranch(project, "fresh");
-  conformance("fresh", CURRENT, await install("fresh", CURRENT, target));
+  const logins = await install("fresh", CURRENT, target);
+  conformance("fresh", CURRENT, logins);
+  scale("fresh", CURRENT, logins, target.owner); // last, because it replaces the clock and gives the owner more rights
 }
 
 async function main() {
