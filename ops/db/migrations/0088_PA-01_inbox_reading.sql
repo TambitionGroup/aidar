@@ -439,7 +439,8 @@ declare
   c_operation constant text := 'submit_findings';
   c_in     constant jsonb := p -> 'input';
   c_pages  constant jsonb := c_in -> 'pages';
-  c_part   constant boolean := coalesce((c_pages ->> 'total')::integer > (c_pages ->> 'read')::integer, true);
+  -- A file without pages has one, so a count of none says that nothing was read.
+  c_part   constant boolean := coalesce((c_pages ->> 'total')::integer not between 1 and (c_pages ->> 'read')::integer, true);
   v_earlier jsonb;
   v_source jsonb;                                      -- the file, as life.record_event wants a source
   v_wrong  jsonb;

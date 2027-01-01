@@ -218,7 +218,11 @@ const Finding = z.discriminatedUnion("kind", [
   ),
 ]);
 const Pages = object({
-  total: Total.nullable().describe("A file without pages has one. Null when it is not known, and then the file waits"),
+  total: z
+    .int()
+    .min(1)
+    .nullable()
+    .describe("A file without pages has one. Null when it is not known, and then the file waits"),
   read: Total,
 }).refine(({ total, read }) => total === null || read <= total, "more pages read than there are");
 export const SubmitFindingsInput = object({
