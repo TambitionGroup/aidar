@@ -97,6 +97,24 @@ export function calendarRun(db: Suite, person: () => Actor, verifier: () => Buff
   return { write, part, list, check, ask, context, boundary, binding, at };
 }
 
+/** Two calls that arrive together: both have begun and wait for the coverage of the source before one of them goes on. */
+export async function together(
+  db: Suite,
+  binding: string,
+  calls: [(suite: Suite) => Promise<Any>, (suite: Suite) => Promise<Any>],
+) {
+  // The use of a grant is noted once in five minutes. Without this line the note of the first call holds the second one back.
+  await db.admin.query("update access.client_grant set last_used_at = '2030-01-01Z'");
+  const gate = await db.connect("postgres");
+  await gate.query("begin");
+  await gate.query("select 1 from source.coverage where connection_id = $1 for update", [binding]);
+  const answers = Promise.all([calls[0](db), calls[1]({ ...db, app: await db.connect("aidar_app") })]);
+  const waiting = `select count(*)::int as n from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'`;
+  while ((await db.admin.query(waiting)).rows[0].n < 2) await new Promise((resolve) => setTimeout(resolve, 10));
+  await gate.query("commit");
+  return answers;
+}
+
 /** The report of a calendar without an entry, for a test that only needs the slot to be read. */
 export const emptyList = (binding: string, day: string, hour: string, change: Record<string, unknown> = {}) => {
   const last = { total: 0, outcome: "completed", until_day: null, ...change };
