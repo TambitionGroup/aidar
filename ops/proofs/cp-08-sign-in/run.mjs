@@ -2,7 +2,7 @@
 // "deploy" puts one pinned version on a workers.dev address, with a database branch of its own. "check" changes nothing
 // there. The Owner enters every value of a provider in the Dashboard, and this program never reads one.
 // Workflow logs of a public repository are public: print results, never names, addresses, IDs or keys.
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { constants, publicEncrypt, randomBytes } from "node:crypto";
 import { appendFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -327,6 +327,28 @@ async function provider(origin, id) {
   record(`${name}: a made-up code signs nobody in`, says, detail ?? `HTTP ${ended.status}`);
 }
 
+/** What the Worker says about its list when it starts: how many entries are valid, and how many are not. */
+async function accessList(account, origin) {
+  const { NEON_KEY, CF_TOKEN, GITHUB_ACTIONS, GITHUB_STEP_SUMMARY, ...rest } = process.env;
+  const env = { ...rest, CLOUDFLARE_API_TOKEN: cfToken, CLOUDFLARE_ACCOUNT_ID: account, CI: "1" };
+  const tail = spawn("npx", ["wrangler", "tail", SCRIPT, "--format", "json"], { cwd: base, env, detached: true });
+  let heard = "";
+  tail.stdout.on("data", (part) => {
+    heard += part;
+  });
+  let found = null;
+  for (let i = 0; i < 40 && !found; i++) {
+    await sleep(1000);
+    if (i > 5)
+      await Promise.all([1, 2, 3, 4].map(() => fetch(`${origin}/api/v1/session`).then((r) => r.body?.cancel())));
+    found = /access_list\W+valid\W+(\d+)\W+invalid\W+(\d+)/.exec(heard);
+  }
+  process.kill(-tail.pid);
+  if (!found) return record("access list as the Worker reads it", "BLOCKED", `not heard, ${heard.length} characters`);
+  const status = found[2] === "0" ? "PASSED" : "BLOCKED";
+  record("access list as the Worker reads it", status, `${found[1]} valid entries, ${found[2]} invalid`);
+}
+
 /** When a setting was changed last, and whether each one is still a secret. Values are neither asked for nor printed. */
 async function settings(account) {
   const { bindings = [] } = await cfOk(`/accounts/${account}/workers/scripts/${SCRIPT}/settings`);
@@ -351,6 +373,19 @@ async function settings(account) {
     other ? `${other} with another name` : "",
   ];
   record("settings: all there, all secret", good ? "PASSED" : "BLOCKED", detail.filter(Boolean).join("; "));
+  // A list that was entered as plain text can be counted by provider. Its entries are not printed.
+  const list = bindings.find((b) => b.name === "ALLOWED_USERS" && b.type === "plain_text")?.text;
+  if (list !== undefined) {
+    const entries = list
+      .split(/[\n,;]/)
+      .map((entry) => entry.trim())
+      .filter(Boolean);
+    const count = (form) => entries.filter((entry) => form.test(entry)).length;
+    const google = count(/^google:[A-Za-z0-9_-]{1,255}$/);
+    const microsoft = count(/^microsoft:[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}:[A-Za-z0-9_-]{1,255}$/i);
+    const rest = entries.length - google - microsoft;
+    record("access list by provider", "PASSED", `google ${google}, microsoft ${microsoft}, other text ${rest}`);
+  }
   const { deployments = [] } = await cfOk(`/accounts/${account}/workers/scripts/${SCRIPT}/deployments`);
   const last = deployments.slice(0, 5).map((d) => d.created_on.slice(0, 19));
   record("last deployments", "PASSED", `${deployments.length}, newest ${last.join(", ")}`);
@@ -393,6 +428,7 @@ async function main() {
   }
   await settings(account);
   await answers(origin);
+  await accessList(account, origin);
   for (const id of Object.keys(PROVIDERS)) await provider(origin, id);
   const target = await database(false);
   step("rows that sign-ins have left", "node", [here("counts.mjs")], {
