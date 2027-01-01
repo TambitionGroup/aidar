@@ -175,7 +175,7 @@ async function dispatch(app: App, request: Request, keep: Call["keep"]): Promise
       if (!Object.hasOwn(app.providers, found.params.provider ?? "")) throw new Refusal("NOT_FOUND");
       return publicRoute(call);
     case "user":
-      return call.operation.id === "openOriginal" ? originalRoute(call) : userRoute(call);
+      return call.operation.answer?.kind === "redirect" ? originalRoute(call) : userRoute(call);
     case "widget":
     case "device": {
       const kind = found.operation.principal;

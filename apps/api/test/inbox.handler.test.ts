@@ -136,6 +136,40 @@ describe("a folder that is read now", () => {
   });
 });
 
+describe("one file, and one folder at its provider", () => {
+  const one = async (intake_id: string, browser = a) => {
+    const response = await browser.fetch(`/api/v1/inbox?intake_id=${intake_id}`);
+    const answer: Any = await response.json();
+    return response.status === 200 ? [answer.data.items.map((x: Any) => x.name), answer.next_cursor] : answer.code;
+  };
+  it("is read by its entry, whether it waits or has ended, and by nobody who may not see it", async () => {
+    for (const name of ["alone", "beside"]) put(name);
+    await check();
+    const { intake_id, row_version } = await named("alone");
+    expect(await one(intake_id)).toEqual([["alone.pdf"], null]);
+    expect(await one(intake_id, b)).toEqual([[], null]);
+    await post(`/api/v1/intake/${intake_id}/decisions`, "IntakeReceipt", {
+      answer: "not_to_read",
+      expected_version: row_version,
+    });
+    expect(await one(intake_id)).toEqual([["alone.pdf"], null]);
+    expect(await one("no-such-entry")).toEqual([[], null]);
+  });
+
+  it("opens at the provider for the owner of the source alone", async () => {
+    const open = async (browser: Browser, folder = id(FOLDER)) => {
+      const { status, headers } = await browser.fetch(`/api/v1/inbox/${folder}/open`, {
+        ...{ redirect: "manual", headers: { "sec-fetch-mode": "navigate" } },
+      });
+      return [status, headers.get("location")];
+    };
+    expect(await open(a)).toEqual([302, `https://drive.google.com/open?id=${ROOT}`]);
+    const [status, missing] = await open(b);
+    expect([status, missing]).toEqual(await open(a, randomUUID()));
+    expect(missing).toMatch(/reason=not_found$/);
+  });
+});
+
 describe("an answer about a file", () => {
   it("is stored once, and a page that is older gets the present version", async () => {
     put("mine");

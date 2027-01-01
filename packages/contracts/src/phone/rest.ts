@@ -12,9 +12,25 @@ export const phoneRoutes: readonly Operation[] = [
     principal: "user",
     summary:
       "The files that wait, the counts of the last seven days and the folders that take a file. A file that nobody has sorted is here for the owner of its source alone.",
-    params: [{ name: "group", in: "query", schema: "InboxGroup" }, cursor],
+    params: [
+      { name: "group", in: "query", schema: "InboxGroup" },
+      // One file by its entry, in every state and without a cursor. The list is empty when the caller may not see it.
+      { name: "intake_id", in: "query", schema: "Id" },
+      cursor,
+    ],
     answer: { kind: "read", schema: "Inbox" },
     errors: ["STALE_CURSOR"],
+  },
+  {
+    id: "openInbox",
+    method: "get",
+    path: "/api/v1/inbox/{id}/open",
+    principal: "user",
+    summary: "Redirect to one Inbox folder on the page of its provider, for the owner of its source.",
+    params: [id],
+    answer: { kind: "redirect" },
+    errors: ["NOT_FOUND", "UNAVAILABLE"],
+    refusal: { status: [503], schema: "OpenOriginalFailure" },
   },
   {
     id: "checkInbox",

@@ -78,6 +78,7 @@ describe("the answer of a person about a file", () => {
     for (const [id, path] of [
       ["getInbox", "/api/v1/inbox"],
       ["checkInbox", "/api/v1/inbox/{id}/check"],
+      ["openInbox", "/api/v1/inbox/{id}/open"],
       ["decideIntake", "/api/v1/intake/{id}/decisions"],
     ])
       expect(REST.find((route) => route.id === id)).toMatchObject({ path, principal: "user" });

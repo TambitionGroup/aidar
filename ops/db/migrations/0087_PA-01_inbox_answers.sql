@@ -190,6 +190,7 @@ declare
   c_from  constant timestamptz := (c_today - 6)::timestamp at time zone access.ctx_zone();
   c_size  constant integer := 50;
   c_open  constant boolean := p ->> 'group' = 'open';
+  c_file  constant uuid := (select r.drive_item_id from source.intake i join source.item_revision r on r.item_revision_id = i.item_revision_id where i.intake_id::text = p ->> 'intake_id');
   v_rows  jsonb;
   v_count jsonb;
   v_next  text;
@@ -212,7 +213,7 @@ begin
     select s.intake_id, s.recorded_at, s.closed_at from seen s where 'i1.' || s.intake_id = p ->> 'cursor' and (c_open or s.closed_at is not null)
   ), page as (
     select s.*, count(*) over () as total from seen s left join after a on true
-    where case when c_open then s.state <> 'complete' else s.state = 'complete' and s.closed_at >= c_from end
+    where case when p ->> 'intake_id' is not null then s.drive_item_id = c_file when c_open then s.state <> 'complete' else s.state = 'complete' and s.closed_at >= c_from end
       and (a.intake_id is null or case when c_open then (s.recorded_at, s.intake_id) > (a.recorded_at, a.intake_id)
         else s.closed_at < a.closed_at or s.closed_at = a.closed_at and s.intake_id > a.intake_id end)
     order by case when c_open then s.recorded_at end, s.closed_at desc, s.intake_id limit c_size
@@ -244,5 +245,20 @@ begin
   return ops.frame(c_now, jsonb_build_object('group', p ->> 'group', 'items', v_rows, 'period_counts', v_count, 'bindings', source.inbox_folders(c_now))) || jsonb_build_object('next_cursor', v_next);
 end $$;
 
-revoke all on function source.entry_state(text, text, timestamptz, timestamptz), source.filed_as(uuid), source.inbox_folders(timestamptz), api.decide_intake(jsonb), api.get_inbox(jsonb) from public;
-grant execute on function source.entry_state(text, text, timestamptz, timestamptz), source.filed_as(uuid), source.inbox_folders(timestamptz), api.decide_intake(jsonb), api.get_inbox(jsonb) to aidar_app;
+/* The page of one Inbox folder at its provider, for the owner of its source. */
+create function api.open_inbox(p jsonb) returns jsonb
+language plpgsql stable set search_path = pg_catalog, api, pg_temp as $$
+declare r record;
+begin
+  perform access.require_route('rest:openInbox');
+  select c.state, c.provider, b.root_item_ref as ref, b.stopped_by into r
+  from source.folder_binding f join source.drive_binding b on b.drive_binding_id = f.drive_binding_id join source.connection c on c.connection_id = f.connection_id
+  where f.folder_binding_id::text = p ->> 'id' and f.state = 'active' and f.logical_destination <> 'exchange_b' and b.state <> 'removed' and c.state <> 'removed'
+    and c.owner_account_id = access.ctx_actor();
+  if not found then return '{"outcome": "not_found"}'; end if;
+  return case when r.state in ('disconnected', 'expired') then '{"outcome": "disconnected"}' when r.stopped_by = 'root_gone' then '{"outcome": "moved"}'
+    else jsonb_build_object('outcome', 'open', 'provider', r.provider, 'ref', r.ref) end;
+end $$;
+
+revoke all on function source.entry_state(text, text, timestamptz, timestamptz), source.filed_as(uuid), source.inbox_folders(timestamptz), api.decide_intake(jsonb), api.get_inbox(jsonb), api.open_inbox(jsonb) from public;
+grant execute on function source.entry_state(text, text, timestamptz, timestamptz), source.filed_as(uuid), source.inbox_folders(timestamptz), api.decide_intake(jsonb), api.get_inbox(jsonb), api.open_inbox(jsonb) to aidar_app;

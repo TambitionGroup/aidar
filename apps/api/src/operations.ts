@@ -24,6 +24,11 @@ export type Frame<Data> = Read<Data> & {
   next_cursor: string | null;
 };
 export type NotFound = { outcome: "not_found" };
+/** What opens at its provider, or why it does not. */
+export type AtProvider =
+  | { outcome: "open"; provider: string; ref: string }
+  | NotFound
+  | { outcome: "disconnected" | "moved" | "no_permission" };
 export type StaleCursor = { outcome: "stale_cursor" };
 /** A stored result, new or repeated. The data are the receipt of the contract. */
 export type Stored<Data> = { outcome: "committed" | "replay" | "held"; data: Data };
@@ -170,12 +175,7 @@ export const OPERATIONS = {
     Frame<object> | StaleCursor
   >("api.list_attention", "read"),
   getEvent: principalOperation<{ id: string }, Frame<{ row_version: number }> | NotFound>("api.get_event", "read"),
-  openOriginal: principalOperation<
-    { id: string },
-    | { outcome: "open"; provider: string; ref: string }
-    | NotFound
-    | { outcome: "disconnected" | "moved" | "no_permission" }
-  >("api.open_original", "read"),
+  openOriginal: principalOperation<{ id: string }, AtProvider>("api.open_original", "read"),
   getExamination: principalOperation<
     { subject: string; id: string; cursor: string | null },
     Frame<object> | NotFound | StaleCursor
@@ -284,10 +284,11 @@ export const OPERATIONS = {
     Repeatable & { input: object },
     Stored<{ receipt_id: string }> | Frame<object> | Refused
   >("api.claim_mail_read", "write"),
-  getInbox: principalOperation<{ group: string; cursor: string | null }, InboxFrame | StaleCursor>(
-    "api.get_inbox",
-    "read",
-  ),
+  getInbox: principalOperation<
+    { group: string; cursor: string | null; intake_id: string | null },
+    InboxFrame | StaleCursor
+  >("api.get_inbox", "read"),
+  openInbox: principalOperation<{ id: string }, AtProvider>("api.open_inbox", "read"),
   decideIntake: principalOperation<Repeatable & { id: string; input: object }, Stored<object> | Refused | Stale>(
     "api.decide_intake",
     "write",
