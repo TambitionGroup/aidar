@@ -280,6 +280,22 @@ Run on GitHub at commit 5744b12, 1 January 2027 UTC, workflow run 53089903647. C
 
 Not covered on Neon: the functions of 0035. The run applies them and does not call them. The database tests of PR 10 cover them on a local database.
 
+### Repeat with the projection generations of DD-03
+
+Run on GitHub at commit acb7837, 1 January 2027 UTC, workflow run 53092191924. Code under test: commit d93466c of PR 10, with the new migration 0037. Its full run on GitHub, 53091064461, passed before. A later fix commit needs a repeat.
+
+| Part | Upgrade from 747ec67 | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0035 with the old version, then 0037 with the new one | PASSED, 0002 to 0037 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 26 of 26 before and after | PASSED, 26 of 26 |
+| Rows of the old version | PASSED, 265 rows in 53 tables are unchanged | Not applicable |
+
+Not covered on Neon: the functions of 0037. The run applies them and does not call them. The database tests of PR 10 cover them on a local database.
+
+Finding: number 0036 cannot be used later. The migration tool refuses a file that sorts before an applied one. A local database at d93466c refused a test file with number 0036. The next migration needs a number after 0037.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
