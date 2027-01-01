@@ -31,8 +31,13 @@ export const Decimal = z
   .string()
   .regex(/^-?\d{1,18}(\.\d{1,9})?$/)
   .describe("Decimal number as text");
-export const Text = z.string().min(1).max(500);
-export const Label = z.string().min(1).max(200);
+/** How a text comes into being: free words, in which a long number is masked before anything is stored (masking.ts), or a
+ * typed value, which stays as it is. Each text of an input without a pattern or a format needs one of the two marks. */
+export const textKind = z.registry<{ kind: "free" | "typed" }>();
+export const freeText = (max: number) => z.string().min(1).max(max).register(textKind, { kind: "free" });
+export const typedText = (max: number) => z.string().min(1).max(max).register(textKind, { kind: "typed" });
+export const Text = freeText(500);
+export const Label = freeText(200);
 export const Zone = z
   .string()
   .regex(/^[A-Za-z0-9_+/-]{1,64}$/)
@@ -41,7 +46,7 @@ export const Locale = z.string().regex(/^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?
 export const Version = z.int().min(1);
 export const Total = z.int().min(0);
 export const Money = object({ amount: Decimal, currency: z.string().regex(/^[A-Z]{3}$/) });
-export const Cursor = z.string().min(1).max(2000);
+export const Cursor = typedText(2000);
 export const Provider = z.enum(["google", "microsoft"]);
 
 /** The text of a record, or the neutral words in its place */
@@ -127,8 +132,9 @@ export const envelope = <Data extends z.ZodType>(data: Data) =>
   });
 export const Envelope = envelope(object({})).describe("The frame of every read, here without data");
 
+const Path = z.array(z.union([z.string().max(100), z.int().min(0)])).max(20);
 export const Issue = object({
-  path: z.array(z.union([z.string().max(100), z.int().min(0)])).max(20),
+  path: Path,
   reason: z.enum(messageKeys.filter((k) => k.startsWith("issue.")) as [MessageKey, ...MessageKey[]]),
 });
 export const ClaimState = z.enum(["proposed", "confirmed", "disputed", "declined", "superseded"]);
@@ -225,10 +231,16 @@ export const Readback = z.union([
     arguments: object({ filter: object({ kind: z.literal("brief"), date: LocalDate }) }),
   }),
 ]);
+const masked = z
+  .array(Path)
+  .min(1)
+  .max(2000)
+  .optional()
+  .describe("The free texts of this request in which Aidar masked a long number. That is no failed readback");
 export const written = <Data extends z.ZodType, R extends z.ZodType>(data: Data, readback: R) =>
-  object({ contract, code: z.enum(["COMMITTED", "REPLAY", "HELD"]), data, readback });
+  object({ contract, code: z.enum(["COMMITTED", "REPLAY", "HELD"]), data, readback, masked });
 export const accepted = <Data extends z.ZodType, R extends z.ZodType>(data: Data, readback: R) =>
-  object({ contract, code: z.enum(["ACCEPTED", "REPLAY"]), data, readback });
+  object({ contract, code: z.enum(["ACCEPTED", "REPLAY"]), data, readback, masked });
 
 // Where a statement comes from
 export const Support = z.union([

@@ -157,7 +157,7 @@
       "reason": "Answered with CAPABILITY_BLOCKED until their steps (KD-07, KD-09) build them"
     },
     {
-      "name": "urgent_mark, urgent_mark_absent, urgent_notices, the two urgent notice routes and leave_out",
+      "name": "urgent_mark outside submit_event, urgent_mark_absent, urgent_notices, the two urgent notice routes and leave_out",
       "reason": "Design passed its review on 30 December 2026. Added by the step that builds urgent notices"
     }
   ]

@@ -9,6 +9,7 @@ import {
   LocalDate,
   LogKind,
   MarkedKind,
+  maskFreeText,
   ProposalGroup,
   REST,
   RecordKindName,
@@ -23,7 +24,18 @@ import { authorize, resourceMetadata, revoke, serverMetadata, token } from "./au
 import { auditDenial, fingerprint, notBuilt, resolve, toRefusal } from "./caller.ts";
 import type { App } from "./config.ts";
 import { type Call, USER } from "./handlers.ts";
-import { check, invalid, isNavigation, Refusal, readBearer, readBody, readCookie, redirect, refusal } from "./http.ts";
+import {
+  check,
+  invalid,
+  isNavigation,
+  json,
+  Refusal,
+  readBearer,
+  readBody,
+  readCookie,
+  redirect,
+  refusal,
+} from "./http.ts";
 import type { ProviderName } from "./identity.ts";
 import { mcp } from "./mcp.ts";
 import { completeSignIn, forgetSignIn, SESSION_COOKIE, signInProblem, startSignIn } from "./sign-in.ts";
@@ -56,6 +68,7 @@ async function originalRoute(call: Call): Promise<Response> {
   return redirect(`${call.app.origin}/original?${new URLSearchParams({ reason })}`);
 }
 
+const NO_TEXT = { value: null, masked: [] };
 async function userRoute(call: Call): Promise<Response> {
   const { app, request, operation, params } = call;
   const verifier = await resolve(app, "session", readCookie(request, SESSION_COOKIE));
@@ -67,7 +80,9 @@ async function userRoute(call: Call): Promise<Response> {
   if (!handler) return notBuilt(app, anyRoute);
 
   const query = readParameters(call);
-  const body = operation.body ? await readBody(request, schemas[operation.body]) : null;
+  const given = operation.body ? await readBody(request, schemas[operation.body]) : null;
+  // Before the digest and before any call of the database: a long number in a text goes no further than this line.
+  const { value: body, masked } = operation.body ? maskFreeText(schemas[operation.body], given) : NO_TEXT;
   const repeatable = { request_key: "", fingerprint: "" };
   if (operation.write) {
     repeatable.request_key = check(RequestKey, request.headers.get("idempotency-key") ?? undefined, [
@@ -77,7 +92,9 @@ async function userRoute(call: Call): Promise<Response> {
   }
   const person: Principal = { kind: "user", verifier, route: `rest:${operation.id}` };
   try {
-    return await handler({ ...call, query, person, body, repeatable });
+    const response = await handler({ ...call, query, person, body, repeatable });
+    if (masked.length === 0 || !response.ok) return response;
+    return json({ ...((await response.json()) as object), masked }, response.status);
   } catch (error) {
     await auditDenial(app, anyRoute, operation.id, error);
     throw error;

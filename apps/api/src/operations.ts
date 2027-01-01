@@ -180,7 +180,7 @@ export const OPERATIONS = {
     Stored<{ note_revision_id: string }> | Refused | { outcome: "stale_version"; current: Current }
   >("api.review_claim", "write"),
   closeException: principalOperation<
-    Repeatable & { id: string; expected_version: number; reason: string; note?: string },
+    Repeatable & { id: string; expected_version: number; reason: string; note?: string; sender_counts?: boolean },
     Stored<object> | Refused | { outcome: "stale_version"; current: Current }
   >("api.close_exception", "write"),
   listSources: principalOperation<object, Frame<object>>("api.list_sources", "read"),
@@ -224,6 +224,10 @@ export const OPERATIONS = {
     Repeatable & { client: string } & { [Part in keyof KeptTask]: KeptTask[Part] | null },
     Stored<object> | Refused
   >("api.set_mail_reader", "write"),
+  unmuteSender: principalOperation<Repeatable & { id: string; key: string }, Stored<object> | Refused>(
+    "api.unmute_sender",
+    "write",
+  ),
   removeMailReader: principalOperation<Repeatable, Stored<object> | Refused>("api.remove_mail_reader", "write"),
   setWriter: principalOperation<
     Repeatable & { function: string; client: string | null; expected_version: number },

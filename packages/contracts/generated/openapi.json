@@ -7323,6 +7323,161 @@
         }
       }
     },
+    "/api/v1/sources/{id}/muted-senders/{key}": {
+      "delete": {
+        "operationId": "unmuteSender",
+        "summary": "The urgent marks of this sender count again, for mails that come from now on.",
+        "security": [
+          {
+            "user": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[\\x21-\\x7e]{1,200}$",
+              "description": "Idempotency key chosen by the caller"
+            },
+            "description": "The request key of this write"
+          },
+          {
+            "name": "X-Aidar-Request",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "const": "1"
+            },
+            "description": "Refuses a cross-site form"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "REPLAY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnmuteReceiptWrite"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "COMMITTED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnmuteReceiptWrite"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "HELD",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnmuteReceiptWrite"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "UNAUTHENTICATED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "DENIED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CONFLICT_KEY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "RATE_LIMITED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/health/{subject}/examinations/{id}": {
       "get": {
         "operationId": "getExamination",
@@ -8046,6 +8201,7 @@
                         "issue.item_required",
                         "issue.keep_only",
                         "issue.mandatory",
+                        "issue.mark_apart",
                         "issue.missing",
                         "issue.no_mail_connection",
                         "issue.no_outcome",
@@ -10865,6 +11021,10 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 500
+          },
+          "sender_counts": {
+            "description": "false: later urgent marks of this sender do not count. Only with not_urgent or no_mark_in_source, for the line of a mail",
+            "type": "boolean"
           }
         },
         "required": [
@@ -11679,6 +11839,19 @@
                     }
                   ],
                   "description": "Messages to read again. Null for a source that is read in ranges"
+                },
+                "open_triggers": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "description": "Notifications whose message is not known. While it is above 0, read the range from position on. Null as above"
                 }
               },
               "required": [
@@ -11689,7 +11862,8 @@
                 "position",
                 "start_from",
                 "last_outcome",
-                "open_messages"
+                "open_messages",
+                "open_triggers"
               ],
               "additionalProperties": false
             },
@@ -13127,6 +13301,35 @@
                       "type": "null"
                     }
                   ]
+                },
+                "document_date": {
+                  "description": "For everything but a mail. Null: the document names none",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "received_at": {
+                  "description": "For a mail only: when the provider received it. Null: not known",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sender_calls_urgent": {
+                  "description": "The sender of this mail calls it urgent, and the marks of this sender do not count",
+                  "type": "boolean",
+                  "const": true
                 },
                 "available": {
                   "type": "boolean"
@@ -15198,6 +15401,35 @@
                     }
                   ]
                 },
+                "document_date": {
+                  "description": "For everything but a mail. Null: the document names none",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "received_at": {
+                  "description": "For a mail only: when the provider received it. Null: not known",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "sender_calls_urgent": {
+                  "description": "The sender of this mail calls it urgent, and the marks of this sender do not count",
+                  "type": "boolean",
+                  "const": true
+                },
                 "available": {
                   "type": "boolean"
                 }
@@ -15335,8 +15567,15 @@
               "created",
               "revised",
               "unchanged",
+              "noted",
               "held"
-            ]
+            ],
+            "description": "noted: an urgent mark was taken. It makes no event"
+          },
+          "notice_id": {
+            "description": "The urgent notice that stands for this mark. Left out when none was raised",
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$"
           },
           "reason": {
             "description": "Why the submission is held. Only with the disposition held",
@@ -15673,6 +15912,37 @@
                 "evidence",
                 "recorded_at",
                 "counted_as"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "unfiled_urgent_more": {
+            "description": "Lines of mails beyond the three oldest of each connection. GET /attention lists all of them",
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "source_id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                  "description": "Opaque reference"
+                },
+                "source_alias": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "count": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                }
+              },
+              "required": [
+                "source_id",
+                "source_alias",
+                "count"
               ],
               "additionalProperties": false
             }
@@ -31485,13 +31755,18 @@
             ]
           },
           "report": {
-            "oneOf": [
+            "anyOf": [
               {
                 "type": "object",
                 "properties": {
                   "mode": {
                     "type": "string",
                     "const": "range"
+                  },
+                  "read_started_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When the reading began. Take the end of the range before that. What comes in later belongs to the next range"
                   },
                   "start_position": {
                     "anyOf": [
@@ -31522,6 +31797,7 @@
                 },
                 "required": [
                   "mode",
+                  "read_started_at",
                   "start_position",
                   "end_position"
                 ],
@@ -31535,17 +31811,9 @@
                     "const": "message"
                   },
                   "message_ref": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                        "description": "Opaque reference"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ],
-                    "description": "Null only when the notification could not be identified"
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "Opaque reference"
                   },
                   "attempt": {
                     "type": "integer",
@@ -31558,6 +31826,25 @@
                   "mode",
                   "message_ref",
                   "attempt"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "mode": {
+                    "type": "string",
+                    "const": "message"
+                  },
+                  "trigger_ref": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                    "description": "The notification, when its message cannot be found out. Only with the outcome held"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "trigger_ref"
                 ],
                 "additionalProperties": false
               }
@@ -32042,6 +32329,11 @@
                 "description": "When the provider received this message, as the provider states it. For mail only: Aidar knows the time of a file. Without it another amount is held, because the later one is not known.",
                 "type": "string",
                 "format": "date-time"
+              },
+              "attachment_ref": {
+                "description": "For mail only: the reference of the attachment in which the fact or the mark stands",
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$"
               }
             },
             "required": [
@@ -32052,58 +32344,131 @@
             "additionalProperties": false
           },
           "event": {
-            "oneOf": [
+            "anyOf": [
+              {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "const": "policy_renewal"
+                      },
+                      "instance_ref": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                        "description": "The policy instance. Issuer, instance and term identify the event."
+                      },
+                      "term_end": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "proposed",
+                          "awaiting_decision"
+                        ]
+                      },
+                      "quote": {
+                        "description": "A quote is not a payment",
+                        "type": "object",
+                        "properties": {
+                          "amount": {
+                            "type": "string",
+                            "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
+                            "description": "Decimal number as text"
+                          },
+                          "currency": {
+                            "type": "string",
+                            "pattern": "^[A-Z]{3}$"
+                          }
+                        },
+                        "required": [
+                          "amount",
+                          "currency"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "instance_ref",
+                      "term_end",
+                      "state"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "urgent_mark": {
+            "description": "A submission carries either event or urgent_mark. Both of one message are sent apart, the mark first",
+            "anyOf": [
               {
                 "type": "object",
                 "properties": {
                   "kind": {
                     "type": "string",
-                    "const": "policy_renewal"
-                  },
-                  "instance_ref": {
-                    "type": "string",
-                    "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-                    "description": "The policy instance. Issuer, instance and term identify the event."
-                  },
-                  "term_end": {
-                    "type": "string",
-                    "format": "date"
-                  },
-                  "state": {
-                    "type": "string",
                     "enum": [
-                      "proposed",
-                      "awaiting_decision"
+                      "critical_result",
+                      "urgent_instruction",
+                      "vehicle_safety"
                     ]
                   },
-                  "quote": {
-                    "description": "A quote is not a payment",
+                  "source_words": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "description": "The marked words only. Addresses in them are taken out"
+                  },
+                  "marked_by": {
+                    "description": "For a mail the address of the sender, its domain in letters, digits, dots and hyphens. Needed there",
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 320
+                  },
+                  "issued_at": {
+                    "description": "When the source gives one",
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "locator": {
                     "type": "object",
                     "properties": {
-                      "amount": {
-                        "type": "string",
-                        "pattern": "^-?\\d{1,18}(\\.\\d{1,9})?$",
-                        "description": "Decimal number as text"
+                      "page": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 9007199254740991
                       },
-                      "currency": {
+                      "position": {
                         "type": "string",
-                        "pattern": "^[A-Z]{3}$"
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
                       }
                     },
-                    "required": [
-                      "amount",
-                      "currency"
-                    ],
-                    "additionalProperties": false
+                    "additionalProperties": false,
+                    "description": "Where it stands in the source. At least one of the three"
                   }
                 },
                 "required": [
                   "kind",
-                  "instance_ref",
-                  "term_end",
-                  "state"
+                  "source_words",
+                  "locator"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "null"
               }
             ]
           },
@@ -32116,11 +32481,10 @@
         "required": [
           "schema",
           "request_key",
-          "source",
-          "event"
+          "source"
         ],
         "additionalProperties": false,
-        "description": "Typed fields only. Mail text, document text and attachments are refused."
+        "description": "Typed fields only. Mail text, document text and the content of attachments are refused."
       },
       "Task": {
         "type": "object",
@@ -34154,6 +34518,29 @@
                     "additionalProperties": false
                   }
                 ]
+              },
+              "masked": {
+                "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+                "minItems": 1,
+                "maxItems": 2000,
+                "type": "array",
+                "items": {
+                  "maxItems": 20,
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 100
+                      },
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    ]
+                  }
+                }
               }
             },
             "required": [
@@ -38487,6 +38874,37 @@
           "receipt_id",
           "committed_at",
           "mail_reader"
+        ],
+        "additionalProperties": false
+      },
+      "UnmuteReceipt": {
+        "type": "object",
+        "properties": {
+          "receipt_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Opaque reference"
+          },
+          "source_id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Opaque reference"
+          },
+          "key": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+            "description": "Opaque reference"
+          },
+          "committed_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "receipt_id",
+          "source_id",
+          "key",
+          "committed_at"
         ],
         "additionalProperties": false
       },
@@ -42934,6 +43352,10 @@
                         "minimum": 0,
                         "maximum": 9007199254740991
                       },
+                      "moved_mail_unknown": {
+                        "type": "boolean",
+                        "description": "Older mail that was moved into the folder may be missing, since a position was lost"
+                      },
                       "next_slot": {
                         "anyOf": [
                           {
@@ -42953,6 +43375,7 @@
                       "last_outcome",
                       "last_outcome_at",
                       "open_failures",
+                      "moved_mail_unknown",
                       "next_slot"
                     ],
                     "additionalProperties": false
@@ -42994,6 +43417,35 @@
                     }
                   ],
                   "description": "The exception of an unknown location"
+                },
+                "muted_senders": {
+                  "description": "For a mail connection: the senders whose urgent marks do not count",
+                  "maxItems": 200,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "key": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "domain": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "since": {
+                        "type": "string",
+                        "format": "date-time"
+                      }
+                    },
+                    "required": [
+                      "key",
+                      "domain",
+                      "since"
+                    ],
+                    "additionalProperties": false
+                  }
                 },
                 "cleanup": {
                   "anyOf": [
@@ -44886,6 +45338,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -45002,6 +45477,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -45043,6 +45541,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -45234,6 +45755,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -45650,6 +46194,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -45766,6 +46333,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -45807,6 +46397,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -45848,6 +46461,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -45964,6 +46600,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -46080,6 +46739,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -46121,6 +46803,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -46162,6 +46867,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -46353,6 +47081,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -46394,6 +47145,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -46435,6 +47209,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -46551,6 +47348,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -46892,6 +47712,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -47158,6 +48001,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -47349,6 +48215,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -47390,6 +48279,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -47431,6 +48343,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -47472,6 +48407,29 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [
@@ -47588,6 +48546,93 @@
               "href"
             ],
             "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "required": [
+          "contract",
+          "code",
+          "data",
+          "readback"
+        ],
+        "additionalProperties": false
+      },
+      "UnmuteReceiptWrite": {
+        "type": "object",
+        "properties": {
+          "contract": {
+            "type": "string",
+            "const": "aidar.v1"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "COMMITTED",
+              "REPLAY",
+              "HELD"
+            ]
+          },
+          "data": {
+            "$ref": "#/components/schemas/UnmuteReceipt"
+          },
+          "readback": {
+            "type": "object",
+            "properties": {
+              "href": {
+                "type": "string",
+                "format": "starts_with",
+                "pattern": "^\\/api\\/v1\\/.*"
+              }
+            },
+            "required": [
+              "href"
+            ],
+            "additionalProperties": false
+          },
+          "masked": {
+            "description": "The free texts of this request in which Aidar masked a long number. That is no failed readback",
+            "minItems": 1,
+            "maxItems": 2000,
+            "type": "array",
+            "items": {
+              "maxItems": 20,
+              "type": "array",
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 100
+                  },
+                  {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                ]
+              }
+            }
           }
         },
         "required": [

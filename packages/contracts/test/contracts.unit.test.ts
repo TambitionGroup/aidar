@@ -564,7 +564,8 @@ describe("MCP tools", () => {
 
 test("no route and no tool acts in a financial system or on a provider", () => {
   const names = [...REST.map((o) => `${o.id} ${o.path}`), ...TOOLS.map((t) => t.name)].join("\n");
-  expect(names).not.toMatch(/pay|transfer|invoice|tax|ledger|balnexa|posting|filing|send|draft/i);
+  // A sender is somebody whose mail was read.
+  expect(names).not.toMatch(/pay|transfer|invoice|tax|ledger|balnexa|posting|filing|send(?!er)|draft/i);
 });
 
 test("work that goes on later answers ACCEPTED, and a repeated press REPLAY", () => {

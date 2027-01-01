@@ -39,14 +39,18 @@ Further reasons to stop:
 3. Each folder has a position of its own. Read the changes since position. When position is null, or the provider no longer accepts it, read by time from verified_through on, and from start_from on while verified_through is null. A range by time includes the instant at which it starts.
 4. A calendar that was verified before cannot be continued by time. When its stored position is missing or no longer accepted, report it as partial.
 5. Read each message. When it states a business fact that submit_event has a kind for, submit one event for it. Most messages need none.
-6. A reference holds only letters, digits and _ . : ~ -. Write ~ for = in the reference of a message, and = again when you look for the message.
-7. Send source.received_at with every event: the time at which the provider received the message, as the provider states it.
-8. When an answer is HELD with resend with_received_at, read that time at the provider and send the same event once more with it, under the next revision. After any other HELD do nothing more.
-9. Report each folder in mode range, with the position at which you started, or null when you read by time, and the new position, or null when the provider gave none. Never report a position that you did not use. A message that could not be read makes its folder partial. A folder that fails does not stop the others.
-10. Count each item once: filed record, open item, event entry or no action. Items without an action are counted and not listed.
-11. Never move, delete or mark mail, also in junk.
-12. Close the run with kind mail_slot, the local date and the slot. Never repair a missed slot. The next one covers it.
-13. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
+6. When the mail itself marks a result as critical or an instruction as urgent, or names a safety recall of a vehicle, submit that mark with submit_event, by itself and with event null. Copy its words and its place, and give the address of the sender in marked_by as the provider shows it. Never derive a mark from a value, a range or your own reading.
+7. A mail that states a fact and carries a mark needs two submissions with two keys: first the mark, then the fact. When one of them stands in an attachment, name the attachment in source.attachment_ref. The message is completed only when each submission has an answer that is no error. HELD is such an answer.
+8. A reference holds only letters, digits and _ . : ~ -. Write ~ for = in the reference of a message, and = again when you look for the message.
+9. Send source.received_at with every event: the time at which the provider received the message, as the provider states it.
+10. When an answer is HELD with resend with_received_at, read that time at the provider and send the same event once more with it, under the next revision. After any other HELD do nothing more.
+11. Write no full account, card, policy, member or government number into a text. Leave it out or write its last three characters. When an answer names masked fields, Aidar has masked such a number. That is no failed readback, and nothing is sent again for it.
+12. Before you read the first message of a folder, take the position, or the time, that the provider has then. Report exactly that one as the end of the range, and as read_started_at the time at which you took it. A message that comes in while you read belongs to the next range.
+13. Report each folder in mode range, with the position at which you started, or null when you read by time, and the new position, or null when the provider gave none. Never report a position that you did not use. A message that could not be read makes its folder partial. A folder that fails does not stop the others.
+14. Count each item once: filed record, open item, event entry or no action. Items without an action are counted and not listed.
+15. Never move, delete or mark mail, also in junk.
+16. Close the run with kind mail_slot, the local date and the slot. Never repair a missed slot. The next one covers it.
+17. After each write call the tool that readback names, and compare identity, version and the fields that you sent.
 
 ## Request keys
 
@@ -55,6 +59,7 @@ Build each request_key from the parts below and in this order. The same thing al
 | Pattern | For | Synthetic example |
 | --- | --- | --- |
 | `{role}/event/{binding}/{reference}/{attachment}/{revision}` | submit_event. attachment is - for the mail itself. revision is 1, and rises when the same message is read again under a new attempt. | `R2/event/b-7/m-20/-/1` |
+| `{role}/mark/{binding}/{reference}/{attachment}/{revision}` | submit_event with an urgent mark, which is always sent apart from a fact of the same mail. The parts are those of the key of an event. | `R2/mark/b-7/m-20/-/1` |
 | `{role}/coverage/{binding}/{folder_class}/{policy}/{date}/{hour}` | report_coverage of a slot. policy is policy_digest of get_context, hour is the slot, such as 09. | `R2/coverage/b-3/inbox/6b1f0c9a42d7e853/2027-03-13/09` |
 | `{role}/close/{kind}/{date}/{event_ref}` | close_run. event_ref is the slot hour for a slot, the reference of the notification for an event, the edition for a brief, and the read request for a reading on request. | `R2/close/mail_slot/2027-03-13/09` |
 

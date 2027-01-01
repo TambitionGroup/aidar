@@ -8,6 +8,8 @@ export type SimulatedMessage = {
   at: string;
   /** What a reader finds in the message: the typed fields of one event, or nothing that Aidar has a kind for. */
   event?: object;
+  /** A mark that the message itself carries, and the attachment in which it stands. */
+  mark?: { attachment?: string; urgent_mark: object };
   /** The words of the message. They stay with the operator. */
   text?: string;
 };
@@ -202,9 +204,31 @@ export class Run<Needs extends Desk = Setting> {
     if (!this.report.problems.includes(code)) this.report.problems.push(code);
   }
 
+  /** Submits the mark of a message, always apart from what it states. Null: Aidar does not have it. */
+  async mark(
+    binding: string,
+    { ref, at }: SimulatedMessage,
+    { attachment, urgent_mark }: NonNullable<SimulatedMessage["mark"]>,
+    revision: number,
+  ): Promise<"open_item" | "no_action" | null> {
+    const { code } = await this.write("submit_event", {
+      ...{ schema: "aidar.event.v1" },
+      request_key: this.key("mail_mark", { binding, reference: ref, attachment: attachment ?? "-", revision }),
+      source: {
+        ...{ binding, message_ref: ref, revision: String(revision), received_at: at },
+        ...(attachment && { attachment_ref: attachment }),
+      },
+      ...{ event: null, urgent_mark, ...this.request },
+    } as { request_key: string });
+    if (code === "HELD") return "open_item";
+    if (["COMMITTED", "REPLAY"].includes(code)) return "no_action";
+    this.problem(code);
+    return null;
+  }
   /** Submits what one message states and reads it back. Null: it is not certain that Aidar has it. */
   async submit(binding: string, message: SimulatedMessage, revision: number): Promise<keyof Counts | null> {
-    if (!message.event) return "no_action";
+    const marked = message.mark ? await this.mark(binding, message, message.mark, revision) : "no_action";
+    if (!message.event || marked === null) return marked;
     const answer = await this.write("submit_event", {
       ...{ schema: "aidar.event.v1" },
       request_key: this.key("mail_event", { binding, reference: message.ref, attachment: "-", revision }),
@@ -306,7 +330,7 @@ async function readFolder(run: Run, boundary: Any, local_time: string): Promise<
     ...{ request_key, source_alias, folder_class, trigger: { slot: { local_date: run.date, local_time } }, read_at },
     interval: outcome === "failed" ? null : { start, end: read_at },
     report: {
-      ...{ mode: "range", start_position },
+      ...{ mode: "range", start_position, read_started_at: read_at },
       end_position: outcome === "completed" && "position" in read ? read.position : null,
     },
     ...{ counts, outcome },
@@ -321,9 +345,11 @@ export function runEvent(setting: Setting, notification: Notification): Promise<
   return guarded(run, async () => {
     await run.start();
     const sources = run.context.boundaries.filter((one: Any) => one.open_messages);
-    await readOpen(run, sources, notification.id);
-
     const { binding, folder_class, refs, id } = notification;
+    const again = await readOpen(run, sources, id);
+    for (const source of sources.filter((one: Any) => one.open_triggers > 0))
+      await readTriggers(run, source, id, again);
+
     const source = sources.find((one: Any) => one.binding === binding && one.folder_class === folder_class);
     if (!source) throw new Stop("unknown_source");
     for (const ref of refs ?? [null]) if ((await readMessage(run, source, ref, 1, id)) === false) run.report.waiting++;
@@ -343,6 +369,26 @@ async function readOpen(run: Run, sources: Any[], id: string): Promise<Set<strin
   return new Set(open.map(({ source, message_ref }) => `${source.binding}/${message_ref}`));
 }
 
+/** Reads the one range from the stored position, which holds every notification that named no message. */
+async function readTriggers(run: Run, source: Any, id: string, again: Set<string>): Promise<void> {
+  const { binding, folder_class, position, verified_through, start_from } = source;
+  run.report.waiting += source.open_triggers;
+  if (position === null) return;
+  // A range that was read to its end is not read again. After any other outcome it is a further attempt.
+  let [attempt, request_key, before]: [number, string, Any] = [0, "", null];
+  do {
+    request_key = run.key("event_range", { binding, folder_class, reference: id, attempt: ++attempt });
+    before = await run.known(request_key);
+  } while (before && before.data.last_outcome !== "completed");
+  if (before) return;
+  const read_at = run.setting.now();
+  const list = listNew(run, { ...source, start_from: verified_through ?? start_from }, read_at, again);
+  if (list.start_position === null) return; // no sweep by time
+  const trigger = { event_ref: id };
+  if (await readRange(run, list, list.messages, { read_at, last: read_at, request_key, trigger }))
+    run.report.waiting -= source.open_triggers;
+}
+
 /** Reads one message and reports it. Null: this attempt was reported before. */
 async function readMessage(run: Run, source: Any, message_ref: string | null, attempt: number, id: string) {
   const { binding, source_alias, folder_class } = source;
@@ -357,9 +403,10 @@ async function readMessage(run: Run, source: Any, message_ref: string | null, at
     if (counted) counts[counted]++;
     outcome = counted ? "completed" : "failed";
   }
+  const report = message_ref === null ? { trigger_ref: id } : { message_ref, attempt };
   const answer = await run.write("report_coverage", {
     ...{ request_key, source_alias, folder_class, trigger: { event_ref: id }, read_at: run.setting.now() },
-    ...{ interval: null, report: { mode: "message", message_ref, attempt }, counts, outcome, ...run.request },
+    ...{ interval: null, report: { mode: "message", ...report }, counts, outcome, ...run.request },
   } as { request_key: string });
   if (!["COMMITTED", "REPLAY"].includes(answer.code)) run.problem(answer.code);
   return outcome === "completed";
@@ -399,7 +446,12 @@ export function runReading(setting: Setting, run_id: string): Promise<Report> {
     const last = taken.at(-1)?.message.at ?? read_at;
     for (const list of lists) {
       const messages = taken.filter((one) => one.list === list).map((one) => one.message);
-      await readRange(run, list, messages, { read_at, last });
+      const { binding, folder_class } = list.folder;
+      const request_key = run.key("reading_coverage", { request: read_request_id, binding, folder_class });
+      await readRange(run, list, messages, {
+        ...{ read_at, last, request_key },
+        trigger: { event_ref: read_request_id },
+      });
     }
     await run.close("mail_request", null, read_request_id);
   });
@@ -409,10 +461,9 @@ async function readRange(
   run: Run,
   { folder, read, start_position, messages: all }: Listed,
   messages: SimulatedMessage[],
-  { read_at, last }: { read_at: string; last: string },
-): Promise<void> {
+  { read_at, last, ...named }: { read_at: string; last: string; request_key: string; trigger: object },
+): Promise<boolean> {
   const { binding, source_alias, folder_class, start_from } = folder;
-  const request = run.request.read_request_id as string;
   const counts = { ...NOTHING };
   let outcome: Outcome = read.state === "complete" ? "completed" : "partial";
   if (read.state === "down") outcome = "failed";
@@ -425,15 +476,15 @@ async function readRange(
   }
   const more_left = messages.length < all.length;
   const answer = await run.write("report_coverage", {
-    request_key: run.key("reading_coverage", { request, binding, folder_class }),
-    ...{ source_alias, folder_class, trigger: { event_ref: request }, read_at },
+    ...{ ...named, source_alias, folder_class, read_at },
     interval: outcome === "failed" ? null : { start: start_from, end: more_left ? last : read_at },
     report: {
-      ...{ mode: "range", start_position },
+      ...{ mode: "range", start_position, read_started_at: read_at },
       end_position: outcome === "completed" && !more_left && "position" in read ? read.position : null,
     },
     ...{ counts, outcome, ...(more_left && { more_left }), ...run.request },
   } as { request_key: string });
   if (!["COMMITTED", "REPLAY"].includes(answer.code)) run.problem(answer.code);
   run.report.folders.push({ source_alias, folder_class, outcome, counts });
+  return outcome === "completed";
 }

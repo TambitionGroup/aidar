@@ -1,3 +1,4 @@
+export { MASK_REMOVED, maskFreeText, maskText, unmarkedText } from "./masking.ts";
 export { MESSAGES, type MessageKey, messageKeys } from "./messages.ts";
 export { KEYS, type KeyName, providerRef, requestKey, storedRef } from "./operators/keys.ts";
 export { PACK_VERSION, ROLES, type Role } from "./operators/roles.ts";

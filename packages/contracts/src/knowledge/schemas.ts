@@ -345,6 +345,9 @@ export const Sources = object({
           last_outcome: Outcome,
           last_outcome_at: Instant.nullable(),
           open_failures: Total,
+          moved_mail_unknown: z
+            .boolean()
+            .describe("Older mail that was moved into the folder may be missing, since a position was lost"),
           next_slot: Instant.nullable(),
         }),
       ),
@@ -352,6 +355,11 @@ export const Sources = object({
       backlog: Total.nullable().describe("Folders that wait in the running sweep. Null when none runs"),
       errors: z.array(z.string().regex(/^[A-Za-z_:]{1,64}$/)),
       question: Id.nullable().describe("The exception of an unknown location"),
+      muted_senders: z
+        .array(object({ key: z.string().regex(/^[0-9a-f]{64}$/), domain: Label, since: Instant }))
+        .max(200)
+        .optional()
+        .describe("For a mail connection: the senders whose urgent marks do not count"),
       cleanup: object({ evidence_withdrawn: Total, derived_to_remove: Total }).nullable(),
     }),
   ),

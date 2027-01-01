@@ -94,6 +94,7 @@ export const MailReader = object({
     at: Instant,
   }).nullable(),
 });
+export const UnmuteReceipt = object({ receipt_id: Id, source_id: Id, key: Id, committed_at: Instant });
 export const MailReaderReceipt = object({
   receipt_id: Id,
   committed_at: Instant,
@@ -136,6 +137,7 @@ export const mailSchemas = {
   MailReader,
   MailReaderInput,
   MailReaderReceipt,
+  UnmuteReceipt,
   MailReadInput,
   NoMailRead,
 };

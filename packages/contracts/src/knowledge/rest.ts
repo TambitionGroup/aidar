@@ -1,6 +1,7 @@
 import type { Operation, Param } from "../rest.ts";
 
 const id: Param = { name: "id", in: "path", required: true, schema: "Id" };
+const senderKey: Param = { name: "key", in: "path", required: true, schema: "Id" };
 const cursor: Param = { name: "cursor", in: "query", schema: "Cursor" };
 
 export const knowledgeRoutes: readonly Operation[] = [
@@ -239,5 +240,16 @@ export const knowledgeRoutes: readonly Operation[] = [
     write: true,
     answer: { kind: "write", schema: "MailReaderReceipt" },
     errors: ["CONFLICT_KEY", "INVALID"],
+  },
+  {
+    id: "unmuteSender",
+    method: "delete",
+    path: "/api/v1/sources/{id}/muted-senders/{key}",
+    principal: "user",
+    summary: "The urgent marks of this sender count again, for mails that come from now on.",
+    write: true,
+    params: [id, senderKey],
+    answer: { kind: "write", schema: "UnmuteReceipt" },
+    errors: ["NOT_FOUND", "CONFLICT_KEY", "INVALID"],
   },
 ];

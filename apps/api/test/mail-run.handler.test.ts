@@ -263,6 +263,29 @@ describe("a run that cannot read everything", () => {
       "m-60",
     ]);
   });
+  it("does not jump over unread mail when a message that it reads again is newer", async () => {
+    const home = await household();
+    const gmail = inbox(home, GMAIL);
+    const time = (n: number) => at(new Date(Date.UTC(2027, 1, 12, 8, 1, n)).toISOString().slice(11, 19));
+    for (let n = 1; n <= 59; n++)
+      gmail.deliver({ ref: `old-${n}`, at: time(n), ...(n >= 50 && { event: renewal(`p-${n}`) }) });
+    gmail.deliver({ ref: "late", at: at("09:30:00"), event: renewal("policy-9") });
+    gmail.unreadable("late", true);
+    await event(home, "n-1", ["late"]);
+    gmail.unreadable("late", false);
+
+    await press(home, "google");
+    expect(await reading(home)).toMatchObject({ state: "closed_with_gaps", problems: [] });
+    expect((await button(home, "google")).last.result).toMatchObject({ read: 50, entries: 1, more: true });
+    // The end is the newest of the 49 new messages and not the one of 09:30.
+    expect(Date.parse((await boundary(home, GMAIL)).verified_through)).toBe(Date.parse(time(49)));
+
+    await press(home, "google");
+    expect(await reading(home)).toMatchObject({ problems: [] });
+    expect((await button(home, "google")).last.result).toMatchObject({ entries: 10, more: false });
+    const left = Array.from({ length: 10 }, (_, n) => `old-${n + 50}`);
+    expect((await stored(home)).evidence.map((row) => row.message_ref).sort()).toEqual(["late", ...left]);
+  });
   it("leaves a gap for a folder that fails, and reads the others", async () => {
     const home = await household();
     fill(home);
@@ -299,7 +322,11 @@ describe("a run that cannot read everything", () => {
     const calls = home.calls.length;
     expect(await reading(home)).toMatchObject({ state: "closed" });
     const report = home.calls.slice(calls).find((x) => x.name === "report_coverage" && x.args.folder_class === "inbox");
-    expect(report?.args.report).toEqual({ mode: "range", start_position: null, end_position: expect.any(String) });
+    expect(report?.args.report).toMatchObject({
+      mode: "range",
+      start_position: null,
+      end_position: expect.any(String),
+    });
     expect((await button(home)).last.result).toMatchObject({ entries: 1 });
   });
 });
@@ -342,6 +369,28 @@ describe("the same mail", () => {
     await press(home);
     expect(await reading(home)).toMatchObject({ state: "closed" });
     expect((await stored(home)).evidence).toEqual(evidence);
+  });
+  it("that both read with an urgent mark is one line, and the mark is counted once beside the fact", async () => {
+    const home = await household();
+    const urgent_mark = {
+      ...{ kind: "urgent_instruction", source_words: "URGENT", marked_by: "offers@news.example" },
+      locator: { position: "subject" },
+    };
+    inbox(home).deliver({ ref: "first", at: at("08:20:00"), event: renewal("policy-1"), mark: { urgent_mark } });
+    await press(home);
+    let slotted = false;
+    const tools: Tools = async (name, args) => {
+      if (name === "report_coverage" && !slotted) {
+        slotted = true;
+        await slot(home);
+      }
+      return home.asked(name, args);
+    };
+    expect(await reading(home, tools)).toMatchObject({ state: "closed", problems: [] });
+    expect((await button(home)).last.result).toMatchObject({ entries: 1, held: 1 });
+    const { events, evidence, lines } = await stored(home);
+    expect([events.length, evidence.length]).toEqual([1, 1]);
+    expect(lines).toEqual([{ kind: "marked_urgent_unplaced", source_ref: "first", state: "open" }]);
   });
   it("that was announced and could not be read is read again, and its line is closed", async () => {
     const home = await household();

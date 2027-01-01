@@ -73,7 +73,9 @@ async function stored(home: Household) {
     receipts: await rows(
       "select operation, outcome, count(*)::int from ops.receipt where tenant_id = $1 group by 1, 2 order by 1, 2",
     ),
-    lines: await rows("select kind, source_ref, state from ops.exception where tenant_id = $1 order by 1, 2, 3"),
+    lines: await rows(
+      "select kind, source_ref, trigger_ref, state from ops.exception where tenant_id = $1 order by 1, 2, 3, 4",
+    ),
     runs: await rows(
       "select kind, status, slot_local_time::text from ops.run where tenant_id = $1 and origin = 'operator' order by 1, 3",
     ),
@@ -121,6 +123,26 @@ describe("a slot run", () => {
     expect(await slot(home, "10")).toMatchObject({ state: "closed" });
     const sent = home.calls.slice(before).filter((call) => call.name === "submit_event");
     expect(sent.map((call) => call.args.source.message_ref)).toEqual(["next"]);
+  });
+
+  it("leaves a message that comes in while it reads to the next one, which reads it once", async () => {
+    const home = await household();
+    fill(home);
+    const inbox = home.mailbox.folder(home.id(OUTLOOK), "inbox");
+    let came = false;
+    const tools: Tools = async (name, args) => {
+      if (name === "submit_event" && !came) {
+        came = true;
+        inbox.deliver({ ref: "late", at: "2027-02-12T09:05:20-05:00", event: renewal("policy-late") });
+      }
+      return home.tools(name, args);
+    };
+    expect(await slot(home, "09", tools)).toMatchObject({ state: "closed" });
+    expect(await boundary(home, OUTLOOK)).toMatchObject({ verified_through: expect.stringContaining("14:05:00") });
+    const before = home.calls.length;
+    expect(await slot(home, "10")).toMatchObject({ state: "closed" });
+    const sent = home.calls.slice(before).filter((call) => call.name === "submit_event");
+    expect(sent.map((call) => call.args.source.message_ref)).toEqual(["late"]);
   });
 
   it("that is started again ends after one question, without a read or a write", async () => {
@@ -361,8 +383,89 @@ describe("an event run", () => {
   it("holds a notification that names no message, and leaves it open for a person", async () => {
     const home = await household();
     expect(await event(home, "n-9", null)).toMatchObject({ state: "closed_with_gaps" });
-    expect((await stored(home)).lines).toEqual([{ kind: "held_read", source_ref: "n-9", state: "open" }]);
+    const line = { kind: "held_read", source_ref: null, trigger_ref: "n-9", state: "open" };
+    expect((await stored(home)).lines).toEqual([line]);
+    expect(await boundary(home, GMAIL)).toMatchObject({ open_messages: { total: 0 }, open_triggers: 1 });
     expect(home.mailbox.reads()).toBe(0);
+    // There is no position to read from, and a mailbox is never swept by time.
+    expect(await event(home, "n-10", [])).toMatchObject({ state: "closed_with_gaps", waiting: 1 });
+    expect(home.mailbox.reads()).toBe(0);
+  });
+
+  it("reads the range from the stored position, which closes the notification that named no message", async () => {
+    const home = await household();
+    await stack.admin.query(
+      `update source.coverage set range_marker = 'g-4', verified_through = $2 where connection_id = $1 and folder_class = 'inbox'`,
+      [home.id(GMAIL), at("08:00")],
+    );
+    gmail(home).startAt("g-4");
+    gmail(home).deliver({ ref: "m-1", at: at("08:30"), event: renewal("policy-1") });
+    expect(await event(home, "n-9", null)).toMatchObject({ state: "closed_with_gaps" });
+    gmail(home).deliver({ ref: "m-2", at: at("08:40"), event: renewal("policy-2") });
+    expect(await event(home, "n-10", ["m-2"])).toMatchObject({ state: "closed", waiting: 0, problems: [] });
+    expect(await boundary(home, GMAIL)).toMatchObject({ open_triggers: 0, position: "g-6" });
+    expect((await stored(home)).events).toHaveLength(2);
+    expect((await stored(home)).evidence.filter((one: Any) => one.message_ref === "m-2")).toHaveLength(1);
+  });
+
+  it("reads that range again under a further attempt when it was not read to its end", async () => {
+    const home = await household();
+    await stack.admin.query(
+      `update source.coverage set range_marker = 'g-4', verified_through = $2 where connection_id = $1 and folder_class = 'inbox'`,
+      [home.id(GMAIL), at("08:00")],
+    );
+    gmail(home).startAt("g-4");
+    gmail(home).deliver({ ref: "m-1", at: at("08:30"), event: renewal("policy-1") });
+    await event(home, "n-9", null);
+    gmail(home).fail("slow");
+    expect(await event(home, "n-10", [])).toMatchObject({ waiting: 1, problems: [] });
+    gmail(home).fail(null);
+    expect(await event(home, "n-10", [])).toMatchObject({ waiting: 0, problems: [] });
+    expect(await boundary(home, GMAIL)).toMatchObject({ open_triggers: 0, position: "g-5" });
+    const reads = home.mailbox.reads();
+    await event(home, "n-10", []);
+    expect(home.mailbox.reads()).toBe(reads);
+  });
+
+  it("sends the mark of a mail apart from its fact, and a mark that is held does not hold the fact", async () => {
+    const home = await household();
+    const urgent_mark = {
+      ...{ kind: "urgent_instruction", source_words: "URGENT: answer today", marked_by: "offers@news.example" },
+      locator: { position: "subject" },
+    };
+    gmail(home).deliver({ ref: "m-1", at: at("08:30"), event: renewal("policy-1"), mark: { urgent_mark } });
+    gmail(home).deliver({ ref: "m-2", at: at("08:40"), mark: { attachment: "a-1", urgent_mark } });
+    expect(await event(home, "n-1", ["m-1", "m-2"])).toMatchObject({ state: "closed", waiting: 0, problems: [] });
+    const sent = home.calls.filter((call) => call.name === "submit_event");
+    expect(sent.map(({ args, answer }) => [args.source.message_ref, args.event?.kind ?? null, answer.code])).toEqual([
+      ["m-1", null, "HELD"],
+      ["m-1", "policy_renewal", "COMMITTED"],
+      ["m-2", null, "HELD"],
+    ]);
+    expect(sent[0]?.answer.data).toMatchObject({ event_id: null, disposition: "held", reason: "no_health_right" });
+    const { events, lines, evidence } = await stored(home);
+    const line = { kind: "marked_urgent_unplaced", trigger_ref: null, state: "open" };
+    expect(events).toHaveLength(1);
+    expect(lines).toEqual(["m-1", "m-2"].map((source_ref) => ({ ...line, source_ref })));
+    expect(evidence.map((one: Any) => one.message_ref)).toEqual(["m-1", "m-2"]);
+    const both = { ...sent[1]?.args, request_key: randomUUID(), urgent_mark };
+    expect(await home.tools("submit_event", both)).toMatchObject({
+      ...{ code: "INVALID", issues: [{ path: ["urgent_mark"], reason: "issue.mark_apart" }] },
+    });
+  });
+
+  it("stores each event of a notification with several changes once, and the copy in Outlook adds none", async () => {
+    const home = await household();
+    const copies = { at: at("08:30"), event: renewal("policy-1") };
+    gmail(home).deliver({ ref: "m-1", ...copies });
+    gmail(home).deliver({ ref: "m-2", at: at("08:40"), event: renewal("policy-2") });
+    gmail(home).deliver({ ref: "m-3", ...copies });
+    home.mailbox.folder(home.id(OUTLOOK), "inbox").deliver({ ref: "o-1", ...copies });
+    expect(await event(home, "n-1", ["m-1", "m-2", "m-3", "m-1"])).toMatchObject({ state: "closed", problems: [] });
+    expect(await slot(home)).toMatchObject({ state: "closed", problems: [] });
+    const { events, evidence } = await stored(home);
+    expect(events).toHaveLength(2);
+    expect(evidence.map((one: Any) => one.message_ref)).toEqual(expect.arrayContaining(["m-1", "m-2", "m-3", "o-1"]));
   });
 
   it("that was killed after any of its calls is finished by the same notification", async () => {

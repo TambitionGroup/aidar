@@ -37,7 +37,7 @@ const report = (folder_class: string, start: string, source_alias = ALIAS, reque
   ...{ request_key, source_alias, folder_class, read_at: "2027-02-12T09:05:00-05:00", outcome: "completed" },
   trigger: { slot: { local_date: "2027-02-12", local_time: "09:00" } },
   interval: { start, end: "2027-02-12T09:05:00-05:00" },
-  report: { mode: "range", start_position: null, end_position: "p-1" },
+  report: { mode: "range", start_position: null, end_position: "p-1", read_started_at: "2027-02-12T09:05:00-05:00" },
   counts: { filed_record: 0, open_item: 0, event_entry: 0, no_action: 1 },
 });
 const closure = (request_key: string = randomUUID()) => ({

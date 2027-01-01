@@ -1,6 +1,6 @@
 // The MCP endpoint for external AI clients (API contract 07): Streamable HTTP without a session and without a stream.
 // One message, one answer in JSON. The tools call the same database functions as the interface, with the same codes.
-import { CONTRACT, PACK_VERSION, PENDING, schemas, TOOLS, type Tool } from "@aidar/contracts";
+import { CONTRACT, maskFreeText, PACK_VERSION, PENDING, schemas, TOOLS, type Tool } from "@aidar/contracts";
 import CATALOGUE from "@aidar/contracts/mcp-tools.json" with { type: "json" };
 import type { Principal } from "@aidar/data-access";
 import { challenge } from "./authorization.ts";
@@ -107,15 +107,19 @@ async function callTool(app: App, verifier: Uint8Array, params: Args): Promise<o
   try {
     const call = tool && Object.hasOwn(TOOL_CALLS, tool.name) ? TOOL_CALLS[tool.name] : undefined;
     if (!tool || !call) return await notBuilt(app, anyRoute);
-    const args = check(schemas[tool.input], params.arguments ?? {}) as Args;
-    const repeatable =
-      tool.kind === "write"
-        ? {
-            request_key: args.request_key as string,
-            fingerprint: await fingerprint([tool.name, meaning(tool.name, args)]),
-          }
-        : { request_key: "", fingerprint: "" };
-    return toolResult(await call(app, { ...anyRoute, route: `mcp:${tool.name}` }, args, repeatable), false);
+    const write = tool.kind === "write";
+    const given = check(schemas[tool.input], params.arguments ?? {}) as Args;
+    // Before the digest and before any call of the database: a long number in a text goes no further than this line.
+    const { value, masked } = write ? maskFreeText(schemas[tool.input], given) : { value: given, masked: [] };
+    const args = value as Args;
+    const repeatable = write
+      ? {
+          request_key: args.request_key as string,
+          fingerprint: await fingerprint([tool.name, meaning(tool.name, args)]),
+        }
+      : { request_key: "", fingerprint: "" };
+    const answer = await call(app, { ...anyRoute, route: `mcp:${tool.name}` }, args, repeatable);
+    return toolResult(masked.length > 0 ? { ...answer, masked } : answer, false);
   } catch (error) {
     await auditDenial(app, anyRoute, String(params.name), error);
     const answer = toRefusal(error);

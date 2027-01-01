@@ -310,8 +310,14 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
       () => "/api/v1/sources",
     );
   },
+  async unmuteSender({ app, person, params, repeatable }) {
+    const { result } = await app.data.call(person, OPERATIONS.unmuteSender, {
+      ...{ ...repeatable, id: params.id as string, key: params.key as string },
+    });
+    return written(result, () => "/api/v1/sources");
+  },
   async closeException({ app, person, params, body, repeatable }) {
-    const input = body as { expected_version: number; reason: string; note?: string };
+    const input = body as { expected_version: number; reason: string; note?: string; sender_counts?: boolean };
     const { result } = await app.data.call(person, OPERATIONS.closeException, {
       ...{ ...repeatable, ...input, id: params.id as string },
     });

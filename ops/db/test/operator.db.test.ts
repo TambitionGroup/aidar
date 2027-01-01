@@ -305,9 +305,10 @@ describe("report_coverage for single messages of an event source", () => {
     ]);
   });
   it("counts a notification that names no message, and a person can close its line", async () => {
-    const input = messageReport(null, "held", { trigger: { event_ref: "n-7" } });
+    const report = { mode: "message", trigger_ref: "n-7" };
+    const input = messageReport(null, "held", { trigger: { event_ref: "n-7" }, report });
     expect((await write(operator, "report_coverage", input)).data.open_failures).toBe(2);
-    const line = (await failures()).find((row) => row.source_ref === "n-7");
+    const line = (await failures()).find((row) => row.source_ref === null);
     const args = {
       ...{ request_key: randomUUID(), fingerprint: "00".repeat(32), id: line?.exception_id },
       ...{ expected_version: line?.row_version, reason: "handled_elsewhere" },
