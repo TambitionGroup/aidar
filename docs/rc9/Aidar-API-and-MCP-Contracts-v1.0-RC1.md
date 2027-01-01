@@ -295,7 +295,11 @@ The synthetic payload of TA 07A is normative: schema aidar.event.v1, request_key
 
 The payload may also carry source.received_at, the time at which the provider received the message, as the provider states it. The operator sends it for every mail. It is INVALID for a file, and when it lies more than five minutes ahead. A payload without it stays valid. A time once stored does not change. Only the time of a mail orders two amounts: a file can be saved long after it was written.
 
-event may be null, and only together with urgent_mark. Without both the payload is INVALID. Aidar then stores the evidence and the mark and no event, and the receipt has no event_id. This is the way for a marked mail that is no renewal.
+A submission carries either event or urgent_mark, never both and never neither. The other one is null. Both together are INVALID with mark_apart and nothing is stored, because a held mark would hold the fact with it and a deadline could be missed. The operator sends the two apart. For a mark alone Aidar stores the evidence and the mark and no event, and the receipt has no event_id. Both submissions of one message rest on the same evidence.
+
+source.attachment_ref is optional and only for a mail: the reference of the attachment in which the fact or the mark stands, in the form of the references of a provider (Data Design 08). The evidence stays one per message. The attachment separates the line, the notice and the row of source.source_event.
+
+vehicle_safety on submit_event is always HELD with owner_needed, because the payload names no vehicle.
 
 Another amount for the same renewal is ordered by the time of the source and never by the time of the call (Data Design 09, An amount that waits for a person). When the order is not known, or a person has decided or corrected, the answer is HELD. The receipt then carries two more fields:
 
@@ -675,7 +679,7 @@ shown_in_part is false when the only missing content is a health item that the c
 
 ### Urgent mark
 
-urgent_mark is optional on submit_event, submit_findings and submit_health_revision: kind, source_words (at most 500 characters), marked_by, issued_at when the source gives one, and the locator. The operator copies a mark that the source itself carries. It never derives one from a value, a range or its own reading. A mark without a locator is INVALID, and the operator corrects the input. For a mark in a mail marked_by is the address of the sender. The limits for such marks are in Data Design 09, Urgent notices, rule 1. The mark of a muted sender is COMMITTED without a notice, and the evidence carries sender_calls_urgent. When Aidar cannot establish the person, or the client has no health.write for a health mark, the submission is HELD and no notice is raised. The owner of the source gets a line without content on Home (Data Design 09).
+urgent_mark is optional on submit_findings and submit_health_revision, and stands alone on submit_event (section 05): kind, source_words (at most 500 characters), marked_by, issued_at when the source gives one, and the locator. The operator copies a mark that the source itself carries. It never derives one from a value, a range or its own reading. A mark without a locator is INVALID, and the operator corrects the input. For a mark in a mail marked_by is the address of the sender. The limits for such marks are in Data Design 09, Urgent notices, rule 1. The mark of a muted sender is COMMITTED without a notice, and the evidence carries sender_calls_urgent. When Aidar cannot establish the person, or the client has no health.write for a health mark, the submission is HELD and no notice is raised. The owner of the source gets a line without content on Home (Data Design 09).
 
 Leaving urgent_mark out never closes a notice and never settles the line of an item that was not filed. urgent_mark_absent is a separate optional field of submit_findings and submit_health_revision: the kind of mark, the new revision and its locator. Aidar finds the open notice of the same record itself and returns no detail of it. The field is accepted only with complete page coverage of that revision. It records that the mark is gone and leaves the notice open for a person to close.
 
