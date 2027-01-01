@@ -113,6 +113,7 @@ Review, round 1 of 3 at 4dfcbf2: not passed on one blocker, B21 (https://github.
 1. B21: a record that names sources of which none can be used is given by `search_records` to nobody, and `publish_brief` refuses it with `issue.record_gone`, whenever the source was lost. The test is in `report.record_state`, the one reading that both use, and covers revoked and suppressed sources, and lines of messages. What names no source, a fact that a person decided and a proposal that a person approved stand as before.
 2. An open item is never on hold (folder rule 16), because its day does not go away. `search_records` gives it with its type and day, and with `title.source_unavailable` in the place of its words, unless a person wrote or approved a version of its event. The document behind a closing is no source of the item.
 3. Pack R3 says that a refused edition needs a new cutoff.
+4. Round 2 of 3 at 062f4e5: the rest of B21. The exception for an approved proposal had covered every proposal, so one that was rejected, declined, dropped or closed still stood without its source. Only an approval by a person carries a proposal now; one that a switch let count takes the source test too.
 
 Logged by the review for the next version, none blocking:
 
@@ -121,7 +122,8 @@ Logged by the review for the next version, none blocking:
 3. L227: the names of the sources in the coverage that the author sends are shown to every reader of the edition, also to a client without the right to read health.
 4. L228: no test covers the transaction half of `report.in_brief`.
 5. L229: a `close_run` sent before `publish_brief` leaves the Watch at `closed_with_gaps` for the day.
-6. L230: `report.record_state` reads `health_subject_id` only. Part A of PA-02 adds `health_also` to tables that it reads, so this is settled when both are joined.
+6. L231: an open item shows its words again only when a person wrote a version of its event. A correction of the item alone does not count yet. It shows less and never more.
+7. L230: `report.record_state` reads `health_subject_id` only. Part A of PA-02 adds `health_also` to tables that it reads, so this is settled when both are joined.
 
 ## Stage 2
 
