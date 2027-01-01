@@ -296,6 +296,33 @@ Not covered on Neon: the functions of 0037. The run applies them and does not ca
 
 Finding: number 0036 cannot be used later. The migration tool refuses a file that sorts before an applied one. A local database at d93466c refused a test file with number 0036. The next migration needs a number after 0037.
 
+### Repeat with the placement of files of KD-03 and KD-04, and 20,000 files
+
+Run on GitHub at commit d4dce32, 1 January 2027 UTC, workflow run 53095024564. Code under test: commit 4ce0e65 of PR 10, with the new migration 0038. Its full run on GitHub, 53094187977, passed before. A later fix commit needs a repeat.
+
+| Part | Upgrade from d93466c | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0037 with the old version, then 0038 with the new one | PASSED, 0002 to 0038 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 26 of 26 before and after | PASSED, 26 of 26 |
+| Rows of the old version | PASSED, 265 rows in 53 tables are unchanged | Not applicable |
+| New columns | PASSED, empty or with their default in every old row | Not applicable |
+| Scale case, 4 tests | Not run | PASSED, 4 of 4 |
+
+The scale case is the project's own, ops/db/test/source-scale.db.test.ts, unchanged. It makes one source with 20,000 items: 500 folders and 19,500 files. The statement limit is 8 seconds, as in the data access. The test itself allows 4 seconds.
+
+| Call | What it does | Time on Neon, 0.25 CU |
+| --- | --- | --- |
+| api.stop_sweep | The selected folder is in the trash: withdraws all 19,500 files in one change | 1,517 ms |
+| api.change_source | A person excludes 50 folders: withdraws 9,750 files in one change | 950 ms |
+| api.preview_source | Shows the effect of that choice | 925 ms |
+| api.preview_source | 100 exclusions, as many as one request may have | 477 ms |
+| api.record_answers | Settles 20 folders that the provider no longer knows | 497 ms |
+| api.record_page | Asks about the first 20 folders | 87 ms |
+
+Limits of the measurement: one run, with a compute that was already awake. The times are taken at the runner and include the network, about 50 ms. The calls went over a PostgreSQL connection, not through the HTTP adapter of the Worker.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
