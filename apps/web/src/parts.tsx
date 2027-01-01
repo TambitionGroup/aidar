@@ -1,7 +1,18 @@
 // The pieces that every screen is made of.
-import { type AnchorHTMLAttributes, createContext, type MouseEvent, type ReactNode, use, useEffect } from "react";
+import {
+  type AnchorHTMLAttributes,
+  createContext,
+  Fragment,
+  type MouseEvent,
+  type ReactNode,
+  use,
+  useEffect,
+  useSyncExternalStore,
+} from "react";
+import type { Look } from "./appearance.ts";
+import { countView } from "./counts.ts";
 import type { Place } from "./format.ts";
-import { Arches, Icon, type IconName } from "./icons.tsx";
+import { Art, Icon, type IconName, Mark } from "./icons.tsx";
 import type { Locale } from "./locale.ts";
 import type { Bucket } from "./route.ts";
 import { goBack, navigate } from "./router.ts";
@@ -13,7 +24,11 @@ export type App = {
   state: State;
   text: Text;
   place: Place;
+  look: Look;
   chooseLocale: (locale: Locale) => void;
+  chooseLook: (change: Partial<Look>) => void;
+  /** How many choices the device did not keep since the last one that it kept. */
+  unsaved: number;
 };
 export const AppContext = createContext<App | null>(null);
 export function useApp(): App {
@@ -101,51 +116,52 @@ export function Panel({ title, aside, children }: { title: ReactNode; aside?: Re
 type Column = { head: string; width: number; right?: boolean };
 type Row = { id: string; cells: ReactNode[] };
 type TableProps = { label: string; columns: Column[]; rows: Row[]; foot?: ReactNode[] };
+/** Named also in words: with the largest text sizes each row becomes a block, and a browser then forgets the table. */
+const ROLES = {
+  ...{ table: { role: "table" }, group: { role: "rowgroup" }, row: { role: "row" } },
+  ...{ head: { role: "columnheader" }, name: { role: "rowheader" }, cell: { role: "cell" } },
+};
 export function Table({ label, columns, rows, foot }: TableProps) {
-  const side = (at: number) => (columns[at]?.right ? "right" : undefined);
+  const line = (cells: ReactNode[]) =>
+    cells.map((cell, at) => {
+      const { head = "", right } = columns[at] ?? {};
+      return at === 0 ? (
+        <th key={head} scope="row" {...ROLES.name}>
+          {cell}
+        </th>
+      ) : (
+        <td key={head} data-head={head} className={right ? "right" : undefined} {...ROLES.cell}>
+          {cell}
+        </td>
+      );
+    });
   return (
-    <table className="table" aria-label={label}>
-      <thead>
-        <tr>
-          {columns.map(({ head, width }, at) => (
-            <th key={head} scope="col" className={side(at)} style={{ width: `${width}%` }}>
+    <table className="table" aria-label={label} {...ROLES.table}>
+      <thead {...ROLES.group}>
+        <tr {...ROLES.row}>
+          {columns.map(({ head, width, right }) => (
+            <th
+              key={head}
+              scope="col"
+              className={right ? "right" : undefined}
+              style={{ width: `${width}%` }}
+              {...ROLES.head}
+            >
               {head}
             </th>
           ))}
         </tr>
       </thead>
-      <tbody>
+      <tbody {...ROLES.group}>
         {rows.map(({ id, cells }) => (
-          <tr key={id}>
-            {cells.map((cell, at) =>
-              at === 0 ? (
-                <th key={columns[at]?.head} scope="row">
-                  {cell}
-                </th>
-              ) : (
-                <td key={columns[at]?.head} className={side(at)}>
-                  {cell}
-                </td>
-              ),
-            )}
+          <tr key={id} {...ROLES.row}>
+            {line(cells)}
           </tr>
         ))}
       </tbody>
       {foot && (
-        <tfoot>
-          <tr>
-            {foot.map((cell, at) =>
-              at === 0 ? (
-                <th key={columns[at]?.head} scope="row">
-                  {cell}
-                </th>
-              ) : (
-                <td key={columns[at]?.head} className={side(at)}>
-                  {cell}
-                </td>
-              ),
-            )}
-          </tr>
+        <tfoot {...ROLES.group}>
+          <tr {...ROLES.row}>{line(foot)}</tr>
         </tfoot>
       )}
     </table>
@@ -159,25 +175,34 @@ export const Note = ({ children, icon = "clock" }: { children: ReactNode; icon?:
   </p>
 );
 
+/** The band of the brand, with the drawing of the theme. */
+export const Header = ({ children }: { children: ReactNode }) => (
+  <header className="header">
+    <Art theme={useApp().look.theme} />
+    {children}
+  </header>
+);
+
 /** The header of every screen but Today. */
 export function SubHeader({ title, sub, back = "/" }: { title: string; sub?: ReactNode; back?: string }) {
   const { t } = useApp().text;
   return (
-    <header className="header">
-      <Arches />
+    <Header>
       <div className="header-row">
         <button type="button" className="round" aria-label={t("back")} onClick={() => goBack(back)}>
           <Icon name="back" size={22} />
         </button>
         <div className="header-title">
-          <h1 tabIndex={-1}>{title}</h1>
+          <h1 tabIndex={-1}>
+            <Name>{title}</Name>
+          </h1>
           {sub && <p>{sub}</p>}
         </div>
         <Link to="/search" className="round" aria-label={t("search_all")}>
           <Icon name="search" size={20} />
         </Link>
       </div>
-    </header>
+    </Header>
   );
 }
 
@@ -188,28 +213,132 @@ const TABS: { to: string; key: TextKey; icon: IconName }[] = [
   { to: "/health", key: "health", icon: "heart" },
   { to: "/inbox", key: "inbox", icon: "inbox" },
 ];
-export function TabBar({ active }: { active: string }) {
-  const { t } = useApp().text;
+/** From this width on the areas stand on the left (UX 11). The style sheet draws the same line. */
+const wide = matchMedia("(min-width: 1024px)");
+const watchWidth = (changed: () => void) => {
+  wide.addEventListener("change", changed);
+  return () => wide.removeEventListener("change", changed);
+};
+export const useWide = (): boolean => useSyncExternalStore(watchWidth, () => wide.matches);
+
+/** The count of what needs attention. A zero and an unknown count have no badge: the words on Today say which it is. */
+function Badge() {
+  const { store, state, text } = useApp();
+  const count = state.copy?.home.data.counts.needs_attention;
+  if (!count?.value) return null;
+  const { figure, state: known } = countView(count);
+  const stale = store.isStale();
+  const said = [text.t("attention"), known === "partial" && text.t("partial"), stale && text.t("stale")];
   return (
-    <nav className="tabs" aria-label={t("main")}>
-      {TABS.map(({ to, key, icon }) => (
-        <Link key={to} to={to} aria-current={to === active ? "page" : undefined}>
+    <span className={stale ? "badge old" : "badge"}>
+      {figure}
+      <span className="visually-hidden">, {said.filter(Boolean).join(", ")}</span>
+    </span>
+  );
+}
+
+const ALL = { to: "/menu", key: "menu", icon: "list" } as const;
+function Areas({ active, rail }: { active: string; rail: boolean }) {
+  const { t } = useApp().text;
+  // The bar of the phone has no place for the menu. It is opened from Today and belongs to it.
+  const current = rail || active !== ALL.to ? active : "/";
+  return (
+    <nav className={rail ? "tabs rail" : "tabs"} aria-label={t("main")}>
+      {rail && (
+        <p className="rail-name">
+          <Mark />
+          Aidar
+        </p>
+      )}
+      {(rail ? [...TABS, ALL] : TABS).map(({ to, key, icon }) => (
+        <Link key={to} to={to} aria-current={to === current ? "page" : undefined}>
           <Icon name={icon} size={22} />
           <span>{t(key)}</span>
+          {to === "/" && <Badge />}
         </Link>
       ))}
     </nav>
   );
 }
 
-export function Screen({ header, tab = "/", children }: { header: ReactNode; tab?: string; children: ReactNode }) {
+type ScreenProps = { header: ReactNode; tab?: string; children: ReactNode; aside?: ReactNode };
+/** With an aside, the two parts stand side by side as soon as there is room for both. */
+export function Screen({ header, tab = "/", children, aside }: ScreenProps) {
+  const rail = useWide();
+  const areas = <Areas active={tab} rail={rail} />;
   return (
     <>
+      {rail && areas}
       {header}
-      <main id="content">{children}</main>
-      <TabBar active={tab} />
+      <main id="content" className={aside ? "columns" : undefined}>
+        {children}
+        {aside && <div className="column">{aside}</div>}
+      </main>
+      {!rail && areas}
     </>
   );
+}
+
+/** One choice of a few. All of them stay in view. */
+export function Choice<Value extends string>({
+  label,
+  options,
+  value,
+  choose,
+}: {
+  label: string;
+  options: { value: Value; name: string; lang?: string }[];
+  value: Value;
+  choose: (value: Value) => void;
+}) {
+  return (
+    <fieldset className="choice">
+      <legend className="visually-hidden">{label}</legend>
+      {options.map(({ value: own, name, lang }) => (
+        <button key={own} type="button" lang={lang} aria-pressed={own === value} onClick={() => choose(own)}>
+          {name}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+
+type SwitchProps = { label: string; on: boolean; toggle: () => void; disabled?: boolean };
+/** One permission. Its state stands in words, and the label says what it permits. */
+export function Switch({ label, on, toggle, disabled = false }: SwitchProps) {
+  const { t } = useApp().text;
+  return (
+    <button type="button" role="switch" className="switch" aria-checked={on} disabled={disabled} onClick={toggle}>
+      <span className="visually-hidden">{label}</span>
+      <span aria-hidden="true">{t(on ? "on" : "off")}</span>
+    </button>
+  );
+}
+
+/** The domain of an address, always as a whole. It breaks into lines behind a dot or a hyphen, and nothing is cut. */
+export const Domain = ({ children }: { children: string }) => (
+  <span className="domain">{breakable(children.split(/(?<=[.-])/))}</span>
+);
+/** A name of several words written as one breaks between its words only, and only where the line has no room for it. */
+export const Name = ({ children }: { children: string }) => breakable(children.split(/(?<=[a-z])(?=[A-Z])/));
+const breakable = (parts: string[]) =>
+  parts.map((part, at) => (
+    // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one name keep their order.
+    <Fragment key={at}>
+      {at > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
+
+/** A choice that the device did not keep goes back to its former value (UX 21.7). */
+export function NotSaved() {
+  const { unsaved, text } = useApp();
+  return unsaved > 0 ? (
+    <p key={unsaved} className="line tone-failed" role="alert">
+      <Icon name="failed" size={16} />
+      <span>{text.t("not_saved")}</span>
+    </p>
+  ) : null;
 }
 
 /** What stands in the place of content that is on its way or could not be read. */

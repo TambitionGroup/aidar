@@ -18,9 +18,11 @@ type Started = Attempt & { provider: ProviderName; returnTo: string; zone: strin
 const callbackPath = REST.find((operation) => operation.id === "completeSignIn")?.path as string;
 const callbackUrl = (app: App, provider: string) => app.origin + callbackPath.replace("{provider}", provider);
 
+/** Room for the signed request of an AI client. The place travels in the cookie of the sign-in, which holds 4096 bytes. */
+const MAX_PLACE = 2400;
 /** Only a place inside Aidar, always written with its own origin. Anything else becomes the first screen. */
 function localPath(app: App, wanted: string | null): string {
-  if (!wanted?.startsWith("/") || wanted.length > 1000 || !URL.canParse(wanted, app.origin)) return "/";
+  if (!wanted?.startsWith("/") || wanted.length > MAX_PLACE || !URL.canParse(wanted, app.origin)) return "/";
   const url = new URL(wanted, app.origin);
   return url.origin === app.origin ? url.pathname + url.search + url.hash : "/";
 }

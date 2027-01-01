@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { AidarApp } from "./app.tsx";
+import { applyLook, readLook } from "./appearance.ts";
 import { forgetPositions, navigate } from "./router.ts";
 import { createStore } from "./store.ts";
 
@@ -9,6 +10,7 @@ const store = createStore(() => {
   forgetPositions();
   navigate("/", { replace: true });
 });
+applyLook(readLook()); // before the first paint
 const root = document.getElementById("root");
 if (!root) throw new Error("the page has no root");
 createRoot(root).render(

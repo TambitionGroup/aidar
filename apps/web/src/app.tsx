@@ -1,23 +1,25 @@
 import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { Arches, Mark } from "./icons.tsx";
+import { applyLook, KEYS, keep, keepLook, kept, type Look, readLook } from "./appearance.ts";
+import { Mark } from "./icons.tsx";
 import { bestLocale, type Locale } from "./locale.ts";
-import { type App, AppContext, Outside, useApp, Waiting } from "./parts.tsx";
+import { type App, AppContext, Header, Outside, useApp, Waiting } from "./parts.tsx";
 import type { Bucket } from "./route.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { scrollOf, usePlace } from "./router.ts";
 import { BriefScreen } from "./screens/brief.tsx";
 import { ClaimsScreen } from "./screens/claims.tsx";
+import { Connect, NotTrusted } from "./screens/connect.tsx";
 import { HistoryScreen } from "./screens/history.tsx";
 import { ItemScreen } from "./screens/item.tsx";
 import { List } from "./screens/list.tsx";
-import { LaterPage, Menu, NotFound, Original, Sources } from "./screens/plain.tsx";
+import { HubPage, LaterPage, Menu, ServicePage } from "./screens/menu.tsx";
+import { NotFound, Original, Sources } from "./screens/plain.tsx";
+import { Settings } from "./screens/settings.tsx";
 import { SignIn } from "./screens/sign-in.tsx";
 import { Today } from "./screens/today.tsx";
 import { WikiScreen } from "./screens/wiki.tsx";
 import type { Copy, Store } from "./store.ts";
 import { createText } from "./text.ts";
-
-const LANGUAGE = "aidar.language"; // a choice of the device, not a fact about the person
 
 /** Before the first answer: loading, or no connection and no copy (UX 03.5). No number is shown, also no zero. */
 function Opening() {
@@ -25,8 +27,7 @@ function Opening() {
   const { t } = text;
   return (
     <>
-      <header className="header">
-        <Arches />
+      <Header>
         <div className="header-row">
           <Mark />
           <div className="header-title">
@@ -34,7 +35,7 @@ function Opening() {
             <p>{t("tagline")}</p>
           </div>
         </div>
-      </header>
+      </Header>
       <main id="content" className="bare">
         <Waiting failure={state.failure} retry={store.start} />
         {state.failure && (
@@ -71,36 +72,69 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
     case "sources":
       return <Sources copy={copy} />;
     case "menu":
-      return <Menu />;
+      return <Menu copy={copy} />;
+    case "settings":
+      return <Settings copy={copy} />;
+    case "connect":
+      return route.request ? <Connect key={route.request} request={route.request} /> : <NotTrusted />;
+    case "hub":
+      return <HubPage key={route.hub} hub={route.hub} />;
+    case "service":
+      return <ServicePage number={route.number} />;
     case "original":
       return <Original reason={route.reason} />;
     case "later":
-      return <LaterPage area={route.area} />;
+      return <LaterPage surface={route.surface} />;
     case "notFound":
       return <NotFound />;
   }
 }
 
 /** The screen without the parts that change in place: a filter, the sheet over a record or the days of a question. */
-const screenOf = (route: Route) => ("id" in route ? `${route.screen} ${route.id}` : route.screen);
+const screenOf = (route: Route) => {
+  const { screen, ...which } = route;
+  if ("id" in which) return `${screen} ${which.id}`;
+  return screen === "attention" || screen === "original" ? screen : `${screen} ${Object.values(which).join()}`;
+};
 
 export function AidarApp({ store }: { store: Store }) {
   const state = useSyncExternalStore(store.subscribe, store.get);
   const { href, place: at } = usePlace();
   const address = useMemo(() => new URL(href), [href]);
   const route = useMemo(() => parseRoute(address), [address]);
-  const [chosen, setChosen] = useState(() => localStorage.getItem(LANGUAGE));
+  const [chosen, setChosen] = useState(() => kept(KEYS.language));
+  const [look, setLook] = useState(readLook);
+  const [unsaved, setUnsaved] = useState(0);
+  /** Shows a choice only when the device kept it, so that the next start looks the same. */
+  const settle = (saved: boolean, show: () => void) => {
+    setUnsaved(saved ? 0 : unsaved + 1);
+    if (saved) show();
+  };
   const locale = bestLocale(chosen, state.session?.locale ?? null, navigator.languages);
   const { header } = state.copy?.home.data ?? {};
   const zone = header?.zone ?? "UTC";
   const text = useMemo(() => createText(locale, zone), [locale, zone]);
   const app: App = {
     ...{ store, state, text, place: { today: header?.local_date ?? "", zone, locale } },
-    chooseLocale: (next: Locale) => {
-      localStorage.setItem(LANGUAGE, next);
-      setChosen(next);
+    ...{ look, unsaved },
+    chooseLocale: (next: Locale) => settle(keep(KEYS.language, next), () => setChosen(next)),
+    chooseLook: (change: Partial<Look>) => {
+      const next = { ...look, ...change };
+      settle(keepLook(next), () => setLook(next));
     },
   };
+
+  useLayoutEffect(() => applyLook(look), [look]);
+  useEffect(() => {
+    // Another tab of this device made a choice. A null key means that everything was cleared.
+    const follow = ({ key }: StorageEvent) => {
+      if (key !== null && !Object.values<string>(KEYS).includes(key)) return;
+      setLook(readLook());
+      setChosen(kept(KEYS.language));
+    };
+    addEventListener("storage", follow);
+    return () => removeEventListener("storage", follow);
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale === "en" ? "en" : "zh-Hans";
@@ -126,7 +160,9 @@ export function AidarApp({ store }: { store: Store }) {
         {text.t("skip")}
       </a>
       <div className="status-band" />
-      {state.phase === "out" ? (
+      {route.screen === "connect" && !route.request ? (
+        <NotTrusted />
+      ) : state.phase === "out" ? (
         <SignIn address={address} />
       ) : signedIn && state.copy ? (
         <Routed route={route} copy={state.copy} from={at.from} />
