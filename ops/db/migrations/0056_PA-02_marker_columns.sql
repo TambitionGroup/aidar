@@ -70,7 +70,7 @@ language sql immutable parallel safe set search_path = pg_catalog, ops, pg_temp 
   select coalesce(array_agg(distinct m[1]::uuid order by m[1]::uuid), '{}')
   from regexp_matches(p::text, '"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"', 'gi') m
 $$;
-grant execute on function ops.ids_in(jsonb) to aidar_app, aidar_export;
+grant execute on function ops.ids_in(jsonb) to aidar_app, aidar_export, aidar_ctx;
 -- The records that a person was only shown as similar are not named by what was entered.
 alter table life.proposal_revision add column names uuid[] not null generated always as (ops.ids_in(content - 'similar_seen')) stored;
 alter table ops.receipt add column names uuid[] not null generated always as (ops.ids_in(result)) stored;
@@ -108,7 +108,9 @@ begin
 end $$;
 grant execute on function life.keep_person_wrote() to aidar_app;
 grant update (person_wrote) on life.event to aidar_app;
-create trigger person_wrote after insert on life.event_version for each row when (new.actor_kind = 'user') execute function life.keep_person_wrote();
+-- A person who answers a question about an emptied calendar decides about its entries and writes none of them.
+create trigger person_wrote after insert on life.event_version for each row
+  when (new.actor_kind = 'user' and new.change_key not like 'event.calendar\_%') execute function life.keep_person_wrote();
 create trigger keep_person_wrote before update of person_wrote on life.event for each row execute function life.keep_person_wrote();
 
 -- A case is never the event of an open item. Each of its items has a life of its own (Data Design 09, The case and the event of an open item).

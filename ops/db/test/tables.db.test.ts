@@ -829,12 +829,17 @@ describe("the reports", () => {
     ["report.monitor_result", { items: "{}" }],
     ["report.kept_edition", { kind: "health_report" }],
     ["report.kept_edition", { kind: "service_report" }],
-    ["report.kept_edition", { service_code: "SVC-01", vehicle_id: idOf("t", "vehicle") }],
     ["report.kept_edition", { pieces: JSON.stringify(Array(41).fill({ text: "Sample" })) }],
     ["report.kept_edition", { pieces: JSON.stringify([{ text: "x".repeat(501) }]) }],
     ["report.period_summary", { period_kind: "quarter" }],
   ] as [string, Row][])("%s refuses %o", async (table, row) => {
     expect(await answerTo(table, await mine.values(table, row))).toBe(`${table} 23514`);
+  });
+
+  it("report.kept_edition refuses a vehicle beside a service that has none", async () => {
+    const { vehicle_id } = await mine.make("life.vehicle");
+    const row = await mine.values("report.kept_edition", { service_code: "SVC-01", vehicle_id });
+    expect(await answerTo("report.kept_edition", row)).toBe("report.kept_edition 23514");
   });
 });
 

@@ -13,6 +13,13 @@ export const ERASER_FUNCTIONS = ["access.erase_workspace", "ops.expire_rows"];
 /** The four functions of aidar_marker, which owns nothing else (Data Design 04 and 05, When a marker is set later). */
 export const MARKER_FUNCTIONS = ["ops.mark_health", "ops.clear_health", "ops.spread_marker", "ops.level_parts"];
 
+/** What aidar_marker reads and writes beside the columns that the register of markers names: table and column. */
+const MARKER_READS = [
+  ...["table_name", "key_columns", "marker_path"].map((column) => `ops.export_object ${column}`),
+  ...["tenant_id", "change_seq", "marked_seq"].map((column) => `ops.tenant_clock ${column}`),
+];
+const MARKER_WRITES = ["ops.tenant_clock marked_seq"];
+
 /** The three functions of aidar_closer, which owns nothing else. They end what rests on a source (Data Design 04). */
 export const CLOSER_FUNCTIONS = ["source.withdraw", "source.end_folders", "source.count_evidence"];
 
@@ -158,7 +165,7 @@ const NAMESPACES = `select oid, nspname from pg_namespace
 export type Stage = "bootstrap" | "migration" | "release";
 export type Violation = { check: string; object: string; detail: string };
 /** Which parts of the schema are there: the migrations before them run without. A release has all of them, or fails. */
-type Parts = { erase: boolean; daily: boolean; closer: boolean };
+type Parts = { erase: boolean; daily: boolean; marker: boolean; closer: boolean };
 type Check = { id: string; stages: Stage[]; sql: string; values?: (parts: Parts) => unknown[]; needs?: keyof Parts };
 
 const EVERY: Stage[] = ["bootstrap", "migration", "release"];
@@ -355,7 +362,7 @@ const CHECKS: Check[] = [
     sql: `select p.polrelid::regclass::text as object, p.polname || ' ' || coalesce(nullif(pg_get_userbyid(r), 'unknown (OID=0)'), 'PUBLIC')
           || ' ' || p.polcmd::text as detail
       from pg_policy p, unnest(p.polroles) r
-      where pg_get_userbyid(r) not in ('aidar_app', 'aidar_eraser')
+      where pg_get_userbyid(r) not in ('aidar_app', 'aidar_eraser', 'aidar_marker')
         and not (p.polname = 'export_read' and p.polcmd = 'r' and pg_get_userbyid(r) = 'aidar_export'
                  and pg_get_expr(p.polqual, p.polrelid) = $1)
         and not (p.polname = 'census_read' and p.polcmd = 'r' and pg_get_userbyid(r) = 'aidar_census'
@@ -428,6 +435,51 @@ const CHECKS: Check[] = [
       select t.name::text, 'aidar_eraser may change ' || a.attname from t join pg_attribute a on a.attrelid = t.name and a.attnum > 0 and not a.attisdropped
         where has_column_privilege('aidar_eraser', t.name, a.attnum, 'UPDATE') and t.name || ' ' || a.attname <> all ($2)`,
     values: ({ daily }) => [[...ERASER_READS, ...(daily ? EXPIRY_READS : [])], ERASER_UPDATES],
+  },
+  {
+    // Every table of class T and P says which of its columns name a record, so no kind of record is forgotten.
+    id: "marker-path",
+    stages: AFTER_BOOTSTRAP,
+    needs: "marker",
+    sql: "select table_name as object, detail from ops.marker_gaps()",
+  },
+  {
+    id: "marker-policies",
+    stages: AFTER_BOOTSTRAP,
+    needs: "marker",
+    sql: `with tables as (select table_name::text as name, marker_path ->> 'form' as form from ops.export_object),
+      expected as (select name, 'marker_read r ' || $1 as policy from tables where form <> 'none' or name = 'ops.tenant_clock'
+        union all select name, 'marker_write w ' || $1 || ' check ' || $1 from tables where form not in ('none', 'child') or name = 'ops.tenant_clock'),
+      present as (select p.polrelid::regclass::text as name, p.polname || ' ' || p.polcmd::text || ' ' || coalesce(pg_get_expr(p.polqual, p.polrelid), 'none')
+          || coalesce(' check ' || pg_get_expr(p.polwithcheck, p.polrelid), '') as policy
+        from pg_policy p where exists (select 1 from unnest(p.polroles) r where pg_get_userbyid(r) = 'aidar_marker'))
+      select name as object, 'a policy of aidar_marker that no rule names: ' || policy as detail from (table present except table expected) x
+      union all
+      select name, 'aidar_marker has no policy ' || policy from (table expected except table present) x`,
+    values: () => ["(tenant_id = ( SELECT access.ctx_tenant() AS ctx_tenant))"],
+  },
+  {
+    id: "marker-rights",
+    stages: AFTER_BOOTSTRAP,
+    needs: "marker",
+    sql: `with t as materialized (select c.oid::regclass as name,
+          ops.marker_reads(c.oid) || array(select split_part(x, ' ', 2) from unnest($1::text[]) x where split_part(x, ' ', 1) = c.oid::regclass::text) as reads,
+          ops.marker_writes(c.oid) || array(select split_part(x, ' ', 2) from unnest($2::text[]) x where split_part(x, ' ', 1) = c.oid::regclass::text) as writes
+        from pg_class c join (${NAMESPACES}) n on n.oid = c.relnamespace where c.relkind in ('r', 'p'))
+      select t.name::text as object, 'aidar_marker ' || case when a.attname = any (w.columns) then 'cannot ' else 'may ' end || w.verb || ' ' || a.attname as detail
+        from t cross join lateral (values ('SELECT', 'read', t.reads), ('UPDATE', 'change', t.writes)) w (privilege, verb, columns)
+          join pg_attribute a on a.attrelid = t.name and a.attnum > 0 and not a.attisdropped
+        where has_column_privilege('aidar_marker', t.name, a.attnum, w.privilege) <> (a.attname = any (w.columns))
+      union all
+      select t.name::text, 'aidar_marker may ' || p from t, unnest(array['INSERT', 'DELETE', 'TRUNCATE', 'REFERENCES', 'TRIGGER']) p
+        where has_table_privilege('aidar_marker', t.name, p)
+      union all
+      select t.name::text, 'aidar_marker cannot run ' || f from t, ops.row_functions(t.name) f
+        where t.writes <> '{}' and not has_function_privilege('aidar_marker', f, 'EXECUTE')
+      union all
+      select t.name::text, 'aidar_app may change the marker of a row: ' || a.attname from t join pg_attribute a on a.attrelid = t.name and not a.attisdropped
+        where a.attname in ('health_subject_id', 'health_also', 'health_taken', 'key_row') and has_column_privilege('aidar_app', t.name, a.attnum, 'UPDATE')`,
+    values: () => [MARKER_READS, MARKER_WRITES],
   },
   {
     id: "credential-columns",
@@ -524,9 +576,11 @@ export async function findViolations(client: ClientBase, stage: Stage): Promise<
   const { rows: found } = await client.query(
     `select exists (select 1 from pg_attribute where attrelid = to_regclass('ops.export_object') and attname = 'erase') as erase,
        to_regprocedure('ops.expiry_rules()') is not null as daily,
+       to_regprocedure('ops.marker_gaps()') is not null as marker,
        exists (select 1 from pg_policy where pg_get_userbyid(polroles[1]) = 'aidar_closer') as closer`,
   );
-  const parts: Parts = stage === "migration" ? found[0] : { erase: true, daily: true, closer: stage === "release" };
+  const parts: Parts =
+    stage === "migration" ? found[0] : { erase: true, daily: true, marker: true, closer: stage === "release" };
   for (const check of CHECKS) {
     if (!check.stages.includes(stage) || (check.needs && !parts[check.needs])) continue;
     const { rows } = await client.query(check.sql, check.values?.(parts) ?? []);
