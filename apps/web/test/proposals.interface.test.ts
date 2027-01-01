@@ -177,6 +177,7 @@ describe("the list of proposals", () => {
       ["Leave out bills that are paid Rule · 08:12", "Nothing missing"],
       ["Private items on the Health pages", "7"],
     ]);
+    expect(await page.getByRole("link", { name: "What counts at once" }).getAttribute("href")).toBe("/sources/at-once");
     await page.getByRole("link", { name: "Wiper blades, 38.50" }).tap();
     expect(pathOf(page)).toBe(`/proposals/${wipers.id}`);
   });

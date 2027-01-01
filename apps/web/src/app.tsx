@@ -8,6 +8,7 @@ import type { Bucket } from "./route.ts";
 import { parseRoute, type Route } from "./route.ts";
 import { scrollOf, usePlace } from "./router.ts";
 import { ActivityScreen } from "./screens/activity.tsx";
+import { AtOnce } from "./screens/at-once.tsx";
 import { BriefScreen } from "./screens/brief.tsx";
 import { ClaimsScreen } from "./screens/claims.tsx";
 import { Connect, NotTrusted } from "./screens/connect.tsx";
@@ -103,6 +104,8 @@ function Routed({ route, copy, from }: { route: Route; copy: Copy; from: Bucket 
       return <MailRead copy={copy} />;
     case "mailSetup":
       return <MailSetup copy={copy} />;
+    case "atOnce":
+      return <AtOnce />;
     case "connect":
       return route.request ? <Connect key={route.request} request={route.request} /> : <NotTrusted />;
     case "hub":

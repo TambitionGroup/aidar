@@ -1837,3 +1837,19 @@ fieldset.choice {
   font-size: calc(12 * var(--u));
   color: var(--ink2);
 }
+
+/* One entry that counted at once (UX 21.11): what it says, where it comes from and its steps. */
+.entry {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.entry + .entry {
+  margin-top: 8px;
+}
+.entry h3 {
+  margin: 0;
+}
+.entry p {
+  margin: 2px 0 0;
+}

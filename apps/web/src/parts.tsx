@@ -7,6 +7,7 @@ import {
   type ReactNode,
   use,
   useEffect,
+  useState,
   useSyncExternalStore,
 } from "react";
 import { AccountButton } from "./account.tsx";
@@ -371,4 +372,11 @@ export function Waiting({ failure, retry }: { failure?: string | null | undefine
       </button>
     </section>
   );
+}
+
+/** What was last read stays while the page asks again after a change, so that nothing typed is lost. */
+export function useKept<Value>({ value, failure }: { value?: Value | undefined; failure?: string | undefined }) {
+  const [kept, keep] = useState(value);
+  if (value !== undefined && value !== kept) keep(value);
+  return value ?? (failure ? undefined : kept);
 }

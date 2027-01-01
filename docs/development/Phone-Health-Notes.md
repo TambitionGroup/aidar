@@ -158,6 +158,8 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D35 | In a list of lines (expiry dates, triggers) a newer version keeps its own lines, without those that the person took away and with those that the person added. | D24 for a field that holds several lines. |
 | D36 | Only "Correct" goes on with a newer revision of a proposal. The sheets Reject, Decline, Withdraw, Close and "Leave one out" close when another revision comes, and the page says which one is the newest. | They answer what the person saw when they were opened (L14 of the review), and the numbers of the items belong to that revision. |
 | D37 | `missing` names `record` when the request did not say which record it changes, and `target` when the calendar or list is missing. Only the first is filled by the choice on the page. A record of `choose_from` is offered for the field that it names. | Contract of thread A at 3b4d669 (settles L11 of the review). |
+| D38 | "What counts at once" shows the switches of each client first, then what always waits, then the entries that counted, one list for each client that has some. The table "When you turn one on or off" of the design is told after each change instead of standing on the page. | UX 21.11. The person comes for the switch. |
+| D39 | An entry that counted is confirmed in the list with the version that the list shows. Correct and Withdraw lead to the page of the item, which has both steps. A fact or a note has no step yet. | One place for each step. Facts and notes get theirs with POST /edges/{id}/decisions in stage 5. |
 
 ### Logged, not decided here
 
@@ -173,6 +175,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L8 | The pages of the proposals are tested with answers laid over the service. When `GET /proposals`, `GET /proposals/{id}` and the decisions exist (PA-02, part C), the tests are repeated with the service, and the test of the page of knowledge opens the proposal again. These pages join only together with that service. | Before the join |
 | D-L9 | The service of an entry ("SVC-06") did not fit the form of a word in the contract (`FieldValue`). | Done: `{service}` at 3b4d669 |
 | D-L10 | A proposal cannot be marked as concerning somebody's health on its page (`concerns_health_of`). | With the first Health pages |
+| D-L11 | The page that allows a client does not yet say "What you say in this assistant waits until you confirm it in Aidar" (UX 21.8). The scope `aidar.statements.write` is not in the contract. | With the step that brings the scope |
 | D-L12 | A private row opens a proposal without content and with no way to the Health pages, where nothing opens yet (L12 of the review). | Before health entries can be said to a real client |
 | D-L13 | The line "What you said and have not confirmed" adds `numbers.said` and `private_items`. The contract does not say that the two never count the same one (L13). | With part C |
 | D-L14 | When the event cannot be read, Withdraw and Close offer only the plain button and do not say why (L15). A time without a day, or the day of a birthday without its month, is dropped without a word (L16). | Next version |

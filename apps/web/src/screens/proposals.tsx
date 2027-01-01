@@ -6,7 +6,7 @@ import { Icon } from "../icons.tsx";
 import { BeganAgain, MoreButton, useMore } from "../more.tsx";
 import { Chip, Choice, Link, Note, Outside, Panel, Table, useAnswer, useApp } from "../parts.tsx";
 import { STAGE_TONE, useProposalWords } from "../proposal-words.ts";
-import { originalAddress, type ProposalGroup, proposalPath, proposalsPath } from "../route.ts";
+import { AT_ONCE, originalAddress, type ProposalGroup, proposalPath, proposalsPath } from "../route.ts";
 import { navigate } from "../router.ts";
 import type { ProposalRow, Proposals } from "../types.ts";
 import { Answered } from "./answered.tsx";
@@ -241,6 +241,9 @@ function Said({ rows, privateItems }: { rows: ProposalRow[]; privateItems: numbe
         />
       )}
       <Note>{t("pro_said_note")}</Note>
+      <Link className="more" to={AT_ONCE}>
+        {t("once_title")}
+      </Link>
     </Panel>
   );
 }

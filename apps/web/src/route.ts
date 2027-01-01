@@ -31,7 +31,7 @@ const REASONS = ["disconnected", "moved", "no_permission", "not_found", "unauthe
 
 export type Route =
   | { screen: "today" | "sources" | "menu" | "settings" | "signInEnds" | "notFound" }
-  | { screen: "mailRead" | "mailSetup" }
+  | { screen: "mailRead" | "mailSetup" | "atOnce" }
   | { screen: "attention"; bucket: Bucket }
   | { screen: "activity"; group: ActivityGroup; until: string | null }
   | { screen: "tasks"; group: TaskGroup }
@@ -52,6 +52,8 @@ export type Route =
 export const SIGN_IN_ENDS = "/sign-in-ends";
 export const MAIL_READ = "/sources/mail-read";
 export const MAIL_SETUP = "/sources/mail-setup";
+/** What counts at once (UX 21.11). */
+export const AT_ONCE = "/sources/at-once";
 const ID = "([A-Za-z0-9_.:~-]{1,200})";
 const BRIEF = new RegExp(`^/meeting/${ID}(/claims)?$`);
 const CLAIM = new RegExp(`^/claim/${ID}$`);
@@ -100,6 +102,8 @@ export function parseRoute({ pathname, searchParams }: URL): Route {
       return { screen: "mailRead" };
     case MAIL_SETUP.slice(1):
       return { screen: "mailSetup" };
+    case AT_ONCE.slice(1):
+      return { screen: "atOnce" };
     case "connect": {
       // Opened by an AI client. Null: the service has refused the request and sends nobody back.
       const request = searchParams.has("problem") ? null : searchParams.get("request");
