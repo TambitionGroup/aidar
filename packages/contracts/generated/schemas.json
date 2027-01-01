@@ -12301,6 +12301,11 @@
               "description": "Only for a rule",
               "type": "boolean"
             },
+            "checked_on": {
+              "description": "Only for a limit or a band: when the person looked at its source. Without it the limit is saved as not checked",
+              "type": "string",
+              "format": "date"
+            },
             "concerns_health_of": {
               "description": "Marks an unmarked proposal with all its revisions. Never takes a marker away",
               "type": "string",

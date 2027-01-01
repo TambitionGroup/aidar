@@ -98,9 +98,10 @@ describe("Activity and the service", () => {
     ] as const) {
       await open(`/activity?group=${group}`);
       expect(await rows(page, table).count()).toBe((await given(group)).rows.length);
-      // With the pinned clock the sign-in has the same time as the closing, so their order is open.
-      const said = (await rows(page, table).allInnerTexts()).map((line) => line.replace(/\s+/g, " "));
-      expect(said.find((line) => line.includes(words))).toContain("You");
+      // The clock stands still here, so the sign-in and the answer have one time and their order says nothing.
+      const line = rows(page, table).filter({ hasText: words });
+      expect(await line.count()).toBe(1);
+      expect(await line.innerText()).toContain("You");
       await sound(page);
     }
   });

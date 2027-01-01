@@ -16,8 +16,8 @@ Thread A: DD-01, DD-02, DD-03, DD-04, PA-04, PA-02, PA-01. Baseline: PR 2, at th
 | KD-03 and KD-04 (thread B) | 0038 | Joined at 4ce0e65. Neon passed on 1 January 2027 at 05:37 UTC: upgrade from d93466c and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
 | KD-02 (thread B) | 0039 | Joined at f9bbe61 after review round 1 of 3 and a full GitHub run, both passed. Neon passed on 1 January 2027 at 06:20 UTC: upgrade from 4ce0e65 and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
 | DD-04 | 0040 to 0044, and the change set 0002_DD-04_eraser.sql of the project default owner | Done. Review passed in round 1 of 3, full GitHub run passed, joined at c053d13. Neon passed on 1 January 2027 at 06:51 UTC: upgrade from f9bbe61 and fresh install, 26 conformance tests each |
-| PA-04 | 0045 to 0049 | Done. Review passed in round 1 of 3 and full GitHub run passed, both at 522c30c. Neon: NOT_RUN. Read section PA-04 below |
-| XO-08 (thread B) and UX-02 (thread C) | 0050 | Joined with PA-04. Reviews passed in round 1 and round 2 of 3, full GitHub runs passed at 741a3ff and 88266c6. Neon: NOT_RUN. Notes: Sources-Notes.md and Phone-Health-Notes.md |
+| PA-04 | 0045 to 0049 | Done. Review passed in round 1 of 3 and full GitHub run passed, both at 522c30c. Neon passed at 1343487 on 1 January 2027 at 16:35 UTC: upgrade from c053d13 and fresh install, 26 conformance tests each. Read section PA-04 below |
+| XO-08 (thread B) and UX-02 (thread C) | 0050 | Joined with PA-04. Reviews passed in round 1 and round 2 of 3, full GitHub runs passed at 741a3ff and 88266c6. Joined at 1343487, where the two GitHub runs FAILED on three tests that failed by chance (corrected after it, see section PA-04). Neon passed at 1343487 on 1 January 2027 at 16:35 UTC: upgrade from c053d13 and fresh install, 26 conformance tests each. Notes: Sources-Notes.md and Phone-Health-Notes.md |
 
 ## DD-01
 
@@ -333,7 +333,8 @@ Built from PR 2 at ce305515: Data Design 09 (An amount that waits for a person),
 | Type check, lint, scan, contracts, fixtures, build | PASSED |
 | Independent review | PASSED in round 1 of 3 at 522c30c, 16:24 UTC on 1 January 2027, no blocking finding. 900 random histories of amounts ran without a violation |
 | Full GitHub run | PASSED at 522c30c |
-| Neon test project | NOT_RUN |
+| Neon test project | PASSED at 1343487, run 53166511154, 16:35 UTC on 1 January 2027. Upgrade from c053d13 with 270 rows in 53 tables, and fresh install, 26 conformance tests each. api.expire_rows took 387 to 428 ms for 50,000 rows. The functions of 0045 to 0050 are installed there and were not called |
+| GitHub at 1343487, all steps joined | FAILED by chance: two tests took the first line of a list whose lines all have one time, because the test clock stands still, and a helper waited for one loading mark where a page shows two. The service and the pages were right. Corrected in the tests in the commit after it |
 | Real providers, unattended runs, physical devices | NOT_RUN |
 
 ## PA-02

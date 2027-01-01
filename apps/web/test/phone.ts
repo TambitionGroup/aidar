@@ -158,7 +158,8 @@ export async function settled(page: Page): Promise<void> {
     if (Date.now() > limit) throw new Error("the page did not come to rest");
     await pause(20);
   }
-  await page.locator("[aria-busy=true]").waitFor({ state: "detached" });
+  // A page can load two parts at the same time, and a locator that waits may match only one.
+  await page.locator("[aria-busy=true]").first().waitFor({ state: "detached" });
 }
 
 /** A new person, signed in, with an empty workspace. */
