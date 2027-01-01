@@ -265,6 +265,21 @@ The upgrade started with 260 rows in 53 tables. Two changes of old rows are inte
 
 Not covered on Neon: the new api functions beyond the conformance suite, and a sign-in with a real Google or Microsoft account.
 
+### Repeat with the version chains of DD-02
+
+Run on GitHub at commit 5744b12, 1 January 2027 UTC, workflow run 53089903647. Code under test: commit 747ec67 of PR 10, with the new migration 0035. Its full run on GitHub, 53088900805, passed before. A later fix commit needs a repeat.
+
+| Part | Upgrade from 0497a1e | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0034 with the old version, then 0035 with the new one | PASSED, 0002 to 0035 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 26 of 26 before and after | PASSED, 26 of 26 |
+| Rows of the old version | PASSED, 265 rows in 53 tables are unchanged | Not applicable |
+| New column ops.exception.reason | PASSED, empty in both old rows | Not applicable |
+
+Not covered on Neon: the functions of 0035. The run applies them and does not call them. The database tests of PR 10 cover them on a local database.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
