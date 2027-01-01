@@ -108,6 +108,21 @@ For other threads:
 3. Thread C: the contract of Home has `brief`, `monitors`, `changes.since_brief` and `log_summary.watch`. The pages for an edition, a monitor and the rules are not built.
 4. DD-05 and DD-07: text that Aidar withholds from an edition is still in the table, and goes with the closure of the workspace.
 
+Review, round 1 of 3 at 4dfcbf2: not passed on one blocker, B21 (https://github.com/TambitionGroup/aidar/pull/25#issuecomment-8285971213). Row A-107 passed. Corrected after it:
+
+1. B21: a record that names sources of which none can be used is given by `search_records` to nobody, and `publish_brief` refuses it with `issue.record_gone`, whenever the source was lost. The test is in `report.record_state`, the one reading that both use, and covers revoked and suppressed sources, and lines of messages. What names no source, a fact that a person decided and a proposal that a person approved stand as before.
+2. An open item is never on hold (folder rule 16), because its day does not go away. `search_records` gives it with its type and day, and with `title.source_unavailable` in the place of its words, unless a person wrote or approved a version of its event. The document behind a closing is no source of the item.
+3. Pack R3 says that a refused edition needs a new cutoff.
+
+Logged by the review for the next version, none blocking:
+
+1. L225, before a real drive or mailbox: the next appointment on Home and the page of an event still show a record whose sources are all revoked. It was so before this step.
+2. L226: a lead or a running text may name no record. It is then never withheld and has no mark.
+3. L227: the names of the sources in the coverage that the author sends are shown to every reader of the edition, also to a client without the right to read health.
+4. L228: no test covers the transaction half of `report.in_brief`.
+5. L229: a `close_run` sent before `publish_brief` leaves the Watch at `closed_with_gaps` for the day.
+6. L230: `report.record_state` reads `health_subject_id` only. Part A of PA-02 adds `health_also` to tables that it reads, so this is settled when both are joined.
+
 ## Stage 2
 
 The Owner approved stage 2 on 1 January 2027. The steps of this thread are XO-01, KD-03, KD-04 and KD-02. Everything runs on simulators. At the end the thread stops at the Owner gate.
