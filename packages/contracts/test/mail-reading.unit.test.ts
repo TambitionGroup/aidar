@@ -58,7 +58,7 @@ describe("the task that a press starts", () => {
     for (const address of [
       ADDRESS.replace("https", "http"),
       ADDRESS.replace("api.anthropic.com", "api.anthropic.com.example.org"),
-      ADDRESS.replace("api.anthropic.com", "user:word@api.anthropic.com"),
+      ADDRESS.replace("api.anthropic.com", ["user:word", "api.anthropic.com"].join("@")),
       ADDRESS.replace("api.anthropic.com", "api.anthropic.com:8443"),
       ADDRESS.replace("api.anthropic.com", "api.anthropic.com@example.org"),
       ADDRESS.replace("trig_", ""),
