@@ -231,6 +231,7 @@ create function report.monitors_of(p_date date) returns setof ops.rules
 language sql stable set search_path = pg_catalog, report, pg_temp as $$
   select r.* from ops.rules r where r.kind = 'monitor' and r.status = 'active' and r.health_subject_id is null
     and coalesce(r.monitor -> 'days' @> to_jsonb(extract(isodow from p_date)::integer), true)
+  order by r.activated_at, r.rule_id limit 50             -- more than fifty can come only by a transfer
 $$;
 create function report.due_monitors(p_date date) returns jsonb
 language sql stable set search_path = pg_catalog, report, pg_temp as $$
