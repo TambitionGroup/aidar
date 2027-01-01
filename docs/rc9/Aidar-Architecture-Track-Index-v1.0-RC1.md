@@ -576,6 +576,7 @@ Items N1 to N15 of review round 1 are not blocking and are not changed in this r
 | N221 | L163. get_context does not give slots_from to a slot run. | The first slot run does not know where to start, so its range may move nothing and the gap stays visible | XO-01, before XO-03: get_context returns the start for a source that was never verified |
 | N222 | L164. That a range includes the instant at which the last one ended is written for a reading on request only. | A slot run could skip a second message of the same time | XO-01, before XO-03: said for every reading of mail |
 | N223 | L165. It is not said that a connection that is connected again keeps its slots_from. | A later time set at that moment would bring B15 back | KD-01 or F-05, whichever writes the row first |
+| N224 | Question of KD-01 (pull request 11, 09a5c90). An exclusion or a disconnect ends every row of a source, also one that the owner can no longer see. The three functions for it, source.withdraw, source.end_folders and source.count_evidence, belong to aidar_ctx, which for that reads references and states in 15 tables of source, life, knowledge and ops, and writes only an end. Data Design 04 gives aidar_ctx none of these rights. | No wrong result. The role that can read the signing key also reaches content tables of every tenant, and each trigger on them runs with its rights. The limited policy on ops.exception limits nothing beside the wide one. | PA-02, its first migration (order 3a of Data Design 16), at the latest before live data. The three functions get a role of their own, aidar_closer, made by the same change set as aidar_marker: no login, rights on the columns they use, policies for the tenant of the signed context, and for a change only an end. aidar_ctx then loses these rights and policies. It keeps SELECT of tenant_id, drive_binding_id and state on source.folder_binding, which the order of the jobs needs. Before the move the text says what a restore needs, because it has no such context. Until then the functions stay with aidar_ctx as they are, and no other function uses these rights. |
 
 ### Where this track stopped
 
@@ -596,7 +597,7 @@ The logged items that are due next, by the step that needs them. A step does not
 | XO-01 | N221, N222 |
 | XO-08, CP-14 | N218, N219, N220 |
 | KD-03 | N210, N211 |
-| PA-02 | N199, N200, N202, N209. For calendar and task changes also B5, N67, N125, N145, N147, N164, N165, N196 |
+| PA-02 | N199, N200, N202, N209, N224. For calendar and task changes also B5, N67, N125, N145, N147, N164, N165, N196 |
 | PA-01 | N64, N141, N194, N201 |
 | XO-02 | N13, N22, N31, N34, N48 |
 | XO-03 | N22, N196, N208 |
