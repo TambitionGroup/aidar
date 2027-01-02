@@ -37,11 +37,22 @@ function finish() {
 }
 
 async function nn(path, method = "GET", body) {
-  const r = await fetch(`https://console.neon.tech/api/v2${path}`, {
-    method,
-    headers: { authorization: `Bearer ${neonKey}`, accept: "application/json", "content-type": "application/json" },
-    body: body && JSON.stringify(body),
+  const ask = () =>
+    fetch(`https://console.neon.tech/api/v2${path}`, {
+      method,
+      headers: { authorization: `Bearer ${neonKey}`, accept: "application/json", "content-type": "application/json" },
+      body: body && JSON.stringify(body),
+    });
+  // A lost connection is tried again where a second call does no harm. A branch that is gone by then was deleted.
+  const again = ["GET", "DELETE"].includes(method);
+  let lost = false;
+  const r = await ask().catch(async (e) => {
+    if (!again) throw e;
+    lost = true;
+    await sleep(5000);
+    return ask();
   });
+  if (lost && method === "DELETE" && r.status === 404) return {};
   const answer = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(`Neon ${r.status}: ${answer.message ?? ""}`);
   return answer;
