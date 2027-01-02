@@ -209,7 +209,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 | D-L5 | "What changed" has no view since the brief cutoff, and no line for a missing brief (L4). | With PA-03 |
 | D-L6 | A correction in the log has no link to the entry that it corrects (L5). The name of the client of a reported entry is not sent (L3, PA-04). | Next version |
 | D-L7 | Signing out is hard to find: the button stands only at the very bottom of All of Aidar and of Settings (first real sign-in on the test deployment, 1 January 2027). | Done (UX 21.12) |
-| D-L8 | The pages of the proposals are tested with answers laid over the service. When `GET /proposals`, `GET /proposals/{id}` and the decisions exist (PA-02, part C), the tests are repeated with the service, and the test of the page of knowledge opens the proposal again. These pages join only together with that service. | Before the join |
+| D-L8 | Done for what part C of PA-02 serves: `proposals-service.interface.test.ts` takes an entry from the list through a correction to an open item, links an expense, corrects a contact, closes a case, rejects, approves a list and turns on a switch, all with the service itself. Changes of a calendar or a task list, appointments and the page of knowledge that opens a proposal again are still tested with answers laid over the service. | Calendar and tasks with part D |
 | D-L9 | The service of an entry ("SVC-06") did not fit the form of a word in the contract (`FieldValue`). | Done: `{service}` at 3b4d669 |
 | D-L10 | A proposal cannot be marked as concerning somebody's health on its page (`concerns_health_of`). | With the first Health pages |
 | D-L11 | The page that allows a client does not yet say "What you say in this assistant waits until you confirm it in Aidar" (UX 21.8). The scope `aidar.statements.write` is not in the contract. | With the step that brings the scope |
@@ -316,6 +316,7 @@ Panel "Calendars and task lists" in Sources (UX 21.2; ACT-03, ACT-04), on the ro
 | D86 | The switch stands only when a complete list has named the calendar or the task list. Before that the row says "After the first complete reading". A second calendar keeps its switch, which cannot be turned, and says "One calendar only". Switching off is always possible. | The service refuses the same (`issue.list_unknown`, `issue.other_calendar`), and its reason still stands when something changed meanwhile |
 | D87 | The question about many entries that are gone at once speaks of tasks when the exception has `object_kind` tasks. | D-L33 |
 | D88 | A completed task without a date says "No date". "Needed" stands only when `missing` names the occurrence. | Found by thread A for part D |
+| D92 | The page of a proposal names the state of a case and of an entered record (Closed, Entered). Before, it said "a value that this page cannot name". | Found by the page tests with the service itself |
 
 | No. | Point | For |
 | --- | --- | --- |

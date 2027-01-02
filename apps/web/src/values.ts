@@ -11,6 +11,8 @@ const WORDS: Readonly<Record<string, string>> = {
   ...{ type: "date_type_", case_part: "part_", signed: "signed_", class: "class_", scope: "scope_" },
   ...{ priority: "priority_", result: "result_" },
 };
+/** A state is the one of an event, an open item, a case or a record that a person entered, whichever knows the word. */
+const STATES = ["state_", "task_", "case_s_", "rec_a_"];
 
 export function useValues() {
   const { text, place } = useApp();
@@ -20,8 +22,8 @@ export function useValues() {
   const known = (key: string): string | null => (isKey(key) ? t(key) : null);
 
   function word(field: string, value: string): string {
-    const found = known(`${WORDS[field] ?? "state_"}${value}`) ?? (field === "state" ? known(`task_${value}`) : null);
-    return found ?? t("pro_unnameable");
+    const lists = field === "state" ? STATES : [WORDS[field] ?? "state_"];
+    return lists.map((list) => known(`${list}${value}`)).find((found) => found !== null) ?? t("pro_unnameable");
   }
   function birthday({ month, day: date, year }: { month: number; day: number; year: number | null }): string {
     const two = (number: number) => `${number}`.padStart(2, "0");
