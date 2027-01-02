@@ -1,0 +1,42 @@
+# First part of CP-07 and CP-08: real sign-in with Google and Microsoft on the test environment only.
+# No production deployment, DNS, custom hostname or schedule. Fork pull requests never receive the secrets.
+# The Owner enters the values of the providers in the Cloudflare Dashboard. None of them passes through GitHub.
+name: Capability proof CP-08 sign-in
+
+on:
+  push:
+    branches: ["claude/project-thread-9wk97p"]
+    paths:
+      - "ops/proofs/cp-08-sign-in/**"
+      - ".github/workflows/capability-proof-cp-08-sign-in.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: capability-proof-cp-08-sign-in
+
+jobs:
+  sign-in:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: The version under test, pinned to one commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: c053d13c697259dd0ca36d101dfa0f69d689e3e0
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: base/.node-version
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+        working-directory: base
+      - run: node ops/proofs/cp-08-sign-in/run.mjs
+        env:
+          BASE_DIR: base
+          CF_TOKEN: ${{ secrets.AIDAR_TEST_CLOUDFLARE_API_TOKEN }}
+          NEON_KEY: ${{ secrets.AIDAR_TEST_NEON_API_KEY }}

@@ -1,0 +1,53 @@
+# Capability proof CP-01 and CP-02 against the test environment only.
+# No production deployment, DNS, custom hostname or schedule. Fork pull requests never receive the secrets.
+name: Capability proof CP-01 and CP-02
+
+on:
+  push:
+    branches: ["claude/project-thread-9wk97p"]
+    paths:
+      - "ops/proofs/cp-01-02/**"
+      - ".github/workflows/capability-proof-cp-01-02.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: capability-proof-cp-01-02
+  cancel-in-progress: false
+
+defaults:
+  run:
+    working-directory: ops/proofs/cp-01-02
+
+jobs:
+  guards:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm test
+
+  proof:
+    needs: guards
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Run the proof
+        env:
+          CF_TOKEN: ${{ secrets.AIDAR_TEST_CLOUDFLARE_API_TOKEN }}
+          NEON_KEY: ${{ secrets.AIDAR_TEST_NEON_API_KEY }}
+        run: npm run --silent proof
