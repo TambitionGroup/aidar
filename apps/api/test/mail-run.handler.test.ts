@@ -36,17 +36,25 @@ type Household = {
   id: (name: string) => string;
 };
 
-/** A new household with the sources of FX-TENANTS, verified until 08:00, two connected clients and one task. */
-async function household(): Promise<Household> {
+/** A new household with the sources of FX-TENANTS, verified until 08:00, two connected clients and one task. With lists its
+ * slots read the calendar and the task list too. */
+async function household(lists = false): Promise<Household> {
   const browser = new Browser(stack.worker);
   await browser.signIn(stack);
   const place = await placeOf(browser);
   await stack.admin.query("update access.tenant set zone = $2 where tenant_id = $1", [place.tenant, ZONE]);
   await seedSources(stack.admin, { "WS-A": place, "WS-B": place }, at("08:00:00"));
-  await stack.admin.query(
-    "update source.coverage set mode = 'on_request', slot_times = '{}' where tenant_id = $1 and folder_class = 'calendar'",
-    [place.tenant],
-  );
+  if (lists)
+    await stack.admin.query(
+      `insert into source.coverage (tenant_id, connection_id, folder_class, mode, slot_times, slots_from)
+       values ($1, $2, 'tasks', 'slot', '{08:00,22:00}', $3)`,
+      [place.tenant, idOf(place.tenant, "SRC-A-TASKS"), at("07:00:00")],
+    );
+  else
+    await stack.admin.query(
+      "update source.coverage set mode = 'on_request', slot_times = '{}' where tenant_id = $1 and folder_class = 'calendar'",
+      [place.tenant],
+    );
   const calls: Call[] = [];
   const client = async (): Promise<Tools> => {
     const scopes = ["aidar.context", "aidar.events.write"];
@@ -85,8 +93,8 @@ const button = async ({ browser }: Household, provider = "microsoft"): Promise<A
   ((await (await browser.fetch("/api/v1/home")).json()) as Any).data.mail_buttons[provider];
 const reading = (home: Household, tools = home.asked, run_id: string = randomUUID()) =>
   runReading({ tools, mailbox: home.mailbox, zone: ZONE, now: () => at("10:05:00") }, run_id);
-const slot = (home: Household) =>
-  runSlot({ tools: home.daily, mailbox: home.mailbox, zone: ZONE, now: () => at("10:02:00") });
+const slot = (home: Household, tools = home.daily, now = at("10:02:00")) =>
+  runSlot({ tools, mailbox: home.mailbox, zone: ZONE, now: () => now });
 const event = (home: Household, id: string, refs: string[]) =>
   runEvent(
     { tools: home.daily, mailbox: home.mailbox, zone: ZONE, now: () => at("10:02:00") },
@@ -391,6 +399,64 @@ describe("the same mail", () => {
     const { events, evidence, lines } = await stored(home);
     expect([events.length, evidence.length]).toEqual([1, 1]);
     expect(lines).toEqual([{ kind: "marked_urgent_unplaced", source_ref: "first", state: "open" }]);
+  });
+  it.each([
+    ["a press reads it between the parts of the lists of a slot", "report_calendar"],
+    ["a press reads it after the calendar and before the tasks", "report_tasks"],
+    ["a whole slot with its lists runs inside the reading of a press", "report_coverage"],
+  ])("is stored once, and a calendar and a task list are whole, when %s", async (_, moment) => {
+    const home = await household(true);
+    fill(home);
+    const time = { start: at("14:00:00"), end: at("14:30:00"), zone: ZONE };
+    const entry = (k: number) => ({
+      ...{ entry_ref: `e-${k}`, series_ref: null, original_start: null, title: `Entry ${k}`, place: null, time },
+      ...{ status: "confirmed", availability: "busy", response: "own", organized_by_other: false },
+      ...{ other_people: false, about_health: "no", link: null },
+    });
+    home.mailbox.calendar(home.id("SRC-A-CAL")).put(...Array.from({ length: 101 }, (_, k) => entry(k)));
+    const task = { title: "Task", repeats: null, about_health: "no", link: null };
+    home.mailbox
+      .tasks(home.id("SRC-A-TASKS"))
+      .put({ ...task, task_ref: "t-1", due: { day: "2027-02-15", time: null, zone: null } });
+    await press(home);
+    let inner: Any = null;
+    const between =
+      (own: Tools, other: () => Promise<Any>): Tools =>
+      async (name, args) => {
+        if (name === moment && !inner) {
+          inner = {};
+          inner = await other();
+        }
+        return own(name, args);
+      };
+    const early = at("08:05:00");
+    const outer =
+      moment === "report_coverage"
+        ? await reading(
+            home,
+            between(home.asked, () => slot(home, home.daily, early)),
+          )
+        : await slot(
+            home,
+            between(home.daily, () => reading(home)),
+            early,
+          );
+    expect([outer, inner]).toMatchObject([
+      { state: "closed", problems: [] },
+      { state: "closed", problems: [] },
+    ]);
+    const { rows } = await stack.admin.query(
+      `select count(*) filter (where v.title like 'Entry %')::int as entries, count(*) filter (where v.title = 'Task')::int as tasks,
+         count(*) filter (where e.kind = 'policy_renewal')::int as offers from life.event e
+       join life.event_version v on v.event_id = e.event_id and v.version_no = e.row_version where e.tenant_id = $1`,
+      [home.tenant],
+    );
+    expect(rows[0]).toEqual({ entries: 101, tasks: 1, offers: 2 });
+    expect((await stored(home)).evidence.filter((x) => ["first", "second"].includes(x.message_ref))).toHaveLength(2);
+    const slotted = moment === "report_coverage" ? inner : outer;
+    const lists = slotted.folders.filter((one: Any) => ["calendar", "tasks"].includes(one.folder_class));
+    expect(lists.map((one: Any) => one.outcome)).toEqual(["completed", "completed"]);
+    expect((await button(home)).last).toMatchObject({ state: "done" });
   });
   it("that was announced and could not be read is read again, and its line is closed", async () => {
     const home = await household();

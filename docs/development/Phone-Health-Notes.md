@@ -257,7 +257,7 @@ Nothing here is repaired. The full text stands in the reviews in pull request 9.
 
 ## PA-02 part B: records, facts and cases (service and pages)
 
-Built from Data Design 09 ("Records that a person enters", "Facts that a person states", "Correcting and withdrawing", "Closing a case and what it taught", "An amount that waits for a person" rule 7) and the rows N113, N114, N315 to N317. Migrations 0092 to 0097 (provisional), one file each for the dates of a fact, the entry, the correction of a record, the correction of an event, the case, and the amount with the repetition. The rules that hold for all parts stand in `Core-Notes.md`.
+Built from Data Design 09 ("Records that a person enters", "Facts that a person states", "Correcting and withdrawing", "Closing a case and what it taught", "An amount that waits for a person" rule 7) and the rows N113, N114, N315 to N317. Migrations 0075 to 0080, one file each for the dates of a fact, the entry, the correction of a record, the correction of an event, the case, and the amount with the repetition. The rules that hold for all parts stand in `Core-Notes.md`.
 
 ### How it works
 
@@ -282,6 +282,9 @@ Built from Data Design 09 ("Records that a person enters", "Facts that a person 
 | D83 | `records-service.interface.test.ts` takes every step with the service itself: an expense entered, recognised as the same, corrected and withdrawn; a reading with a chosen vehicle; a contact whose birthday leads back to it; a decision corrected and withdrawn; a case with an entry, closed, taught and opened again. | Answers to D-L8 for this part |
 | D84 | A correction ends an open item only when the record names its date no more. An item whose day has passed keeps its state and takes the new words, amount or day, and a day that has passed gives no reminder. Entering a fact with a day that has passed still makes no item. | Round 1 of part B: a renewal that was overdue was withdrawn when only its fee was corrected |
 | D85 | The receipts of an entry and of a correction hold no day. They name the version of each date and the reminder, and the answer and its repetition read the days there (`life.kept_answer`, `life.record_answer`, `life.event_answer`). A date that the caller may not read any more is left out of a repeated answer. | Round 1 of part B; Data Design 05: a receipt holds no stored value |
+| D89 | The join with part C. The statement of a deadline that a person enters names the item that it was written for, so a health marker that is set later reaches it: `life.make_item` takes the ID from `life.enter_record`. | Found when the tests of part C ran with the real functions; a test failed before the correction |
+| D90 | The page and the approval of a proposal know every kind of record (0079, last section). The page shows what the record holds now and what is similar. An approved change of a log entry or of a case goes through `life.correct_event`, a closing through `life.change_case`, a withdrawal through `life.change_record`, and each asks about similar records as its own page does. | The comments in 0071 and 0072 left this to part B. Before, a correction of an event was always refused, and a correction that made two records the same was written without a question |
+| D91 | An approval, an entry that counts at once and an entry on the page take one lock for each kind of record, so the second one sees the first. | An entered record never doubles one that exists |
 
 ### Logged, not decided here
 
@@ -302,3 +305,4 @@ Built from Data Design 09 ("Records that a person enters", "Facts that a person 
 | D-L65 | The same review (L48 to L50): no sentence above 50 records that more are not shown; "Nothing was changed yet" after an answer that was lost but had arrived; the correction page of a decision or a review is headed "Event"; a resemblance that was there before is called new. | Next version |
 | D-L68 | Review of part B, round 2, service: the receipt of `api.choose_amount` (0046, PA-04) still holds the amounts and the currency. The rule of D85 applies to it as well. | Next version; PA-04 |
 | D-L69 | The same review: no function or route adds up money yet. The step that first does must count only what is paid and verified. | The step that brings a money total |
+| D-L70 | The closing of a case that comes as a proposal without its day, result or outcome cannot be completed on the page of the proposal: the approval names what is missing, and the person closes the case on its own page. `memory_propose` should ask for all three. | KD-09 |

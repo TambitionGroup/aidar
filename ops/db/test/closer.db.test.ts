@@ -190,11 +190,12 @@ describe("what aidar_ctx keeps", () => {
   it("is a right on each table that its functions name, and on no other", async () => {
     const { rows } = await db.admin.query(
       `${SOURCES}, t as (${TABLES}) select t.name, has_any_column_privilege('aidar_ctx', t.oid, 'SELECT, INSERT, UPDATE') as held,
-         exists (select 1 from f where f.prosrc ~ ('\\m' || replace(t.name, '.', '\\.') || '\\M(?!\\()')) as named from t`,
+         exists (select 1 from f where f.prosrc ~ ('\\m' || replace(t.name, '.', '\\.') || '\\M(?!\\()')) as named from t order by t.name`,
     );
-    // A trigger of evidence reads whom its record concerns, as the role that writes the evidence.
-    const byTrigger = ["life.event"];
-    expect(rows.filter(({ held, named }) => held !== named).map(({ name }) => name)).toEqual(byTrigger);
+    // A trigger of evidence reads whom its record concerns, as the role that writes the evidence. And the view of the open
+    // changes reads which revision was approved.
+    const unnamed = ["life.event", "life.proposal_decision"];
+    expect(rows.filter(({ held, named }) => held !== named).map(({ name }) => name)).toEqual(unnamed);
     expect(rows.filter(({ held }) => held).length).toBeGreaterThan(10);
   });
 
@@ -207,6 +208,7 @@ describe("what aidar_ctx keeps", () => {
     expect(
       Object.fromEntries(rows.filter((row) => row.tables).map((row) => [row.name.split("(")[0], row.tables])),
     ).toEqual({
+      "access.coming_target": ["life.effect", "life.external_target"],
       "access.entry_is_hidden": ["life.external_target"],
       "access.event_is_named": [
         "knowledge.case_link",
@@ -216,7 +218,16 @@ describe("what aidar_ctx keeps", () => {
         "source.source_event",
       ],
       "access.job_listed": ["source.connection", "source.drive_binding"],
+      "access.pending_changes": [
+        "life.effect",
+        "life.effect_check",
+        "life.external_target",
+        "life.open_change",
+        "life.proposal",
+        "source.connection",
+      ],
       "access.run_gaps": ["source.connection", "source.coverage"],
+      "access.take_effect_report": ["life.effect", "life.effect_check", "life.external_target", "source.connection"],
       "ops.claim_jobs": ["source.folder_binding"],
       "ops.lease_sweep": ["source.connection", "source.drive_binding"],
       "ops.follow_job": ["ops.exception"],

@@ -142,6 +142,11 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     });
     return written(result, () => "/api/v1/clients");
   },
+  async setEntrySwitch({ app, person, params, body, repeatable }) {
+    const input = { ...(body as object), ...repeatable, client: params.id as string };
+    const { result } = await app.data.call(person, OPERATIONS.setEntrySwitch, input);
+    return written(result, () => "/api/v1/clients");
+  },
   async describeConnection({ app, person, body }) {
     return answer(await describeRequest(app, person, (body as { request: string }).request));
   },
@@ -173,8 +178,8 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     return answer(result);
   },
   async getActivity({ app, person, query }) {
-    const { group = "", until = null, cursor = null } = query;
-    const { result } = await app.data.call(person, OPERATIONS.getActivity, { group, until, cursor });
+    const { group = "", until = null, cursor = null, client = null } = query;
+    const { result } = await app.data.call(person, OPERATIONS.getActivity, { group, until, cursor, client });
     if (result.outcome) throw refused(result);
     return answer(result);
   },
@@ -294,6 +299,21 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
       "case" in result ? pageOf("case", result.case) : pageOf("case_experience", id),
     );
   },
+  async listProposals({ app, person, query }) {
+    const { result } = await app.data.call(person, OPERATIONS.listProposals, query);
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async getProposal({ app, person, params }) {
+    const { result } = await app.data.call(person, OPERATIONS.getProposal, { id: params.id as string });
+    if (result.outcome) throw refused(result);
+    return answer(result);
+  },
+  async decideProposal({ app, person, params, body, repeatable }) {
+    const input = { ...(body as object), ...repeatable, id: params.id as string };
+    const { result } = await app.data.call(person, OPERATIONS.decideProposal, input);
+    return written(result, ({ proposal_id }) => `/api/v1/proposals/${proposal_id}`);
+  },
   async setHealthMarker({ app, person, params, body, repeatable }) {
     const input = { ...(body as object), ...repeatable, kind: params.kind as string, id: params.id as string };
     const { result } = await app.data.call(person, OPERATIONS.setHealthMarker, input);
@@ -412,6 +432,13 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
       (await app.data.call(person, OPERATIONS.removeMailReader, repeatable)).result,
       () => "/api/v1/sources",
     );
+  },
+  async setWriteTarget({ app, person, params, body, repeatable }) {
+    const input = body as { on: boolean; expected_version: number };
+    const { result } = await app.data.call(person, OPERATIONS.setWriteTarget, {
+      ...{ ...repeatable, ...input, id: params.id as string },
+    });
+    return written(result, () => "/api/v1/sources");
   },
   async unmuteSender({ app, person, params, repeatable }) {
     const { result } = await app.data.call(person, OPERATIONS.unmuteSender, {

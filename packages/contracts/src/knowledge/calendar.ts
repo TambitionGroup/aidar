@@ -31,7 +31,7 @@ const CalendarPlace = {
   entry_ref: Reference.describe("The reference that the provider gives this entry or this occurrence itself"),
   series_ref: Reference.nullable().describe("The reference of the series. Null for an entry that does not repeat"),
 };
-const CalendarEntry = object({
+export const CalendarEntry = object({
   ...CalendarPlace,
   original_start: z
     .union([object({ at: Instant, zone: Zone }), object({ day: LocalDate })])

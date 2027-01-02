@@ -1,14 +1,6 @@
 {
   "tools": [
     {
-      "name": "list_pending_actions",
-      "reason": "Added by the step that builds it"
-    },
-    {
-      "name": "report_effect",
-      "reason": "Added by the step that builds it"
-    },
-    {
       "name": "knowledge_search",
       "reason": "Added by the step that builds it"
     },
@@ -34,10 +26,6 @@
     },
     {
       "name": "claim_review",
-      "reason": "Added by the step that builds it"
-    },
-    {
-      "name": "report_tasks",
       "reason": "Added by the step that builds it"
     },
     {

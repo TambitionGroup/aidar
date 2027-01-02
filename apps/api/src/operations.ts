@@ -167,15 +167,19 @@ export const OPERATIONS = {
     "read",
   ),
   getActivity: principalOperation<
-    { group: string; until: string | null; cursor: string | null },
+    { group: string; until: string | null; cursor: string | null; client: string | null },
     Frame<object> | StaleCursor
   >("api.activity", "read"),
+  setEntrySwitch: principalOperation<
+    Repeatable & { client: string },
+    Stored<{ client: string }> | Refused | { outcome: "stale_version"; current: Current }
+  >("api.set_entry_switch", "write"),
   listAttention: principalOperation<
     { snapshot: string; bucket: string; cursor: string | null },
     Frame<object> | StaleCursor
   >("api.list_attention", "read"),
   getEvent: principalOperation<{ id: string }, Frame<{ row_version: number }> | NotFound>("api.get_event", "read"),
-  openOriginal: principalOperation<{ id: string }, AtProvider>("api.open_original", "read"),
+  openOriginal: principalOperation<{ id: string }, AtProvider>("api.open_original", "write"),
   getExamination: principalOperation<
     { subject: string; id: string; cursor: string | null },
     Frame<object> | NotFound | StaleCursor
@@ -223,6 +227,12 @@ export const OPERATIONS = {
     Repeatable & { id: string },
     (Stored<{ id: string }> & { case: string }) | Refused | { outcome: "stale_version"; current: Current }
   >("api.change_experience", "write"),
+  listProposals: principalOperation<Record<string, string>, Frame<object> | StaleCursor>("api.list_proposals", "read"),
+  getProposal: principalOperation<{ id: string }, Frame<object> | NotFound>("api.get_proposal", "read"),
+  decideProposal: principalOperation<
+    Repeatable & { id: string },
+    Stored<{ proposal_id: string }> | Refused | { outcome: "stale_version"; current: Current }
+  >("api.decide_proposal", "write"),
   setHealthMarker: principalOperation<
     Repeatable & { kind: string; id: string },
     | (Stored<{ kind: string; id: string }> & { case: string | null })
@@ -279,6 +289,10 @@ export const OPERATIONS = {
     Repeatable & { client: string } & { [Part in keyof KeptTask]: KeptTask[Part] | null },
     Stored<object> | Refused
   >("api.set_mail_reader", "write"),
+  setWriteTarget: principalOperation<
+    Repeatable & { id: string; on: boolean; expected_version: number },
+    Stored<object> | Refused | Stale
+  >("api.set_write_target", "write"),
   unmuteSender: principalOperation<Repeatable & { id: string; key: string }, Stored<object> | Refused>(
     "api.unmute_sender",
     "write",
@@ -316,6 +330,19 @@ export const OPERATIONS = {
   ),
   reportCalendar: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>(
     "api.report_calendar",
+    "write",
+  ),
+  reportTasks: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>(
+    "api.report_tasks",
+    "write",
+  ),
+  // A read for the client. It notes when a change was asked for, so that two runs do not write the same one.
+  listPendingActions: principalOperation<{ effect_id?: string }, Frame<object> | Refused>(
+    "api.list_pending_actions",
+    "write",
+  ),
+  reportEffect: principalOperation<Repeatable & { input: object }, Stored<object> | Refused>(
+    "api.report_effect",
     "write",
   ),
   claimMailRead: principalOperation<

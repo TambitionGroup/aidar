@@ -1,5 +1,5 @@
 -- PA-02, Data Design 09, "Correcting and withdrawing": the page of a record that a person entered or stated, its next version, and
--- what becomes of the dates that it gave. As in 0093 the functions of schema life ask for no route, no receipt and no browser.
+-- what becomes of the dates that it gave. As in 0076 the functions of schema life ask for no route, no receipt and no browser.
 -- A log entry and a case are corrected with PATCH /events/{id}, in the next file. They are withdrawn here.
 
 set local role aidar_ddl;

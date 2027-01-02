@@ -105,6 +105,7 @@ export const FolderClass = z.enum([
   "archive",
   "other",
   "calendar",
+  "tasks",
   "drive_inbox",
   "drive_knowledge",
 ]);
@@ -195,6 +196,7 @@ export const ErrorResult = z.union([
         fact_version: Id.nullable().optional(),
         fact_value: Text.nullable().optional(),
         client: Id.nullable().optional(),
+        on: z.boolean().optional().describe("How the switch of a client stands"),
         amounts: z
           .array(
             object({

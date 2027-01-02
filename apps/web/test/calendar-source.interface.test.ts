@@ -172,7 +172,7 @@ describe("the days of a calendar", () => {
       // biome-ignore lint/suspicious/noExplicitAny: some fields of the real answer are changed.
       const real = (await (await a.fetch("/api/v1/sources")).json()) as any;
       const calendar = real.data.sources.find((one: { kind: string }) => one.kind === "calendar");
-      calendar.list_name = "Family plans";
+      calendar.write_target = { list_name: "Family plans", write_allowed: false };
       const days = { near_until: "2027-03-14", full_until: "2027-05-13", full_verified_through: at("08:00") };
       Object.assign(calendar.folder_classes[0], days);
       await route.fulfill({ json: real });

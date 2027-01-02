@@ -39,6 +39,12 @@ function useWhen() {
   };
 }
 
+/** Who told Aidar, beside the title of an item that no person has confirmed yet. */
+export function SaidThrough({ client }: { client: string | null | undefined }) {
+  const { t } = useApp().text;
+  return client ? <small className="block">{t("task_said_through", { name: client })}</small> : null;
+}
+
 export function ShortRow({ item }: { item: Item }) {
   const { text } = useApp();
   const tone = toneOf(item.status);
@@ -48,7 +54,7 @@ export function ShortRow({ item }: { item: Item }) {
       <Link className="row" to={targetOf(item)} from="needs_attention">
         <span className="rank">{item.rank}</span>
         <span className="row-body">
-          <strong>{text.title(item.title)}</strong>
+          <strong>{text.title(item.title)}</strong> <SaidThrough client={item.said_through} />
           <span>{text.phrase(item.reason)}</span>
         </span>
         <span className={`tone-${tone} row-state`} role="img" aria-label={text.word(`status.${item.status}`)}>
@@ -68,7 +74,7 @@ export function FullRow({ item, from }: { item: Item; from: Bucket }) {
       <Link className="row" to={targetOf(item)} from={from}>
         <span className="rank">{item.rank}</span>
         <span className="row-body">
-          <strong>{text.title(item.title)}</strong>
+          <strong>{text.title(item.title)}</strong> <SaidThrough client={item.said_through} />
           <span>{about}</span>
           <span>{text.phrase(item.reason)}</span>
           <span className="tags">

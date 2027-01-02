@@ -1,5 +1,5 @@
 -- PA-02, PATCH /events/{id} (Data Design 09, "Correcting and withdrawing", rules 1, 3 and 6): a person corrects an entry of the log or
--- a case, and the dates and the state of an event that a source made. As in 0094 the functions of schema life ask for no route.
+-- a case, and the dates and the state of an event that a source made. As in 0077 the functions of schema life ask for no route.
 
 set local role aidar_ddl;
 

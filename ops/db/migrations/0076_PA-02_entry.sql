@@ -385,6 +385,10 @@ language sql set search_path = pg_catalog, life, pg_temp as $$
 $$;
 
 -- What a statement said beside the values of a record stands in the version that it made, in the words of the contract.
+-- The statement of a person names its item before the item is written.
+select ops.swap_text('life.make_item(jsonb, uuid[], uuid, uuid)', 'subject_id,quiet}', 'subject_id,quiet,item_id}');
+select ops.swap_text('life.make_item(jsonb, uuid[], uuid, uuid)', 'subject_id uuid, quiet boolean)', 'subject_id uuid, quiet boolean, item_id uuid)');
+select ops.swap_text('life.make_item(jsonb, uuid[], uuid, uuid)', '  v_due := life.local_day(v.due_on, v.due_at);', E'  v_id := coalesce(v.item_id, v_id);\n  v_due := life.local_day(v.due_on, v.due_at);');
 select ops.swap_text('life.keep_version(regclass, text, jsonb, text, text, uuid)', $q$where f.key = any ($q$, $q$where f.key in ('said', 'remind_on') or f.key = any ($q$);
 
 /* An entry of the log or a case. An instant is its start. A day without a time is its first and last day (N317). */
@@ -526,7 +530,7 @@ begin
     if c_word in ('event', 'case') then
       perform life.enter_event(p_kind, f, v_persons, v_id, v_evidence, p_receipt, p_operation);
     elsif p_kind = 'deadline' then
-      v_id := life.make_item(jsonb_build_object('title', f -> 'what', 'kind', f -> 'type', 'due_on', f -> 'due', 'remind_on', f -> 'remind_on', 'amount', f #> '{amount,amount}',
+      perform life.make_item(jsonb_build_object('item_id', v_id, 'title', f -> 'what', 'kind', f -> 'type', 'due_on', f -> 'due', 'remind_on', f -> 'remind_on', 'amount', f #> '{amount,amount}',
         'currency', f #> '{amount,currency}', 'case_id', f -> 'case', 'subject_id', f -> 'person', 'repeat_every', f #> '{repeats,every}', 'repeat_unit', f #> '{repeats,unit}',
         'repeat_from', f #> '{repeats,from}'), v_persons, v_evidence, p_receipt);
       perform ops.audit(p_operation, 'deadline', v_id, 'committed', 'entered', v_persons[1]);

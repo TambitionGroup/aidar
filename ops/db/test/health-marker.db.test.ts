@@ -291,6 +291,10 @@ describe("the rows that go with a record", () => {
       revision_no: 1,
       title: "Knee clinic",
     });
+    await rows.make("life.proposal_decision", {
+      ...{ proposal_id: proposal.proposal_id, decision_no: 1, revision_no: 1 },
+      ...{ decision: "approve", actor_kind: "user" },
+    });
     const target = await rows.make("life.external_target", { event_id, purpose: "calendar", state: "active" });
     await rows.make("life.effect", {
       ...{ external_target_id: target.external_target_id, proposal_id: proposal.proposal_id, revision_no: 1 },

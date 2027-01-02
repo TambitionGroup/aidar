@@ -9,7 +9,7 @@ import { MailRow } from "../mail.tsx";
 import { Notices } from "../notices.tsx";
 import { Chip, Header, Link, Outside, Screen, type Tone, toneOf, useApp, useWide } from "../parts.tsx";
 import { agendaPath, attentionPath, type Bucket, briefPath, itemPath } from "../route.ts";
-import { hasPage, ShortRow, targetOf, useButton } from "../row.tsx";
+import { hasPage, SaidThrough, ShortRow, targetOf, useButton } from "../row.tsx";
 import { SignInLine, signInNotice } from "../sign-in-notice.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
@@ -155,6 +155,7 @@ function Lead({ item }: { item: Item }) {
       <h2>
         {text.title(item.title)} {item.service && <span className="tag">{text.service(item.service)}</span>}
       </h2>
+      <SaidThrough client={item.said_through} />
       <p>
         <b>{t("why_now")}</b> {text.phrase(item.reason)}
       </p>
