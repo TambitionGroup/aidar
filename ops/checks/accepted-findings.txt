@@ -1,0 +1,108 @@
+# Findings of the private-data gate that somebody looked at and accepted (docs/development/Private-Data-Gate.md).
+# rule | path | commit or * | reason. Never write the value itself here.
+# In a path, * stands for a part of one folder level. Name the commit when a value stands only in history.
+
+# The scan cannot read these files. Each was opened, or its text extracted and scanned, on 2 January 2027.
+# One line for each file and no wildcard, so that a new file is looked at too.
+binary-file | docs/Aidar-Public-Handoff-RC5.zip | * | published design, its files scanned one by one
+binary-file | docs/Aidar-Public-Handoff-RC6.zip | * | published design, its files scanned one by one
+binary-file | docs/rc5/Aidar-Business-Requirements-v1.0-RC5.pdf | * | published design, extracted text scanned
+binary-file | docs/rc5/Aidar-One-Time-Migration-Plan-v1.0-RC2.pdf | * | published design, extracted text scanned
+binary-file | docs/rc5/Aidar-Technical-Architecture-v1.0-RC3.pdf | * | published design, extracted text scanned
+binary-file | docs/rc6/Aidar-Business-Requirements-v1.0-RC6.pdf | * | published design, extracted text scanned
+binary-file | docs/rc6/Aidar-One-Time-Migration-Plan-v1.0-RC3.pdf | * | published design, extracted text scanned
+binary-file | docs/rc6/Aidar-Technical-Architecture-v1.0-RC4.pdf | * | published design, extracted text scanned
+binary-file | docs/rc9/ux/mockups/screenshots/01-home-seeded.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/02-home-day02.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/03-home-next-morning.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/04-home-five-items.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/05-home-quiet.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/06-home-first-use.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/07-home-offline.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/08-home-grace-compact.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/09-home-winter-comfortable.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/10-home-zh.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/11-home-full.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/12-attention.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/13-item.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/14-evidence.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/15-renewal.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/16-agenda.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/17-meeting-brief.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/18-claim-review.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/19-knowledge.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/20-wiki.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/21-history.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/22-health.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/23-exam.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/24-result-history.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/25-visit-brief.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/26-inbox.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/27-services.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/28-service-workspace.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/29-morning-brief.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/30-daily-log.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/31-search.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/32-sources.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/33-states.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/34-widget.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/35-tablet-home.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/36-desktop-home.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/37-desktop-evidence.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/38-no-access.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/39-trip.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/40-home-urgent.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/41-urgent-notice.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/42-monitors.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/43-tasks-and-dates.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/44-proposals.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/45-activity.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/46-statistics.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/47-rules.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/48-settings.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/49-health-profile.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/50-health-intake.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/51-medicines.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/52-due.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/53-medical-review.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/54-emergency-card.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/55-health-summaries.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/56-apple-health-sync.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/57-family-space.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/58-sign-in.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/59-allow-ai-client.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/60-ai-client-asks-for-more.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/61-sign-in-zh.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/62-graph.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/63-health-timeline.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/64-health-expenses.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/65-ai-client.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/66-said-in-an-ai-client.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/67-health-statements-waiting.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/68-record-something-urgent.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/69-changes-you-asked-for.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/70-said-by-you.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/71-one-open-item.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/72-reported-by-you.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/73-health-topic.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/74-kept-health-reports.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/75-change-the-family-record.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/76-mail-read-on-request.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/77-mail-buttons-setup.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/78-account-not-listed.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/79-account-not-listed-zh.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/80-microsoft-sign-in-ends.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/81-aidar-and-the-calendar-differ.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/82-closing-a-case.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/83-what-counts-at-once.png | * | mockup with invented data
+binary-file | docs/rc9/ux/mockups/screenshots/84-account-sheet.png | * | mockup with invented data
+binary-file | apps/web/public/icon-180.png | * | icon of the app
+binary-file | apps/web/public/icon-192.png | * | icon of the app
+binary-file | apps/web/public/icon-512.png | * | icon of the app
+binary-file | apps/web/public/icon-maskable-512.png | * | icon of the app
+
+# Invented samples in the tests of the redaction.
+account-id | ops/proofs/cp-01-02/guards.test.mjs | * | sample value
+database-password | ops/proofs/cp-01-02/guards.test.mjs | * | sample value
+provider-host | ops/proofs/cp-01-02/guards.test.mjs | * | sample value
+mail-address | packages/contracts/test/mail-reading.unit.test.ts | 55581f5c7e | a user name inside a web address, no mail address

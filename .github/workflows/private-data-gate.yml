@@ -1,0 +1,41 @@
+# The gate against private data and secrets, on every pull request (docs/development/Private-Data-Gate.md).
+# It has no path filter: a required check that is skipped by a filter stays pending. No secret is used.
+# The event is pull_request and not pull_request_target, which GitHub blocks by default in public repositories.
+name: private-data-gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: private-data-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  private-data-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.24.0
+      - name: Files after the merge
+        run: node ops/checks/forbidden-content.ts
+      - name: Every commit of the pull request
+        if: ${{ !cancelled() }}
+        env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: node ops/checks/forbidden-content.ts --commits "$HEAD" --not "origin/$BASE" origin/main
+      - name: Title and description
+        if: ${{ !cancelled() }}
+        run: |
+          jq -r '.pull_request | .title, (.body // "")' "$GITHUB_EVENT_PATH" >"$RUNNER_TEMP/description"
+          node ops/checks/forbidden-content.ts --text "$RUNNER_TEMP/description" "pull request text"
