@@ -116,6 +116,9 @@ def check(req, pull, comments, repo):
     before = done.get(req["round"] - 1)
     if before and before["commit"] != req["since"]:
         raise Refused(f"the round before reviewed {before['commit']}: name this commit as the last reviewed one")
+    if before and (named := len(earlier(req["findings"]))) < int(before["open"]):
+        raise Refused(f"the round before left {before['open']} blocking findings open, and {named} {'is' if named == 1 else 'are'} "
+                      "named: name them all, one on each line, a rejected one with its reason")
     return max((int(m["open"]) for m in marks if int(m["round"]) == req["round"]), default=0)
 
 

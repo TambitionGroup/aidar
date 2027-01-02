@@ -56,6 +56,8 @@ def mark(n, blocking, complete="yes", who=ra.BOT, step="pa-02-d", commit=B):
     ({"round": 2, **LATER}, {}, [mark(1, 0)], "review has ended"),
     ({"round": 3, **LATER}, {}, [mark(1, 2), mark(2, 0)], "review has ended"),
     ({"round": 2, **LATER}, {}, [mark(1, 2, commit=C)], "round before reviewed c+"),
+    ({"round": 2, **LATER}, {}, [mark(1, 2)], "left 2 blocking findings open, and 1 is named"),
+    ({"round": 3, "since": B, "findings": "one\n\ntwo"}, {}, [mark(1, 1), mark(2, 3)], "left 3 blocking findings open, and 2 are named"),
     ({"round": 2, **LATER}, {}, [mark(1, 0, "no")], "round 1 of this step is incomplete"),
     ({"round": 3, **LATER}, {}, [mark(1, 2), mark(2, 1, "no")], "round 2 of this step is incomplete"),
 ])
@@ -70,6 +72,8 @@ def test_a_request_within_the_rules_is_taken():
     ra.check(req(), pull(), [mark(1, 0, "no")], REPO)                           # an incomplete round is repeated
     ra.check(req(), pull(), [mark(1, 0, who="someone")], REPO)                  # only the mark of the workflow counts
     ra.check(req(), pull(), [mark(3, 1, step="pa-02-c")], REPO)                 # each step has its own rounds
+    ra.check(req(round=2, since=B, findings="one\ntwo"), pull(), [mark(1, 2)], REPO)    # every open finding is named
+    ra.check(req(round=3, **LATER), pull(), [mark(1, 2)], REPO)                 # round 2 was done on another route
     ra.check(req(round=2, **LATER), pull(), [], REPO)                           # round 1 was done by Codex
     ra.check(req(round=3, **LATER), pull(), [mark(1, 2, commit=C), mark(2, 1)], REPO)
     ra.check(req(round=3, **LATER), pull(), [mark(1, 2, commit=C)], REPO)       # round 2 was done in a Claude thread

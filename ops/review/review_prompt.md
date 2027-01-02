@@ -40,7 +40,7 @@ Name each file of this part that you read completely, copied from its line that 
 
 # Later rounds
 
-In round 2 and 3 the diff holds only what changed since the last reviewed commit, and you get the numbered findings it answers. Judge each of these findings: "corrected", "not_corrected", or "not_in_this_part" when the part does not show it. Then look for blocking problems that the corrections bring in or that they cause in the code they affect. Do not review anything else again.
+In round 2 and 3 the diff holds only what changed since the last reviewed commit, and you get the numbered findings it answers. Judge each of these findings: "corrected", "not_corrected", or "not_in_this_part" when the part does not show it. When the author rejects a finding and gives a reason, check the reason in the code: "corrected" only if the code shows that the finding was wrong, otherwise "not_corrected". Then look for blocking problems that the corrections bring in or that they cause in the code they affect. Do not review anything else again.
 
 In round 1 there are no earlier findings: return an empty list for "previous".
 
