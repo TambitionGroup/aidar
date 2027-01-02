@@ -1,0 +1,16 @@
+# Findings of the private-data gate that somebody looked at and accepted (docs/development/Private-Data-Gate.md).
+# rule | path | commit or * | reason. Never write the value itself here.
+# In a path, * stands for a part of one folder level. Name the commit when a value stands only in history.
+
+# The scan cannot read these files. Each was opened or its text extracted and scanned on 2 January 2027.
+binary-file | docs/Aidar-Public-Handoff-RC*.zip | * | published design, its files scanned one by one
+binary-file | docs/rc5/*.pdf | * | published design, extracted text scanned
+binary-file | docs/rc6/*.pdf | * | published design, extracted text scanned
+binary-file | docs/rc9/ux/mockups/screenshots/*.png | * | drawn by tools/shots.js from the invented data of the mockups
+binary-file | apps/web/public/icon-*.png | * | icons of the app
+
+# Invented samples in the tests of the redaction.
+account-id | ops/proofs/cp-01-02/guards.test.mjs | * | sample value
+database-password | ops/proofs/cp-01-02/guards.test.mjs | * | sample value
+provider-host | ops/proofs/cp-01-02/guards.test.mjs | * | sample value
+mail-address | packages/contracts/test/mail-reading.unit.test.ts | 55581f5c7e | a user name inside a web address, no mail address

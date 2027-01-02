@@ -1,0 +1,21 @@
+#!/bin/sh
+# Aidar private-data gate, pre-push check (docs/development/Private-Data-Gate.md).
+# It scans what a push would publish, before it leaves. It takes the scan from main, so it works on every branch.
+set -eu
+scan=$(mktemp -d)
+trap 'rm -rf "$scan"' EXIT
+if ! git show refs/remotes/origin/main:ops/checks/forbidden-content.ts >"$scan/forbidden-content.ts"; then
+  echo "private-data gate: no check on origin/main. If main is not fetched, run: git fetch origin main" >&2
+  exit 1
+fi
+git show refs/remotes/origin/main:ops/checks/accepted-findings.txt >"$scan/accepted-findings.txt" 2>/dev/null || :
+failed=0
+while read -r _ sha _ remote_sha; do
+  case $sha in *[!0]*) ;; *) continue ;; esac # the removal of a branch
+  git cat-file -e "$remote_sha" 2>/dev/null || remote_sha=
+  node "$scan/forbidden-content.ts" --commits "$sha" --not --remotes ${remote_sha:+"$remote_sha"} >&2 || failed=1
+done
+if [ "$failed" = 1 ]; then
+  echo "private-data gate: push stopped. Correct the commit that is named, not only the file: history is public too." >&2
+fi
+exit "$failed"
