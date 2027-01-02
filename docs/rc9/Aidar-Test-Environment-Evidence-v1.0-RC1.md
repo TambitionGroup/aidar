@@ -529,6 +529,25 @@ api.expire_rows for 50,000 rows took 427, 427, 433 and 435 ms in four runs, with
 
 Not covered on Neon: the functions for proposals, decisions and lists are installed and not called. The database tests of PR 10 cover them on a local database.
 
+### Repeat with part B of PA-02 (records, facts and cases)
+
+Run on GitHub at commit bcb9930, 2 January 2027, 00:33 UTC, workflow run 53222844019. Code under test: commit dfb2163 of PR 10, with the new migrations 0075 to 0080. A later fix commit needs a repeat.
+
+| Part | Upgrade from 0d0cdc3 | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0074 with the old version, then 0075 to 0080 with the new one | PASSED, 0002 to 0080 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 26 of 26 before and after | PASSED, 26 of 26 |
+| Rows of the old version | PASSED, 276 rows in 58 tables are unchanged | Not applicable |
+| Cases with many rows, 5 tests | Not run | PASSED, 5 of 5 |
+
+The new columns of life.obligation (subject_id, made_from_id, made_from_kind) are empty in the 5 old rows.
+
+api.expire_rows for 50,000 rows took 388, 393, 420 and 392 ms in four runs, with a limit of 8,000 ms.
+
+Not covered on Neon: the functions for records, corrections and cases are installed and not called. The database tests of PR 10 cover them on a local database.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
