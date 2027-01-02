@@ -11,9 +11,11 @@ import type { AnswerDifferenceInput, Difference, DifferenceReceipt } from "../ty
 import { useValues } from "../values.ts";
 
 type Answer = AnswerDifferenceInput["answer"];
-type Result = { target: string; name: string } & ({ receipt: DifferenceReceipt } | { refused: Refused });
-type Props = { id: string; version: number; all: Difference[]; shown: Question };
-export function Differences({ id, version, all, shown }: Props) {
+/** What the calendar's side of the two values does, when the person takes it */
+type Does = Difference["provider_does"];
+type Result = { target: string; name: string; does: Does } & ({ receipt: DifferenceReceipt } | { refused: Refused });
+type Props = { id: string; all: Difference[]; shown: Question };
+export function Differences({ id, all, shown }: Props) {
   const { store, state } = useApp();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
@@ -24,18 +26,18 @@ export function Differences({ id, version, all, shown }: Props) {
     setResult(null);
     // The value that the page showed is named by its time, so that an answer never takes one that nobody saw.
     const at = one.basis === "read" ? { read_at: one.read_at } : { base_at: one.base_at };
-    const input = { target: one.target, answer, event_version: version, ...at } as AnswerDifferenceInput;
+    const input = { target: one.target, answer, event_version: one.version, ...at } as AnswerDifferenceInput;
     const path = `/api/v1/events/${encodeURIComponent(id)}/difference`;
     const sent = await store.send<DifferenceReceipt>(path, input, shown);
     setBusy(false);
     if (!sent) return;
-    const about = { target: one.target, name: one.source_alias };
+    const about = { target: one.target, name: one.source_alias, does: one.provider_does };
     setResult({ ...about, ...("failure" in sent ? { refused: sent } : { receipt: sent.value }) });
   }
   const refused = result && "refused" in result ? result : null;
   return (
     <>
-      {result && "receipt" in result && <Done receipt={result.receipt} name={result.name} />}
+      {result && "receipt" in result && <Done {...result} />}
       {refused && !all.some(({ target }) => target === refused.target) && <Refusal refused={refused.refused} />}
       {all.map((one) => (
         <One
@@ -49,14 +51,16 @@ export function Differences({ id, version, all, shown }: Props) {
   );
 }
 
-function Done({ receipt, name }: { receipt: DifferenceReceipt; name: string }) {
+function Done({ receipt, name, does }: { receipt: DifferenceReceipt; name: string; does: Does }) {
   const { text, place } = useApp();
   const { t } = text;
   const { disposition, reminder_on, kept_next, ended_changes, proposal } = receipt;
   const line = (words: string) => <span className="block">{words}</span>;
   return (
     <Said>
-      {t(`dif_done_${disposition}`, { name })}{" "}
+      {t(disposition === "provider" && does && does !== "takes" ? `dif_did_${does}` : `dif_done_${disposition}`, {
+        name,
+      })}{" "}
       {proposal && (
         <Link className="more" to={proposalPath(proposal)}>
           {t("dif_open_proposal")}
@@ -78,7 +82,7 @@ function One({ one, give, off, refused }: OneProps) {
   const { source_alias: name, state, fields, answers, answered_on } = one;
   const day = (on: string) => formatDate(on, place.zone, place.locale, false);
   const when = one.read_at && formatNear(one.read_at, place);
-  const none = one.no_entry && fields.every(({ other }) => other.value === null);
+  const none = one.provider_does === "withdraws";
   const named = (side: "aidar" | "other") =>
     fields.map((field) => (field[side].value ? value(field.field, field[side].value) : t("pro_no_entry"))).join(", ");
   const provider = () => {
@@ -128,7 +132,7 @@ function One({ one, give, off, refused }: OneProps) {
           </div>
         )}
       </section>
-      {offered.length > 0 && <Meaning {...{ one, offered, none }} />}
+      {offered.length > 0 && <Meaning {...{ one, offered }} />}
       {open && (
         <Panel title={t("dif_until")}>
           <p>{t("dif_until_body")}</p>
@@ -177,18 +181,22 @@ function Values({ one: { source_alias: name, basis, fields }, title }: { one: Di
 }
 
 function Meaning({
-  one: { source_alias: name, basis },
+  one: { source_alias: name, basis, provider_does },
   offered,
-  none,
 }: {
   one: Difference;
   offered: Answer[];
-  none: boolean;
 }) {
   const { t } = useApp().text;
+  const none = provider_does === "withdraws";
+  const does = none
+    ? "dif_does_none"
+    : provider_does && provider_does !== "takes"
+      ? (`dif_does_${provider_does}` as const)
+      : "dif_does_provider";
   const first = none ? "none" : basis === "read" ? "provider" : "before";
   const rows = {
-    provider: [t(`dif_a_${first}`, { name }), t(none ? "dif_does_none" : "dif_does_provider"), t("dif_there_nothing")],
+    provider: [t(`dif_a_${first}`, { name }), t(does), t("dif_there_nothing")],
     aidar: [t("dif_a_aidar"), t("dif_does_aidar"), t("dif_there_nothing")],
     send: [t("dif_a_send"), t("dif_does_send"), t("dif_there_send")],
   };

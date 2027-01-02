@@ -16,11 +16,13 @@ import {
   tasksPath,
 } from "../route.ts";
 import { navigate } from "../router.ts";
+import { SaidThrough } from "../row.tsx";
 import { Button, Refusal, Said } from "../sheet.tsx";
 import { useStep } from "../step.ts";
 import { SURFACES } from "../surfaces.ts";
 import type { Agenda, AgendaDay, AgendaEntry, SameAppointmentInput, SameReceipt, Tasks } from "../types.ts";
 import { Answered } from "./answered.tsx";
+import { EmptiedPanels } from "./emptied.tsx";
 
 type Data = Agenda["data"];
 
@@ -58,8 +60,9 @@ export function AgendaScreen({ days }: { days: AgendaDays }) {
     >
       {({ data, as_of }) => (
         <>
-          {join.receipt && <Said>{t("ag_same_done")}</Said>}
+          {join.receipt && <Said>{t(join.receipt.answer === "same" ? "ag_same_done" : "ag_different_done")}</Said>}
           {join.refused && <Refusal refused={join.refused} />}
+          <EmptiedPanels rows={data.calendar_emptied} shown={question} />
           <Same entries={data.entries} {...join} />
           {data.entries.some(({ conflicts }) => conflicts.length > 0) && <Note>{t("ag_overlap_note")}</Note>}
           {data.more && <Note>{t("ag_more")}</Note>}
@@ -229,7 +232,7 @@ function What({ entry }: { entry: AgendaEntry }) {
       <Link className="more" to={itemPath(id)} from="agenda_today">
         {text.title(entry.title)}
       </Link>{" "}
-      {entry.place && <small className="block">{entry.place}</small>}
+      {entry.place && <small className="block">{entry.place}</small>} <SaidThrough client={entry.said_through} />{" "}
       {entry.response === "not_answered" &&
         line(
           "response",
@@ -310,11 +313,9 @@ function Same({ entries, off, act }: { entries: AgendaEntry[] } & Pick<ReturnTyp
   return pairs.map(({ entry, other }) => {
     const { occurrence_id: id, row_version: event_version, calendar } = entry;
     const at = entry.start ?? entry.all_day?.first;
-    const body: SameAppointmentInput = {
-      answer: "same",
-      other: other.id,
-      event_version,
-      other_version: other.row_version,
+    const give = (answer: SameAppointmentInput["answer"]) => {
+      const body: SameAppointmentInput = { answer, other: other.id, event_version, other_version: other.row_version };
+      void act(`/api/v1/events/${encodeURIComponent(id)}/same`, body);
     };
     return (
       <section key={`${id} ${other.id}`} className="panel lead">
@@ -322,11 +323,8 @@ function Same({ entries, off, act }: { entries: AgendaEntry[] } & Pick<ReturnTyp
         <p>{[text.title(entry.title), at && when(at), calendar?.alias].filter(Boolean).join(" · ")}</p>
         <p>{t("ag_same_stay")}</p>
         <div className="actions">
-          <Button
-            words={t("ag_same_yes")}
-            off={off}
-            press={() => act(`/api/v1/events/${encodeURIComponent(id)}/same`, body)}
-          />
+          <Button words={t("ag_same_yes")} off={off} press={() => give("same")} />
+          <Button words={t("ag_same_no")} off={off} press={() => give("different")} />
           <Link className="button" to={itemPath(other.id)} from="agenda_today">
             {t("ag_same_other")}
           </Link>
@@ -438,14 +436,14 @@ function Dated({ rows }: { rows: Data["dated"] }) {
           { head: t("ag_dated_item"), width: 64 },
           { head: t("ag_dated_due"), width: 36 },
         ]}
-        rows={rows.map(({ id, title, type, due_on }) => ({
+        rows={rows.map(({ id, title, type, due_on, said_through }) => ({
           id,
           cells: [
             <>
               <Link className="more" to={taskPath(id)}>
                 {text.title(title)}
               </Link>{" "}
-              {type && <small>{t(`date_type_${type}`)}</small>}
+              {type && <small>{t(`date_type_${type}`)}</small>} <SaidThrough client={said_through} />
             </>,
             day(due_on),
           ],

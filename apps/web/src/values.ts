@@ -9,7 +9,7 @@ const isKey = (key: string): key is TextKey => key in UI.en;
 /** The fields whose words have a list of their own */
 const WORDS: Readonly<Record<string, string>> = {
   ...{ type: "date_type_", case_part: "part_", signed: "signed_", class: "class_", scope: "scope_" },
-  ...{ priority: "priority_", result: "result_" },
+  ...{ priority: "priority_", result: "result_", what: "what_" },
 };
 /** A state is the one of an event, an open item, a case or a record that a person entered, whichever knows the word. */
 const STATES = ["state_", "task_", "case_s_", "rec_a_"];
@@ -31,7 +31,7 @@ export function useValues() {
     return year === null ? name : t("day_of_year", { day: name, year: `${year}` });
   }
   function value(field: string, given: FieldValue): string {
-    if ("text" in given) return given.text;
+    if ("text" in given) return field === "zone" ? zone(given.text) : given.text;
     if ("word" in given) return word(field, given.word);
     if ("service" in given) return text.service(given.service);
     if ("on" in given) return day(given.on);

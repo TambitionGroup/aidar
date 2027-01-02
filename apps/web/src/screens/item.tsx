@@ -29,6 +29,7 @@ import { CaseLine, CaseParts } from "./case.tsx";
 import { Differences } from "./difference.tsx";
 import { UrgentNotice } from "./notice.tsx";
 import { NotFound } from "./plain.tsx";
+import { Propose } from "./propose.tsx";
 
 type Event = Detail["data"];
 type Source = Event["evidence"][number];
@@ -497,9 +498,12 @@ function ChangeEntry({ id }: { id: string }) {
 }
 
 const LOGGED = ["event", "decision", "review"];
+/** What has a time of its own. The deadline of another record is an open item, and is proposed on its page. */
+const IN_CALENDAR = ["event", "appointment"];
+const OVER = ["cancelled", "withdrawn", "done", "closed"];
 type Props = { copy: Copy; id: string; evidence: boolean; from: Bucket | null };
 export function ItemScreen({ id, evidence, from }: Props) {
-  const { text } = useApp();
+  const { text, place } = useApp();
   const { value, failure, question, again } = useAnswer<Detail>({ path: `/api/v1/events/${encodeURIComponent(id)}` });
   if (isClosed(failure)) return <NotFound />;
   const event = value?.data;
@@ -523,7 +527,7 @@ export function ItemScreen({ id, evidence, from }: Props) {
         <>
           <OlderCopy failure={failure} />
           {event.notice && <UrgentNotice notice={event.notice} title={text.title(event.title)} shown={question} />}
-          <Differences id={id} version={event.row_version} all={event.difference ?? []} shown={question} />
+          <Differences id={id} all={event.difference ?? []} shown={question} />
           {event.case ? (
             <CaseParts
               title={text.title(event.title)}
@@ -536,6 +540,12 @@ export function ItemScreen({ id, evidence, from }: Props) {
             <>
               <Summary detail={value} />
               {LOGGED.includes(event.kind) && <ChangeEntry id={id} />}
+              {IN_CALENDAR.includes(event.kind) &&
+                !event.notice &&
+                !OVER.includes(event.state) &&
+                (event.due === null || event.due >= place.today) && (
+                  <Propose kind="event" id={id} version={event.row_version} shown={question} />
+                )}
               <WaitingAmounts id={id} event={event} shown={question} />
               {event.comparison.map(
                 (set) => (set.withheld || set.lines.length > 0) && <Comparison key={set.currency} set={set} />,

@@ -9,6 +9,7 @@ import { itemPath, taskPath, tasksPath } from "../route.ts";
 import { Field, Pick as PickOne, Problem, Refusal, type Refused, Said, Sheet } from "../sheet.tsx";
 import type { ChangeItemInput, ItemReceipt, Task, TaskRow } from "../types.ts";
 import { Answered } from "./answered.tsx";
+import { Propose } from "./propose.tsx";
 import { ClosedBy, STATE_TONE, useTaskWords } from "./tasks.tsx";
 
 type Correct = Extract<ChangeItemInput, { action: "correct" }>;
@@ -21,7 +22,7 @@ type Open = "done" | "waiting" | "correct" | "cancel" | "withdraw";
 type Result = { receipt: ItemReceipt } | { refused: Refused };
 
 export function TaskScreen({ id }: { id: string }) {
-  const { store, text } = useApp();
+  const { store, text, place } = useApp();
   const { t } = text;
   const answer = useAnswer<Task>({ path: `/api/v1/tasks/${encodeURIComponent(id)}` });
   const [busy, setBusy] = useState(false);
@@ -66,6 +67,12 @@ export function TaskScreen({ id }: { id: string }) {
             {refused && !open && <Refusing refused={refused} />}
             <Now data={data} act={act} busy={busy} show={setOpen} />
             <Provider row={data.row} />
+            {!data.row.closed &&
+              !data.row.provider &&
+              data.row.due &&
+              dayOf(data.row.due, place.zone) >= place.today && (
+                <Propose kind="deadline" id={id} version={data.row.row_version} shown={answer.question} />
+              )}
             <InCase row={data.row} allowed={data.steps.correct.allowed} act={act} busy={busy} />
             {!data.row.closed && <WhatSteps />}
             <History data={data} />

@@ -1013,6 +1013,7 @@ describe("an approved change", () => {
   const difference = (more: object = {}) => ({
     ...{ target: "t-1", source_alias: "Calendar A", provider: "google", basis: "read", base_at: null, no_entry: false },
     ...{ read_at: "2027-03-13T08:29:00-05:00", state: "on_the_way", answered_on: null },
+    ...{ version: 11, source: calendar.source, provider_does: "takes" },
     fields: [
       {
         ...{ field: "start", reminder_uses: "aidar" },
@@ -1027,7 +1028,15 @@ describe("an approved change", () => {
       proposal(moved({ stage: "approved" }), {
         ...{ change: change(), decisions: ["withdraw"], stages: stages({ approved: approvedAt }) },
       }),
-    event: () => ({ difference: one ? [DifferenceShape.parse(one)] : undefined, row_version: 6 }),
+    // The event stands in another calendar too, and that one is not what this proposal writes.
+    event: () => ({
+      difference: one
+        ? [{ source: randomUUID(), source_alias: "Calendar B", version: 12 }, {}].map((more) =>
+            DifferenceShape.parse({ ...one, ...more }),
+          )
+        : undefined,
+      row_version: 6,
+    }),
     sent: () => committed({ decision: "withdraw", stage: "withdrawn", difference_open: true }),
   });
   it("is withdrawn with the value that holds, and every button names its value", async () => {
@@ -1047,7 +1056,7 @@ describe("an approved change", () => {
       .toEqual([
         {
           ...{ decision: "withdraw", revision: 1 },
-          keep: { side: "provider", event_version: 6, read_at: "2027-03-13T08:29:00-05:00" },
+          keep: { side: "provider", event_version: 11, read_at: "2027-03-13T08:29:00-05:00" },
         },
       ]);
   });
@@ -1061,7 +1070,7 @@ describe("an approved change", () => {
     await expect
       .poll(() => decisions[0]?.keep)
       .toEqual({
-        ...{ side: "provider", event_version: 6, base_at: "2027-03-13T08:45:00-05:00" },
+        ...{ side: "provider", event_version: 11, base_at: "2027-03-13T08:45:00-05:00" },
       });
   });
 

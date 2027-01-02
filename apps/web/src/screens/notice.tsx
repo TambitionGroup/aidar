@@ -3,13 +3,14 @@
 import { type ReactNode, useState } from "react";
 import { formatDate, formatDay } from "../format.ts";
 import { Icon } from "../icons.tsx";
-import { Choice, Note, Outside, Panel, Table, useApp } from "../parts.tsx";
+import { Choice, Link, Note, Outside, Panel, Table, useApp } from "../parts.tsx";
 import { originalAddress } from "../route.ts";
 import { Button, Field, Problem, Refusal, type Refused, Said, Sheet } from "../sheet.tsx";
 import { useStep } from "../step.ts";
 import type { Question } from "../store.ts";
 import type { TextKey } from "../text.ts";
 import type { CloseNoticeInput, Notice, NoticeReceipt } from "../types.ts";
+import { type Counts, SenderQuestion, senderTrouble } from "./sender.tsx";
 import { useTaskWords } from "./tasks.tsx";
 
 const SHEETS = ["contact_recorded", "confirmed", "wrong"] as const;
@@ -65,7 +66,13 @@ export function UrgentNotice({ notice, title, shown }: Props) {
           ))}
         </div>
       )}
-      {isOpen(notice) && offered.length === 0 && <Note>{t("urg_read_only")}</Note>}
+      {isOpen(notice) && offered.length === 0 && (
+        <Note>
+          {notice.can_close.length > 0
+            ? t("urg_can_close", { names: notice.can_close.join(", ") })
+            : t("urg_read_only")}
+        </Note>
+      )}
       {notice.history.length > 0 && <Done notice={notice} />}
       {offered.length > 0 && <Leaves offered={offered} />}
       {sheet && open?.way === "contact_recorded" && <ContactSheet {...sheet} />}
@@ -100,7 +107,7 @@ function Guidance({ notice: { kind, region, repair_missing } }: { notice: Notice
 function Words({ notice, title }: { notice: Notice; title: string }) {
   const { text, place } = useApp();
   const { t } = text;
-  const { words, marked_by, issued_at, recorded_at, state } = notice;
+  const { words, marked_by, issued_at, recorded_at, state, source_missing, mark_absent } = notice;
   const name = t(notice.kind === "reported_symptom" ? "urg_was_reported" : "urg_source_says");
   const row = (key: TextKey, value: ReactNode) => ({ id: key, cells: [t(key), value] });
   return (
@@ -109,8 +116,28 @@ function Words({ notice, title }: { notice: Notice; title: string }) {
         <p>
           <b>{t("quoted", { words })}</b>
         </p>
+      ) : source_missing ? (
+        <p>
+          {source_missing.since
+            ? t("urg_missing_since", { when: formatDay(source_missing.since, place) })
+            : t("urg_withheld")}{" "}
+          {t("urg_missing_do")}{" "}
+          <Link className="more" to="/sources">
+            {t("pro_open_sources")}
+          </Link>
+        </p>
       ) : (
         <p>{t("urg_withheld")}</p>
+      )}
+      {mark_absent && isOpen(notice) && (
+        <p>
+          <b>{t("urg_mark_absent", { when: formatDay(mark_absent.at, place) })}</b>{" "}
+          {mark_absent.evidence && (
+            <Outside className="more block" href={originalAddress(mark_absent.evidence)}>
+              {t("urg_newer_report")} <Icon name="external" size={14} />
+            </Outside>
+          )}
+        </p>
       )}
       <Table
         label={name}
@@ -246,7 +273,12 @@ function WrongSheet({ read, send, close, ...rest }: SheetProps) {
   const { t } = useApp().text;
   const [which, setWhich] = useState<"corrected" | "withdrawn" | "">("");
   const [note, setNote] = useState("");
+  const [counts, setCounts] = useState<Counts>("yes");
   const [problem, setProblem] = useState<string>();
+  const asks = which === "corrected" && read.sender !== null;
+  const stopped = asks && counts === "no";
+  const sender = stopped && rest.refused ? senderTrouble(rest.refused.issues) : null;
+  const trouble = problem ?? (sender ? `${t(sender)} ${t("urg_sender_without")}` : undefined);
   const options = (["corrected", "withdrawn"] as const).filter((state) => read.closes_with.includes(state));
   const save = () => {
     if (rest.off) return;
@@ -254,7 +286,12 @@ function WrongSheet({ read, send, close, ...rest }: SheetProps) {
     if (!which) return setProblem(t("urg_need_which"));
     if (!said) return setProblem(t("urg_need_reason"));
     setProblem(undefined);
-    void send({ state: which, expected_version: read.row_version, note: said });
+    const input = { expected_version: read.row_version, note: said };
+    void send(
+      which === "corrected"
+        ? { state: which, ...input, ...(stopped && { sender_counts: false }) }
+        : { state: which, ...input },
+    );
   };
   return (
     <Sheet title={t("urg_wrong")} onSubmit={save} onClose={close}>
@@ -265,8 +302,14 @@ function WrongSheet({ read, send, close, ...rest }: SheetProps) {
         value={which}
         choose={setWhich}
       />
+      {asks && (
+        <>
+          <p>{t("urg_sender_of", { sender: read.sender ?? "" })}</p>
+          <SenderQuestion value={counts} choose={setCounts} />
+        </>
+      )}
       <Field long label={t("urg_reason")} value={note} onChange={setNote} />
-      <End {...rest} {...(problem && { problem })} />
+      <End {...rest} {...(trouble && { problem: trouble })} />
     </Sheet>
   );
 }
@@ -308,6 +351,7 @@ function ConfirmSheet({ read, send, close, ...rest }: SheetProps) {
       if (affected === "yes" && !repaired) return t("urg_need_repaired");
       if (days.some((day) => !day)) return t("urg_need_day");
       if (days.some((day) => day > place.today)) return t("urg_future");
+      if (wasRepaired && repaired_on > confirmed_on) return t("urg_order");
       return by ? undefined : t("urg_need_by");
     };
     const found = missing();

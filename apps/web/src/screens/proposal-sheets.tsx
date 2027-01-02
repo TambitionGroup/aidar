@@ -326,31 +326,25 @@ export function EndSheet({ data, end, ...rest }: Props & { end: End }) {
   const { text } = useApp();
   const words = text.t(end.decision === "withdraw" ? "pro_a_withdraw" : "pro_a_close");
   const ready = asked === null || answer.value !== undefined || answer.failure !== undefined;
-  const { difference, row_version } = answer.value?.data ?? {};
-  const [differs] = difference ?? [];
+  // The event can stand in more than one calendar. The two values are those of the one that this proposal writes.
+  const target = data.change?.target?.source;
+  const differs = answer.value?.data.difference?.find(({ source }) => source === target);
   if (!ready)
     return (
       <Sheet title={words} onSubmit={() => {}} onClose={rest.close}>
         <Waiting failure={undefined} retry={answer.again} />
       </Sheet>
     );
-  return (
-    <EndForm
-      {...{ data, end, words, reason, setReason, ...rest }}
-      differs={differs ?? null}
-      version={row_version ?? null}
-    />
-  );
+  return <EndForm {...{ data, end, words, reason, setReason, ...rest }} differs={differs ?? null} />;
 }
 type EndFormProps = Props & {
   end: End;
   words: string;
   differs: Difference | null;
-  version: number | null;
   reason: string;
   setReason: (reason: string) => void;
 };
-function EndForm({ end, words, differs, version, act, close, busy, refusal, reason, setReason }: EndFormProps) {
+function EndForm({ end, words, differs, act, close, busy, refusal, reason, setReason }: EndFormProps) {
   const { state, text } = useApp();
   const { t } = text;
   const { value } = useValues();
@@ -361,8 +355,8 @@ function EndForm({ end, words, differs, version, act, close, busy, refusal, reas
   const choices: { words: string; keep: Keep }[] = [];
   const basis = differs && (differs.basis === "read" ? { read_at: differs.read_at } : { base_at: differs.base_at });
   const [shown] = Object.values(basis ?? {});
-  if (differs && basis && shown && version !== null) {
-    const keep = (side: Keep["side"]) => ({ side, event_version: version, ...basis }) as Keep;
+  if (differs && basis && shown) {
+    const keep = (side: Keep["side"]) => ({ side, event_version: differs.version, ...basis }) as Keep;
     const key = differs.basis === "read" ? "pro_end_keep" : "pro_end_base";
     if (differs.answers.includes("provider"))
       choices.push({ words: t(key, { end: words, value: named("other") ?? "" }), keep: keep("provider") });
