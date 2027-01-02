@@ -508,6 +508,27 @@ api.expire_rows for 50,000 rows took 387, 405, 421 and 450 ms in four runs, with
 
 Not covered on Neon: the rows hold none in life.external_target, life.effect and access.writer_role, which also get new columns. The functions for calendar and task changes are installed and not called, and no real calendar or task list was used. The database tests of PR 10 cover the functions on a local database.
 
+### Repeat with part C of PA-02 (proposals, decisions and lists)
+
+Run on GitHub at commit 6798caf, 2 January 2027, 00:22 UTC, workflow run 53221016744. Code under test: commit 0d0cdc3 of PR 10, with the new migrations 0070 to 0074. A later fix commit needs a repeat.
+
+| Part | Upgrade from dc33c35 | Fresh install |
+| --- | --- | --- |
+| Bootstrap, then again after the API set the passwords | PASSED | PASSED |
+| Migrations | PASSED, 0002 to 0069 with the old version, then 0070 to 0074 with the new one | PASSED, 0002 to 0074 |
+| Release check | PASSED before and after the upgrade | PASSED |
+| Conformance suite | PASSED, 26 of 26 before and after | PASSED, 26 of 26 |
+| Rows of the old version | PASSED, 276 rows in 58 tables are unchanged | Not applicable |
+| Cases with many rows, 5 tests | Not run | PASSED, 5 of 5 |
+
+The required new column life.proposal_revision.made_under is filled in the 1 old row. The new columns of life.proposal and source.evidence are empty in the old rows.
+
+The first run, 53219732209, ended as FAILED. Every check of the database had passed, and then the connection to the provider's API was lost at the deletion of the last temporary branch. That branch expires by itself after two hours. The script now tries a lost connection once more when a second call does no harm.
+
+api.expire_rows for 50,000 rows took 427, 427, 433 and 435 ms in four runs, with a limit of 8,000 ms.
+
+Not covered on Neon: the functions for proposals, decisions and lists are installed and not called. The database tests of PR 10 cover them on a local database.
+
 ## 10 Findings for the design
 
 | ID | Finding | Effect | Proposed handling |
