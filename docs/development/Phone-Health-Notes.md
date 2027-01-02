@@ -328,3 +328,4 @@ Panel "Calendars and task lists" in Sources (UX 21.2; ACT-03, ACT-04), on the ro
 | --- | --- | --- |
 | D-L66 | UX 21.2 says that the row tells when the client reads another calendar than the one that was meant. The service refuses such a report with `issue.other_list`, and `GET /sources` does not say so. The page cannot show it. | Before a real calendar; service |
 | D-L67 | The Effects tab of Activity (UX 21.4) has no reading yet. | When the reading exists |
+| D-L77 | Review of PR 36 (issuecomment-8294742294, L53). A source with an expired sign-in keeps its switch on, and the row of "Calendars and task lists" does not say that nothing can be written there now. The panels above it say so. | Before a real calendar |
