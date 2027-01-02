@@ -248,7 +248,8 @@ describe("PA-02 approve an appointment", () => {
   });
 
   it("gives what it makes the person that the proposal names", async () => {
-    const id = await appointment({ start: "2027-04-20" }, { health_subject_id: owner.self, service_code: "SVC-05" });
+    const marked = { title: "Sample visit", health_subject_id: owner.self, service_code: "SVC-05" };
+    const id = await appointment({ start: "2027-04-20" }, marked);
     const { data } = await decide(id, "approve");
     expect(await madeOf(data.event.id)).toMatchObject({
       event: { domain: "health", health_subject_id: owner.self },
@@ -410,6 +411,9 @@ describe("PA-02 approve a change of a record", () => {
     const id = await item("Ask about the other sample letter");
     const proposal = await change(id, "correct", { what: "Ask about the sample" }, { health_subject_id: owner.self });
     await refuses(proposal, [["approve", {}, invalid(["decision"], "other_person")]]);
+    // An ID is the same one in capital letters.
+    const capitals = await change(id.toUpperCase(), "correct", { what: "Ask about it" }, { health_subject_id: owner.self });
+    await refuses(capitals, [["approve", {}, invalid(["decision"], "other_person")]]);
   });
 
   it("marks the record together with the proposal, and then changes it", async () => {
@@ -443,7 +447,7 @@ describe("PA-02 approve a rule", () => {
     expect(await ruleOf(active)).toMatchObject({ rule_text: "Put sport last", status: "paused" });
     await next("resume");
     expect(await ruleOf(active)).toMatchObject({ status: "active" });
-    const old = await rule({ action: "pause", rule: { id: active, version: 1 } });
+    const old = await rule({ action: "pause", rule: { id: active.toUpperCase(), version: 1 } });
     await refuses(old, [["approve", {}, stale({ because: "record_changed" })]]);
     const fresh = await rule({ action: "pause", rule: { id: active, version: 4 } });
     await refuses(fresh, [["approve", { activate: true }, invalid(["activate"], "not_allowed")]]);
@@ -468,7 +472,8 @@ describe("PA-02 approve a rule", () => {
     ).data.became.id;
     const change = (rule_id: string, more: Given) =>
       rule({ action: "change", rule: { id: rule_id, version: 1 }, fields: { what: "Ask about the sample" } }, more);
-    await refuses(await change(plain, { health_subject_id: owner.self }), [["approve", {}, refused]]);
+    for (const each of [plain, plain.toUpperCase()])
+      await refuses(await change(each, { health_subject_id: owner.self }), [["approve", {}, refused]]);
     await refuses(await change(own, both), [["approve", {}, refused]]);
     const mine = { health_subject_id: owner.self };
     expect((await decide(await change(own, mine), "approve")).outcome).toBe("committed");

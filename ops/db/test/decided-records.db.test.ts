@@ -113,6 +113,7 @@ describe("PA-02 a proposal about a record beside an open item", () => {
       closed_on: DAY,
       result: "reached",
       outcome: "The sample claim was paid",
+      open_items_seen: [item], // what a proposal may not answer for the person
     });
     const short = await change("case", id, "close", { result: "reached" });
     expect((await pageOf(short)).row.missing).toEqual(["closed_on", "outcome"]);
