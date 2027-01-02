@@ -25,7 +25,8 @@ export type Param = {
     | "InboxGroup"
     | "ProposalGroup"
     | "RecordKind"
-    | "MarkedKind";
+    | "MarkedKind"
+    | "CalendarKind";
 };
 export type Operation = {
   id: string;

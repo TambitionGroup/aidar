@@ -299,7 +299,7 @@ const concerns_health_of = Id.optional().describe(
 );
 const keep = object({
   side: z.enum(["provider", "aidar"]),
-  event_version: Version,
+  event_version: Version.describe("The version of the difference that the page showed"),
   read_at: Instant.optional().describe("The time of the reading that the page showed"),
   base_at: Instant.optional().describe("The time of the value before the change, when nothing was read"),
 })

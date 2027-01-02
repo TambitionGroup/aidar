@@ -145,6 +145,8 @@ const CONTEXT_RIGHTS = [
   "life.effect_check UPDATE checked_at outcome readback receipt_id",
   // PA-02: the same changes are those of the last approval (life.approved_change).
   "life.proposal_decision SELECT tenant_id proposal_id revision_no decision decision_no",
+  // PA-02: the operator gets a text only under the marker that it was approved with.
+  "life.proposal_revision SELECT tenant_id proposal_id revision_no made_under",
 ];
 const OF_A_FAILED_JOB = "((kind = 'job_failed'::text) AND (object_kind = 'job'::text))";
 
@@ -310,7 +312,9 @@ export const CONTROL_POLICIES = new Set([
     (table) => `${table} ctx_named aidar_ctx r`,
   ),
   // XO-05: the changes that the operator carries out, and what it reports about them.
-  ...["life.effect", "life.effect_check", "life.proposal_decision"].map((table) => `${table} ctx_named aidar_ctx r`),
+  ...["life.effect", "life.effect_check", "life.proposal_decision", "life.proposal_revision"].map(
+    (table) => `${table} ctx_named aidar_ctx r`,
+  ),
   ...["life.external_target", "life.effect", "life.effect_check"].map((table) => `${table} ctx_report aidar_ctx w`),
   ...SOURCE_POLICIES.map(([role, table, name, command]) => `${table} ${name} ${role} ${command}`),
   // The closure of a workspace: its request, and what ends with it. Each is bound to the job of this closure.
