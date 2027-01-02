@@ -59,14 +59,18 @@ describe("personal and financial values", () => {
     ["last four digits in a sentence", j("the last 4 digits of the card are ", "5", "827"), "account-ending"],
     ["last four digits in Chinese", j("\u5c3e\u53f7", "5", "827"), "account-ending"],
     ["last four digits that look like a year", j("card ending ", "20", "31"), "account-ending"],
+    ["masked digits that look like a year", j("Visa ****", "20", "31"), "account-ending"],
     ["short account label", j("savings ", "5", "827"), "account-ending"],
     ["whole card number", j("4539 1488", " 0343 6467"), "card-number"],
+    ["Mastercard number of the 2-series", j("2223 0031", " 2200 3222"), "card-number"],
     ["account number with a label", j("Account number: ", "00482", "-7719365"), "account-number"],
     ["policy number with a label", j("policy no. ", "GX", "7719365"), "account-number"],
     ["health card number", j("5584", "-486-", "674", "-YM"), "health-card"],
     ["telephone number", j("(416) ", "967", "-1111"), "phone-number"],
+    ["telephone number without separators", j("+1204", "967", "1111"), "phone-number"],
     ["Chinese mobile number", j("138", "1234", "7719"), "phone-number"],
     ["Canadian postal code", j("M4B", " 1B3"), "postal-code"],
+    ["postal code without the space", j("M4B", "1B3"), "postal-code"],
     ["bank beside an amount", j("RB", "C balance $", "12,345.67"), "bank-with-figure"],
   ])("finds: %s", (_name, text, rule) => {
     expect(rules(text)).toContain(rule);
@@ -80,9 +84,9 @@ describe("personal and financial values", () => {
     ["published test card number", "4111 1111 1111 1111"],
     ["largest safe integer", "9007199254740991"],
     ["ascending account number", "account number: 12-3456-7"],
-    ["fictional telephone number", "416-555-0142 and +1 (416) 555-0123"],
+    ["fictional telephone number", "416-555-0142, +1 (416) 555-0123 and +14165550123"],
     ["mobile number known as a sample", "+86 138 0013 8000"],
-    ["sample postal code", "A1A 1A1"],
+    ["sample postal code", "A1A 1A1 and A1A1A1"],
     ["hexadecimal colour", "#C6D9E6"],
     ["bank without a figure", "Statements of RBC are read from the mailbox"],
     ["date and time", "2027-01-02T17:37:19Z 2027-01-02 17:37"],
@@ -124,6 +128,11 @@ describe("identifiers of the running system", () => {
 describe("secrets without a known form", () => {
   it.each([
     ["assigned secret", j("client_secret: ", "'aZ8q", "L0vR3tY7uW1xC5nB'"), "assigned-secret"],
+    [
+      "Microsoft Entra client secret",
+      j("client_secret=aB3", "8Q~", "xY7.kLmN2pQrS4tUvW6zAbC8dEfG0hJkLm"),
+      "access-token",
+    ],
     ["JSON web token", j("eyJhbGciOiJIUzI1NiJ9", ".eyJzdWIiOiIxMjM0NTY3ODkwIn0", ".c2lnbmF0dXJl"), "access-token"],
   ])("finds: %s", (_name, text, rule) => {
     expect(rules(text)).toContain(rule);
@@ -309,6 +318,30 @@ describe("command line", () => {
     expect(code).toBe(1);
     expect(out).not.toContain(j("5", "827"));
     expect(scan("--commits", "HEAD").out).not.toContain(j("5", "827"));
+  });
+
+  it("does not repeat a private folder name", () => {
+    const folder = j("jane.roe", "@", "mailhost.ca");
+    execFileSync("mkdir", ["-p", join(dir, "mail", folder)]);
+    writeFileSync(join(dir, "mail", folder, "notes.md"), "x\n");
+    const { code, out } = scan();
+    expect(code).toBe(1);
+    expect(out).toContain("mail/(private name)/notes.md mail-address");
+    expect(out).not.toContain("jane");
+  });
+
+  it("finds a private mail address of the author of a commit", () => {
+    git("config", "user.name", "t");
+    git("commit", "-q", "--allow-empty", "--author", `t <${j("jane.roe", "@", "mailhost.ca")}>`, "-m", "x");
+    expect(scan("--commits", "HEAD", "--not", "HEAD~1").out).toContain("(commit author):1 mail-address");
+  });
+
+  it("reads a commit that turns a file into a link", () => {
+    rmSync(join(dir, "a.md"));
+    symlinkSync("elsewhere", join(dir, "a.md"));
+    writeFileSync(join(dir, "b.md"), `${phone}\n`);
+    commit("type");
+    expect(scan("--commits", "HEAD", "--not", "HEAD~1").out).toContain("b.md:1 phone-number");
   });
 
   it("scans a text given as a file, such as the description of a pull request", () => {

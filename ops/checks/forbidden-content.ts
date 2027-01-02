@@ -5,7 +5,7 @@
 //   node ops/checks/forbidden-content.ts --commits <revisions>  every line and message that these commits add
 //   node ops/checks/forbidden-content.ts --text <file> <name>   one text, such as the description of a pull request
 import { execFileSync } from "node:child_process";
-import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -78,7 +78,8 @@ const RULES: Rule[] = [
     rule: "account-ending",
     pattern:
       /(?:\blast[ _-]?(?:4|four)(?:[ _-]?digits?)?(?: (?:of|is|are|the|his|her|their|my|card|account)){0,6}|尾号|末四位|后四位|(?<![a-z0-9])x{2,}|\*{3,}|•{2,})[\s:=#"'`(为是-]{0,5}(\d{4})(?!\d)/gi,
-    accept: (match, _line, [digits = ""]) => isSampleNumber(digits) || (/^\*/.test(match) && isYear(digits)),
+    accept: (match, line, [digits = ""]) =>
+      isSampleNumber(digits) || (/^\*/.test(match) && isYear(digits) && !ACCOUNT_WORD.test(line)), // a year in bold
   },
   {
     rule: "account-ending",
@@ -93,7 +94,7 @@ const RULES: Rule[] = [
   },
   {
     rule: "card-number",
-    pattern: /(?<![\w.-])[3-6]\d{3}([ -]?)\d{4,6}\1\d{4,5}(?:\1\d{1,4})?(?![\w-])/g,
+    pattern: /(?<![\w.-])(?:[3-6]\d{3}|2[2-7]\d{2})([ -]?)\d{4,6}\1\d{4,5}(?:\1\d{1,4})?(?![\w-])/g,
     accept: (match) => {
       const digits = digitsOf(match);
       return digits.length < 14 || digits.length > 19 || !luhn(digits) || isSampleNumber(digits);
@@ -117,13 +118,18 @@ const RULES: Rule[] = [
   },
   {
     rule: "phone-number",
-    pattern: /(?<![\w.-])(?:\+?86[ -]?)?1[3-9]\d([ -]?)\d{4}\1\d{4}(?![\w-])/g,
+    pattern: /(?<![\w.-])\+1[2-9]\d{2}([2-9]\d{2})\d{4}(?![\w-])/g,
+    accept: (_match, _line, [exchange]) => exchange === "555",
+  },
+  {
+    rule: "phone-number",
+    pattern: /(?<![\w.+-])(?:\+?86[ -]?)?1[3-9]\d([ -]?)\d{4}\1\d{4}(?![\w-])/g,
     accept: (match) => digitsOf(match).endsWith("13800138000"),
   },
   {
     rule: "postal-code",
-    pattern: /\b[ABCEGHJ-NPRSTVXY]\d[A-Z] \d[A-Z]\d\b/g,
-    accept: (match) => match === "A1A 1A1",
+    pattern: /(?<![\w#])[ABCEGHJ-NPRSTVXY]\d[A-Z][ -]?\d[A-Z]\d(?!\w)/g,
+    accept: (match) => /^A1A.?1A1$/.test(match),
   },
   {
     rule: "bank-with-figure",
@@ -136,6 +142,7 @@ const RULES: Rule[] = [
     pattern:
       /\b(?:gh[opsur]_[A-Za-z0-9]{30,}|github_pat_\w{40,}|napi_[a-z0-9]{20,}|sk-[A-Za-z0-9_-]{24,}|xox[abprs]-[\w-]{10,}|AKIA[0-9A-Z]{16}|AIza[\w-]{35}|GOCSPX-[\w-]{20,}|ya29\.[\w-]{20,}|eyJ[\w-]{10,}\.eyJ[\w-]{10,}\.[\w-]{5,}|hooks\.slack\.com\/services\/\w+)/g,
   },
+  { rule: "access-token", pattern: /(?<![\w.~-])[\w.~-]{3}\dQ~[\w.~-]{31,34}/g }, // client secret of Microsoft Entra
   {
     rule: "assigned-secret",
     pattern:
@@ -258,11 +265,19 @@ const git = (...args: string[]) =>
 const accepted: Accepted[] = [];
 let failures = 0;
 
+/** A name of a file or folder can itself be private. */
+function printable(file: string): string {
+  const clean = file
+    .split("/")
+    .map((name) => (findForbidden(name).length > 0 ? "(private name)" : name))
+    .join("/");
+  return findForbidden(clean).length > 0 ? "(private name)" : clean;
+}
+
 function report(place: Place, line?: number) {
   if (isAccepted(accepted, place)) return;
   failures++;
-  // A file name can itself be private.
-  const file = findForbidden(place.file).length > 0 ? join(dirname(place.file), "(private file name)") : place.file;
+  const file = printable(place.file);
   const commit = place.commit ? `${place.commit.slice(0, 10)} ` : "";
   console.log(`${commit}${file}${line ? `:${line}` : ""} ${place.rule}`);
 }
@@ -290,12 +305,15 @@ function scanCommits(revisions: string[]) {
     .filter(Boolean);
   for (const commit of commits) {
     reportText(git("show", "-s", "--format=%B", commit), "(commit message)", commit);
+    reportText(git("show", "-s", "--format=%ae%n%ce", commit), "(commit author)", commit);
     // --remerge-diff: of a merge, only what its resolution changed. The merged commits are scanned themselves.
     const show = (...args: string[]) =>
       git("show", "--format=", "--remerge-diff", "--no-renames", "--diff-filter=d", ...args, commit);
-    const files = show("--name-only", "-z").split("\0").filter(Boolean);
+    const status = show("--name-status", "-z").split("\0").filter(Boolean);
+    // Status and name take turns. A change of type (T) stands twice in the patch: the old file goes, the new one comes.
+    const files = status.flatMap((name, i) => (i % 2 === 0 ? [] : status[i - 1] === "T" ? [name, name] : [name]));
     if (files.length === 0) continue;
-    for (const file of files) for (const rule of findInPath(file)) report({ rule, file, commit });
+    for (const file of new Set(files)) for (const rule of findInPath(file)) report({ rule, file, commit });
     scanPatch(show("--no-color", "--no-ext-diff", "--no-textconv", "--unified=0"), files, commit);
   }
   console.log(`scanned ${commits.length} commits`);
@@ -341,4 +359,5 @@ function main([mode, ...args]: string[]) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));
+if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href)
+  main(process.argv.slice(2));

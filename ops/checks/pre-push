@@ -10,10 +10,16 @@ if ! git show refs/remotes/origin/main:ops/checks/forbidden-content.ts >"$scan/f
 fi
 git show refs/remotes/origin/main:ops/checks/accepted-findings.txt >"$scan/accepted-findings.txt" 2>/dev/null || :
 failed=0
+remote=$1
 while read -r _ sha _ remote_sha; do
   case $sha in *[!0]*) ;; *) continue ;; esac # the removal of a branch
   git cat-file -e "$remote_sha" 2>/dev/null || remote_sha=
-  node "$scan/forbidden-content.ts" --commits "$sha" --not --remotes ${remote_sha:+"$remote_sha"} >&2 || failed=1
+  if [ "$(git cat-file -t "$sha")" = tag ]; then
+    git cat-file tag "$sha" >"$scan/tag"
+    node "$scan/forbidden-content.ts" --text "$scan/tag" "tag message" >&2 || failed=1
+  fi
+  # Only what this remote has is public already. A commit that came from another remote is scanned.
+  node "$scan/forbidden-content.ts" --commits "$sha" --not --remotes="$remote" ${remote_sha:+"$remote_sha"} >&2 || failed=1
 done
 if [ "$failed" = 1 ]; then
   echo "private-data gate: push stopped. Correct the commit that is named, not only the file: history is public too." >&2

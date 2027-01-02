@@ -1,5 +1,5 @@
 import { execFileSync, spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -65,7 +65,48 @@ describe("pre-push check", () => {
     git("checkout", "-q", "--orphan", "old");
     git("rm", "-rfq", ".");
     commit("b.md", `${phone}\n`);
-    expect(push("origin", "old").status).not.toBe(0);
+    const { status, out } = push("origin", "old");
+    expect(status).not.toBe(0);
+    expect(out).toContain("b.md:1 phone-number");
+  });
+
+  it("scans when the path of the temporary folder holds a link, as on macOS", () => {
+    mkdirSync(join(root, "real"));
+    symlinkSync(join(root, "real"), join(root, "tmp"));
+    commit("a.md", `${phone}\n`);
+    const { status, stderr } = spawnSync("git", ["push", "origin", "main"], {
+      cwd: work,
+      encoding: "utf8",
+      env: { ...process.env, TMPDIR: join(root, "tmp") },
+    });
+    expect(status).not.toBe(0);
+    expect(stderr).toContain("a.md:1 phone-number");
+  });
+
+  it("scans commits that came from another remote", () => {
+    execFileSync("git", ["init", "-q", "--bare", "-b", "main", join(root, "private.git")]);
+    git("remote", "add", "private", join(root, "private.git"));
+    git("checkout", "-q", "-b", "step");
+    commit("a.md", `${phone}\n`);
+    git("push", "-q", "--no-verify", "private", "step");
+    expect(push("origin", "step").out).toContain("a.md:1 phone-number");
+    expect(git("ls-remote", "origin", "step")).toBe("");
+  });
+
+  it("scans the message of a tag", () => {
+    git("tag", "-a", "v1", "-m", `call ${phone}`);
+    const { status, out } = push("origin", "v1");
+    expect(status).not.toBe(0);
+    expect(out).toContain("phone-number");
+    git("tag", "-a", "v2", "-m", "clean");
+    expect(push("origin", "v2").status).toBe(0);
+  });
+
+  it("does not install into a folder that other repositories share", () => {
+    mkdirSync(join(root, "shared"));
+    git("config", "core.hooksPath", join(root, "shared"));
+    expect(install().status).not.toBe(0);
+    expect(existsSync(join(root, "shared/pre-push"))).toBe(false);
   });
 
   it("can be installed again, and never replaces a hook of somebody else", () => {

@@ -33,13 +33,13 @@ The pre-push check takes the tool from `origin/main`, so it works on branches th
 
 Tests and examples use values that the scan knows as invented: endings `0000`, `1111`, `1234`, `4111`; telephone numbers with `555`; addresses at `example.com` or `.example`; postal code `A1A 1A1`; Neon names that end in `a1b2c3d4` or `12345678`. Any other sample is put together at run time, as in the tests of the scan.
 
-**What it cannot find:** names of people, a street address without its postal code, an amount without a bank, a diagnosis, and anything inside a picture or a PDF. A pattern cannot know that such a text is real. So the rule stays: real data never comes into this repository, and a passed check is no proof that a text is harmless. Comments on pull requests and logs of other workflows are not scanned.
+**What it cannot find:** names of people, a street address without its postal code, a telephone number of ten digits without separators and without `+1`, an amount without a bank, a diagnosis, and anything inside a picture or a PDF. A pattern cannot know that such a text is real. So the rule stays: real data never comes into this repository, and a passed check is no proof that a text is harmless. Comments on pull requests and logs of other workflows are not scanned.
 
 ## 03 / When it finds something
 
 1. Real value: treat it as public from the moment of the push. Renew a key first. Then take the value out of the commit, not only out of the file, because the gate reads each commit. Removing it from history that is already pushed needs the Owner.
-2. Wrong finding: change the sample to an invented value of section 02, or add a line to `ops/checks/accepted-findings.txt` with the rule, the path and the reason. Name the commit when the value stands only in history. Never write the value into that file.
-3. New picture or PDF: open it, then add it to the same list.
+2. Wrong finding: change the sample to an invented value of section 02, or add a line to `ops/checks/accepted-findings.txt` with the rule, the exact path and the reason. Name the commit when the value stands only in history. Never write the value into that file.
+3. New picture or PDF: open it, then add it to the same list. A later version under an accepted name is not reported, so open that too.
 
 ## 04 / Settings of the Owner
 
