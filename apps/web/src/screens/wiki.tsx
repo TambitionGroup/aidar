@@ -3,7 +3,7 @@ import { addDays, dayOf } from "../format.ts";
 import { Icon } from "../icons.tsx";
 import { LineState, LineText, LinkRow, People, type Reference, useSay } from "../lines.tsx";
 import { Chip, Link, Note, Outside, Panel, Table, useAnswer, useApp } from "../parts.tsx";
-import { briefPath, historyPath, itemPath, originalAddress } from "../route.ts";
+import { briefPath, historyPath, originalAddress, proposalPath } from "../route.ts";
 import type { WikiPage } from "../types.ts";
 import { Answered } from "./answered.tsx";
 
@@ -213,7 +213,7 @@ function Content({ page }: { page: Page }) {
               </LinkRow>
             )}
             {proposals.map(({ proposal_id, title, proposed_at }) => (
-              <LinkRow key={proposal_id} to={itemPath(proposal_id)} title={title}>
+              <LinkRow key={proposal_id} to={proposalPath(proposal_id)} title={title}>
                 {t("proposed_at", { when: say.day(proposed_at) })}
               </LinkRow>
             ))}

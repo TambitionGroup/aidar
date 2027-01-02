@@ -1,15 +1,18 @@
 // Sign-in and sign-out (API contract 04). The state of a started sign-in travels in a signed cookie of ten minutes, so
 // that nothing reaches the database before the provider has confirmed the person.
 import { Locale, REST, Zone } from "@aidar/contracts";
+import { entryOf, identityDigest } from "@aidar/data-access";
 import type { App } from "./config.ts";
 import { type Issued, randomText, toHex } from "./credential.ts";
-import { cookie, Refusal, readCookie, redirect } from "./http.ts";
-import type { Attempt, ProviderName } from "./identity.ts";
+import { cookie, openCookie, Refusal, readCookie, redirect } from "./http.ts";
+import type { Attempt, Identity, ProviderName } from "./identity.ts";
 import { OPERATIONS } from "./operations.ts";
 
 export const SESSION_COOKIE = "__Host-aidar_session";
 const LOGIN_COOKIE = "__Host-aidar_login";
 const LOGIN_SECONDS = 600;
+const REFUSED_COOKIE = "__Host-aidar_refused";
+const REFUSED_SECONDS = 300;
 const SESSION_SECONDS = 30 * 24 * 3600; // the database ends an idle session after 7 days
 const CURRENCY = "CAD"; // of a new workspace. The person changes it in the settings.
 
@@ -18,9 +21,11 @@ type Started = Attempt & { provider: ProviderName; returnTo: string; zone: strin
 const callbackPath = REST.find((operation) => operation.id === "completeSignIn")?.path as string;
 const callbackUrl = (app: App, provider: string) => app.origin + callbackPath.replace("{provider}", provider);
 
+/** Room for the signed request of an AI client. The place travels in the cookie of the sign-in, which holds 4096 bytes. */
+const MAX_PLACE = 2400;
 /** Only a place inside Aidar, always written with its own origin. Anything else becomes the first screen. */
 function localPath(app: App, wanted: string | null): string {
-  if (!wanted?.startsWith("/") || wanted.length > 1000 || !URL.canParse(wanted, app.origin)) return "/";
+  if (!wanted?.startsWith("/") || wanted.length > MAX_PLACE || !URL.canParse(wanted, app.origin)) return "/";
   const url = new URL(wanted, app.origin);
   return url.origin === app.origin ? url.pathname + url.search + url.hash : "/";
 }
@@ -46,9 +51,28 @@ export async function startSignIn(app: App, url: URL, provider: ProviderName): P
     zone: knownZone(query.get("zone")),
     locale: locale.success ? locale.data : "en",
   };
-  const response = redirect(await app.providers[provider].authorizationUrl(started, callbackUrl(app, provider)));
+  const choose = query.get("choose") === "account";
+  const address = await app.providers[provider].authorizationUrl(started, callbackUrl(app, provider), choose);
+  const response = redirect(address);
   const sealed = await app.vault.seal("login", started, LOGIN_SECONDS);
   response.headers.append("set-cookie", cookie(LOGIN_COOKIE, sealed, LOGIN_SECONDS));
+  return response;
+}
+
+async function isListed({ accessList }: App, { issuer, subject }: Identity): Promise<boolean> {
+  const digest = toHex(await identityDigest(issuer, subject));
+  return accessList.digests.some((one) => toHex(one) === digest);
+}
+/** The page shows the person the own entry, so that they can send it to the Owner. It travels behind the #, which no
+ *  browser sends to a server. The page shows it only when the mark beside it is the one of the cookie, because anybody
+ *  can write an address. */
+function notListed(app: App, { issuer, subject }: Identity, provider: ProviderName): Response {
+  const page = `${app.origin}/?${new URLSearchParams({ sign_in: "not_listed", provider })}`;
+  const entry = entryOf(issuer, subject);
+  if (!entry) return redirect(page);
+  const mark = randomText();
+  const response = redirect(`${page}#${entry}.${mark}`);
+  response.headers.append("set-cookie", openCookie(REFUSED_COOKIE, mark, REFUSED_SECONDS));
   return response;
 }
 
@@ -56,13 +80,13 @@ export async function completeSignIn(app: App, request: Request, url: URL, provi
   const started = (await app.vault.open("login", readCookie(request, LOGIN_COOKIE))) as Started | null;
   if (started?.provider !== provider) throw new Refusal("UNAUTHENTICATED");
   const identity = await app.providers[provider].identify(url.searchParams, started, callbackUrl(app, provider));
+  if (!(await isListed(app, identity))) return notListed(app, identity, provider);
   const session: Issued = await app.vault.issue("session");
   const previous = await app.vault.read("session", readCookie(request, SESSION_COOKIE));
   const { outcome } = await app.data.callAnonymous(OPERATIONS.completeSignIn, {
     ...identity,
     session: toHex(session.verifier),
     previous: previous && toHex(previous),
-    account_limit: app.accountLimit,
     zone: started.zone,
     locale: started.locale,
     currency: CURRENCY,

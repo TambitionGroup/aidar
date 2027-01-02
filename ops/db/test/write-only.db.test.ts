@@ -191,6 +191,7 @@ describe("other callers", () => {
   it("the write routes are exactly those of the design, and the runtime role cannot read or change them", async () => {
     const { rows } = await db.admin.query("select route from access.write_route order by route");
     expect(rows.map((row) => row.route)).toEqual([
+      "mcp:claim_intake",
       "mcp:submit_event",
       "mcp:submit_findings",
       "mcp:submit_health_revision",

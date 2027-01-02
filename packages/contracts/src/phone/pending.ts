@@ -1,0 +1,22 @@
+export const phonePending = {
+  tools: ["submit_health_revision", "get_review_evidence", "submit_review_sections"],
+  routes: [
+    "get /api/v1/settings",
+    "get /api/v1/health/sync-status",
+    "post /api/v1/widget/requests",
+    "post /api/v1/account/export",
+    "get /api/v1/account/export/{id}",
+    "get /api/v1/account/export/{id}/pages",
+    "post /api/v1/settings/retention/preview",
+    "get /api/v1/health/{subject}/reviews",
+    "get /api/v1/reviews/{id}",
+    "post /api/v1/health/{subject}/records/similar",
+    "post /api/v1/health/{subject}/records",
+    "post /api/v1/health/{subject}/records/{kind}/{id}/versions",
+    "post /api/v1/health/{subject}/issues/{id}/answer",
+    "post /api/v1/health/{subject}/topics/{id}/decisions",
+    "patch /api/v1/health/{subject}/question-sheets/{id}",
+    "post /api/v1/health/{subject}/calendar-proposals",
+    "post /api/v1/health/devices/{id}/stored-values",
+  ],
+};

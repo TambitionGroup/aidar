@@ -4,13 +4,23 @@ import { createHash, randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Actor, idOf, put } from "./seed.ts";
 import { type Places, seedSources } from "./slice-seed.ts";
-import { approvalOf, asPrincipal, callApi, grantClient, type Holder, keepSessions, useDatabase } from "./suite.ts";
+import {
+  approvalOf,
+  asPrincipal,
+  callApi,
+  callListed,
+  everybody,
+  grantClient,
+  type Holder,
+  keepSessions,
+  useDatabase,
+} from "./suite.ts";
 
 const db = useDatabase("writers");
 const AT = "2027-02-12T09:10:00-05:00"; // inside the 09:00 slot
 const THROUGH = "2027-02-12T08:00:00-05:00";
 const OUTLOOK = "Outlook • Personal";
-const FUNCTIONS = ["mail_event", "mail_slot", "morning_brief", "effects"];
+const FUNCTIONS = ["mail_event", "mail_slot", "mail_request", "morning_brief", "effects"];
 const MAIL = ["aidar.context", "aidar.events.write"];
 const ALL = [...MAIL, "aidar.brief.write", "aidar.effects"];
 let a: Actor;
@@ -34,6 +44,7 @@ const user = <T = Any>(route: string, name: string, args: object, who: Actor = a
 const clients = async (who?: Actor) => (await user("listClients", "api.list_clients", {}, who, "read")).data;
 const writers = async (who?: Actor): Promise<Any[]> => (await clients(who)).writers;
 const writerOf = async (name: string, who?: Actor) => (await writers(who)).find((one) => one.function === name);
+/** In the order of FUNCTIONS. No connection ever takes the readings on request: a person names their client (mail-reading). */
 const names = async (who?: Actor) => (await writers(who)).map((one) => one.client);
 const move = async (name: string, client: string | null, change: object = {}, who?: Actor) => {
   const input = { function: name, client, expected_version: (await writerOf(name, who)).version, ...change };
@@ -74,7 +85,7 @@ const mail = (binding: string) => ({
   source: { binding, message_ref: `m-${randomUUID()}`, revision: "1", received_at: THROUGH },
   event: { kind: "policy_renewal", instance_ref: `p-${randomUUID()}`, term_end: "2027-09-01", state: "proposed" },
 });
-/** Ends every access and starts with four functions that nobody holds. */
+/** Ends every access and starts with functions that nobody holds. */
 const fresh = async () => {
   await db.admin.query("update access.client_grant set revoked_at = now() where revoked_at is null");
   await db.admin.query("update access.writer_role set left_open = false");
@@ -89,7 +100,7 @@ beforeAll(async () => {
   await keepSessions(db.admin);
 });
 
-describe("the four functions of a person", () => {
+describe("the functions of a person", () => {
   it("are listed before any client exists, with nobody who writes", async () => {
     expect(await writers()).toEqual(
       FUNCTIONS.map((name) => ({
@@ -102,15 +113,17 @@ describe("the four functions of a person", () => {
     await fresh();
     const first = await connect(a, MAIL);
     const second = await connect(a);
-    expect(await names()).toEqual([first.id, first.id, second.id, second.id]);
+    expect(await names()).toEqual([first.id, first.id, null, second.id, second.id]);
     const list = await writers();
     expect(list.map((one) => one.can_write)).toEqual([
+      [first.id, second.id].sort(),
       [first.id, second.id].sort(),
       [first.id, second.id].sort(),
       [second.id],
       [second.id],
     ]);
-    expect(list.every((one) => one.version > 0 && one.since && !one.left_open)).toBe(true);
+    const taken = list.filter((one) => one.function !== "mail_request");
+    expect(taken.every((one) => one.version > 0 && one.since && !one.left_open)).toBe(true);
     expect((await context(first)).writer_roles).toEqual(["mail_event", "mail_slot"]);
     expect((await context(second)).writer_roles).toEqual(["effects", "morning_brief"]);
   });
@@ -121,11 +134,11 @@ describe("the four functions of a person", () => {
     const second = await connect(a);
     const { version } = await writerOf("mail_slot");
     expect(await end(first.id)).toBe("revoked");
-    expect(await names()).toEqual([null, null, null, null]);
+    expect(await names()).toEqual([null, null, null, null, null]);
     expect(await writerOf("mail_slot")).toMatchObject({ left_open: false, version: version + 1 });
     expect((await context(second)).writer_roles).toEqual([]);
     const third = await connect(a, MAIL);
-    expect(await names()).toEqual([third.id, third.id, null, null]);
+    expect(await names()).toEqual([third.id, third.id, null, null, null]);
   });
 
   it("belong to one account: another member of the workspace has writers of its own", async () => {
@@ -133,7 +146,7 @@ describe("the four functions of a person", () => {
     await put(db.admin, "access.membership", { tenant_id: a.tenant, account_id: b.account, role: "owner" });
     const mine = await connect(a);
     const theirs = await connect({ tenant: a.tenant, account: b.account });
-    expect(await names()).toEqual([mine.id, mine.id, mine.id, mine.id]);
+    expect(await names()).toEqual([mine.id, mine.id, null, mine.id, mine.id]);
     const { rows } = await db.admin.query(
       "select distinct client_grant_id as id from access.writer_role where tenant_id = $1 and account_id = $2",
       [a.tenant, b.account],
@@ -176,7 +189,7 @@ describe("a person", () => {
     expect(await user("setWriter", "api.set_writer", args)).toEqual({ ...moved, outcome: "replay" });
     const other = await user("setWriter", "api.set_writer", { ...args, fingerprint: "00".repeat(32) });
     expect(other).toEqual({ outcome: "conflict_key" });
-    expect(await names()).toEqual([first.id, second.id, first.id, first.id]);
+    expect(await names()).toEqual([first.id, second.id, null, first.id, first.id]);
     const { rows } = await db.admin.query(
       `select actor, principal_kind, object_kind, object_id, outcome, reason_code from ops.audit_event
        where action = 'writer_set' and object_id = $1`,
@@ -208,7 +221,7 @@ describe("a person", () => {
     ]);
     expect((await move("mail_event", null, {}, b)).data).toMatchObject({ version: 1 });
     const client = await connect(b, MAIL);
-    expect(await names(b)).toEqual([null, client.id, null, null]);
+    expect(await names(b)).toEqual([null, client.id, null, null, null]);
     expect(await end(client.id, b)).toBe("revoked");
   });
 
@@ -271,7 +284,10 @@ describe("a move", () => {
     let moved = false;
     await client.query("begin");
     await client.query("select set_config('aidar_test.now', $1, true)", [AT]);
-    await client.query("select access.begin_request('client', $1, $2)", [first.verifier, `mcp:${name}`]);
+    await client.query("select access.begin_request('client', $1, $2, $3)", [
+      ...[first.verifier, `mcp:${name}`],
+      await everybody(),
+    ]);
     const { rows } = await client.query(`select api.${name}($1) as result`, [
       JSON.stringify({ ...repeatable(input), input }),
     ]);
@@ -364,7 +380,7 @@ describe("more access for the writer", () => {
     const watcher = await connect(a);
     const approval = approvalOf({ scopes, asked: ALL, replaces: old.id });
     expect(await user("decideConnection", "api.approve_connection", approval)).toEqual({ outcome: "approved" });
-    expect(await names()).toEqual([old.id, old.id, old.id, old.id]); // not before the exchange
+    expect(await names()).toEqual([old.id, old.id, null, old.id, old.id]); // not before the exchange
     const { code, redirect_uri, code_challenge, resource } = approval;
     const tokens = { access: "11".repeat(32), refresh: "22".repeat(32) };
     await db.admin.query("delete from access.client_token where verifier in (decode($1, 'hex'), decode($2, 'hex'))", [
@@ -372,19 +388,18 @@ describe("more access for the writer", () => {
       tokens.refresh,
     ]);
     const args = { code, redirect_uri, code_challenge, resource, client_ref: "sim", ...tokens };
-    const { rows } = await db.app.query("select access.exchange_code($1) as result", [JSON.stringify(args)]);
-    expect(rows[0].result.outcome).toBe("issued");
+    expect(await callListed(db.app, "access.exchange_code", args)).toMatchObject({ outcome: "issued" });
     const { clients: list } = await clients();
     const next = list.find((one: Any) => ![old.id, watcher.id].includes(one.id)).id;
     return { next };
   };
   it("the new grant takes what it covers in the exchange", async () => {
     const { next } = await replaceBy(ALL);
-    expect(await names()).toEqual([next, next, next, next]);
+    expect(await names()).toEqual([next, next, null, next, next]);
   });
   it("what it does not cover has nobody, also with another client that could write", async () => {
     const { next } = await replaceBy(MAIL);
-    expect(await names()).toEqual([next, next, null, null]);
+    expect(await names()).toEqual([next, next, null, null, null]);
   });
 });
 
@@ -403,7 +418,13 @@ describe("the scope of close_run follows the run", () => {
     await fresh();
     const client = await connect(a, ["aidar.context", "aidar.effects"]);
     const { writer_roles, capabilities } = await context(client);
-    expect([writer_roles, capabilities.close_run]).toEqual([["effects"], "blocked"]);
+    expect([writer_roles, capabilities.close_run, capabilities.list_pending_actions]).toEqual([
+      ["effects"],
+      "blocked",
+      "available",
+    ]);
+    const second = await context(await connect(a, ["aidar.context", "aidar.effects"]));
+    expect(second.capabilities).toMatchObject({ list_pending_actions: "blocked", report_effect: "available" });
     await expect(tool(client, "close_run", run("mail_event"))).rejects.toMatchObject({ code: "42501" });
     // Nor does one that may write for the mail but has only the approved changes.
     const other = await connect(a);

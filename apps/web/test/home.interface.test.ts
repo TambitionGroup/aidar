@@ -7,7 +7,7 @@ import { idOf, type Place, seedHome0412 } from "@aidar/db/testing";
 import { loadFixtures } from "@aidar/fixtures";
 import type { Page } from "playwright-core";
 import { beforeAll, describe, expect, it } from "vitest";
-import { type Browser, pinClock, useStack } from "../../api/test/stack.ts";
+import { type Browser, listedPerson, pinClock, useStack } from "../../api/test/stack.ts";
 import { ORIGIN } from "../../api/test/worker.ts";
 import {
   accessibility,
@@ -83,12 +83,28 @@ describe("the counts on the screen", () => {
     const { page, open } = await phone(a);
     await open("/");
     const figure = (await figures(page))[bucket];
-    await tap(page, `main [data-bucket=${bucket}]`);
+    // The agenda has a page of its own. Its set for this snapshot stands behind the filter of the lists.
+    if (bucket === "agenda_today") {
+      expect(await page.locator("main [data-bucket=agenda_today]").getAttribute("href")).toBe("/agenda");
+      await open("/attention?bucket=agenda_today");
+    } else await tap(page, `main [data-bucket=${bucket}]`);
     const { snapshot } = await json(a, "/api/v1/home");
     const list = await json(a, `/api/v1/attention?snapshot=${snapshot}&bucket=${bucket}`);
     expect(await page.locator(".shown").getAttribute("data-shown")).toBe(figure);
     expect(await rowsOf(page)).toEqual(list.data.rows.map((row: Body) => `/item/${row.record_id}`));
     expect(await page.locator(".filters a[aria-current=page] b").innerText()).toBe(figure);
+  });
+  it("open a proposed change with the value before and the value after", async () => {
+    const { page, open } = await phone(a);
+    await open("/attention?bucket=approval_needed");
+    const { snapshot } = await json(a, "/api/v1/home");
+    const { data } = await json(a, `/api/v1/attention?snapshot=${snapshot}&bucket=approval_needed`);
+    const proposed = data.rows.find((row: Body) => row.next_action?.kind === "review_change");
+    await tap(page, `main a[href='/item/${proposed.record_id}']`);
+    await settled(page);
+    const words = await textOf(page);
+    expect(words).toContain("14:00");
+    expect(words).toContain("15:00");
   });
   it("show a dash and never a zero for what no source has verified", async () => {
     const { browser, place } = await person();
@@ -105,7 +121,9 @@ describe("the counts on the screen", () => {
     expect(await textOf(page)).toMatch(/unknown since .*, not zero\./);
     await tap(page, "a.line[href='/sources']");
     const { coverage } = await json(browser, "/api/v1/home");
-    expect(await page.locator("main table tbody tr").count()).toBe(coverage.gaps.length + coverage.event_only.length);
+    const lines = (name: string) => page.getByRole("table", { name }).locator("tbody tr").count();
+    expect(await lines("Sources that are not verified")).toBe(coverage.gaps.length);
+    expect(await lines("Sources read by notification only")).toBe(coverage.event_only.length);
   });
   it("say that sources were verified only when every source was", async () => {
     const { browser, place } = await person();
@@ -344,7 +362,7 @@ describe("signing in", () => {
     const { page, open, signInWithGoogle } = await phone(null);
     await open("/agenda");
     expect(await textOf(page)).toContain("Sign in to open this link.");
-    await signInWithGoogle(randomUUID());
+    await signInWithGoogle(listedPerson().subject);
     expect(pathOf(page)).toBe("/agenda");
     expect(await page.locator("h1").innerText()).toBe("Agenda");
   });
@@ -362,7 +380,7 @@ describe("signing in", () => {
   });
   it("explains a refused return from the provider", async () => {
     const { page, open } = await phone(null);
-    await open("/api/v1/auth/google/callback?error=access_denied&state=none");
+    await open("/auth/google/callback?error=access_denied&state=none");
     expect(pathOf(page)).toBe("/");
     expect(await page.locator("main .line").innerText()).toBe("Sign-in was not finished. Nothing was created.");
   });
@@ -374,7 +392,7 @@ describe("the device", () => {
     await open("/");
     await page.evaluate(async () => (await navigator.serviceWorker.ready).scope);
     const { record_id } = (await json(a, "/api/v1/home")).data.next_items[1];
-    for (const path of ["/", "/attention", "/agenda", `/item/${record_id}/evidence`, "/sources", "/menu"])
+    for (const path of ["/", "/attention", "/agenda", `/item/${record_id}/evidence`, "/sources", "/menu", "/settings"])
       await open(path);
     expect(await page.evaluate(() => navigator.serviceWorker.controller !== null)).toBe(true);
     const kept = await page.evaluate(async () => {
@@ -426,10 +444,11 @@ describe("accessibility", () => {
       "/original?reason=moved",
       "/sources",
       "/menu",
+      "/settings",
       "/health",
     ]);
   };
-  // The design has one theme so far, for both settings of the phone. Both are checked (Slice-Notes).
+  // The design has no dark theme, so the interface looks the same for both settings of the phone. Both are checked.
   describe.each(["light", "dark"] as const)("with the %s setting", (scheme) => {
     it.each([
       ["default", 1, "en-CA"],
@@ -437,6 +456,8 @@ describe("accessibility", () => {
       ["larger", 1.5, "en-CA"],
       ["double", 2, "en-CA"],
       ["double", 2, "zh-CN"],
+      ["largest", 3.1, "en-CA"],
+      ["largest", 3.1, "zh-CN"],
     ])("passes at the %s type size (%f, %s)", async (_name, type, locale) => {
       // The large sizes are drawn in a face that is wider than the one of the phone, so that every device has room.
       const look = { scheme, type, locale, ...(type > 1 && { face: "DejaVu Sans" }) };
@@ -464,7 +485,7 @@ describe("accessibility", () => {
     expect(await language(nobody.page)).toBe("zh-Hans");
     expect(await textOf(nobody.page)).toContain("使用 Google 继续");
     const { page, open } = await phone(a, { locale: "zh-CN" });
-    await open("/menu");
+    await open("/settings");
     expect(await language(page)).toBe("en"); // the account was opened in English
     await page.getByRole("button", { name: "简体中文" }).tap();
     expect(await language(page)).toBe("zh-Hans");

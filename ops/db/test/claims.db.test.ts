@@ -44,6 +44,8 @@ type Reviewed = {
   issues?: { path: string[]; reason: string }[];
   current?: { row_version: number; fields: Record<string, unknown> };
 };
+/** The right version in a state that does not take this answer (Data Design 07, Stale edit). */
+const FORBIDDEN = { outcome: "invalid", issues: [{ path: ["disposition"], reason: "issue.not_allowed" }] };
 const NOTHING: Effects = {
   decisions_recorded: 0,
   knowledge_versions: 0,
@@ -228,11 +230,14 @@ describe("the review after the meeting of 12 February", () => {
 
   it("an accepted claim cannot be answered again and has no undo", async () => {
     for (const disposition of ["accept", "reject", "defer", "undo"]) {
-      const answer = await w.review(w.monday({ disposition, expected_version: 2, expected_fact_version: null }));
-      expect(answer, disposition).toMatchObject({
+      const answer = (expected_version: number) =>
+        w.review(w.monday({ disposition, expected_version, expected_fact_version: null }));
+      expect(await answer(2), disposition).toEqual(FORBIDDEN);
+      expect(await answer(1), disposition).toMatchObject({
         outcome: "stale_version",
-        current: { row_version: 2, fields: { state: "confirmed" } },
+        current: { row_version: 2, fields: { state: "confirmed", disposition: "accept" } },
       });
+      expect((await answer(1)).current?.fields.decided_at).toBeTruthy();
     }
   });
 
@@ -247,7 +252,7 @@ describe("the review after the meeting of 12 February", () => {
     expect(back.data).toMatchObject({ state: "proposed", undo_available: false, effects: NOTHING });
     expect((await w.list()).filter((c) => c.claim_id === body.claim_id)).toHaveLength(1);
     expect(await w.count("knowledge.suppression", "lifted_at is null")).toBe(0);
-    expect((await w.review({ ...body, expected_version: 3, disposition: "undo" })).outcome).toBe("stale_version");
+    expect(await w.review({ ...body, expected_version: 3, disposition: "undo" })).toEqual(FORBIDDEN);
 
     await w.review({ ...body, expected_version: 3 });
     const all = await w.list({ note_revision_id: noteId(w.owner(), "NOTE-NW-0212", 2) });
@@ -300,11 +305,37 @@ describe("the review after the meeting of 12 February", () => {
     expect(counts.approval_needed?.value).toBe(0);
     expect(await open("open_undated")).toEqual([]);
     const proposal = (await w.db.admin.query("select proposal_id, state from life.proposal")).rows[0];
-    expect(proposal.state).toBe("withdrawn");
+    expect(proposal.state, "on hold, which is stored nowhere").toBe("proposed");
     const opened = await w.call<{ outcome?: string }>("getEvent", "api.get_event", { id: proposal.proposal_id }, now);
     expect(opened.outcome).toBe("not_found");
     const body = { claim_id: w.claim("CLAIM-ACT-1"), expected_version: 1, disposition: "accept" };
     expect(await w.review(body, now)).toEqual({ outcome: "not_found" });
+  });
+
+  it("with its note back the claim and the proposal wait again as they were, and a note that was forgotten ends them", async () => {
+    const set = async (availability: string) => {
+      await w.db.admin.query("update source.evidence set availability = $2 where evidence_id = $1", [
+        ...[w.id("evidence/NW-S2"), availability],
+      ]);
+      await w.db.admin.query("update ops.tenant_clock set change_seq = change_seq + 1 where tenant_id = $1", [
+        w.owner().tenant,
+      ]);
+    };
+    const stored = async () =>
+      (await w.db.admin.query("select proposal_id, state, row_version::int as version from life.proposal")).rows[0];
+    const now = "2027-02-13T10:00:00-05:00";
+    const before = await stored();
+    await set("available");
+    const { counts, open } = await w.today(now);
+    expect(counts.approval_needed?.value).toBe(1);
+    expect((await open("approval_needed"))[0]?.record_id).toBe(before.proposal_id);
+    expect((await open("open_undated")).map((r) => r.record_id)).toEqual([w.claim("CLAIM-ACT-1")]);
+    expect(await stored()).toEqual(before);
+    await set("suppressed");
+    expect((await w.today(now)).counts.approval_needed?.value).toBe(0);
+    expect(await stored()).toEqual({ ...before, state: "withdrawn", version: before.version + 1 });
+    await set("available");
+    expect((await w.today(now)).counts.approval_needed?.value, "never opened again").toBe(0);
   });
 });
 
@@ -486,7 +517,7 @@ describe("a note that was edited after the confirmation", () => {
       ["declined", false],
     ]);
     const undone = await w.review({ claim_id: w.claim("CLAIM-ACT-2", 1), expected_version: 2, disposition: "undo" });
-    expect(undone.outcome).toBe("stale_version");
+    expect(undone).toEqual(FORBIDDEN);
     const monday = await w.review(w.monday());
 
     await seedMeetings(w.db.admin, w.owner(), 3);

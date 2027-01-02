@@ -10,7 +10,7 @@ What a developer or a reviewer needs beyond the design files: how to run the che
 | Static checks | `npm run lint`, `npm run typecheck`, `npm run scan`, `npm run contracts:check`, `npm run fixtures:check` |
 | All tests, or one layer (on a fresh clone first `npm run fixtures:fetch`) | `npx vitest run`, with `--project L1`, `L2` (database) or `L3` (the built Worker bundle in workerd) |
 | Generate the published contract files | `npm run contracts:generate` |
-| Prepare a database that is not the local one | `AIDAR_DB_URL=… node ops/db/src/cli.ts bootstrap` as the administrator, then `migrate` and `check` as `aidar_migrator` |
+| Prepare a database that is not the local one | `AIDAR_DB_URL=… node ops/db/src/cli.ts bootstrap` as the administrator, then `migrate` and `check` as `aidar_migrator`. A database whose last migration is before 0040 needs `add-eraser` as the administrator first. `check` prints a line NOTICE for a closure that waits; it stops nothing |
 | Conformance on a Neon test branch (step CP-02) | `AIDAR_NEON_TEST_APP_URL` and `AIDAR_NEON_TEST_MIGRATOR_URL` set, then `npx vitest run --project PROVIDER` |
 
 On Neon, wait until one password reset has finished before the next one starts. Otherwise the platform answers HTTP 423.
@@ -21,7 +21,7 @@ No connection string, project name or credential belongs in this repository or i
 
 | Path | Content |
 | --- | --- |
-| `packages/contracts` | The one source of every wire shape, and the generated OpenAPI, JSON Schema and tool schema files |
+| `packages/contracts` | The one source of every wire shape, and the generated OpenAPI, JSON Schema and tool schema files. Each development thread adds schemas, routes, tools, texts and pending names only in its own folder of `src`: `core`, `knowledge` or `phone`. What two folders need is in `base.ts`. After a rebase run `npm run contracts:generate` instead of merging generated files |
 | `packages/data-access` | The port, the Neon adapter and the PostgreSQL test adapter. One call is one transaction in one HTTP request |
 | `packages/simulators` | The Neon HTTP protocol on a local PostgreSQL, and the two identity providers |
 | `ops/db` | Bootstrap, migrations, the deployment check and the database tests |
@@ -55,8 +55,9 @@ No connection string, project name or credential belongs in this repository or i
 | --- | --- |
 | Credential | `aidar1.<kind>.<value>.<tag>`. The tag is an HMAC over the origin, kind and value. The database keeps a SHA-256 only |
 | Identity | Scope `openid` only. Aidar keeps issuer and subject, no name, mail address or provider token |
-| Microsoft | Personal accounts only, unless a deployment names tenants. Issuer, tenant and signing key must agree |
-| Registration | `AIDAR_ACCOUNT_LIMIT` open accounts. Missing or 0 means closed, until the Owner decides OD-A7 |
+| Microsoft | Personal and organizational accounts. Issuer, tenant and signing key must agree. The access list decides who gets in |
+| Access list | `ALLOWED_USERS`, tested at the sign-in and at every later call (step F-05). Missing means that nobody gets in. See Access-Notes |
+| Callback | `/auth/{provider}/callback`, as it is registered at the provider. The former address under `/api/v1` is gone |
 | Session | Ends after 7 idle days or 30 days. A new sign-in ends the session this browser held. Sign-out also ends its widgets |
 | External AI client | Named by an entry of `AIDAR_MCP_CLIENTS`, or by the address of its metadata document. No secret, exact redirect address, PKCE S256, resource `/mcp`. The person sees the receiving address and gives reading and adding for each person apart. See Slice-Notes 122 to 131 |
 | `AIDAR_MCP_CLIENTS` | A list of `{"id", "name", "address", "redirect_uris": [], "source", "checked_on"}`. `address` is shown to the person, `source` is the page of the publisher that states the addresses, `checked_on` is the day on which it was read. An incomplete entry stops the deployment |
@@ -70,7 +71,7 @@ The authorization state sits behind `AuthorizationStore`. The database is the de
 
 | Limit | Effect | Step |
 | --- | --- | --- |
-| No request budget yet (`RATE_LIMITED`) | Somebody with a valid provider account can cause database calls by repeated sign-in, also while registration is closed | W-02 or before public access |
+| No request budget yet (`RATE_LIMITED`) | Somebody with a valid provider account can cause database calls by repeated sign-in when they are on the access list. Anybody else is refused before the database | W-02 or before public access |
 | No Client ID Metadata Documents, no dynamic registration, no free port for a loopback address | A client must be registered in the settings first | CP-03, CP-04 |
 | One credential key, without rotation | A change of the key signs everybody out | DD-06 |
 | Expired sessions and tokens stay in the tables | Storage only | W-04 or later |

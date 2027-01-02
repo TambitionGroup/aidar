@@ -3,6 +3,8 @@
 
 export type SweepEnv = {
   AIDAR_DATABASE_URL?: string;
+  /** The access list, as the fetch handler reads it. No job of a person who is not on it runs. */
+  ALLOWED_USERS?: string;
   /** The service credential that may claim jobs: 32 random bytes, base64url. The database knows its SHA-256 only. */
   AIDAR_JOB_CREDENTIAL?: string;
   /** The IANA zones in use, separated by commas. Not a secret, and never read from the database (TA 16, JOB-05). */
@@ -25,6 +27,9 @@ export const isActive = (at: Date, zones: string[]) =>
     return hour >= OPENS && hour < CLOSES;
   });
 
+/** The run that also does what is done once a day: the first one of the day in the first zone. */
+export const isFirstHour = (at: Date, [zone]: string[]) => !!zone && localHour(at, zone) === OPENS;
+
 const isZone = (zone: string) => {
   try {
     return localHour(new Date(0), zone) >= 0;
@@ -33,7 +38,7 @@ const isZone = (zone: string) => {
   }
 };
 /** RFC 6761 keeps .test free of real hosts. Real drives need a token for each connection, and no step stores one yet. */
-const isSimulator = (text: string) =>
+export const isSimulator = (text: string) =>
   URL.canParse(text) && new URL(text).origin === text && /^https:\/\/[a-z0-9.-]+\.test$/.test(text);
 
 /** Null while the handler is switched off. A malformed setting is an error that names only the setting. */

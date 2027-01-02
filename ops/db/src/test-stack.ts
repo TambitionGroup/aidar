@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import pg from "pg";
-import { bootstrap } from "./bootstrap.ts";
+import { addEraser, addMarkerCloser, bootstrap } from "./bootstrap.ts";
 import { connection, type StackName, withClient } from "./connect.ts";
 import { migrate } from "./migrate.ts";
 
@@ -30,7 +30,15 @@ export async function dropDatabase(name: string, stack: StackName = "main"): Pro
 /** Bootstrap, migrations and the pinnable clock, once for each test run. Suites clone the result. */
 export async function buildTemplate(): Promise<void> {
   await createPlatformDatabase(TEMPLATE);
-  await withClient(connection("aidar_owner", TEMPLATE), bootstrap);
+  await withClient(connection("aidar_owner", TEMPLATE), async (client) => {
+    // Roles outlive the databases of the stack, so a stack of a former version gets the later roles like an upgrade.
+    const { rows } = await client.query(
+      `select array_agg(rolname::text) @> '{aidar_eraser}' as eraser, array_agg(rolname::text) @> '{aidar_closer}' as closer
+       from pg_roles having array_agg(rolname::text) @> '{aidar_migrator}'`,
+    );
+    if (rows[0] && !rows[0].closer) await (rows[0].eraser ? addMarkerCloser : addEraser)(client);
+    await bootstrap(client);
+  });
   await withClient(connection("aidar_migrator", TEMPLATE), async (client) => {
     await migrate(client);
     await client.query("begin");

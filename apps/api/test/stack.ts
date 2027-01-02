@@ -26,6 +26,17 @@ export const registered = ({ id, name, redirect }: ClientData) => ({
 export type HealthAnswer = { person: string; read: boolean; add: boolean };
 export type ProviderName = "google" | "microsoft";
 
+const PERSONAL = "9188040d-6c67-4c5b-b112-36a304b66dad"; // published tenant of personal Microsoft accounts
+/** The people on the access list of the stack, each with an entry for both providers. */
+const listed = Array.from({ length: 80 }, () => randomUUID());
+const LIST = listed.flatMap((subject) => [`google:${subject}`, `microsoft:${PERSONAL}:${subject}`]).join("\n");
+/** Somebody who is on the access list and has not signed in yet. */
+export function listedPerson(): { subject: string } {
+  const subject = listed.pop();
+  if (!subject) throw new Error("everybody on the access list of this stack is used");
+  return { subject };
+}
+
 export type Stack = {
   worker: TestWorker;
   neon: NeonHttp;
@@ -84,7 +95,8 @@ export function useStack(label: string, { simulators = [] }: { simulators?: Simu
       AIDAR_ORIGIN: ORIGIN,
       AIDAR_DATABASE_URL: url.href,
       AIDAR_CREDENTIAL_KEY: randomBytes(32).toString("base64url"),
-      AIDAR_ACCOUNT_LIMIT: "1000",
+      ALLOWED_USERS: LIST,
+      MICROSOFT_SECRET_EXPIRES: "2099-12-31",
       AIDAR_MCP_CLIENTS: JSON.stringify([registered(CLIENT)]),
       GOOGLE_CLIENT_ID: google.id,
       GOOGLE_CLIENT_SECRET: google.secret,
@@ -175,7 +187,7 @@ export class Browser {
     return callback.slice(ORIGIN.length);
   }
 
-  async signIn(stack: Stack, provider: ProviderName = "google", person = { subject: randomUUID() }) {
+  async signIn(stack: Stack, provider: ProviderName = "google", person = listedPerson()) {
     return this.fetch(await this.leaveFor(stack, provider, person));
   }
 
@@ -186,6 +198,15 @@ export class Browser {
     };
   }
 }
+
+/** An answer as text without its IDs. They are random, so one of them can hold any three digits that a test looks for. */
+export const wordsOf = (answer: unknown): string =>
+  JSON.stringify(answer).replace(/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}/g, "");
+
+/** The value with another tag. The last character of a tag holds two bits that count for nothing, so a change at the end
+ *  can leave the tag as it was, about once in a thousand runs. The first character always counts. */
+export const withAnotherTag = (sealed: string): string =>
+  sealed.replace(/\.(.)(?=[^.]*$)/, (_, first) => (first === "x" ? ".y" : ".x"));
 
 export const pkce = () => {
   const verifier = randomBytes(32).toString("base64url");

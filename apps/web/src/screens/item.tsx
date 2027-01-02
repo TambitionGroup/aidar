@@ -17,13 +17,17 @@ import {
   useApp,
   Waiting,
 } from "../parts.tsx";
-import { type Bucket, itemPath, originalAddress } from "../route.ts";
+import { type Bucket, enteredPath, itemPath, originalAddress } from "../route.ts";
 import { goBack } from "../router.ts";
 import { targetOf } from "../row.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
-import type { Detail } from "../types.ts";
+import type { Detail, RecordDetail } from "../types.ts";
+import { WaitingAmounts } from "./amounts.tsx";
 import { isClosed, OlderCopy } from "./answered.tsx";
+import { CaseLine, CaseParts } from "./case.tsx";
+import { Differences } from "./difference.tsx";
+import { UrgentNotice } from "./notice.tsx";
 import { NotFound } from "./plain.tsx";
 
 type Event = Detail["data"];
@@ -32,12 +36,19 @@ type Fact = Event["facts"][number];
 const MAP_LIMIT = 4;
 
 function useNames() {
-  const { t } = useApp().text;
+  const { text, place } = useApp();
+  const { t } = text;
   const kind = (source: Source): TextKey =>
     source.kind === "mail_reference" ? "mail_message" : source.kind === "meeting_note" ? "meeting_note" : "document";
   return {
     name: (source: Source) => source.name ?? t(kind(source)),
     revision: ({ revision }: Source) => (revision === null ? "" : t("revision", { revision })),
+    /** The day that puts a source in its order. It stands only where the service says something about it. */
+    day: ({ received_at: came, document_date: dated }: Source): string => {
+      if (came !== undefined) return came ? t("ev_received", { when: formatDay(came, place) }) : t("ev_not_received");
+      if (dated === undefined) return "";
+      return dated ? t("ev_dated", { day: formatDate(dated, place.zone, place.locale) }) : t("ev_not_dated");
+    },
     icon: ({ kind }: Source) => (kind === "mail_reference" ? "mail" : "document") as "mail" | "document",
   };
 }
@@ -106,13 +117,15 @@ function Summary({ detail: { data: event, as_of } }: { detail: Detail }) {
 function Comparison({ set }: { set: Event["comparison"][number] }) {
   const { text } = useApp();
   const { t } = text;
-  const { currency, lines, difference, payment_evidence } = set;
+  const { currency, lines, difference, payment_evidence, withheld } = set;
   const name = ({ kind, revision }: (typeof lines)[number]) =>
     kind === "quote"
       ? revision === null
         ? t("line_quote_plain")
         : t("line_quote", { revision })
       : t(kind === "term" ? "line_term" : "line_payment");
+  const gone = withheld && <p>{t("amount_withheld", { currency })}</p>;
+  if (lines.length === 0) return <Panel title={t("comparison")}>{gone}</Panel>;
   const largest = Math.max(...lines.map(({ amount }) => Number(amount)), 1);
   const against = (line: (typeof lines)[number]): ReactNode => {
     if (line.kind === "term") return t("baseline");
@@ -154,6 +167,7 @@ function Comparison({ set }: { set: Event["comparison"][number] }) {
     });
   return (
     <Panel title={t("comparison")}>
+      {gone}
       <div
         className="bars"
         role="img"
@@ -225,7 +239,7 @@ function Original({ source, children }: { source: Source; children: ReactNode })
 
 function Evidence({ id, event, from }: { id: string; event: Event; from: Bucket | null }) {
   const { t } = useApp().text;
-  const { name, revision, icon } = useNames();
+  const { name, revision, day, icon } = useNames();
   const { evidence } = event;
   return (
     <Panel
@@ -248,7 +262,8 @@ function Evidence({ id, event, from }: { id: string; event: Event; from: Bucket 
             </span>
             <span className="row-body">
               <strong>{name(source)}</strong>
-              <span>{[source.source_alias, revision(source)].filter(Boolean).join(" · ")}</span>
+              <span>{[source.source_alias, revision(source), day(source)].filter(Boolean).join(" · ")}</span>
+              {source.sender_calls_urgent && <span>{t("ev_calls_urgent")}</span>}
             </span>
             <Original source={source}>{null}</Original>
           </li>
@@ -390,7 +405,7 @@ function EvidenceMap({ event }: { event: Event }) {
 function EvidenceSheet({ id, event, from }: { id: string; event: Event; from: Bucket | null }) {
   const { text } = useApp();
   const { t } = text;
-  const { name, revision } = useNames();
+  const { name, revision, day } = useNames();
   const sheet = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = sheet.current;
@@ -437,6 +452,8 @@ function EvidenceSheet({ id, event, from }: { id: string; event: Event; from: Bu
                     {name(source)}
                     <small>{source.source_alias}</small>
                     {source.revision !== null && <small>{revision(source)}</small>}
+                    {day(source) && <small>{day(source)}</small>}
+                    {source.sender_calls_urgent && <small>{t("ev_calls_urgent")}</small>}
                   </>,
                   supportOf(source, facts).own.length === 0 ? (
                     t("linked_only")
@@ -464,20 +481,38 @@ function EvidenceSheet({ id, event, from }: { id: string; event: Event; from: Bu
   );
 }
 
+/** The way to correct or withdraw an entry of the log. The service says which one a person entered and may still change. */
+function ChangeEntry({ id }: { id: string }) {
+  const { t } = useApp().text;
+  const { value } = useAnswer<RecordDetail>({ path: `/api/v1/records/event/${encodeURIComponent(id)}` });
+  const steps = value?.data.steps;
+  if (!steps?.correct && !steps?.withdraw) return null;
+  return (
+    <p>
+      <Link className="more" to={enteredPath("event", id)}>
+        {t("rec_change")}
+      </Link>
+    </p>
+  );
+}
+
+const LOGGED = ["event", "decision", "review"];
 type Props = { copy: Copy; id: string; evidence: boolean; from: Bucket | null };
 export function ItemScreen({ id, evidence, from }: Props) {
   const { text } = useApp();
-  const { value, failure, again } = useAnswer<Detail>({ path: `/api/v1/events/${encodeURIComponent(id)}` });
+  const { value, failure, question, again } = useAnswer<Detail>({ path: `/api/v1/events/${encodeURIComponent(id)}` });
   if (isClosed(failure)) return <NotFound />;
   const event = value?.data;
+  const service = event?.service ? text.service(event.service) : null;
+  const urgent = event?.notice?.state === "open";
   const tab = from === "agenda_today" ? "/agenda" : "/";
   return (
     <Screen
       tab={tab}
       header={
         <SubHeader
-          title={event ? text.title(event.title) : text.t("this_record")}
-          sub={event?.service ? text.service(event.service) : null}
+          title={urgent ? text.t("urg_title") : event ? text.title(event.title) : text.t("this_record")}
+          sub={event?.case ? <CaseLine one={event.case} version={event.row_version} /> : service}
         />
       }
     >
@@ -487,10 +522,26 @@ export function ItemScreen({ id, evidence, from }: Props) {
       ) : (
         <>
           <OlderCopy failure={failure} />
-          <Summary detail={value} />
-          {event.comparison.map((set) => (
-            <Comparison key={set.currency} set={set} />
-          ))}
+          {event.notice && <UrgentNotice notice={event.notice} title={text.title(event.title)} shown={question} />}
+          <Differences id={id} version={event.row_version} all={event.difference ?? []} shown={question} />
+          {event.case ? (
+            <CaseParts
+              title={text.title(event.title)}
+              id={id}
+              version={event.row_version}
+              one={event.case}
+              shown={question}
+            />
+          ) : (
+            <>
+              <Summary detail={value} />
+              {LOGGED.includes(event.kind) && <ChangeEntry id={id} />}
+              <WaitingAmounts id={id} event={event} shown={question} />
+              {event.comparison.map(
+                (set) => (set.withheld || set.lines.length > 0) && <Comparison key={set.currency} set={set} />,
+              )}
+            </>
+          )}
           <Evidence id={id} event={event} from={from} />
           <History history={event.history} />
           {event.facts.length > 0 && <Facts facts={event.facts} />}

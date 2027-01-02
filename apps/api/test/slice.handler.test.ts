@@ -4,7 +4,8 @@ import { randomUUID } from "node:crypto";
 import { MESSAGES, messageKeys, readBody, type SchemaName, schemas, writeBody } from "@aidar/contracts";
 import { idOf, put, seedExaminations, seedHome0412 } from "@aidar/db/testing";
 import { loadFixtures } from "@aidar/fixtures";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { reconnect } from "../../../ops/db/test/slice-seed.ts";
 import { Browser, pinClock, placeOf, useStack } from "./stack.ts";
 
 const stack = useStack("api_slice");
@@ -23,7 +24,10 @@ type Body = any;
 const keys = new Set<string>();
 /** Every localization key in a body, wherever it stands. */
 function collect(value: unknown): void {
-  if (typeof value === "string" && /^(title|why|action|fact|event|item|proposal|scope|unfiled)\.[a-z_]+$/.test(value))
+  if (
+    typeof value === "string" &&
+    /^(title|why|action|fact|event|item|proposal|claim|knowledge|next|scope|unfiled)\.[a-z_]+$/.test(value)
+  )
     keys.add(value);
   else if (value && typeof value === "object") for (const inner of Object.values(value)) collect(inner);
 }
@@ -93,6 +97,29 @@ describe("GET /home and /attention", () => {
     expect(again.headers.get("cache-control")).toBe("no-store");
     expect((await b.fetch("/api/v1/home", { headers: { "if-none-match": etag } })).status).toBe(200);
   });
+  it("answers in full when the day changes, although no record did", async () => {
+    const etag = (await a.fetch("/api/v1/home")).headers.get("etag") as string;
+    const again = () => a.fetch("/api/v1/home", { headers: { "if-none-match": etag } });
+    /** A connection keeps the clock that it started with, so the idle ones are ended. */
+    const move = async (at: string) => {
+      await pinClock(stack, at);
+      await stack.admin.query(
+        "select pg_terminate_backend(pid) from pg_stat_activity where usename = 'aidar_app' and datname = current_database()",
+      );
+    };
+    try {
+      await move("2027-04-13T08:30:00-04:00");
+      const body = await vi.waitFor(async () => {
+        const next = await again();
+        expect([next.status, next.headers.get("etag") === etag]).toEqual([200, false]);
+        return (await next.json()) as Body;
+      });
+      expect(body.data.counts.overdue.value).toBeGreaterThan(home.expected.counts.overdue as number);
+    } finally {
+      await move(home.clock.as_of);
+    }
+    await vi.waitFor(async () => expect((await again()).status).toBe(304));
+  });
   it("validates the query before the database", async () => {
     const requests = await stack.databaseRequests(async () => {
       for (const [query, issue] of [
@@ -120,6 +147,8 @@ describe("one record", () => {
     const body = await read("EventDetail", path);
     expect(body.data.comparison[0]).toMatchObject({ difference: { amount: "80.00", percent: "5.8" } });
     expect((await a.fetch(path)).headers.get("etag")).toBe('"5"');
+    // Its version says nothing about a deadline that passed or a source that was lost, so it is always read again.
+    expect((await a.fetch(path, { headers: { "if-none-match": '"5"' } })).status).toBe(200);
     for (const name of ["A", "B", "C", "E", "EV-2", "EV-3"]) await read("EventDetail", `/api/v1/events/${id(name)}`);
   });
   it("leads to the page of the provider and never shows the address in a body", async () => {
@@ -152,6 +181,7 @@ describe("one record", () => {
     const response = await a.fetch(`/api/v1/evidence/${id("evidence/DOC-QUOTE/2")}/open`);
     const body: Body = await response.json();
     await stack.admin.query(`update ${change.split(" set ")[0]} set ${back} where ${column} = $1`, [id(name)]);
+    if (reason === "disconnected") await reconnect(stack.admin, id(name));
     expect(schemas.OpenOriginalFailure.safeParse(body).error).toBeUndefined();
     expect([response.status, body.reason, body.message_key]).toEqual([status, reason, `original.${reason}`]);
   });
@@ -186,11 +216,15 @@ describe("POST /events", () => {
     const { rows } = await stack.admin.query("select 1 from life.event where instance_ref = 'policy-race'");
     expect(rows).toHaveLength(1);
   });
-  it("says when a submission is held, and sends the reader to Home", async () => {
-    await stack.admin.query("update life.event set state = 'confirmed' where instance_ref = 'policy-race'");
+  it("says why a submission is held, and where it waits", async () => {
+    const { rows } = await stack.admin.query(
+      "update life.event set state = 'confirmed' where instance_ref = 'policy-race' returning event_id",
+    );
+    const href = `/api/v1/events/${rows[0].event_id}`;
     const held = await submit(event(randomUUID(), { instance_ref: "policy-race" }));
     expect(writeBody("EventReceipt").safeParse(held.body).error).toBeUndefined();
-    expect(held).toMatchObject({ status: 202, body: { code: "HELD", readback: { href: "/api/v1/home" } } });
+    expect(held).toMatchObject({ status: 202, body: { code: "HELD", readback: { href } } });
+    expect(held.body.data).toMatchObject({ reason: "decided", resend: null });
   });
   it("needs one key, a source of the caller and an active one", async () => {
     const body = event(randomUUID());
@@ -211,8 +245,124 @@ describe("POST /events", () => {
   });
 });
 
+describe("POST /events/{id}/waiting-amounts", () => {
+  const NAME = "policy-waits";
+  const quote = (amount: string, received_at?: string) => {
+    const body = event(randomUUID(), { instance_ref: NAME, quote: { amount, currency: "CAD" } });
+    return { ...body, source: { ...body.source, message_ref: randomUUID(), ...(received_at && { received_at }) } };
+  };
+  it("takes the answer of a person once, and shows what stands to one who comes late", async () => {
+    await submit(quote("100.00", "2027-04-10T08:00:00-04:00"));
+    const held = await submit(quote("110.00"));
+    expect(held.body.data).toMatchObject({ reason: "order_unknown", resend: "with_received_at" });
+    const page = held.body.readback.href;
+    const before = await read("EventDetail", page);
+    const [waiting] = before.data.comparison[0].waiting;
+    expect(waiting).toMatchObject({ amount: "110.00", reason: "order_unknown", choices: ["use", "keep"] });
+
+    const path = `${page}/waiting-amounts`;
+    const body = { evidence: waiting.evidence, answer: "use", expected_version: before.data.row_version };
+    const key = { "idempotency-key": randomUUID() };
+    const response = await a.post(path, body, key);
+    const answer: Body = await response.json();
+    expect(writeBody("AmountReceipt").safeParse(answer).error).toBeUndefined();
+    expect([response.status, answer.data.disposition, answer.readback.href]).toEqual([201, "used", page]);
+    expect(await (await a.post(path, body, key)).json()).toEqual({ ...answer, code: "REPLAY" });
+    const { data } = await read("EventDetail", page);
+    expect(data.comparison[0]).toMatchObject({
+      waiting: [],
+      lines: expect.arrayContaining([expect.objectContaining({ amount: "110.00", current: true })]),
+    });
+    expect(await refused(a, path, { method: "POST", body })).toMatchObject({
+      status: 412,
+      body: {
+        code: "STALE_VERSION",
+        current: { row_version: 2, fields: { amounts: [{ amount: "110.00", currency: "CAD", state: "current" }] } },
+      },
+    });
+    const again = { ...body, expected_version: 2 };
+    expect(await refused(a, path, { method: "POST", body: again })).toMatchObject({
+      ...{ status: 422, body: { issues: [{ path: ["evidence"], reason: "issue.not_waiting" }] } },
+    });
+    expect(await refused(b, path, { method: "POST", body })).toMatchObject({ status: 404, code: "NOT_FOUND" });
+  });
+});
+
+describe("GET /daily-log and PATCH /settings", () => {
+  const settings = (body: object, browser = a, key: string = randomUUID()) =>
+    browser.fetch("/api/v1/settings", { method: "PATCH", body, headers: { "idempotency-key": key } });
+  it("shows the day page by page, with the entry of a message that was just recorded", async () => {
+    const sent = await submit(event(randomUUID(), { instance_ref: "policy-logged" }));
+    const day = await read("DailyLog", "/api/v1/daily-log");
+    const entry = day.data.entries.find((e: Body) => e.record_id === sent.body.data.event_id);
+    expect(entry).toMatchObject({ actor: "user", self: true, change: { key: "event.created" } });
+    expect(day.data).toMatchObject({ date: "2027-04-12", later: null });
+    expect(day.data.outcomes).toHaveLength(6);
+    const other = await read("DailyLog", "/api/v1/daily-log?date=2027-04-11&kind=decision");
+    expect(other.data).toMatchObject({ date: "2027-04-11", entries: [], outcomes: null, later: "2027-04-12" });
+    expect((await read("DailyLog", "/api/v1/daily-log", b)).data).toMatchObject({ total: 0, entries: [] });
+  });
+  it("refuses a wrong day, a wrong kind and a cursor of another list", async () => {
+    for (const [query, issue] of [
+      ["date=2027-02-30", { path: ["date"], reason: "issue.bad_format" }],
+      ["kind=mail", { path: ["kind"], reason: "issue.not_allowed" }],
+    ] as const)
+      expect((await refused(a, `/api/v1/daily-log?${query}`)).body).toMatchObject({ code: "INVALID", issues: [issue] });
+    expect(await refused(a, "/api/v1/daily-log?cursor=x")).toMatchObject({ status: 409, code: "STALE_CURSOR" });
+  });
+  it("moves the last visit to the Home that was shown, and lists what changed since then", async () => {
+    const shown = await read("Home", "/api/v1/home?device_class=phone");
+    expect(shown.data.changes).toEqual({ last_visit_at: null, since_last_visit: { total: 0, rows: [] } });
+    expect(shown.data.log_summary.date).toBe("2027-04-12");
+    const body = { device_class: "phone", last_seen: shown.snapshot };
+    const key = randomUUID();
+    const response = await settings(body, a, key);
+    const answer: Body = await response.json();
+    expect(writeBody("SettingsReceipt").safeParse(answer).error).toBeUndefined();
+    expect([response.status, answer.readback.href]).toEqual([201, "/api/v1/home"]);
+    expect(await (await settings(body, a, key)).json()).toEqual({ ...answer, code: "REPLAY" });
+    const { changes } = (await read("Home", "/api/v1/home?device_class=phone")).data;
+    expect(Date.parse(changes.last_visit_at)).toBe(Date.parse(shown.as_of));
+    expect((await read("Home", "/api/v1/home?device_class=desktop")).data.changes.last_visit_at).toBeNull();
+    expect((await read("DailyLog", "/api/v1/daily-log")).data.counts).toEqual([
+      { at: expect.any(String), counts: shown.data.counts, coverage_complete: shown.coverage.complete },
+    ]);
+    const wrong = await refused(a, "/api/v1/settings", { method: "PATCH", body: { ...body, last_seen: "x" } });
+    expect(wrong).toMatchObject({ status: 422, body: { issues: [{ path: ["last_seen"] }] } });
+  });
+});
+
+describe("GET /activity", () => {
+  it("shows each of the four groups, and only to the person of the workspace", async () => {
+    const exception = randomUUID();
+    await put(stack.admin, "ops.exception", {
+      ...{ tenant_id: tenant, exception_id: exception, kind: "failed_read", object_kind: "message" },
+    });
+    const sent = await submit(event(randomUUID(), { instance_ref: "policy-in-activity" }));
+    const groups: Record<string, Body> = {};
+    for (const group of ["runs", "exceptions", "receipts", "audit"]) {
+      const shown = await read("Activity", `/api/v1/activity?group=${group}`);
+      expect(shown.data.group).toBe(group);
+      groups[group] = shown.data;
+    }
+    const ids = groups.exceptions?.rows.map((one: Body) => one.id);
+    expect(ids).toContain(exception);
+    // The clock stands still here, so the receipts of this file have one time and their order says nothing.
+    const receipt = groups.receipts?.rows.find((one: Body) => one.id === sent.body.data.receipt_id);
+    expect(receipt).toMatchObject({ operation: "submit_event" });
+    const other = await read("Activity", "/api/v1/activity?group=exceptions", b);
+    expect(other.data.rows.map((one: Body) => one.id)).not.toContain(exception);
+  });
+  it("refuses a missing or unknown group, a wrong day and a cursor of another list", async () => {
+    for (const query of ["", "?group=mail", "?group=runs&until=2027-02-30"])
+      expect(await refused(a, `/api/v1/activity${query}`)).toMatchObject({ status: 422, code: "INVALID" });
+    const stale = await refused(a, "/api/v1/activity?group=runs&cursor=x");
+    expect(stale).toMatchObject({ status: 409, code: "STALE_CURSOR" });
+  });
+});
+
 describe("POST /exceptions/{id}/closure", () => {
-  it("closes a line once and names the present version to a late caller", async () => {
+  it("closes a line, names what stands there to a late caller, and takes another reason from one who saw it", async () => {
     const exception = randomUUID();
     await put(stack.admin, "ops.exception", {
       ...{ tenant_id: tenant, exception_id: exception, kind: "failed_read", object_kind: "message" },
@@ -228,9 +378,21 @@ describe("POST /exceptions/{id}/closure", () => {
     expect(late).toMatchObject({
       status: 412,
       code: "STALE_VERSION",
-      body: { current: { row_version: 2, fields: {} } },
+      body: { current: { row_version: 2, fields: { state: "resolved", reason: "handled_elsewhere", note: null } } },
     });
+    const other = await a.post(path, { expected_version: 2, reason: "not_needed", note: "It was an advertisement" });
+    expect([other.status, ((await other.json()) as Body).data.row_version]).toEqual([201, 3]);
     expect(await refused(b, path, { method: "POST", body })).toMatchObject({ status: 404, code: "NOT_FOUND" });
+  });
+  it("refuses a line that has an answer of its own", async () => {
+    const exception = randomUUID();
+    await put(stack.admin, "ops.exception", {
+      ...{ tenant_id: tenant, exception_id: exception, kind: "unknown_location", object_kind: "connection" },
+    });
+    const body = { expected_version: 1, reason: "not_needed" };
+    expect(await refused(a, `/api/v1/exceptions/${exception}/closure`, { method: "POST", body })).toMatchObject({
+      ...{ status: 422, code: "INVALID", body: { issues: [{ path: ["id"], reason: "issue.other_way" }] } },
+    });
   });
 });
 
@@ -259,7 +421,7 @@ describe("the other household", () => {
 it("reaches the database once for each request (ARC-11)", async () => {
   const { snapshot } = await read("Home", "/api/v1/home");
   for (const path of [
-    ...["/api/v1/home", `/api/v1/attention?snapshot=${snapshot}&bucket=needs_attention`],
+    ...["/api/v1/home", "/api/v1/daily-log", `/api/v1/attention?snapshot=${snapshot}&bucket=needs_attention`],
     ...[`/api/v1/events/${id("B")}`, `/api/v1/evidence/${id("evidence/DOC-QUOTE/2")}/open`],
     `/api/v1/health/${self}/examinations/${id("EX-A1")}`,
   ])

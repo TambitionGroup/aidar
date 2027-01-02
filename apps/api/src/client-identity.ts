@@ -13,6 +13,8 @@ export type Client = {
 
 const MAX_ADDRESS = 500;
 const MAX_SHOWN = 80;
+/** What the origin of an address may take of it, so that a shortened address still shows its domain as a whole. */
+const MAX_ORIGIN = MAX_SHOWN - "/…".length;
 
 /** Only what the parser reads as it is written. It would mend a backslash, a missing slash or a line break in silence. */
 function parseAddress(text: unknown): URL | null {
@@ -64,7 +66,7 @@ export function isDocumentAddress(text: string, origin: string): boolean {
   if (url?.protocol !== "https:" || url.href !== text || url.port !== "" || url.pathname === "/") return false;
   const host = plainHost(url);
   const named = host.includes(".") && !host.startsWith("[") && !isIpv4(host) && !host.endsWith(".localhost");
-  return named && host !== plainHost(new URL(origin));
+  return named && url.origin.length <= MAX_ORIGIN && host !== plainHost(new URL(origin));
 }
 
 const shorten = (text: string) => {

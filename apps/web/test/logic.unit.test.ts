@@ -1,6 +1,6 @@
 // W-05: the rules of the interface that need no browser. Synthetic values only.
 import { describe, expect, it } from "vitest";
-import { countView, firstUse, lateness, memberships, sameContent } from "../src/counts.ts";
+import { countView, firstUse, lateness, memberships, sameContent, throughVisit } from "../src/counts.ts";
 import { formatDate, formatDay, formatMoney, formatPercent, formatTime, zoneName } from "../src/format.ts";
 import { bestLocale } from "../src/locale.ts";
 import { nextCheck } from "../src/refresh.ts";
@@ -106,7 +106,9 @@ describe("an address", () => {
     ["/attention", { screen: "attention", bucket: "needs_attention" }],
     ["/attention?bucket=waiting_on_others", { screen: "attention", bucket: "waiting_on_others" }],
     ["/attention?bucket=nonsense", { screen: "notFound" }],
-    ["/agenda", { screen: "attention", bucket: "agenda_today" }],
+    ["/agenda", { screen: "agenda", days: 1 }],
+    ["/agenda?days=30", { screen: "agenda", days: 30 }],
+    ["/agenda?days=400", { screen: "agenda", days: 1 }],
     ["/item/abc-1", { screen: "item", id: "abc-1", evidence: false }],
     ["/item/abc-1/evidence", { screen: "item", id: "abc-1", evidence: true }],
     ["/item/%2e%2e%2fsession", { screen: "notFound" }],
@@ -115,15 +117,28 @@ describe("an address", () => {
     ["/original?reason=%3Cb%3E", { screen: "original", reason: "unavailable" }],
     ["/sources", { screen: "sources" }],
     ["/menu", { screen: "menu" }],
-    ["/health", { screen: "later", area: "health" }],
-    ["/connect?request=abc", { screen: "later", area: "connect" }],
+    ["/settings", { screen: "settings" }],
+    ["/health", { screen: "hub", hub: "health" }],
+    ["/knowledge", { screen: "hub", hub: "knowledge" }],
+    ["/health/timeline", { screen: "later", surface: "timeline" }],
+    ["/service/4", { screen: "service", number: 4 }],
+    ["/service/13", { screen: "service", number: 13 }],
+    ["/service/0", { screen: "notFound" }],
+    ["/service/14", { screen: "notFound" }],
+    ["/service/04", { screen: "notFound" }],
+    ["/inbox", { screen: "inbox", group: "open" }],
+    ["/inbox?group=recent", { screen: "inbox", group: "recent" }],
+    ["/inbox/i-1", { screen: "file", id: "i-1" }],
+    ["/connect?request=abc", { screen: "connect", request: "abc" }],
+    ["/connect?problem=request_not_trusted", { screen: "connect", request: null }],
+    ["/connect", { screen: "connect", request: null }],
     ["/anything/else", { screen: "notFound" }],
   ])("%s opens its screen", (path, route) => {
     expect(parseRoute(new URL(path, "https://aidar.test"))).toEqual(route);
   });
-  it("of a list names the bucket, except for the two with an address of their own", () => {
+  it("of a list names the bucket, except for the one with an address of its own", () => {
     expect(attentionPath("needs_attention")).toBe("/attention");
-    expect(attentionPath("agenda_today")).toBe("/agenda");
+    expect(attentionPath("agenda_today")).toBe("/attention?bucket=agenda_today");
     expect(attentionPath("overdue")).toBe("/attention?bucket=overdue");
   });
 });
@@ -158,6 +173,7 @@ describe("the service worker", () => {
   it.each([
     "/api/v1/home",
     "/api/v1/evidence/x/open",
+    "/auth/google/callback?code=x",
     "/oauth/authorize",
     "/mcp",
     "/.well-known/oauth-authorization-server",
@@ -192,5 +208,29 @@ describe("the language", () => {
     const phrase = { key: "why.waiting_on_review", params: { party: "Body shop", review_on: "2027-04-15" } };
     expect(text.phrase(phrase)).toBe("Waiting for Body shop. Look again on Thu 15 Apr 2027.");
     expect(text.phrase({ key: "why.of_a_later_release" })).toBe("");
+  });
+});
+
+describe("the list of what changed, during one visit", () => {
+  const home = (last_visit_at: string | null, rows: string[], total = rows.length) => ({
+    data: { changes: { last_visit_at, since_last_visit: { total, rows } } },
+  });
+  const [before, now, later] = ["2027-02-11T23:20:00Z", "2027-02-12T12:00:00Z", "2027-02-12T13:00:00Z"];
+  const visit = (at: string | null) => ({ at, changes: home(before, ["old"], 9).data.changes });
+  it("keeps what was there when the visit was told, below what came since", () => {
+    const both = home(before, ["new", "old"], 10);
+    expect(throughVisit(home(now, ["new"]), visit(now))).toEqual(both);
+    // The same moment in another offset, and a visit whose answer is still on its way.
+    expect(throughVisit(home("2027-02-12T07:00:00-05:00", ["new"]), visit(now))).toEqual(both);
+    expect(throughVisit(home(now, ["new"]), visit(null))).toEqual(both);
+  });
+  it("leaves the answer alone when the service did not move the visit, or another page moved it", () => {
+    for (const [answer, held] of [
+      [home(before, ["new", "old"]), visit(null)],
+      [home(later, ["new"]), visit(now)],
+      [home(now, ["new"]), null],
+      [{ data: {} }, visit(now)],
+    ] as const)
+      expect(throughVisit(answer, held)).toBe(answer);
   });
 });

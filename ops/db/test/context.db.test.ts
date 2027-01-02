@@ -2,7 +2,7 @@
 import { createHmac, randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { type Actor, grantHealth, verifierOf } from "./seed.ts";
-import { asPrincipal, errorOf, grantClient, type HealthPeople, useDatabase } from "./suite.ts";
+import { asPrincipal, errorOf, everybody, grantClient, type HealthPeople, useDatabase } from "./suite.ts";
 
 const db = useDatabase("context");
 const who = (id: string) => db.seed.actors[id] as Actor;
@@ -389,13 +389,26 @@ describe("last use", () => {
       await client.query("begin isolation level repeatable read");
       await client.query("select 1 from pg_class limit 1"); // takes the snapshot
     }
-    const begin = "select access.begin_request('user', $1, 'rest:session') is not null as ok";
-    expect((await first.query(begin, [actor.session])).rows[0].ok).toBe(true);
+    const begin = "select access.begin_request('user', $1, 'rest:session', $2) is not null as ok";
+    const credential = [actor.session, await everybody()];
+    expect((await first.query(begin, credential)).rows[0].ok).toBe(true);
     await first.query("commit");
-    expect((await second.query(begin, [actor.session])).rows[0].ok).toBe(true);
+    expect((await second.query(begin, credential)).rows[0].ok).toBe(true);
     await second.query("set transaction read only");
     expect((await visible(second)).length).toBeGreaterThan(0);
     await second.query("commit");
     expect((await lastUsed()).getTime()).toBeGreaterThan(start.getTime());
+  });
+});
+
+describe("the speed of a request", () => {
+  it("does not go into compiling its plans, and no other transaction is changed", async () => {
+    const jit = async () => (await db.app.query("show jit")).rows[0].jit;
+    expect(await asPrincipal(db.app, user("U-A1"), jit)).toBe("off");
+    expect(await jit()).toBe("on");
+  });
+  it("has an index for the newest receipts", async () => {
+    const { rows } = await db.admin.query("select pg_get_indexdef('ops.receipt_time'::regclass) as text");
+    expect(rows[0].text).toMatch(/\(tenant_id, committed_at\)$/);
   });
 });

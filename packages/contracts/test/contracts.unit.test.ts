@@ -3,9 +3,29 @@ import { Validator } from "@seriousme/openapi-schema-validator";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 import { describe, expect, test } from "vitest";
+import { coreEn } from "../src/core/messages.ts";
+import { corePending } from "../src/core/pending.ts";
+import { coreSchemas } from "../src/core/schemas.ts";
 import { examples } from "../src/examples.ts";
 import { generate } from "../src/generate.ts";
-import { type Code, isErrorCode, MESSAGES, messageKeys, OUTCOMES, REST, schemas, TOOLS } from "../src/index.ts";
+import {
+  acceptedBody,
+  CONTRACT,
+  type Code,
+  isErrorCode,
+  MESSAGES,
+  messageKeys,
+  OUTCOMES,
+  REST,
+  schemas,
+  TOOLS,
+} from "../src/index.ts";
+import { knowledgeEn } from "../src/knowledge/messages.ts";
+import { knowledgePending } from "../src/knowledge/pending.ts";
+import { knowledgeSchemas } from "../src/knowledge/schemas.ts";
+import { phoneEn } from "../src/phone/messages.ts";
+import { phonePending } from "../src/phone/pending.ts";
+import { phoneSchemas } from "../src/phone/schemas.ts";
 
 const files = generate();
 const read = (path: string) => JSON.parse(files.get(path) ?? "null");
@@ -113,6 +133,32 @@ describe("published examples", () => {
         quote: { amount: "1460.00", currency: "CAD" },
       },
     });
+  });
+
+  test("the sample of the dated rows holds the utility bill of FX-DATES", () => {
+    const dates = fixtures.get("FX-DATES") as never as {
+      as_of: string;
+      rows: (Record<string, unknown> & { id: string; status: string; reminders: string[] })[];
+    };
+    const { group, numbers, rows } = example("tasks-fx-dates") as {
+      group: string;
+      numbers: Record<string, number>;
+      rows: Record<string, unknown>[];
+    };
+    const kept = dates.rows.filter((row) => row.status !== "done");
+    const due = kept.filter((row) => row.due_within_30_days);
+    expect([group, numbers]).toEqual([
+      "due_30",
+      { all: kept.length, due_30: due.length, overdue: 0, waiting: 0, closed: dates.rows.length - kept.length },
+    ]);
+    expect(rows).toMatchObject(
+      due.map((row) => ({
+        ...{ id: row.id, type: row.type, title: { text: row.label }, date_state: row.status, due: row.date },
+        ...{ days_left: row.days_left, overdue: row.overdue, due_within_30_days: true },
+        ...{ in_lead_window: row.inside_lead_window, remind_on: row.reminders[0] },
+        ...{ amount: { amount: row.amount, currency: "CAD" } },
+      })),
+    );
   });
 
   test("the history sample answers the second published query of FX-NORTHWIND", () => {
@@ -249,9 +295,17 @@ describe("Home and Attention", () => {
     expect(validate("Home", { ...home, unfiled_urgent: [{ ...line, text_key: "Chest pain" }] })).toBe(false);
   });
 
-  test("closing it needs the version the person saw and one of the four published reasons", () => {
+  test("closing it needs the version the person saw and one of the six published reasons", () => {
     const closing = { expected_version: 1, reason: "handled_elsewhere" };
-    for (const reason of ["handled_elsewhere", "not_urgent", "filed_by_hand", "not_needed"]) {
+    const reasons = [
+      "handled_elsewhere",
+      "not_urgent",
+      "filed_by_hand",
+      "not_needed",
+      "no_mark_in_source",
+      "not_health",
+    ];
+    for (const reason of reasons) {
       expect(validate("CloseExceptionInput", { ...closing, reason })).toBe(true);
       for (const language of ["en", "zh-CN"] as const)
         expect(MESSAGES[language]).toHaveProperty([`closing.${reason}`], expect.any(String));
@@ -271,11 +325,160 @@ describe("Home and Attention", () => {
     expect(validate("Home", { ...home, next_items: [row] })).toBe(true);
     const next_appointment = {
       ...{ record_id: "r1", starts_at: row.starts_at, ends_at: row.ends_at, title: row.title },
-      ...{ source_alias: "Calendar A", conflict: { record_id: "r2", overlap_minutes: 15 } },
+      ...{
+        source_alias: "Calendar A",
+        conflict: {
+          ...{ record_id: "r2", title: { text: "Call" }, overlap_minutes: 15 },
+          ...{ starts_at: "2027-04-12T11:45:00-04:00", ends_at: "2027-04-12T12:00:00-04:00" },
+        },
+      },
       ...{ meeting_brief_available: false, verified_at: "2027-04-12T08:00:00-04:00" },
     };
     expect(validate("Home", { ...home, next_appointment })).toBe(true);
   });
+});
+
+describe("the next version of an open item", () => {
+  const change = (value: unknown) =>
+    validate("ChangeItemInput", value) && schemas.ChangeItemInput.safeParse(value).success;
+  const expected_version = 3;
+  test.each([
+    ["a new priority", { action: "correct", expected_version, changes: { priority: "high" } }, true],
+    ["no priority any more", { action: "correct", expected_version, changes: { priority: null } }, true],
+    ["a correction of nothing", { action: "correct", expected_version, changes: {} }, false],
+    ["a state as a field", { action: "correct", expected_version, changes: { state: "done" } }, false],
+    ["a party that it waits for", { action: "correct", expected_version, changes: { waiting: { on: "Shop" } } }, true],
+    ["waiting for nobody in particular", { action: "correct", expected_version, changes: { waiting: {} } }, false],
+    ["done on a day", { action: "done", expected_version, done_on: "2027-03-12" }, true],
+    ["done without a day", { action: "done", expected_version }, false],
+    ["cancelled with a reason", { action: "cancel", expected_version, reason: "Not needed" }, true],
+    ["cancelled without a reason", { action: "cancel", expected_version }, false],
+    ["the whole series", { action: "cancel", expected_version, reason: "Moved", scope: "all" }, true],
+    ["open again", { action: "reopen", expected_version }, true],
+    ["no version", { action: "reopen" }, false],
+    ["withdrawn without a reason", { action: "withdraw", expected_version }, false],
+  ])("%s", (_name, value, valid) => expect(change(value)).toBe(valid));
+});
+
+describe("a decision on a proposal", () => {
+  const decide = (value: unknown) =>
+    validate("DecideProposalInput", value) && schemas.DecideProposalInput.safeParse(value).success;
+  const revision = 2;
+  const at = "2027-03-12T09:20:00-05:00";
+  const entry = (type: string, fields: unknown) => ({
+    decision: "correct",
+    revision,
+    changes: { entry: { type, fields } },
+  });
+  test.each([
+    ["approve one revision", { decision: "approve", revision }, true],
+    ["approve without a revision", { decision: "approve" }, false],
+    ["approve with changed fields", { decision: "approve", revision, changes: {} }, false],
+    ["the due date of a deadline", entry("deadline", { due: "2027-06-01" }), true],
+    ["a deadline without a due date", entry("deadline", { due: null }), true],
+    ["a deadline without words", entry("deadline", { what: null }), false],
+    ["a field of another kind", entry("deadline", { km: "52000" }), false],
+    ["a correction of nothing", entry("expense", {}), false],
+    ["a card number", entry("membership", { reference: "4417" }), false],
+    ["the last characters of a card", entry("membership", { reference: "417" }), true],
+    ["another calendar", { decision: "correct", revision, changes: { change: { target: "source-1" } } }, true],
+    ["an item left out", { decision: "correct", revision, changes: { left_out: [3] } }, true],
+    ["no item left out", { decision: "correct", revision, changes: { left_out: [] } }, false],
+    [
+      "withdraw and keep what was read",
+      { decision: "withdraw", revision, keep: { side: "provider", event_version: 3, read_at: at } },
+      true,
+    ],
+    [
+      "keep without the time of a reading",
+      { decision: "withdraw", revision, keep: { side: "provider", event_version: 3 } },
+      false,
+    ],
+    ["check and keep", { decision: "check", revision, keep: { side: "aidar", event_version: 3, read_at: at } }, false],
+    ["a decision of Aidar", { decision: "drop", revision }, false],
+  ])("%s", (_name, value, valid) => expect(decide(value)).toBe(valid));
+});
+
+describe("records, cases and answers of a person", () => {
+  const expected_version = 3;
+  const closing = { closed_on: "2027-03-12", result: "reached", outcome: "The roof is dry" };
+  const at = "2027-03-12T09:20:00-05:00";
+  const confirmed = { state: "confirmed", expected_version, confirmed_on: "2027-03-12", confirmed_by: "retailer" };
+  const spent = { what: "Brake pads", on: "2027-03-12" };
+  test.each([
+    ["CreateRecordInput", "a deadline", { kind: "deadline", fields: { what: "Library card" } }, true],
+    [
+      "CreateRecordInput",
+      "a deadline with a field of a vehicle",
+      { kind: "deadline", fields: { what: "Card", make: "X" } },
+      false,
+    ],
+    [
+      "CreateRecordInput",
+      "an amount with its currency",
+      { kind: "expense", fields: { ...spent, amount: { amount: "80", currency: "CAD" } } },
+      true,
+    ],
+    [
+      "CreateRecordInput",
+      "an amount without a currency",
+      { kind: "expense", fields: { ...spent, amount: { amount: "80" } } },
+      false,
+    ],
+    ["CreateRecordInput", "a record of health", { kind: "allergy", fields: { what: "Nuts" } }, false],
+    [
+      "FindSimilarInput",
+      "similar records that were seen",
+      { kind: "vehicle", fields: { make: "A", model: "B" }, similar_seen: [] },
+      false,
+    ],
+    ["ChangeRecordInput", "withdrawn without a reason", { action: "withdraw", expected_version }, false],
+    [
+      "ChangeRecordInput",
+      "a correction of an entry",
+      { action: "correct", expected_version, changes: { kind: "event", fields: { what: "A" } } },
+      false,
+    ],
+    [
+      "ChangeRecordInput",
+      "another day of a reading",
+      { action: "correct", expected_version, changes: { kind: "odometer", fields: { on: "2027-03-01" } } },
+      true,
+    ],
+    ["ChangeCaseInput", "a closing", { action: "close", expected_version, ...closing, open_items_seen: [] }, true],
+    ["ChangeCaseInput", "a closing that names no open items", { action: "close", expected_version, ...closing }, false],
+    [
+      "ChangeCaseInput",
+      "a closing without an outcome",
+      { action: "close", expected_version, ...closing, outcome: "", open_items_seen: [] },
+      false,
+    ],
+    [
+      "SetHealthMarkerInput",
+      "a marker set with rows",
+      { action: "set", expected_version, subject: "P1", rows: [] },
+      false,
+    ],
+    [
+      "AnswerDifferenceInput",
+      "the value that was read",
+      { target: "T1", answer: "provider", event_version: 2, read_at: at },
+      true,
+    ],
+    ["AnswerDifferenceInput", "no time", { target: "T1", answer: "provider", event_version: 2 }, false],
+    [
+      "AnswerDifferenceInput",
+      "both times",
+      { target: "T1", answer: "aidar", event_version: 2, read_at: at, base_at: at },
+      false,
+    ],
+    ["CloseNoticeInput", "a vehicle that is not affected", { ...confirmed, affected: false }, true],
+    ["CloseNoticeInput", "a confirmation without an answer", confirmed, false],
+    ["SetEntrySwitchInput", "a switch for money", { kind: "amount", on: true, expected_version: 0 }, false],
+    ["SetEntrySwitchInput", "the first switch", { kind: "date", on: true, expected_version: 0 }, true],
+  ] as const)("%s: %s", (name, _case, value, valid) =>
+    expect(validate(name, value) && schemas[name].safeParse(value).success).toBe(valid),
+  );
 });
 
 describe("REST document", () => {
@@ -361,21 +564,62 @@ describe("MCP tools", () => {
 
 test("no route and no tool acts in a financial system or on a provider", () => {
   const names = [...REST.map((o) => `${o.id} ${o.path}`), ...TOOLS.map((t) => t.name)].join("\n");
-  expect(names).not.toMatch(/pay|transfer|invoice|tax|ledger|balnexa|posting|filing|send|draft/i);
+  // A sender is somebody whose mail was read.
+  expect(names).not.toMatch(/pay|transfer|invoice|tax|ledger|balnexa|posting|filing|send(?!er)|draft/i);
+});
+
+test("work that goes on later answers ACCEPTED, and a repeated press REPLAY", () => {
+  const { paths } = read("openapi.json");
+  const closure = paths["/api/v1/account/closure"];
+  for (const method of ["post", "delete"]) {
+    expect(Object.keys(closure[method].responses)).toEqual(expect.arrayContaining(["200", "202", "403", "409", "422"]));
+    expect(closure[method].responses["201"]).toBeUndefined();
+    expect(closure[method].responses["202"].content["application/json"].schema.$ref).toMatch(/ClosureReceiptAccepted$/);
+  }
+  const open = {
+    ...{ state: "requested", requested_at: "2027-03-01T10:00:00-05:00", cancel_until: "2027-03-15T10:00:00-04:00" },
+    ...{ last_day: "2027-03-15", may_cancel: true },
+  };
+  const body = (code: string, closure: object | null) => ({
+    ...{ contract: CONTRACT, code, readback: { href: "/api/v1/session" } },
+    data: { receipt_id: "r-1", committed_at: "2027-03-01T10:00:00-05:00", closure },
+  });
+  const accepted = acceptedBody("ClosureReceipt");
+  expect(accepted.safeParse(body("ACCEPTED", open)).error).toBeUndefined();
+  expect(accepted.safeParse(body("REPLAY", null)).error).toBeUndefined();
+  expect(accepted.safeParse(body("COMMITTED", open)).success).toBe(false);
+  for (const word of ["CLOSE", "关闭"]) expect(schemas.CloseAccountInput.safeParse({ word }).success).toBe(true);
+  for (const word of ["close", "", "yes", null])
+    expect(schemas.CloseAccountInput.safeParse({ word }).success).toBe(false);
 });
 
 test("what waits for a review or a later step is listed and has no schema", () => {
   const waiting = read("pending.json");
-  expect(waiting.tools.map((t: { name: string }) => t.name)).toContain("submit_findings");
+  expect(waiting.tools.map((t: { name: string }) => t.name)).toContain("knowledge_search");
   const built = new Set([...REST.map((o) => `${o.method} ${o.path}`), ...TOOLS.map((t) => t.name)]);
   for (const entry of waiting.tools) expect(built.has(entry.name)).toBe(false);
   for (const entry of waiting.routes) expect(built.has(entry.name)).toBe(false);
   expect(built).toContain("post /api/v1/exceptions/{id}/closure");
+  for (const now of ["post /api/v1/rules/{id}/versions", "get /api/v1/monitors/{id}", "publish_brief"])
+    expect(built).toContain(now);
   expect(waiting.routes.map((r: { name: string }) => r.name)).toEqual(
-    expect.arrayContaining([
-      ...["get /api/v1/proposals", "post /api/v1/proposals/{id}/decisions", "post /api/v1/records"],
-      ...["post /api/v1/account/closure", "post /api/v1/rules/{id}/versions", "get /api/v1/monitors/{id}"],
-    ]),
+    expect.arrayContaining([...["get /api/v1/services", "post /api/v1/account/export"]]),
   );
-  expect(TOOLS.length + waiting.tools.length).toBe(23);
+  expect(TOOLS.length + waiting.tools.length).toBe(26);
+});
+
+describe("the folders of the development threads", () => {
+  const twice = (names: string[]) => names.filter((name, i) => names.indexOf(name) !== i);
+  // The later folder would win without a word.
+  test.each([
+    ["schemas", [coreSchemas, knowledgeSchemas, phoneSchemas].flatMap((one) => Object.keys(one))],
+    ["messages", [coreEn, knowledgeEn, phoneEn].flatMap((one) => Object.keys(one))],
+    ["routes", REST.map((one) => one.id)],
+    ["paths", REST.map((one) => `${one.method} ${one.path}`)],
+    ["tools", TOOLS.map((one) => one.name)],
+    ["pending", [corePending, knowledgePending, phonePending].flatMap(({ tools, routes }) => [...tools, ...routes])],
+  ])("no two of them define the same name: %s", (_kind, names) => {
+    expect(names.length).toBeGreaterThan(5);
+    expect(twice(names)).toEqual([]);
+  });
 });

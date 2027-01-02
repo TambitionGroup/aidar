@@ -2,13 +2,12 @@
 // refusals, and the rules of the transport (FX-RENEWAL, FX-TENANTS, AT-02). The operator, its mail and its model are
 // simulated. Nothing here is evidence about a real AI client.
 import { randomUUID } from "node:crypto";
-import { MESSAGES, schemas, TOOLS } from "@aidar/contracts";
-import { idOf, seedSources } from "@aidar/db/testing";
+import { MESSAGES, TOOLS } from "@aidar/contracts";
+import { emptyList, idOf, seedSources } from "@aidar/db/testing";
 import { loadFixtures } from "@aidar/fixtures";
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { beforeAll, describe, expect, it } from "vitest";
-import { AiClient, Browser, pinClock, placeOf, RESOURCE, useStack } from "./stack.ts";
+import { connect as connectTo, type Operator } from "./mcp-client.ts";
+import { AiClient, Browser, pinClock, placeOf, useStack } from "./stack.ts";
 
 const stack = useStack("api_operator");
 const { event: renewal } = loadFixtures().get("FX-RENEWAL") as unknown as { event: { kind: string; term_end: string } };
@@ -23,34 +22,7 @@ const id = (name: string) => idOf(tenant, name);
 
 // biome-ignore lint/suspicious/noExplicitAny: a result is read freely after the client has validated it.
 type Any = any;
-/** Connects with the client of the SDK, which checks every structured result against the published schema. */
-async function connect(token: string) {
-  const client = new Client({ name: "simulated-operator", version: "1.0.0" });
-  const transport = new StreamableHTTPClientTransport(new URL(RESOURCE), {
-    requestInit: { headers: { authorization: `Bearer ${token}` } },
-    fetch: async (url, init) => {
-      const { method = "GET", headers, body } = init ?? {};
-      const given = Object.fromEntries(new Headers(headers as HeadersInit));
-      return (await stack.worker.fetch(String(url), {
-        ...{ method, headers: given },
-        ...(typeof body === "string" && { body }),
-      })) as unknown as Response;
-    },
-  });
-  await client.connect(transport as never);
-  await client.listTools();
-  return Object.assign(client, {
-    async tool(name: string, args: object = {}): Promise<Any> {
-      const result: Any = await client.callTool({ name, arguments: args as Record<string, unknown> });
-      expect(JSON.parse(result.content[0].text)).toEqual(result.structuredContent);
-      const { code } = result.structuredContent;
-      expect(result.isError).toBe(!["OK", "COMMITTED", "REPLAY", "HELD"].includes(code));
-      if (result.isError) expect(schemas.ErrorResult.safeParse(result.structuredContent).error).toBeUndefined();
-      return result.structuredContent;
-    },
-  });
-}
-type Operator = Awaited<ReturnType<typeof connect>>;
+const connect = (token: string) => connectTo(stack, token);
 let operator: Operator;
 
 const submission = (binding: string, change: object = {}, request_key: string = randomUUID()) => ({
@@ -65,7 +37,7 @@ const report = (folder_class: string, start: string, source_alias = ALIAS, reque
   ...{ request_key, source_alias, folder_class, read_at: "2027-02-12T09:05:00-05:00", outcome: "completed" },
   trigger: { slot: { local_date: "2027-02-12", local_time: "09:00" } },
   interval: { start, end: "2027-02-12T09:05:00-05:00" },
-  report: { mode: "range", start_position: null, end_position: "p-1" },
+  report: { mode: "range", start_position: null, end_position: "p-1", read_started_at: "2027-02-12T09:05:00-05:00" },
   counts: { filed_record: 0, open_item: 0, event_entry: 0, no_action: 1 },
 });
 const closure = (request_key: string = randomUUID()) => ({
@@ -128,8 +100,14 @@ describe("a run of the simulated operator", () => {
     const { data: stored } = await operator.tool(receipt.readback.tool, receipt.readback.arguments);
     expect(stored).toMatchObject({ event_id: receipt.data.event_id, row_version: receipt.data.row_version });
 
-    for (const { source_alias, folder_class, verified_through } of context.boundaries) {
+    for (const { binding, source_alias, folder_class, verified_through, calendar_window } of context.boundaries) {
       if (source_alias.startsWith("Gmail")) continue; // it announces each message and has no slot
+      if (calendar_window) {
+        const listed = emptyList(binding, "2027-02-12", "09");
+        const list = { ...listed, report: { ...listed.report, window: calendar_window } };
+        expect(await operator.tool("report_calendar", list)).toMatchObject({ code: "COMMITTED", data: { same: 0 } });
+        continue;
+      }
       const covered = await operator.tool("report_coverage", report(folder_class, verified_through, source_alias));
       expect(covered).toMatchObject({ code: "COMMITTED", data: { source_alias, folder_class, open_failures: 0 } });
       expect(covered.readback).toEqual({
@@ -169,6 +147,62 @@ describe("a run of the simulated operator", () => {
       });
     });
     expect(requests).toBe(0);
+  });
+});
+
+describe("a submission that is held", () => {
+  const quote = (instance_ref: string, amount: string, source: object = {}) => {
+    const input = submission(id("SRC-A-OUTLOOK"), { instance_ref, quote: { amount, currency: "CAD" } });
+    return { ...input, source: { ...input.source, ...source } };
+  };
+  const without = ({ source: { received_at: _, ...source }, ...input }: Any) => ({ ...input, source });
+
+  it("asks for the time of the message once, and the same message with its time settles it", async () => {
+    await operator.tool("submit_event", quote("policy-resend", "100.00", { received_at: "2027-02-11T09:00:00-05:00" }));
+    const message = quote("policy-resend", "110.00", { received_at: "2027-02-11T10:00:00-05:00" });
+    const held = await operator.tool("submit_event", without(message));
+    expect(held).toMatchObject({
+      ...{ code: "HELD", data: { disposition: "held", reason: "order_unknown", resend: "with_received_at" } },
+      readback: { tool: "get_receipt" },
+    });
+    const { data: waits } = await operator.tool("get_event", { event_id: held.data.event_id });
+    expect(waits.comparison[0].waiting).toEqual([
+      expect.objectContaining({ amount: "110.00", choices: ["use", "keep"] }),
+    ]);
+    const again = { ...message, request_key: randomUUID(), source: { ...message.source, revision: "2" } };
+    expect(await operator.tool("submit_event", again)).toMatchObject({
+      ...{ code: "COMMITTED", data: { disposition: "revised", event_id: held.data.event_id, row_version: 2 } },
+    });
+    const { data } = await operator.tool("get_event", { event_id: held.data.event_id });
+    expect(data.comparison[0]).toMatchObject({ waiting: [] });
+    expect(await count("ops.exception where kind = 'held_message' and state = 'open'")).toBe(0);
+  });
+  it("asks for nothing when the time would not help", async () => {
+    const at = { received_at: "2027-02-11T09:00:00-05:00" };
+    await operator.tool("submit_event", quote("policy-same-time", "100.00", at));
+    const held = await operator.tool("submit_event", quote("policy-same-time", "110.00", at));
+    expect(held).toMatchObject({ code: "HELD", data: { reason: "order_unknown", resend: null } });
+  });
+  it("is answered by a person only: no credential of a client opens the route", async () => {
+    const { rows } = await stack.admin.query(
+      `select e.event_id, w.evidence_id from life.event e join life.event_evidence w using (event_id)
+       where e.instance_ref = 'policy-same-time' and w.role = 'waiting'`,
+    );
+    const receipts = await count("ops.receipt");
+    for (const value of Object.values(tokens)) {
+      const response = await stack.worker.fetch(`/api/v1/events/${rows[0].event_id}/waiting-amounts`, {
+        ...{
+          method: "POST",
+          body: JSON.stringify({ evidence: rows[0].evidence_id, answer: "use", expected_version: 1 }),
+        },
+        headers: {
+          ...{ authorization: `Bearer ${value}`, "content-type": "application/json" },
+          ...{ "idempotency-key": randomUUID() },
+        },
+      });
+      expect(response.status).toBe(401);
+    }
+    expect(await count("ops.receipt")).toBe(receipts);
   });
 });
 
@@ -241,7 +275,7 @@ describe("a refusal", () => {
 
   it("says CAPABILITY_BLOCKED for a tool that a later step builds", async () => {
     const one = new AiClient(stack.worker);
-    const call = { name: "search_records", arguments: {} };
+    const call = { name: "knowledge_search", arguments: {} };
     const response = await one.rpc(tokens.operator, { jsonrpc: "2.0", id: 7, method: "tools/call", params: call });
     const { result } = (await response.json()) as Any;
     expect(result).toMatchObject({ isError: true, structuredContent: { code: "CAPABILITY_BLOCKED" } });

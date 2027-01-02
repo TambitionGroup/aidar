@@ -1,12 +1,42 @@
 // From a request to one handler. The order is fixed: own address, known route, credential of the right kind, own
 // interface, valid input, and only then the database.
-import { Cursor, Id, ListBucket, REST, RequestKey, type Schema, schemas, WriterFunction } from "@aidar/contracts";
+import {
+  ActivityGroup,
+  Cursor,
+  DeviceClass,
+  Id,
+  InboxGroup,
+  ListBucket,
+  LocalDate,
+  LogKind,
+  MarkedKind,
+  maskFreeText,
+  ProposalGroup,
+  REST,
+  RecordKindName,
+  RequestKey,
+  type Schema,
+  schemas,
+  TaskGroup,
+  WriterFunction,
+} from "@aidar/contracts";
 import type { Principal } from "@aidar/data-access";
 import { authorize, resourceMetadata, revoke, serverMetadata, token } from "./authorization.ts";
 import { auditDenial, fingerprint, notBuilt, resolve, toRefusal } from "./caller.ts";
 import type { App } from "./config.ts";
 import { type Call, USER } from "./handlers.ts";
-import { check, invalid, isNavigation, Refusal, readBearer, readBody, readCookie, redirect, refusal } from "./http.ts";
+import {
+  check,
+  invalid,
+  isNavigation,
+  json,
+  Refusal,
+  readBearer,
+  readBody,
+  readCookie,
+  redirect,
+  refusal,
+} from "./http.ts";
 import type { ProviderName } from "./identity.ts";
 import { mcp } from "./mcp.ts";
 import { completeSignIn, forgetSignIn, SESSION_COOKIE, signInProblem, startSignIn } from "./sign-in.ts";
@@ -39,6 +69,7 @@ async function originalRoute(call: Call): Promise<Response> {
   return redirect(`${call.app.origin}/original?${new URLSearchParams({ reason })}`);
 }
 
+const NO_TEXT = { value: null, masked: [] };
 async function userRoute(call: Call): Promise<Response> {
   const { app, request, operation, params } = call;
   const verifier = await resolve(app, "session", readCookie(request, SESSION_COOKIE));
@@ -50,7 +81,9 @@ async function userRoute(call: Call): Promise<Response> {
   if (!handler) return notBuilt(app, anyRoute);
 
   const query = readParameters(call);
-  const body = operation.body ? await readBody(request, schemas[operation.body]) : null;
+  const given = operation.body ? await readBody(request, schemas[operation.body]) : null;
+  // Before the digest and before any call of the database: a long number in a text goes no further than this line.
+  const { value: body, masked } = operation.body ? maskFreeText(schemas[operation.body], given) : NO_TEXT;
   const repeatable = { request_key: "", fingerprint: "" };
   if (operation.write) {
     repeatable.request_key = check(RequestKey, request.headers.get("idempotency-key") ?? undefined, [
@@ -60,14 +93,32 @@ async function userRoute(call: Call): Promise<Response> {
   }
   const person: Principal = { kind: "user", verifier, route: `rest:${operation.id}` };
   try {
-    return await handler({ ...call, query, person, body, repeatable });
+    const response = await handler({ ...call, query, person, body, repeatable });
+    if (masked.length === 0 || !response.ok) return response;
+    return json({ ...((await response.json()) as object), masked }, response.status);
   } catch (error) {
     await auditDenial(app, anyRoute, operation.id, error);
     throw error;
   }
 }
 
-const PARAMETER: Record<string, Schema<string>> = { Id, Cursor, Bucket: ListBucket, WriterFunction };
+const PARAMETER: Record<string, Schema<string>> = {
+  ...{
+    Id,
+    Cursor,
+    Bucket: ListBucket,
+    WriterFunction,
+    LocalDate,
+    LogKind,
+    ActivityGroup,
+    DeviceClass,
+    TaskGroup,
+    InboxGroup,
+    ProposalGroup,
+    RecordKind: RecordKindName,
+    MarkedKind,
+  },
+};
 /** Checks the parameters of the path and returns those of the query. An unknown or repeated one is refused. */
 function readParameters({ url, operation, params }: Call): Record<string, string> {
   const query: Record<string, string> = {};
@@ -98,7 +149,7 @@ function find(method: string, path: string): Pick<Call, "operation" | "params"> 
   return null;
 }
 
-async function dispatch(app: App, request: Request): Promise<Response> {
+async function dispatch(app: App, request: Request, keep: Call["keep"]): Promise<Response> {
   const url = new URL(request.url);
   if (url.origin !== app.origin) throw new Refusal("NOT_FOUND");
   switch (`${request.method} ${url.pathname}`) {
@@ -118,13 +169,13 @@ async function dispatch(app: App, request: Request): Promise<Response> {
 
   const found = find(request.method.toLowerCase(), url.pathname);
   if (!found) throw new Refusal("NOT_FOUND");
-  const call: Call = { app, request, url, ...found };
+  const call: Call = { app, request, url, keep, ...found };
   switch (found.operation.principal) {
     case "public":
       if (!Object.hasOwn(app.providers, found.params.provider ?? "")) throw new Refusal("NOT_FOUND");
       return publicRoute(call);
     case "user":
-      return call.operation.id === "openOriginal" ? originalRoute(call) : userRoute(call);
+      return call.operation.answer?.kind === "redirect" ? originalRoute(call) : userRoute(call);
     case "widget":
     case "device": {
       const kind = found.operation.principal;
@@ -136,9 +187,9 @@ async function dispatch(app: App, request: Request): Promise<Response> {
   }
 }
 
-export async function handle(app: App, request: Request): Promise<Response> {
+export async function handle(app: App, request: Request, keep: Call["keep"]): Promise<Response> {
   try {
-    return await dispatch(app, request);
+    return await dispatch(app, request, keep);
   } catch (error) {
     return refusal(toRefusal(error));
   }

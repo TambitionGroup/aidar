@@ -3,8 +3,16 @@ import type pg from "pg";
 import { beforeAll, describe, expect, it } from "vitest";
 import { seedAnswers, seedMeetings, seedReviewDay } from "./northwind-seed.ts";
 import { type Actor, idOf, seedTenants } from "./seed.ts";
-import { type ExamFixture, type Places, rowsOf, seedHome0412, seedSlice } from "./slice-seed.ts";
-import { asPrincipal, errorOf, grantClient, useDatabase } from "./suite.ts";
+import {
+  type ExamFixture,
+  type Places,
+  rowsOf,
+  SLICE_TABLES,
+  seedHome0412,
+  seedKept,
+  seedSlice,
+} from "./slice-seed.ts";
+import { asPrincipal, errorOf, everybody, grantClient, useDatabase } from "./suite.ts";
 
 const db = useDatabase("slice");
 const who = (id: string) => db.seed.actors[id] as Actor;
@@ -29,11 +37,14 @@ async function contents(): Promise<Record<string, unknown[]>> {
 let once: Record<string, unknown[]>;
 beforeAll(async () => {
   tables = (
-    await db.admin.query(`select n.nspname || '.' || c.relname as name,
+    await db.admin.query(
+      `select n.nspname || '.' || c.relname as name,
         exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 't_read') as root,
         exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'health_subject_id') as marked
       from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname in ('source', 'life', 'health', 'report', 'knowledge') and c.relkind = 'r' order by 1`)
+      where n.nspname || '.' || c.relname = any ($1) and c.relkind = 'r' order by 1`,
+      [SLICE_TABLES],
+    )
   ).rows;
   await seedSlice(db.admin, places());
   once = await contents();
@@ -41,41 +52,7 @@ beforeAll(async () => {
 
 describe("the seed of the slice", () => {
   it("covers the tables that the slice needs", () => {
-    expect(tables.map((table) => table.name)).toEqual([
-      "health.diagnostic_reports",
-      "health.examination",
-      "health.lab_results",
-      "health.panel",
-      "health.report_revision",
-      "knowledge.decision",
-      "knowledge.edge_basis",
-      "knowledge.edge_version",
-      "knowledge.node",
-      "knowledge.node_version",
-      "knowledge.suppression",
-      "knowledge.typed_edge",
-      "life.claim_decision",
-      "life.event",
-      "life.event_evidence",
-      "life.event_version",
-      "life.meeting_claim",
-      "life.obligation",
-      "life.proposal",
-      "life.proposal_revision",
-      "life.reminder",
-      "report.daily_log",
-      "source.connection",
-      "source.coverage",
-      "source.drive_binding",
-      "source.drive_item",
-      "source.evidence",
-      "source.item_revision",
-      "source.locator",
-      "source.meeting_binding",
-      "source.meeting_revision",
-      "source.scan_checkpoint",
-      "source.source_event",
-    ]);
+    expect(tables.map((table) => table.name)).toEqual(SLICE_TABLES);
   });
 
   it("gives the same rows when it runs twice, the people included", async () => {
@@ -98,7 +75,7 @@ describe("the seed of the slice", () => {
     expect({
       sourcesOfA: await count(db.admin, "source.connection where tenant_id = $1", [who("U-A1").tenant]),
       sourcesOfB: await count(db.admin, "source.connection where tenant_id = $1", [who("U-B1").tenant]),
-      files: await count(db.admin, "source.drive_item where health_subject_id is null"),
+      files: await count(db.admin, "source.drive_item where kind = 'file' and health_subject_id is null"),
       revisions: await count(
         db.admin,
         "source.item_revision r join source.drive_item i using (tenant_id, drive_item_id) where i.health_subject_id is null",
@@ -124,7 +101,7 @@ describe("the seed of the slice", () => {
 });
 
 describe("denial on every new table", () => {
-  // The table names come from the catalog, so a new table of these schemas is tested without a change here.
+  // tables.db.test.ts holds the tables that came later, and its first test finds a table that neither file names.
   beforeAll(async () => {
     await seedHome0412(db.admin, places()); // adds proposals and reminders, so that no table is empty
     await seedReviewDay(db.admin, who("U-A1"));
@@ -162,7 +139,8 @@ describe("denial on every new table", () => {
       for (const { name } of tables) {
         const { rows } = await db.admin.query(
           `select array_agg(a.attname::text) filter (where has_column_privilege('aidar_app', a.attrelid, a.attnum, 'INSERT')) as ins,
-             array_agg(a.attname::text) filter (where has_column_privilege('aidar_app', a.attrelid, a.attnum, 'UPDATE')) as upd
+             array_agg(a.attname::text) filter (where has_column_privilege('aidar_app', a.attrelid, a.attnum, 'UPDATE')) as upd,
+             array_agg(a.attname::text) filter (where has_column_privilege('aidar_app', a.attrelid, a.attnum, 'SELECT')) as sel
            from pg_attribute a where a.attrelid = $1::regclass and a.attnum > 0 and not a.attisdropped`,
           [name],
         );
@@ -172,7 +150,8 @@ describe("denial on every new table", () => {
         const text = `insert into ${name} (${insert}) select ${insert} from jsonb_populate_record(null::${name}, $1)`;
         expect(`${name} ${await errorOf(db.app, text, [row])}`).toBe(`${name} 42501`);
         for (const column of (rows[0].upd as string[] | null) ?? []) {
-          const changed = await db.app.query(`update ${name} set ${column} = ${column}`);
+          const value = (rows[0].sel as string[]).includes(column) ? column : "null"; // it may write beside_event_id, never read it
+          const changed = await db.app.query(`update ${name} set ${column} = ${value}`);
           const own = await count(db.admin, `${name} where tenant_id = $1`, [who("U-B1").tenant]);
           expect(`${name}.${column} ${changed.rowCount}`).toBe(`${name}.${column} ${own}`);
         }
@@ -195,7 +174,7 @@ describe("denial on every new table", () => {
         }
       }
       await db.admin.query("set local session authorization aidar_app");
-      await db.admin.query("select access.begin_request($1, $2, $3)", user("U-A1"));
+      await db.admin.query("select access.begin_request($1, $2, $3, $4)", [...user("U-A1"), await everybody()]);
       await work((name) => count(db.admin, name));
     } finally {
       await db.admin.query("rollback");
@@ -352,9 +331,15 @@ describe("rules that the tables hold themselves", () => {
       expect(await errorOf(db.app, version, [actor.tenant, event, actor.account, "client"])).toBe("42501");
       expect(await errorOf(db.app, version, [actor.tenant, event, actor.account, "user"])).toBe("no error");
       const log = `insert into report.daily_log (tenant_id, object_kind, object_id, material_revision, change_type, occurred_at,
-          business_date, zone, actor, provenance) values ($1, 'event', $2, 90, 'event.created', now(), now(), 'UTC', $3, 'user')`;
+          business_date, zone, actor, provenance, certainty) values ($1, 'event', $2, 90, 'event.created', now(), now(), 'UTC', $3, 'user', 'stated')`;
       expect(await errorOf(db.app, log, [actor.tenant, event, other.account])).toBe("42501");
       expect(await errorOf(db.app, log, [actor.tenant, event, actor.account])).toBe("no error");
     });
   });
+});
+
+it("the rows that only a person or a client writes come once, one of each kind", async () => {
+  for (let run = 0; run < 2; run += 1) await seedKept(db.admin, who("U-A1"));
+  const kept = ["ops.rules", "report.brief", "report.brief_section", "report.monitor_result", "life.urgent_notice"];
+  expect(await Promise.all(kept.map((table) => count(db.admin, table)))).toEqual([1, 1, 1, 1, 1]);
 });

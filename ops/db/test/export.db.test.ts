@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import type pg from "pg";
 import { describe, expect, it } from "vitest";
 import { type Actor, grantHealth, verifierOf } from "./seed.ts";
-import { asPrincipal, errorOf, grantClient, useDatabase } from "./suite.ts";
+import { asPrincipal, errorOf, everybody, grantClient, useDatabase } from "./suite.ts";
 
 const db = useDatabase("export");
 const who = (id: string) => db.seed.actors[id] as Actor;
@@ -154,9 +154,19 @@ describe("change capture", () => {
   const snapshot = async () =>
     (await db.admin.query("select pg_snapshot_xmin(pg_current_snapshot())::text as x")).rows[0].x as string;
 
-  it("an incremental census counts exactly the rows changed since the last run", async () => {
+  /**
+   * The lower bound is the oldest transaction that is open anywhere in the server, also in the database of another
+   * suite. Only when all that ran beside the seed have ended is every seeded row older than the bound.
+   */
+  const settled = async () => {
+    const { rows } = await db.admin.query("select pg_current_xact_id()::text as x");
+    await expect.poll(async () => BigInt(await snapshot()) > BigInt(rows[0].x), { timeout: 30_000 }).toBe(true);
+    return snapshot();
+  };
+
+  it("an incremental census counts exactly the rows changed since the last run", { timeout: 40_000 }, async () => {
     const migrator = await db.connect("aidar_migrator");
-    const from = await snapshot();
+    const from = await settled();
     expect((await census(migrator, from)).filter((row) => row.changed_count !== "0")).toEqual([]);
     await asPrincipal(
       db.app,
@@ -176,7 +186,10 @@ describe("change capture", () => {
   it("a transaction that is still open during a run is inside the next run", async () => {
     const writer = await db.connect("aidar_app");
     await writer.query("begin");
-    await writer.query("select access.begin_request('user', $1, 'rest:session')", [who("U-A2").session]);
+    await writer.query("select access.begin_request('user', $1, 'rest:session', $2)", [
+      who("U-A2").session,
+      await everybody(),
+    ]);
     await writer.query("update access.subject set display_alias = 'Late' where subject_id = $1", [who("U-A2").self]);
     const from = await snapshot(); // the lower bound that the run stores
     await writer.query("commit");

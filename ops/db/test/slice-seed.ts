@@ -6,6 +6,45 @@ import { loadFixtures } from "@aidar/fixtures";
 import type pg from "pg";
 import { idOf, put } from "./seed.ts";
 
+/** The tables that the slice fills and tests. */
+export const SLICE_TABLES = [
+  "health.diagnostic_reports",
+  "health.examination",
+  "health.lab_results",
+  "health.panel",
+  "health.report_revision",
+  "knowledge.decision",
+  "knowledge.edge_basis",
+  "knowledge.edge_version",
+  "knowledge.node",
+  "knowledge.node_version",
+  "knowledge.suppression",
+  "knowledge.typed_edge",
+  "life.claim_decision",
+  "life.event",
+  "life.event_evidence",
+  "life.event_version",
+  "life.meeting_claim",
+  "life.obligation",
+  "life.proposal",
+  "life.proposal_revision",
+  "life.reminder",
+  "report.daily_log",
+  "source.connection",
+  "source.coverage",
+  "source.drive_binding",
+  "source.drive_item",
+  "source.evidence",
+  "source.folder_binding",
+  "source.item_revision",
+  "source.locator",
+  "source.meeting_binding",
+  "source.meeting_revision",
+  "source.scan_checkpoint",
+  "source.scope_rule",
+  "source.source_event",
+];
+
 /** The workspace that receives the records of a fixture workspace. */
 export type Place = { tenant: string; account: string; self: string };
 export type Places = Record<"WS-A" | "WS-B", Place>;
@@ -71,6 +110,12 @@ const ROOTS: Record<string, [label: string, knowledge: boolean][]> = {
   "SRC-B-OD1": [["Insurance", true]],
 };
 
+/** A calendar whose next 30 days were read in full at this instant. */
+const verifiedDays = (through: string) => {
+  const until = new Date(Date.parse(`${through.slice(0, 10)}T00:00:00Z`) + 30 * 86_400_000).toISOString().slice(0, 10);
+  return { near_until: until, full_until: until, full_verified_through: through };
+};
+
 /** Every source of FX-TENANTS. All of them are verified through the given instant. */
 export async function seedSources(admin: pg.ClientBase, places: Places, through: string): Promise<void> {
   for (const source of fixture<{ sources: Source[] }>("FX-TENANTS").sources) {
@@ -99,23 +144,50 @@ export async function seedSources(admin: pg.ClientBase, places: Places, through:
         label,
         knowledge_enabled: knowledge,
       });
+      if (!knowledge) {
+        await put(admin, "source.folder_binding", {
+          tenant_id: place.tenant,
+          folder_binding_id: idOf(place.tenant, `${source.id}/${label}/personal`),
+          connection_id: connection,
+          drive_binding_id: idOf(place.tenant, `${source.id}/${label}`),
+          logical_destination: "personal",
+        });
+      }
     }
     for (const [folderClass, mode, slots] of COVERAGE[source.id] ?? []) {
       const read = mode === "slot" || mode === "event";
+      const key = { tenant_id: place.tenant, connection_id: connection, folder_class: folderClass };
+      // The selection of a folder made the row of its class. The fixture has other slots and a verified past.
+      await admin.query(
+        `delete from source.coverage where tenant_id = $1 and connection_id = $2 and folder_class = $3
+           and last_outcome is null`,
+        Object.values(key),
+      );
       await put(admin, "source.coverage", {
-        tenant_id: place.tenant,
-        connection_id: connection,
-        folder_class: folderClass,
+        ...key,
         mode,
         slot_times: slots,
-        slots_from: mode === "slot" ? "2027-01-04T09:00:00-05:00" : null,
+        slots_from: "2027-01-04T09:00:00-05:00",
         verified_through: mode === "slot" ? through : null,
         last_outcome: read ? "completed" : null,
         last_outcome_at: read ? through : null,
         last_event_at: mode === "event" ? through : null,
+        ...(folderClass === "calendar" ? verifiedDays(through) : {}),
       });
     }
   }
+}
+
+/** Puts a source of the seed back as it was, after a test disconnected it. */
+export async function reconnect(admin: pg.Client, connection: string) {
+  for (const change of [
+    "source.connection set state = 'active'",
+    "source.folder_binding set state = 'active'",
+    `source.drive_binding b set state = 'active', knowledge_enabled = not exists (
+       select 1 from source.folder_binding f where f.drive_binding_id = b.drive_binding_id)`,
+    "source.evidence set availability = 'available'",
+  ])
+    await admin.query(`update ${change} where connection_id = $1`, [connection]);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -301,6 +373,7 @@ export async function seedRenewal(admin: pg.ClientBase, places: Places): Promise
       zone: "America/Toronto",
       actor: place.account,
       provenance: "operator",
+      certainty: "evidenced",
     });
   }
 }
@@ -618,4 +691,43 @@ export async function seedSlice(admin: pg.ClientBase, places: Places): Promise<v
   await seedWorkItem(admin, places["WS-A"]);
   await seedRenewal(admin, places);
   await seedExaminations(admin, places["WS-A"], ["EX-A1"]);
+}
+
+/**
+ * One row of each table that only a person or an AI client fills: a published Morning Brief with a section and the result
+ * of a monitor, the rule of that monitor, and an open notice about a vehicle. For the comparison of an upgrade, which
+ * would see nothing in an empty table. Needs seedSlice.
+ */
+export async function seedKept(admin: pg.ClientBase, place: Place): Promise<void> {
+  const key = (name: string) => idOf(place.tenant, name);
+  const [tenant_id, at] = [place.tenant, "2027-02-12T06:10:00-05:00"];
+  const { rows } = await admin.query(
+    "select evidence_id from source.evidence where tenant_id = $1 and health_subject_id is null order by evidence_id limit 1",
+    [tenant_id],
+  );
+  const item = { key: "value", name: "Value", unit: "points", source_address: "https://example.com/index" };
+  await put(admin, "ops.rules", {
+    ...{ tenant_id, rule_id: key("kept/rule"), kind: "monitor", rule_text: "Watch the sample index", status: "active" },
+    ...{ monitor: JSON.stringify({ type: "market_index", name: "Sample index", items: [item], limits: [] }) },
+    ...{ implemented: true, activated_by: place.account, activated_at: "2027-02-01T09:00:00-05:00" },
+  });
+  await put(admin, "report.brief", {
+    ...{ tenant_id, brief_id: key("kept/brief"), subject_id: place.self, local_date: "2027-02-12" },
+    ...{ zone: "America/Toronto", edition: 1, canonical: true, attempt_no: 1, revision_no: 1, cutoff: at },
+    ...{ lead: "One deadline this week.", coverage: "{}", state: "published", lead_records: "[]", recorded_at: at },
+  });
+  await put(admin, "report.brief_section", {
+    ...{ tenant_id, section_id: key("kept/section"), brief_id: key("kept/brief"), section_code: "MB-01", ordinal: 1 },
+    ...{ body: "The sample index is steady.", state: "written", recorded_at: at },
+  });
+  await put(admin, "report.monitor_result", {
+    ...{ tenant_id, monitor_result_id: key("kept/result"), rule_id: key("kept/rule"), rule_version: 1 },
+    ...{ brief_id: key("kept/brief"), observed_at: at, coverage: "complete", name: "Sample index" },
+    ...{ monitor_type: "market_index", items: JSON.stringify([{ key: "value", value: "100" }]), recorded_at: at },
+  });
+  await put(admin, "life.urgent_notice", {
+    ...{ tenant_id, notice_id: key("kept/notice"), notice_key: "kept/notice", kind: "vehicle_safety", state: "open" },
+    ...{ source_words: "Do not drive the car", marked_by_kind: "sender", marked_by_name: "example.com" },
+    ...{ evidence_id: rows[0].evidence_id, record_kind: "evidence", record_id: rows[0].evidence_id, recorded_at: at },
+  });
 }

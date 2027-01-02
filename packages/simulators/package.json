@@ -6,9 +6,16 @@
   "exports": {
     "./neon-http": "./src/neon-http.ts",
     "./identity": "./src/identity.ts",
-    "./drive": "./src/drive.ts"
+    "./drive": "./src/drive.ts",
+    "./calendar": "./src/calendar.ts",
+    "./tasks": "./src/tasks.ts",
+    "./effects": "./src/effects.ts",
+    "./operator": "./src/operator.ts",
+    "./brief-author": "./src/brief-author.ts",
+    "./routine": "./src/routine.ts"
   },
   "dependencies": {
+    "@aidar/contracts": "0.0.0",
     "pg": "8.23.1"
   }
 }

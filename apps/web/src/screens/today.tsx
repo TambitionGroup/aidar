@@ -1,11 +1,16 @@
 // SCR-HOME: what matters now. Every number is the number of the service, and every number opens its list.
+import { useEffect } from "react";
+import { AccountButton } from "../account.tsx";
+import { LogToday, WhatChanged } from "../changes.tsx";
 import { type Count, countView, firstUse } from "../counts.ts";
 import { dayOf, formatDate, formatDay, formatTime, zoneName } from "../format.ts";
-import { Arches, Icon, type IconName, Mark } from "../icons.tsx";
+import { Icon, type IconName, Mark } from "../icons.tsx";
+import { MailRow } from "../mail.tsx";
 import { Notices } from "../notices.tsx";
-import { Chip, Link, Outside, Screen, type Tone, toneOf, useApp } from "../parts.tsx";
-import { attentionPath, type Bucket, briefPath, itemPath } from "../route.ts";
-import { ShortRow, targetOf } from "../row.tsx";
+import { Chip, Header, Link, Outside, Screen, type Tone, toneOf, useApp, useWide } from "../parts.tsx";
+import { agendaPath, attentionPath, type Bucket, briefPath, itemPath } from "../route.ts";
+import { hasPage, SaidThrough, ShortRow, targetOf, useButton } from "../row.tsx";
+import { SignInLine, signInNotice } from "../sign-in-notice.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
 import type { Home, Item } from "../types.ts";
@@ -21,20 +26,22 @@ const COUNTERS: { bucket: Bucket & keyof Home["data"]["counts"]; icon: IconName;
   { bucket: "processing_failures", icon: "failed", tone: "failed" },
 ];
 
-function Header({ copy: { home } }: { copy: Copy }) {
+function Top({ copy: { home } }: { copy: Copy }) {
   const { text, state, place } = useApp();
   const { t } = text;
+  const rail = useWide();
   const { coverage } = home;
   const when = { time: formatTime(home.as_of, place.zone, place.locale), zone: zoneName(home.as_of, place.zone) };
   const { sources_total: total = 0, sources_verified: verified = 0 } = coverage;
   const state_of_all = coverage.complete ? t("coverage_full") : t("coverage_gaps", { count: total - verified });
   return (
-    <header className="header">
-      <Arches />
+    <Header>
       <div className="header-row">
-        <Link to="/menu" className="round" aria-label={t("menu_open")}>
-          <Mark />
-        </Link>
+        {!rail && (
+          <Link to="/menu" className="round" aria-label={t("menu_open")}>
+            <Mark />
+          </Link>
+        )}
         <div className="header-title">
           <h1 tabIndex={-1}>
             <span className="visually-hidden">{t("today")}, </span>
@@ -43,10 +50,7 @@ function Header({ copy: { home } }: { copy: Copy }) {
           <p>{t(state.online ? "counted" : "offline_copy", when)}</p>
           <p>{total === 0 ? t("coverage_none") : `${t("sources_of", { verified, total })} · ${state_of_all}`}</p>
         </div>
-        <p className="scope">
-          {state.session?.display_name}
-          <small>{text.word(home.data.header.scope_key)}</small>
-        </p>
+        <AccountButton />
       </div>
       <div className="header-row">
         <Link to="/search" className="search">
@@ -62,7 +66,7 @@ function Header({ copy: { home } }: { copy: Copy }) {
           <span className="visually-hidden">. {t("duet")}</span>
         </Outside>
       </div>
-    </header>
+    </Header>
   );
 }
 
@@ -77,7 +81,11 @@ function Counter({ bucket, icon, tone, first }: (typeof COUNTERS)[number] & { fi
   // Said after the figure and the label, so that the spoken name holds the words on the screen.
   const said = [known !== "verified" && t(known), stale && t("stale"), t("opens_list")].filter(Boolean);
   return (
-    <Link to={attentionPath(bucket)} className="counter" data-bucket={bucket}>
+    <Link
+      to={bucket === "agenda_today" ? agendaPath() : attentionPath(bucket)}
+      className="counter"
+      data-bucket={bucket}
+    >
       <span className={`figure ${quiet ? "quiet" : `tone-${tone}`}`}>
         {(count.value !== 0 || known !== "verified" || stale) && <Icon name={mark} size={14} />}
         <span data-figure>{figure}</span>
@@ -126,12 +134,13 @@ function Lead({ item }: { item: Item }) {
   const { text } = useApp();
   const { t } = text;
   const target = targetOf(item);
+  const button = useButton();
   return (
     <section className="panel lead" aria-label={t("first_decision")}>
       <div className="lead-top">
         <span className="rank">{item.rank}</span>
         <Chip tone={toneOf(item.status)}>{text.word(`status.${item.status}`)}</Chip>
-        {item.evidence_count > 0 && (
+        {item.evidence_count > 0 && hasPage(item) && (
           <Link
             className="more"
             to={itemPath(item.record_id, true)}
@@ -146,12 +155,13 @@ function Lead({ item }: { item: Item }) {
       <h2>
         {text.title(item.title)} {item.service && <span className="tag">{text.service(item.service)}</span>}
       </h2>
+      <SaidThrough client={item.said_through} />
       <p>
         <b>{t("why_now")}</b> {text.phrase(item.reason)}
       </p>
       <div className="actions">
         <Link className="button primary" to={target} from="needs_attention">
-          {item.next_action ? text.word(item.next_action.label_key) : t("open")}
+          {button(item)}
         </Link>
       </div>
     </section>
@@ -178,7 +188,15 @@ function Appointment({ copy: { home } }: { copy: Copy }) {
   const { conflict, verified_at } = next;
   const sameDay = verified_at !== null && dayOf(verified_at, place.zone) === place.today;
   const [icon, tone, line]: [IconName, Tone, string] = conflict
-    ? ["overdue", "due", t("overlap", { minutes: conflict.overlap_minutes })]
+    ? [
+        "overdue",
+        "due",
+        t("overlap", {
+          from: formatTime(conflict.starts_at, place.zone, place.locale),
+          to: formatTime(conflict.ends_at, place.zone, place.locale),
+          other: text.title(conflict.title),
+        }),
+      ]
     : verified_at
       ? [
           "check",
@@ -210,23 +228,24 @@ function Appointment({ copy: { home } }: { copy: Copy }) {
 }
 
 export function Today({ copy }: { copy: Copy }) {
-  const { t } = useApp().text;
+  const { store, text } = useApp();
+  const { t } = text;
   const { coverage, data } = copy.home;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: each copy that is shown counts as seen.
+  useEffect(() => {
+    store.see();
+  }, [store, copy]);
   const first = firstUse(coverage, data.counts) && data.next_items.length === 0;
   const [lead, ...following] = data.next_items;
   const all = data.counts.needs_attention;
-  return (
-    <Screen header={<Header copy={copy} />}>
-      <Notices copy={copy} />
-      <AttentionBlock copy={copy} first={first} />
-      {lead ? (
-        <Lead item={lead} />
-      ) : (
-        <NoLead
-          kind={first ? "first" : coverage.complete && all.verified && all.value === 0 ? "quiet" : "known_none"}
-        />
-      )}
+  // The union and the decision come first, also where the rest stands beside them.
+  const early = signInNotice(copy)?.level === "note";
+  const below = !first && (data.changes?.last_visit_at || data.log_summary);
+  const rest = (data.next_appointment || data.mail_buttons || following.length > 0 || early || below) && (
+    <>
       <Appointment copy={copy} />
+      <MailRow buttons={data.mail_buttons} />
+      <SignInLine copy={copy} early />
       {following.length > 0 && (
         <section className="panel list" aria-label={t("next_actions")}>
           <ul>
@@ -236,6 +255,27 @@ export function Today({ copy }: { copy: Copy }) {
           </ul>
         </section>
       )}
+      {below && (
+        <>
+          <WhatChanged changes={data.changes} />
+          <LogToday summary={data.log_summary} />
+        </>
+      )}
+    </>
+  );
+  return (
+    <Screen header={<Top copy={copy} />} aside={rest}>
+      <Notices copy={copy} />
+      <div className="column">
+        <AttentionBlock copy={copy} first={first} />
+        {lead ? (
+          <Lead item={lead} />
+        ) : (
+          <NoLead
+            kind={first ? "first" : coverage.complete && all.verified && all.value === 0 ? "quiet" : "known_none"}
+          />
+        )}
+      </div>
     </Screen>
   );
 }

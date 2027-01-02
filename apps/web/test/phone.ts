@@ -1,13 +1,12 @@
 // The interface in a real Chromium with the measures of the Owner's phone, against the built Worker (evidence class
 // simulation). A physical iPhone is a separate evidence class.
-import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { setTimeout as pause } from "node:timers/promises";
 import type { Place } from "@aidar/db/testing";
 import { type BrowserContext, type Browser as Chromium, chromium, type Page, type Request } from "playwright-core";
 import { afterAll, afterEach, beforeAll, expect } from "vitest";
-import { Browser, placeOf, type Stack } from "../../api/test/stack.ts";
+import { Browser, listedPerson, placeOf, type Stack } from "../../api/test/stack.ts";
 import { ORIGIN, type TestWorker } from "../../api/test/worker.ts";
 
 const { source: AXE } = createRequire(import.meta.url)("axe-core") as { source: string };
@@ -30,7 +29,8 @@ export type Phone = {
   page: Page;
   open(path: string): Promise<void>;
   /** Signs in with the buttons of the page. The provider is simulated in place of its own site. */
-  signInWithGoogle(subject: string): Promise<void>;
+  /** Returns the address at which the provider was asked. */
+  signInWithGoogle(subject: string): Promise<string>;
 };
 
 export function usePhone(stack: Stack) {
@@ -119,8 +119,9 @@ export function usePhone(stack: Stack) {
       const asked = (await left).url();
       await page.waitForURL(/^chrome-error:/, { waitUntil: "commit" });
       await page.goto(asked);
-      await page.locator("nav.tabs, .panel[role=alert], .line").first().waitFor();
+      await page.locator("nav.tabs, .panel[role=alert], .line, .account").first().waitFor();
       await settled(page);
+      return asked;
     };
     return { context, page, open, signInWithGoogle };
   };
@@ -139,8 +140,19 @@ export async function become(context: BrowserContext, person: Browser): Promise<
 const open = new WeakMap<Page, Set<Request>>();
 function follow(page: Page): void {
   const requests = new Set<Request>();
+  let next: Request | undefined;
   open.set(page, requests);
-  page.on("request", (request) => requests.add(request));
+  // The icon of the tab is asked for by the browser itself, and its end is not told when another page opens meanwhile.
+  page.on("request", (request) => {
+    if (!request.url().endsWith("/icon.svg")) requests.add(request);
+    if (request.isNavigationRequest()) next = request;
+  });
+  // The browser does not tell the end of what the page before still loaded when it was left. Nobody waits for that.
+  page.on("framenavigated", (frame) => {
+    if (!next || frame !== page.mainFrame()) return; // an address that the page only wrote itself
+    for (const request of requests) if (request !== next) requests.delete(request);
+    next = undefined;
+  });
   page.on("requestfinished", (request) => requests.delete(request));
   page.on("requestfailed", (request) => requests.delete(request));
 }
@@ -151,17 +163,18 @@ export async function settled(page: Page): Promise<void> {
   const limit = Date.now() + 8000;
   for (let quiet = 0; quiet < 5; quiet += 1) {
     if (requests?.size) quiet = -1;
-    if (Date.now() > limit) throw new Error("the page did not come to rest");
+    if (Date.now() > limit) throw new Error(`the page waits for ${[...(requests ?? [])].map((one) => one.url())}`);
     await pause(20);
   }
-  await page.locator("[aria-busy=true]").waitFor({ state: "detached" });
+  // A page can load two parts at the same time, and a locator that waits may match only one.
+  await page.locator("[aria-busy=true]").first().waitFor({ state: "detached" });
 }
 
 /** A new person, signed in, with an empty workspace. */
 export async function newPerson(stack: Stack): Promise<{ browser: Browser; place: Place }> {
   const browser = new Browser(stack.worker);
   const query = "?zone=America/Toronto&locale=en";
-  await browser.fetch(await browser.leaveFor(stack, "google", { subject: randomUUID() }, undefined, query));
+  await browser.fetch(await browser.leaveFor(stack, "google", listedPerson(), undefined, query));
   return { browser, place: await placeOf(browser) };
 }
 export const tap = async (page: Page, selector: string) => {
@@ -188,25 +201,34 @@ export async function accessibility(page: Page): Promise<Finding[]> {
   });
 }
 
-/** What runs over the edge of the screen, text that is cut off, and a word that breaks without a hyphen. */
+/** What runs over the edge of the screen, text that is cut off, a word that breaks without a hyphen, a broken figure. */
 export const overflow = (page: Page): Promise<string[]> =>
   page.evaluate(() => {
     const wide = document.documentElement.clientWidth;
     const found: string[] = [];
     for (const element of document.querySelectorAll<HTMLElement>("body *")) {
-      if (element.closest(".visually-hidden, .skip, .arches, svg *")) continue;
+      if (element.closest(".visually-hidden, .skip, .art, svg *")) continue;
+      // At the largest sizes the heads of a table are only there for a screen reader: each value carries its own.
+      const head = element.closest("thead");
+      if (head && getComputedStyle(head).clipPath !== "none") continue;
+      // The number of an account is no figure and no word. It takes as many lines as it needs.
+      const breaks = element.closest(".account") !== null;
       const { left, right, width } = element.getBoundingClientRect();
       const name = `${element.tagName.toLowerCase()}.${element.className}: ${element.textContent?.slice(0, 40)}`;
       if (width > 0 && (left < -1 || right > wide + 1) && !element.closest(".filters")) found.push(`edge ${name}`);
-      if (getComputedStyle(element).hyphens !== "auto")
-        for (const node of element.childNodes)
-          for (const word of (node.nodeType === 3 && node.textContent?.matchAll(/[A-Za-z]{2,}/g)) || []) {
-            const range = document.createRange();
-            range.setStart(node, word.index);
-            range.setEnd(node, word.index + word[0].length);
-            if (new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size > 1)
-              found.push(`broken ${word[0]} in ${name}`);
-          }
+      // A word may break with a hyphen where the element asks for it. A figure never breaks: its parts read as numbers.
+      const words = getComputedStyle(element).hyphens === "auto" ? /\d[\d.,:]*\d/g : /[A-Za-z]{2,}|\d[\d.,:]*\d/g;
+      for (const node of element.childNodes)
+        for (const word of (node.nodeType === 3 && node.textContent?.matchAll(words)) || []) {
+          if (breaks) break;
+          const range = document.createRange();
+          range.setStart(node, word.index);
+          range.setEnd(node, word.index + word[0].length);
+          const boxes = [...range.getClientRects()];
+          // Behind a soft hyphen the first box is the hyphen that the browser drew at the end of the line before.
+          if (boxes.length > 1 && node.textContent?.[word.index - 1] === "\u00ad") boxes.shift();
+          if (new Set(boxes.map(({ top }) => Math.round(top))).size > 1) found.push(`broken ${word[0]} in ${name}`);
+        }
       const own = [...element.childNodes].some((node) => node.nodeType === 3 && node.textContent?.trim());
       const { overflowX } = getComputedStyle(element);
       if (own && overflowX !== "visible" && element.scrollWidth > element.clientWidth + 1) found.push(`cut ${name}`);
@@ -220,7 +242,7 @@ export const smallTargets = (page: Page): Promise<string[]> =>
     const found: string[] = [];
     const sheet = document.querySelector("dialog[open]");
     for (const target of (sheet ?? document).querySelectorAll<HTMLElement>("a, button, input")) {
-      if (target.closest(".skip")) continue;
+      if (target.closest(".skip, [hidden]")) continue;
       target.scrollIntoView({ block: "center" });
       const { left, top, width, height } = target.getBoundingClientRect();
       const [x, y] = [left + width / 2, top + height / 2];

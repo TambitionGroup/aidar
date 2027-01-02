@@ -257,6 +257,334 @@
     }
   },
   {
+    "name": "event-receipt-held",
+    "schema": "EventReceipt",
+    "source": "API contract, section 05 (submit_event), synthetic",
+    "value": {
+      "receipt_id": "receipt-1",
+      "event_id": "EVT-RENEWAL-2027",
+      "row_version": 3,
+      "disposition": "held",
+      "reason": "order_unknown",
+      "resend": "with_received_at",
+      "committed_at": "2027-02-12T07:05:00-05:00"
+    }
+  },
+  {
+    "name": "amount-chosen",
+    "schema": "AmountReceipt",
+    "source": "API contract, section 05C (waiting-amounts), synthetic",
+    "value": {
+      "receipt_id": "receipt-2",
+      "event_id": "EVT-RENEWAL-2027",
+      "row_version": 4,
+      "disposition": "used",
+      "current": {
+        "amount": "1440.00",
+        "currency": "CAD"
+      },
+      "committed_at": "2027-02-12T12:40:00-05:00"
+    }
+  },
+  {
+    "name": "daily-log-fx-day-0212",
+    "schema": "DailyLog",
+    "source": "API contract, section 05B, fixture FX-DAY-0212, scene DAY-06, shortened",
+    "value": {
+      "date": "2027-02-12",
+      "zone": "America/Toronto",
+      "earlier": "2027-02-11",
+      "later": null,
+      "total": 1,
+      "entries": [
+        {
+          "id": "log-1",
+          "kind": "event",
+          "occurred_at": "2027-02-12T06:40:00-05:00",
+          "recorded_at": "2027-02-12T06:45:00-05:00",
+          "record_id": "EVT-RENEWAL-2027",
+          "title": {
+            "text": "Home insurance renewal"
+          },
+          "change": {
+            "key": "event.quote_revised"
+          },
+          "actor": "client",
+          "self": true,
+          "origin": {
+            "kind": "source",
+            "name": "Drive A"
+          },
+          "certainty": "evidenced",
+          "withdrawn": null,
+          "evidence": [
+            "DOC-QUOTE"
+          ],
+          "outcome": "pending",
+          "next_action": {
+            "label_key": "action.open",
+            "kind": "open"
+          },
+          "corrects": null
+        }
+      ],
+      "outcomes": [
+        {
+          "outcome": "completed",
+          "total": 0,
+          "items": []
+        },
+        {
+          "outcome": "waiting",
+          "total": 1,
+          "items": [
+            {
+              "record_id": "M4",
+              "title": {
+                "text": "Answer from the supplier"
+              },
+              "next": {
+                "key": "next.waits"
+              },
+              "next_action": {
+                "label_key": "action.open",
+                "kind": "open"
+              }
+            }
+          ]
+        },
+        {
+          "outcome": "failed",
+          "total": 0,
+          "items": []
+        },
+        {
+          "outcome": "deferred",
+          "total": 1,
+          "items": [
+            {
+              "record_id": "M2",
+              "title": {
+                "text": "Home insurance renewal"
+              },
+              "next": {
+                "key": "next.stays_open"
+              },
+              "next_action": {
+                "label_key": "action.open",
+                "kind": "open"
+              }
+            }
+          ]
+        },
+        {
+          "outcome": "pending",
+          "total": 0,
+          "items": []
+        },
+        {
+          "outcome": "approval",
+          "total": 0,
+          "items": []
+        }
+      ],
+      "counts": []
+    }
+  },
+  {
+    "name": "tasks-fx-dates",
+    "schema": "Tasks",
+    "source": "API contract, section 05A, fixture FX-DATES on 15 March 2027, shortened to the utility bill",
+    "value": {
+      "group": "due_30",
+      "numbers": {
+        "all": 14,
+        "due_30": 1,
+        "overdue": 0,
+        "waiting": 0,
+        "closed": 1
+      },
+      "writeback": null,
+      "rows": [
+        {
+          "id": "DT-05",
+          "kind": "item",
+          "record_id": "EVT-DT-05",
+          "row_version": 1,
+          "title": {
+            "text": "Utility bill"
+          },
+          "type": "bill",
+          "service": "SVC-08",
+          "person": null,
+          "store": "open_item",
+          "state": "open",
+          "date_state": "watching",
+          "priority": null,
+          "due": "2027-03-25",
+          "days_left": 10,
+          "overdue": false,
+          "due_within_30_days": true,
+          "in_lead_window": false,
+          "remind_on": "2027-03-18",
+          "amount": {
+            "amount": "118.40",
+            "currency": "CAD"
+          },
+          "amount_waits": false,
+          "waiting": null,
+          "repeats": null,
+          "case": null,
+          "provider": null,
+          "difference_open": false,
+          "possibly_same": null,
+          "closed": null,
+          "said_through": null,
+          "next_action": {
+            "label_key": "action.open",
+            "kind": "open"
+          },
+          "opens": {
+            "kind": "item",
+            "id": "DT-05"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "proposal-fx-northwind",
+    "schema": "Proposal",
+    "source": "API contract, section 05C, fixture FX-NORTHWIND, the move of the weekly review series",
+    "value": {
+      "row": {
+        "id": "PROP-NW-SERIES",
+        "row_version": 1,
+        "kind": "calendar_change",
+        "type": null,
+        "title": {
+          "text": "Move the weekly review series to Mondays from 2027-02-15"
+        },
+        "stage": "awaits_you",
+        "revision": 1,
+        "items": null,
+        "found_again": 0,
+        "source": {
+          "alias": "Meeting notes",
+          "evidence": "evidence-nw-3"
+        },
+        "first_proposed_at": "2027-02-12T09:20:00-05:00",
+        "drops_at": null,
+        "said": null,
+        "missing": [
+          "record",
+          "target"
+        ],
+        "similar": 0,
+        "waits_because": null,
+        "not_written_because": "no_writer",
+        "private": false
+      },
+      "fields": [
+        {
+          "field": "weekday",
+          "value": {
+            "word": "monday"
+          },
+          "now": {
+            "word": "thursday"
+          }
+        },
+        {
+          "field": "starting_on",
+          "value": {
+            "on": "2027-02-15"
+          },
+          "now": {
+            "on": "2027-02-18"
+          }
+        }
+      ],
+      "record": null,
+      "choose_from": [],
+      "similar": [],
+      "change": {
+        "action": "change",
+        "scope": "series",
+        "target": null,
+        "choices": [],
+        "notice_to_others": null,
+        "before": null,
+        "after": null,
+        "event": null,
+        "pick_from": [],
+        "occurrence": null,
+        "sends": null,
+        "same_time": [],
+        "private_text": false
+      },
+      "list": null,
+      "approved": null,
+      "stages": {
+        "proposed": {
+          "at": "2027-02-12T09:20:00-05:00"
+        },
+        "approved": null,
+        "sent": null,
+        "read_back": null,
+        "error": null,
+        "check": null,
+        "ended": null,
+        "written_late": false
+      },
+      "waits_for_health_client": false,
+      "scope_needed": false,
+      "may_activate": null,
+      "decisions": [
+        "correct",
+        "reject"
+      ],
+      "blocked_by": "target_not_allowed",
+      "became": null,
+      "closed": null,
+      "revisions": [
+        {
+          "revision": 1,
+          "made_at": "2027-02-12T09:20:00-05:00",
+          "by": "user",
+          "self": true
+        }
+      ]
+    }
+  },
+  {
+    "name": "activity-exceptions",
+    "schema": "Activity",
+    "source": "API contract, section 05A, synthetic",
+    "value": {
+      "group": "exceptions",
+      "open": 1,
+      "rows": [
+        {
+          "id": "exception-1",
+          "row_version": 1,
+          "kind": "held_message",
+          "object_kind": "event",
+          "record_id": "EVT-RENEWAL-2027",
+          "source_alias": "Mail A",
+          "evidence": "evidence-1",
+          "reason": "order_unknown",
+          "first_seen": "2027-02-12T07:05:00-05:00",
+          "last_seen": "2027-02-12T07:05:00-05:00",
+          "state": "open",
+          "next_action": "action.choose_amount",
+          "answer": "waiting_amount",
+          "closed": null
+        }
+      ]
+    }
+  },
+  {
     "name": "tool-result",
     "schema": "ToolResult",
     "source": "API contract, section 07",
@@ -462,6 +790,101 @@
           "corrected": false,
           "locator": null,
           "previous": null
+        }
+      ]
+    }
+  },
+  {
+    "name": "inbox-fx-inbox",
+    "schema": "Inbox",
+    "source": "Invented: one file that nobody has sorted, in the general Inbox of one person",
+    "value": {
+      "group": "open",
+      "items": [
+        {
+          "intake_id": "opaque-intake",
+          "row_version": 2,
+          "name": "Scan 0313.pdf (invented)",
+          "folder_binding_id": "opaque-folder",
+          "destination": "personal",
+          "person": null,
+          "unsorted": true,
+          "private": true,
+          "state": "needs_answer",
+          "held_reason": "owner_needed",
+          "next_step": "answer",
+          "question": {
+            "kind": "whose",
+            "named_by": "Assistant One",
+            "named_at": "2027-03-13T09:04:00-05:00"
+          },
+          "evidence": "opaque-evidence",
+          "revision": 1,
+          "duplicate_of": null,
+          "filed_as": null,
+          "received_at": "2027-03-13T08:55:00-05:00"
+        }
+      ],
+      "period_counts": {
+        "from": "2027-03-07",
+        "to": "2027-03-13",
+        "counts": {
+          "received": 0,
+          "processing": 0,
+          "needs_answer": 1,
+          "partly_read": 0,
+          "failed": 0,
+          "complete": 4
+        }
+      },
+      "bindings": [
+        {
+          "folder_binding_id": "opaque-folder",
+          "row_version": 1,
+          "label": "Inbox (invented)",
+          "source_alias": "Drive A",
+          "provider": "google_drive",
+          "destination": "personal",
+          "person": null,
+          "state": "active",
+          "stopped_by": null,
+          "unverified_since": null,
+          "last_check": {
+            "at": "2027-03-13T09:00:00-05:00",
+            "outcome": "completed",
+            "new_files": 1
+          },
+          "upload": "available",
+          "open_uploads": 0
+        }
+      ]
+    }
+  },
+  {
+    "name": "submit-findings",
+    "schema": "SubmitFindingsInput",
+    "source": "Invented: a renewal notice of two pages",
+    "value": {
+      "request_key": "intake/findings/opaque/1/1",
+      "intake_id": "opaque-intake",
+      "lease": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "expected_revision": "opaque-revision",
+      "pages": {
+        "total": 2,
+        "read": 2
+      },
+      "findings": [
+        {
+          "kind": "document",
+          "locator": {
+            "page": 1
+          },
+          "document": {
+            "title": "Renewal notice",
+            "domain": "housing_utility",
+            "on": "2027-03-01",
+            "precision": "day"
+          }
         }
       ]
     }

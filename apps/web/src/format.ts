@@ -78,6 +78,17 @@ export function formatDay(value: string, { today, zone, locale }: Place): string
       : formatDate(value, zone, locale, day.slice(0, 4) !== today.slice(0, 4));
   return isDay(value) ? name : `${name} ${formatTime(value, zone, locale)}`;
 }
+/** For a narrow place: the time alone today, the day of the week in the last days, otherwise the date. */
+export function formatNear(instant: string, { today, zone, locale }: Place): string {
+  const day = dayOf(instant, zone);
+  const time = formatTime(instant, zone, locale);
+  if (day === today) return time;
+  const near = day < today && day > addDays(today, -7);
+  const date = formatShort(day, locale);
+  if (near) return `${fieldsOf(day, "UTC", locale).weekday} ${time}`;
+  if (day.slice(0, 4) === today.slice(0, 4)) return `${date} ${time}`;
+  return locale === "en" ? `${date} ${day.slice(0, 4)}` : `${day.slice(0, 4)}年${date}`;
+}
 export function zoneName(instant: string, zone: string): string {
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" }).formatToParts(
     new Date(instant),

@@ -6,7 +6,8 @@ import { join } from "node:path";
 import type { ClientBase } from "pg";
 import type { Principal } from "../../src/index.ts";
 
-export type ConformanceUser = Principal & { tenant: string; account: string };
+/** entry: the digest that stands for the user in the access list. */
+export type ConformanceUser = Principal & { tenant: string; account: string; entry: Uint8Array };
 
 export async function installConformance(migrator: ClientBase): Promise<[ConformanceUser, ConformanceUser]> {
   const users: ConformanceUser[] = [];
@@ -19,6 +20,10 @@ export async function installConformance(migrator: ClientBase): Promise<[Conform
     const [account, tenant] = [randomUUID(), randomUUID()];
     const verifier = createHash("sha256").update(randomBytes(32)).digest();
     await migrator.query("insert into access.account (account_id) values ($1)", [account]);
+    const { rows } = await migrator.query(
+      "insert into access.identity (issuer, subject, account_id) values ('https://idp.aidar.test', $1, $2) returning digest",
+      [account, account],
+    );
     await migrator.query(
       "insert into access.tenant (tenant_id, owner_account_id, zone, locale, currency) values ($1, $2, 'UTC', 'en', 'CAD')",
       [tenant, account],
@@ -33,7 +38,7 @@ export async function installConformance(migrator: ClientBase): Promise<[Conform
        values ($1, $2, $3, now() + interval '1 hour', now() + interval '1 hour')`,
       [tenant, account, verifier],
     );
-    users.push({ kind: "user", route: "rest:conformance", verifier, tenant, account });
+    users.push({ kind: "user", route: "rest:conformance", verifier, tenant, account, entry: rows[0].digest });
   }
   await migrator.query("commit");
   return users as [ConformanceUser, ConformanceUser];

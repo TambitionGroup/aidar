@@ -1,6 +1,7 @@
 // The health marker of a submission (Data Design 05, "Health content outside the health tables"): what arrives from a
 // source of somebody's health carries the marker of that person in every row, and a caller without health access learns
-// nothing of it. The database refuses an unmarked row behind a marked source or event, whatever function writes it.
+// nothing of it. The database refuses an unmarked row behind a marked source, and a row about a marked event takes the
+// marker, whatever function writes it.
 import { createHash, randomUUID } from "node:crypto";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Actor, idOf, put } from "./seed.ts";
@@ -102,6 +103,44 @@ beforeAll(async () => {
   reader = await connectClient(db.admin, a, ["aidar.context", "aidar.search", "aidar.events.write"]);
 });
 
+describe("the neutral title of a marked event", () => {
+  // Finding N10 of the slice review: a policy renewal from a health source was called an appointment.
+  it("says appointment for a calendar entry only, on Home, in a list and in the detail", async () => {
+    const titles: Record<string, unknown[]> = {};
+    for (const kind of ["calendar_entry", "policy_renewal"]) {
+      const event = id(`neutral/${kind}`);
+      const own = { tenant_id: a.tenant, event_id: event };
+      await put(db.admin, "life.event", {
+        ...{ ...own, domain: "health", kind, state: "confirmed", health_subject_id: a.self },
+      });
+      await put(db.admin, "life.event_version", {
+        ...{ ...own, version_no: 1, title: "Synthetic words", state: "confirmed", change_key: "event.created" },
+        ...{ starts_at: "2027-02-12T09:00:00-05:00", actor: a.account, actor_kind: "user" },
+      });
+      const user = (route: string, name: string, args: object = {}) =>
+        callApi<{ snapshot: string; data: Record<string, never> & { rows: { record_id: string; title: unknown }[] } }>(
+          db.app,
+          ["user", a.session, `rest:${route}`],
+          `api.${name}`,
+          args,
+          { now: AT },
+        );
+      const home = await user("getHome", "home");
+      const list = await user("listAttention", "list_attention", { snapshot: home.snapshot, bucket: "agenda_today" });
+      titles[kind] = [
+        list.data.rows.find((row) => row.record_id === event)?.title,
+        (home.data.next_appointment as { title: unknown } | undefined)?.title,
+        (await user("getEvent", "get_event", { id: event })).data.title,
+      ];
+      await db.admin.query("update life.event set state = 'withdrawn' where event_id = $1", [event]);
+    }
+    expect(titles).toEqual({
+      calendar_entry: Array(3).fill({ neutral_key: "title.health_appointment" }),
+      policy_renewal: Array(3).fill({ neutral_key: "title.health_follow_up" }),
+    });
+  });
+});
+
 describe("a submission from a health source", () => {
   it.each([
     ["a mail connection", "MAIL-HEALTH", "clinic-message-1"],
@@ -121,7 +160,7 @@ describe("a submission from a health source", () => {
         { now: AT },
       );
     expect(await detail(reader)).toEqual({ outcome: "not_found" });
-    expect((await detail(health)).data).toMatchObject({ title: { neutral_key: "title.health_appointment" } });
+    expect((await detail(health)).data).toMatchObject({ title: { neutral_key: "title.health_follow_up" } });
     await asPrincipal(db.app, ["client", reader, "mcp:get_event"], async () => {
       const seen = await db.app.query(
         `select (select count(*)::int from life.event where event_id = $1) as events,
@@ -164,24 +203,65 @@ describe("a submission from a health source", () => {
     expect(await submit({ ...message, key, quote: "1.00" })).toEqual({ outcome: "conflict_key" });
     expect((await submit({ ...message, key: held, quote: "2.00" })).outcome).toBe("held");
     const lines = () =>
-      rows("select source_ref, state, health_subject_id as mark from ops.exception where source_ref = any ($1)", [
-        [key, held],
-      ]);
+      rows(
+        `select kind, source_ref, state, health_subject_id as mark from ops.exception where source_ref = any ($1)
+         order by kind desc`,
+        [[key, message.message]],
+      );
     expect(await lines()).toEqual([
-      { source_ref: key, state: "open", mark: a.self },
-      { source_ref: held, state: "open", mark: a.self },
+      { kind: "refused_write", source_ref: key, state: "open", mark: a.self },
+      { kind: "held_message", source_ref: message.message, state: "open", mark: a.self },
     ]);
     expect(await rows("select health_subject_id as mark from ops.receipt where request_key = $1", [held])).toEqual([
       { mark: a.self },
     ]);
     const audit =
       "select distinct health_subject_id as mark from ops.audit_event where action = 'submit_event' and reason_code = any ($1)";
-    expect(await rows(audit, [["held", "conflict_key"]])).toEqual([{ mark: a.self }]);
-    // An ordinary submission about the same policy settles its own lines only.
+    expect(await rows(audit, [["other_amount_in_message", "conflict_key"]])).toEqual([{ mark: a.self }]);
+    // An ordinary submission about the same policy settles its own lines only. What a message asks stays with that message.
     await submit({ binding: "SRC-A-GMAIL", policy });
     expect((await lines()).map(({ state }) => state)).toEqual(["open", "open"]);
     await submit({ policy, at: "2027-02-11T12:00:00-05:00" });
-    expect((await lines()).map(({ state }) => state)).toEqual(["resolved", "resolved"]);
+    expect((await lines()).map(({ state }) => state)).toEqual(["resolved", "open"]);
+  });
+  it("shows an amount that waits to who may see the health of that person, and to nobody else", async () => {
+    // A second member of the workspace, without a right to this person's health.
+    const other = db.seed.actors["U-A2"] as Actor;
+    await put(db.admin, "access.membership", { tenant_id: a.tenant, account_id: other.account, role: "owner" });
+    const session = Buffer.from(randomUUID().replaceAll("-", "").repeat(2), "hex");
+    await put(db.admin, "access.session", {
+      ...{ tenant_id: a.tenant, account_id: other.account, verifier: session },
+      ...{ idle_expires_at: "2030-01-01Z", absolute_expires_at: "2030-01-01Z" },
+    });
+    type Row = { record_id: string; title: object; reason: object; next_action: object };
+    type Frame = { snapshot: string; data: { counts: Record<string, { value: number }>; next_items: Row[] } };
+    const home = async (who: Buffer) => {
+      const frame = await callApi<Frame>(db.app, ["user", who, "rest:getHome"], "api.home", {}, { now: AT });
+      const failures = Object.entries(frame.data.counts).find(([key]) => /failure/.test(key))?.[1].value as number;
+      return { failures, frame };
+    };
+    const before = { self: await home(a.session), other: await home(session) };
+    const policy = "policy-waits";
+    const first = await submit({ policy, quote: "300.00" });
+    const second = await submit({ policy, quote: "310.00", at: "2027-02-11T09:00:00-05:00" }); // the same second
+    expect(second).toMatchObject({ outcome: "held", data: { event_id: first.data.event_id, reason: "order_unknown" } });
+    expect((await home(a.session)).failures).toBe(before.self.failures + 1);
+    const seen = await home(session);
+    expect(seen.failures).toBe(before.other.failures);
+    expect(seen.frame.data).toEqual(before.other.frame.data);
+    const item = (
+      await rows("select obligation_id from life.obligation where event_id = $1", [first.data.event_id])
+    )[0];
+    const { snapshot } = (await home(a.session)).frame;
+    const page = { snapshot, bucket: "processing_failures" };
+    const route = ["user", a.session, "rest:listAttention"] as [string, Buffer, string];
+    const list = await callApi<{ data: { rows: Row[] } }>(db.app, route, "api.list_attention", page, { now: AT });
+    const row = list.data.rows.find((one) => one.record_id === item?.obligation_id);
+    // Home says nothing of the content. The page of the event, which needs the right, leads to the choice.
+    expect(row).toMatchObject({
+      title: { neutral_key: "title.health_follow_up" },
+      next_action: { label_key: "action.open_in_health" },
+    });
   });
   it("does not exist for a client without health access", async () => {
     expect(await submit({ policy: "policy-none" }, reader)).toEqual({ outcome: "not_found" });
@@ -226,9 +306,10 @@ describe("an unmarked row behind health content", () => {
         business_date: "2027-02-12",
         zone: "America/Toronto",
         provenance: "operator",
+        certainty: "evidenced",
       },
     ],
-  ])("is refused: %s", async (_name, table, values) => {
+  ])("is refused, or takes the marker: %s", async (_name, table, values) => {
     await put(db.admin, "life.event", {
       ...{ tenant_id: a.tenant, event_id: id("EVENT"), domain: "personal", kind: "policy_renewal", state: "proposed" },
       health_subject_id: a.self,
@@ -240,16 +321,23 @@ describe("an unmarked row behind health content", () => {
       name,
       ["MAIL-HEALTH", "SRC-A-GMAIL", "EVENT"].includes(`${value}`) ? id(`${value}`) : value,
     ]);
-    const insert = (more: [string, unknown][]) => {
+    const insert = async (more: [string, unknown][]) => {
       const all = [["tenant_id", a.tenant], ...row, ...more];
-      const sql = `insert into ${table} (${all.map(([name]) => name)}) values (${all.map((_, n) => `$${n + 1}`)})`;
-      return errorOf(
-        sql,
-        all.map(([, value]) => value),
-      );
+      const sql = `insert into ${table} (${all.map(([name]) => name)}) values (${all.map((_, n) => `$${n + 1}`)})
+        returning health_subject_id`;
+      await db.admin.query("begin");
+      const made = await db.admin
+        .query(
+          sql,
+          all.map(([, value]) => value),
+        )
+        .then(({ rows }) => rows[0].health_subject_id)
+        .catch((error) => error.code);
+      await db.admin.query("rollback");
+      return made;
     };
-    expect(await insert([])).toBe("23514");
-    expect(await insert([["health_subject_id", a.self]])).toBe("no error");
+    expect(await insert([])).toBe(table.startsWith("source.") ? "23514" : a.self);
+    expect(await insert([["health_subject_id", a.self]])).toBe(a.self);
   });
   it("is refused as the event of marked evidence", async () => {
     const values = [a.tenant, id("EVT-RENEWAL-2027"), id("evidence/DOC-HEALTH/1")];

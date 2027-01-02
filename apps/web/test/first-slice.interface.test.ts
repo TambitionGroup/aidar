@@ -25,7 +25,7 @@ import { createSimulatedDrive } from "@aidar/simulators/drive";
 import type { Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { connection, withClient } from "../../../ops/db/src/connect.ts";
-import { AiClient, Browser, placeOf, type Tokens, useStack } from "../../api/test/stack.ts";
+import { AiClient, Browser, listedPerson, placeOf, type Tokens, useStack } from "../../api/test/stack.ts";
 import type { TestWorker } from "../../api/test/worker.ts";
 import { pathOf, settled, tap, textOf, usePhone } from "./phone.ts";
 
@@ -38,7 +38,7 @@ const FAULT = "2027-02-13T11:00:00-05:00";
 const PREDICATE = "weekly_review_day";
 const { queries_brd, side_effects_expected: effects, variants } = northwind();
 const withdrawn = variants.note_revoked_no_independent_support;
-const SUBJECTS = { a: randomUUID(), b: randomUUID() };
+const SUBJECTS = { a: listedPerson().subject, b: listedPerson().subject };
 /** Every word by which the withdrawn note could still be recognized. */
 const TRACE = /Monday|NOTE-NW-0212|revised schedule|Book a room/;
 
@@ -182,6 +182,10 @@ async function noHint(one: Side) {
   for (const [name, args] of calls())
     expect([name, unknown(await tool(one, name, args))]).toEqual([name, await tool(one, name, unknown(args))]);
   const { page, open } = await phone(one.browser, { worker: one.worker });
+  // Today names the last visit of this person from the second one on.
+  await open("/");
+  const visit = async () => (await read(one, "/api/v1/home?device_class=phone"))[1].data.changes?.last_visit_at;
+  await expect.poll(visit).toBeTruthy();
   for (const path of screens()) {
     await open(path);
     const said = await textOf(page);
@@ -371,8 +375,9 @@ describe("the first integrated slice", () => {
     const again = await side(worker, SUBJECTS.a);
     expect((await placeOf(again.browser)).tenant).toBe(place.tenant);
     await noTrace(again);
+    // Its row is on hold by folder rule 16 (A-85): kept as it was, and shown by no reading, as the lines above say.
     expect(await onDatabase(restored, "select state from life.proposal where kind <> 'task_move'")).toEqual([
-      { state: "withdrawn" },
+      { state: "proposed" },
     ]);
     // The job goes on from the state of the copy and registers the new file once.
     drive.put({

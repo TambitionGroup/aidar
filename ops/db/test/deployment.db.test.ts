@@ -102,6 +102,13 @@ describe("the deployment check", () => {
     ],
     ["append-only", "grant update (outcome) on ops.receipt to aidar_app"],
     ["append-only", "grant delete on ops.audit_event to aidar_app"],
+    ["append-only", "grant update (body) on report.brief_section to aidar_app"],
+    ["append-only", "grant update (verification_status) on health.allergies_intolerances to aidar_app"],
+    ["append-only", "grant update (state) on family.family_members to aidar_app"],
+    [
+      "restricting-state",
+      "update ops.export_object set restricting_columns = '{health_subject_id}', reason = 'any' where table_name = 'life.vehicle'::regclass",
+    ],
   ])("%s: %s", async (check, statements) => {
     expect(await defect(statements.replace("%DB%", db.database))).toContain(check);
   });

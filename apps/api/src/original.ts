@@ -1,5 +1,6 @@
 // The page of an original at its provider. The address is made at the moment of opening and is stored nowhere. It
 // carries no credential: the provider asks for its own sign-in.
+
 const PAGES: Record<string, (ref: string) => string> = {
   google_drive: (ref) => `https://drive.google.com/open?id=${ref}`,
   onedrive: (ref) => `https://onedrive.live.com/?id=${ref}`,

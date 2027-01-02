@@ -32,7 +32,7 @@ export async function readCopy(database: string, verifier: Buffer, now: string):
   return withClient(connection("aidar_export", database), async (client) => {
     await client.query("set default_transaction_isolation = 'repeatable read'");
     await client.query("select set_config('aidar_test.now', $1, false)", [now]);
-    return asPrincipal(client, ["export", verifier, "service:export"], async (context) => {
+    const read = async (context: unknown) => {
       if (!context) throw new Error("the export credential was refused");
       const copy: Copy = new Map();
       const tables = await withClient(connection("postgres", database), register);
@@ -45,11 +45,13 @@ export async function readCopy(database: string, verifier: Buffer, now: string):
       }
       const { rows: census } = await client.query("select * from ops.export_census('0')");
       const counted = Object.fromEntries(census.map((one) => [one.table_name, Number(one.row_count)]));
-      const read = Object.fromEntries([...copy].map(([name, rows]) => [name.replaceAll('"', ""), rows.length]));
-      if (JSON.stringify(counted) !== JSON.stringify(read))
-        throw new Error(`the copy differs from the census: ${JSON.stringify({ counted, read })}`);
+      const rowsOf = Object.fromEntries([...copy].map(([name, rows]) => [name.replaceAll('"', ""), rows.length]));
+      if (JSON.stringify(counted) !== JSON.stringify(rowsOf))
+        throw new Error(`the copy differs from the census: ${JSON.stringify({ counted, read: rowsOf })}`);
       return copy;
-    });
+    };
+    // The export is no person and needs no access list.
+    return asPrincipal(client, ["export", verifier, "service:export"], read, "rollback", null);
   });
 }
 
@@ -61,6 +63,9 @@ export const digests = (copy: Copy): Record<string, string> =>
       return [name, `${rows.length} ${createHash("sha256").update(lines.join("\n")).digest("hex")}`];
     }),
   );
+
+/** A lease is in no copy, so a job that had one when the copy was taken waits for its next run. */
+const unleased = (row: Row): Row => (row.state === "leased" ? { ...row, state: "queued" } : row);
 
 /** A database as the migrations leave it, with the rows of the copy. No trigger runs, so no row changes on its way. */
 export async function restore(copy: Copy, label: string): Promise<string> {
@@ -80,7 +85,7 @@ export async function restore(copy: Copy, label: string): Promise<string> {
         `insert into ${name} (${list([...columns, ...filled, "row_xid"])}) overriding system value
          select ${[list(columns), ...filled.map(() => "ext.gen_random_bytes(32)"), "pg_current_xact_id()"].join(", ")}
          from jsonb_populate_recordset(null::${name}, $1::jsonb)`,
-        [JSON.stringify(copy.get(name) ?? [])],
+        [JSON.stringify((copy.get(name) ?? []).map(name === "ops.job" ? unleased : (row) => row))],
       );
     }
     // Because no trigger ran, no reference was checked either.
@@ -111,7 +116,7 @@ const first = (a: string | null, b: string | null) =>
 const both = (a: string[] | null, b: string[] | null) =>
   a === null || b === null ? (a ?? b) : a.filter((one) => b.includes(one));
 /** The narrower of two values of one restricting column (Data Design 14, restriction capture, rule 1). */
-const NARROWER: Record<string, (restored: never, captured: never) => unknown> = {
+export const NARROWER: Record<string, (restored: never, captured: never, row: Row, now: Row) => unknown> = {
   state: (restored: string, captured: string) => (captured === "active" ? restored : captured),
   availability: (restored: string, captured: string) => (captured === "available" ? restored : captured),
   role: (restored: string, captured: string) =>
@@ -127,8 +132,27 @@ const NARROWER: Record<string, (restored: never, captured: never) => unknown> = 
   enabled_types: both,
   fields: both,
   knowledge_enabled: (restored: boolean, captured: boolean) => restored && captured,
+  write_allowed: (restored: boolean, captured: boolean) => restored && captured,
   epoch: (restored: number, captured: number) => Math.max(restored, captured),
   health_subject_id: (restored: string | null, captured: string | null) => captured ?? restored,
+  health_also: (_: null, __: null, row: Row, now: Row) => {
+    const first = now.health_subject_id ?? row.health_subject_id;
+    const all = [row, now].flatMap((x) => [x.health_subject_id, ...((x.health_also as string[] | null) ?? [])]);
+    const others = [...new Set(all)].filter((one) => one !== null && one !== first).sort();
+    return others.length > 0 ? others : null;
+  },
+  suspended: (restored: boolean, captured: boolean) => restored || captured,
+  // An exclusion that the copy still holds stays, and a boundary ends with its folder. Anything else ends at the earlier end.
+  ended_at: (a: string | null, b: string | null, row: Row) =>
+    ["exclude", "selected"].includes(row.kind) ? a : first(a, b),
+  ended_as: (restored: string | null, captured: string | null) => restored ?? captured,
+  dropped_at: first,
+  role_limit: (restored: string | null, captured: string | null) =>
+    [restored, captured].includes("viewer") ? "viewer" : (captured ?? restored),
+  owner_tenant_id: (_: string | null, captured: string | null) => captured, // the holder is who holds it now
+  value: (restored: unknown, captured: unknown) => (captured === false ? false : restored), // a switch. Any other setting stays
+  scope: (restored: unknown) => restored, // identity of a suppression, never changed
+  key: (restored: unknown) => restored,
 };
 
 /** Applies the state of the broken database, read after its last write, to the restored one. Triggers run as always. */
@@ -145,23 +169,28 @@ export async function restrict(database: string, capture: Copy): Promise<string[
         const now = captured.get(id);
         captured.delete(id);
         if (!now) continue;
+        const narrower: Row = {};
         for (const column of restricting) {
           if (JSON.stringify(row[column]) === JSON.stringify(now[column])) continue;
           const rule = NARROWER[column];
           if (!rule) throw new Error(`no rule for ${name}.${column}`);
-          const value = rule(row[column] as never, now[column] as never);
+          const value = rule(row[column] as never, now[column] as never, row, now);
           if (JSON.stringify(value) === JSON.stringify(row[column])) continue;
-          await client.query(
-            `update ${name} set ${pg.escapeIdentifier(column)} = (jsonb_populate_record(null::${name}, $1::jsonb)).${pg.escapeIdentifier(column)}
-             where (${list(key)}) = (select ${list(key)} from jsonb_populate_record(null::${name}, $2::jsonb))`,
-            [JSON.stringify({ [column]: value }), JSON.stringify(row)],
-          );
+          narrower[column] = value;
           changed.push(`${name}.${column}`);
         }
+        const names = Object.keys(narrower);
+        if (names.length === 0) continue;
+        await client.query(
+          `update ${name} set (${list(names)}) = (select ${list(names)} from jsonb_populate_record(null::${name}, $1::jsonb))
+           where (${list(key)}) = (select ${list(key)} from jsonb_populate_record(null::${name}, $2::jsonb))`,
+          [JSON.stringify(narrower), JSON.stringify(row)],
+        );
       }
       // What was forbidden after the copy is added whole. What was allowed after it stays away.
-      if (name !== "knowledge.suppression") continue;
+      if (name !== "knowledge.suppression" && name !== "source.scope_rule") continue;
       for (const row of captured.values()) {
+        if (row.kind === "include" || row.kind === "selected" || row.ended_at) continue;
         await client.query(
           `insert into ${name} (${list(columns)}) select ${list(columns)} from jsonb_populate_record(null::${name}, $1::jsonb)`,
           [JSON.stringify(row)],
@@ -181,6 +210,49 @@ export async function revokeCredentials(database: string, now: string): Promise<
     for (const table of ["access.client_grant", "access.widget_grant", "access.device_binding"])
       await client.query(`update ${table} set revoked_at = coalesce(revoked_at, $1)`, [now]);
     await client.query("update access.tenant set grant_epoch = grant_epoch + 1");
+    await client.query("commit");
+  });
+}
+
+/**
+ * The closures, before anything opens (Data Design 06, What a closure does, points 2 and 7). A workspace whose closure had
+ * begun in the capture gets that request again. It is due at once, so its job erases the workspace by the same order. Any
+ * other open request waits its whole time again, because a cancellation after the copy is not known in every case.
+ */
+export async function resumeClosures(database: string, capture: Copy, now: string): Promise<void> {
+  const requests = capture.get("access.closure_request") ?? [];
+  const begun = requests.filter((row) => row.state === "running" || row.state === "done");
+  const ids = begun.map((row) => row.request_id);
+  await withClient(connection("postgres", database), async (client) => {
+    await client.query("begin");
+    for (const { tenant_id, request_id } of begun) {
+      const other = "tenant_id = $1 and state in ('requested', 'queued')";
+      await client.query(`update ops.job set state = 'done' where ${other} and kind = 'closure' and object_id <> $2`, [
+        ...[tenant_id, request_id],
+      ]);
+      await client.query(`update access.closure_request set state = 'cancelled' where ${other} and request_id <> $2`, [
+        ...[tenant_id, request_id],
+      ]);
+    }
+    await client.query(
+      `insert into access.closure_request (tenant_id, request_id, requested_by, requested_at, cancel_until)
+       select r.tenant_id, r.request_id, r.requested_by, r.requested_at, r.cancel_until
+       from jsonb_populate_recordset(null::access.closure_request, $1::jsonb) r join access.tenant t using (tenant_id)
+       on conflict do nothing`,
+      [JSON.stringify(begun)],
+    );
+    await client.query(
+      `update access.closure_request set cancel_until = $1::timestamptz + access.closure_wait()
+       where state = 'requested' and request_id <> all ($2)`,
+      [now, ids],
+    );
+    await client.query(
+      `insert into ops.job (tenant_id, kind, object_id, account_id, scope, due_at, grant_epoch)
+       select r.tenant_id, 'closure', r.request_id, r.requested_by, '{}', r.cancel_until, t.grant_epoch
+       from access.closure_request r join access.tenant t using (tenant_id)
+       where r.state in ('requested', 'running') and not exists (select 1 from ops.job j
+         where j.tenant_id = r.tenant_id and j.kind = 'closure' and j.object_id = r.request_id and j.state = 'queued')`,
+    );
     await client.query("commit");
   });
 }

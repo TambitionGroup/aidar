@@ -26,6 +26,9 @@ export async function put(admin: pg.ClientBase, table: string, row: Row): Promis
   );
 }
 
+/** The simulated provider where the people of FX-TENANTS have their accounts. */
+export const ISSUER = "https://idp.aidar.test";
+
 export type Actor = { account: string; tenant: string; self: string; session: Buffer; sessionId: string };
 export type Seed = {
   actors: Record<string, Actor>;
@@ -53,6 +56,7 @@ export async function seedTenants(admin: pg.ClientBase): Promise<Seed> {
     };
     actors[workspace.owner] = actor;
     await put(admin, "access.account", { account_id: actor.account });
+    await put(admin, "access.identity", { issuer: ISSUER, subject: workspace.owner, account_id: actor.account });
     await put(admin, "access.tenant", {
       tenant_id: actor.tenant,
       owner_account_id: actor.account,
@@ -94,6 +98,10 @@ export async function seedTenants(admin: pg.ClientBase): Promise<Seed> {
     });
   }
 
+  // Each workspace came with a job that builds its projections. The tests of that job make it themselves, and every other
+  // test claims exactly the jobs that it knows.
+  await admin.query("delete from ops.job where kind = 'rebuild'");
+
   const exportVerifier = verifierOf(randomBytes(32));
   const jobService = verifierOf(randomBytes(32));
   await admin.query(
@@ -117,4 +125,26 @@ export async function grantHealth(
     [owner.tenant, owner.account, grantee.account, subject, purpose],
   );
   return rows[0].grant_id;
+}
+
+/** Another account with a place in the workspace of the owner, and with rights to the health of these persons. */
+export async function seedMember(
+  admin: pg.ClientBase,
+  owner: Actor,
+  rights: Partial<Record<"health.read" | "health.write", string[]>>,
+): Promise<Pick<Actor, "account" | "tenant" | "session">> {
+  const member = { account: randomUUID(), tenant: owner.tenant, session: verifierOf(randomBytes(32)) };
+  const account_id = member.account;
+  await put(admin, "access.account", { account_id });
+  await put(admin, "access.identity", { issuer: ISSUER, subject: account_id, account_id });
+  await put(admin, "access.membership", { tenant_id: owner.tenant, account_id, role: "owner" });
+  await admin.query(
+    `insert into access.session (tenant_id, account_id, verifier, idle_expires_at, absolute_expires_at)
+     values ($1, $2, $3, now() + interval '1 day', now() + interval '1 day')`,
+    [owner.tenant, account_id, member.session],
+  );
+  for (const [purpose, subjects] of Object.entries(rights))
+    for (const subject of subjects)
+      await grantHealth(admin, owner, member as Actor, subject, purpose as "health.read" | "health.write");
+  return member;
 }

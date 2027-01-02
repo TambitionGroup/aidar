@@ -1,53 +1,85 @@
 // Scheduled entry point. It ships in the same release as the fetch handler (Technical Architecture 03).
-import { createNeonDataAccess, type DataAccess, type Operation, type Principal } from "@aidar/data-access";
-import { DriveError, googleDrive } from "./drive.ts";
+import {
+  createNeonDataAccess,
+  type DataAccess,
+  type Operation,
+  type Principal,
+  readAccessList,
+} from "@aidar/data-access";
+import { openDrive } from "./drive.ts";
 import { JOB_OPERATIONS, type Lease } from "./operations.ts";
-import { isActive, readSettings, type SweepEnv, type SweepSettings } from "./settings.ts";
-import { type SweepCalls, sweep } from "./sweep.ts";
+import { type RunCalls, runOnce } from "./run.ts";
+import { isActive, isFirstHour, readSettings, type SweepEnv, type SweepSettings } from "./settings.ts";
+import { type SweepReport, sweep } from "./sweep.ts";
 
-export { JOB_OPERATIONS } from "./operations.ts";
-export type { SweepEnv } from "./settings.ts";
+export { DriveError, type DriveItem, type DriveReader, openDrive, openUploadDrive, type PlacedFile } from "./drive.ts";
+export { JOB_OPERATIONS, type Lease } from "./operations.ts";
+export { isSimulator, type SweepEnv } from "./settings.ts";
 
 const LEASE_SECONDS = 300;
 const digest = async (bytes: BufferSource) => new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
 
-function callsOf(data: DataAccess, { credential, drive }: SweepSettings): SweepCalls {
+/** What a job may ask of the database, each call with its own lease. */
+function jobCalls(data: DataAccess, drive: string | null): Omit<RunCalls, "expire" | "claim"> {
   const asJob = async <Args, Result>(
     job: Lease,
     operation: Operation<Args, Result, "principal">,
     args: Args,
   ): Promise<Result> => {
     const secret = Uint8Array.from(job.lease_secret.match(/../g) ?? [], (pair) => Number.parseInt(pair, 16));
-    const principal: Principal = { kind: "job", verifier: await digest(secret), route: "job:drive_sweep" };
+    const principal: Principal = { kind: "job", verifier: await digest(secret), route: `job:${job.kind}` };
     return (await data.call(principal, operation, args)).result;
   };
   return {
-    claim: async (limit) => {
-      const verifier = await digest(new TextEncoder().encode(credential));
-      const service: Principal = { kind: "job_service", verifier, route: "service:claim_jobs" };
-      return (await data.call(service, JOB_OPERATIONS.claimJobs, { limit, lease_seconds: LEASE_SECONDS })).result.jobs;
-    },
+    close: (job) => asJob(job, JOB_OPERATIONS.runClosure, {}),
+    rebuild: (job, last) => asJob(job, JOB_OPERATIONS.rebuild, { last }),
+    release: async (job, error) => void (await asJob(job, JOB_OPERATIONS.releaseJob, { error })),
     begin: (job) => asJob(job, JOB_OPERATIONS.beginSweep, {}),
-    readPage: ({ provider, root_item_ref }, cursor) => {
-      // Only one reader is built, and only against a simulator. Any other drive stays visible as a gap.
-      if (drive === null || provider !== "google_drive") throw new DriveError("not_connected");
-      return googleDrive((url, init) => fetch(url, init), drive, "simulated").readPage(root_item_ref, cursor);
-    },
+    open: (scan) => openDrive(drive, scan),
     record: (job, page) => asJob(job, JOB_OPERATIONS.recordPage, page),
-    pause: async (job, error) => void (await asJob(job, JOB_OPERATIONS.pauseSweep, { error })),
+    answer: (job, answers) => asJob(job, JOB_OPERATIONS.recordAnswers, { answers }),
+    resume: async (job, path) => void (await asJob(job, JOB_OPERATIONS.resumeSweep, { path })),
+    stop: async (job, args) => void (await asJob(job, JOB_OPERATIONS.stopSweep, args)),
+    pause: async (job, error, untouched = false) =>
+      void (await asJob(job, JOB_OPERATIONS.pauseSweep, { error, untouched })),
   };
 }
+
+function callsOf(data: DataAccess, { credential, drive }: SweepSettings): RunCalls {
+  const asService = async <Args, Result>(
+    route: string,
+    operation: Operation<Args, Result, "principal">,
+    args: Args,
+  ): Promise<Result> => {
+    const verifier = await digest(new TextEncoder().encode(credential));
+    return (await data.call({ kind: "job_service", verifier, route }, operation, args)).result;
+  };
+  return {
+    ...jobCalls(data, drive),
+    expire: () => asService("service:expire", JOB_OPERATIONS.expireRows, {}),
+    claim: async (limit) =>
+      (await asService("service:claim_jobs", JOB_OPERATIONS.claimJobs, { limit, lease_seconds: LEASE_SECONDS })).jobs,
+  };
+}
+
+/** Reads one folder inside the request of a person who holds the lease of its sweep. What is left follows with the schedule. */
+export const sweepOne = (data: DataAccess, drive: string | null, job: Lease): Promise<SweepReport> =>
+  sweep({ ...jobCalls(data, drive), claim: async () => [job] });
 
 export async function scheduled(event: { scheduledTime: number }, env: SweepEnv): Promise<void> {
   try {
     const settings = readSettings(env);
-    if (!settings || !isActive(new Date(event.scheduledTime), settings.zones)) return;
-    const report = await sweep(callsOf(createNeonDataAccess(settings.database), settings));
-    if (report.failed) console.warn(JSON.stringify({ sweep: report }));
+    const at = new Date(event.scheduledTime);
+    if (!settings || !isActive(at, settings.zones)) return;
+    const { digests: allowed } = await readAccessList(env.ALLOWED_USERS);
+    const calls = callsOf(createNeonDataAccess(settings.database, { allowed }), settings);
+    const report = await runOnce(calls, isFirstHour(at, settings.zones));
+    const { failed, waiting, sweep } = report;
+    if (failed || waiting || sweep.failed || sweep.stopped) console.warn(JSON.stringify({ run: report }));
   } catch (error) {
     const { kind, message } = error as Error & { kind?: string };
     console.error(
-      JSON.stringify({ failure: "sweep", reason: kind ?? (/^AIDAR_[A-Z_]+$/.test(message) ? message : null) }),
+      JSON.stringify({ failure: "run", reason: kind ?? (/^AIDAR_[A-Z_]+$/.test(message) ? message : null) }),
     );
   }
 }

@@ -79,3 +79,24 @@ describe("signed values", () => {
     expect(await vault.open("connection", sealed, at)).toBeNull();
   });
 });
+
+describe("a secret that the database keeps", () => {
+  const address = "https://drive.aidar.test/upload/drive/v3/files?upload_id=1";
+  it("is read back for the row that it was written for, and no two writes look alike", async () => {
+    const [one, two] = [await vault.encrypt("upload:1", address), await vault.encrypt("upload:1", address)];
+    expect(await vault.decrypt("upload:1", one)).toBe(address);
+    expect(Buffer.from(one).equals(Buffer.from(two))).toBe(false);
+    expect(Buffer.from(one).includes("upload_id")).toBe(false);
+  });
+  it("opens for no other row, key or deployment, and not when a byte was changed", async () => {
+    const kept = await vault.encrypt("upload:1", address);
+    const others = [
+      await createVault(randomBytes(32).toString("base64url"), "https://aidar.test"),
+      await createVault(key, "https://other.test"),
+    ];
+    for (const other of others) await expect(other.decrypt("upload:1", kept)).rejects.toThrow();
+    await expect(vault.decrypt("upload:2", kept)).rejects.toThrow();
+    const changed = Uint8Array.from(kept, (byte, i) => (i === kept.length - 1 ? byte ^ 1 : byte));
+    await expect(vault.decrypt("upload:1", changed)).rejects.toThrow();
+  });
+});

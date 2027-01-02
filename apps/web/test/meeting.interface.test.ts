@@ -297,6 +297,28 @@ describe("the claims after the meeting", () => {
     expect(text).toContain("Tuesday");
     expect((await historyOf(a)).data.value.text).toBe("Tuesday");
   });
+  it("show how the claim stands when the service no longer takes the answer", async () => {
+    const act = a.claim("CLAIM-ACT-2");
+    const { page, context } = await screen();
+    await press(page, act, "Accept as mine");
+    // A copy from before the way back ended: the version is right and the answer is no longer allowed.
+    const reads = "**/api/v1/meetings/claims?*";
+    await context.route(reads, async (route) => {
+      const { pathname, search } = new URL(route.request().url());
+      const json = await ask(a.browser, pathname + search);
+      for (const claim of json.data.claims) if (claim.claim_id === act) claim.undo_available = true;
+      await route.fulfill({ json });
+    });
+    await page.reload();
+    await card(page, act).getByRole("button", { name: "Undo" }).waitFor();
+    await context.unroute(reads);
+    await press(page, act, "Undo");
+    const text = await card(page, act).innerText();
+    expect(text).toContain(
+      "Your answer was not recorded. This claim changed in the meantime and is shown as it stands.",
+    );
+    expect(await card(page, act).getByRole("button", { name: "Undo" }).count()).toBe(0);
+  });
   it("offer no answer without a connection", async () => {
     const { page, context } = await screen();
     await context.setOffline(true);
@@ -344,6 +366,8 @@ describe("the page and the history after the correction", () => {
       "Source confirmed",
     ]);
     expect(await textOf(page)).toContain("Move the weekly review series to Mondays from 2027-02-15");
+    const proposed = page.getByRole("link", { name: /^Move the weekly review series/ });
+    expect(await proposed.getAttribute("href")).toMatch(/^\/proposals\/[0-9a-f-]{36}$/);
   });
   it.each(northwind().queries_brd)("answer $effective_at as known at $known_at: $expected_answer", async (query) => {
     const { page, open } = await phone(a.browser);
@@ -423,6 +447,8 @@ describe("the page and the history after the correction", () => {
     ["larger", 1.5, "en-CA"],
     ["double", 2, "en-CA"],
     ["double", 2, "zh-CN"],
+    ["largest", 3.1, "en-CA"],
+    ["largest", 3.1, "zh-CN"],
   ])("are accessible at the %s type size (%f, %s)", async (_name, type, locale) => {
     const look = { type, locale, ...(type > 1 && { face: "DejaVu Sans" }) };
     const { page, open } = await phone(a.browser, { ...look, chosen: locale === "zh-CN" ? locale : "en" });

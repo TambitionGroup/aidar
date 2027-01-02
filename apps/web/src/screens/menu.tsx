@@ -1,0 +1,118 @@
+// SCR-MENU, the two areas that are lists of surfaces, and the page that stands in for a surface of a later step.
+import { AccountPanel } from "../account.tsx";
+import { Icon, type IconName } from "../icons.tsx";
+import { Link, Name, Panel, Screen, SubHeader, useApp } from "../parts.tsx";
+import { type Hub, type Later, servicePath } from "../route.ts";
+import type { Copy } from "../store.ts";
+import { ENTRIES, HEALTH, KNOWLEDGE, SERVICE_ICONS, SURFACES, type SurfaceName } from "../surfaces.ts";
+
+type RowProps = { to: string; icon: IconName; title: string; about?: string; built?: boolean | undefined };
+function SurfaceRow({ to, icon, title, about, built = false }: RowProps) {
+  const { t } = useApp().text;
+  return (
+    <li>
+      <Link className="row middle" to={to}>
+        <span className="row-icon">
+          <Icon name={icon} />
+        </span>
+        <span className="row-body">
+          <strong>
+            <Name>{title}</Name>
+          </strong>
+          {about && <span className="sub">{about}</span>}
+        </span>
+        {!built && <span className="soon">{t("later")}</span>}
+        <Icon name="chevron" />
+      </Link>
+    </li>
+  );
+}
+type SurfacesProps = { title: string; names: readonly SurfaceName[]; brief?: boolean };
+function Surfaces({ title, names, brief = false }: SurfacesProps) {
+  const { t } = useApp().text;
+  return (
+    <section className="panel list" aria-label={title}>
+      <ul>
+        {names.map((name) => {
+          const { path, icon, built } = SURFACES[name];
+          return (
+            <SurfaceRow
+              key={name}
+              {...{ icon, built }}
+              to={path}
+              title={t(`s_${name}`)}
+              {...(!brief && { about: t(`about_${name}`) })}
+            />
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+export function Menu({ copy: { home } }: { copy: Copy }) {
+  const { store, state, text } = useApp();
+  const { t } = text;
+  const sub = t("menu_sub", { count: SERVICE_ICONS.length, scope: text.word(home.data.header.scope_key) });
+  return (
+    <Screen tab="/menu" header={<SubHeader title={t("menu")} sub={sub} />}>
+      <AccountPanel />
+      <section className="panel list" aria-label={t("services")}>
+        <ul>
+          {SERVICE_ICONS.map((icon, at) => {
+            const { name, about } = text.serviceAt(at + 1);
+            return <SurfaceRow key={name} to={servicePath(at + 1)} title={name} {...{ icon, about }} />;
+          })}
+        </ul>
+      </section>
+      <Surfaces title={t("more_parts")} names={ENTRIES} brief />
+      <button type="button" className="button" onClick={store.refresh} disabled={state.checking}>
+        {t("refresh")}
+      </button>
+    </Screen>
+  );
+}
+
+const HUBS = { knowledge: KNOWLEDGE, health: HEALTH };
+export function HubPage({ hub }: { hub: Hub }) {
+  const { t } = useApp().text;
+  return (
+    <Screen tab={`/${hub}`} header={<SubHeader title={t(hub)} sub={t(`${hub}_sub`)} />}>
+      <Surfaces title={t(hub)} names={HUBS[hub]} />
+    </Screen>
+  );
+}
+
+/** Says what will stand here, and that nothing is held back in the meantime. */
+function NotBuilt({ title, about, tab, back }: Record<"title" | "about" | "tab" | "back", string>) {
+  const { text } = useApp();
+  const { t } = text;
+  return (
+    <Screen tab={tab} header={<SubHeader title={title} back={back} />}>
+      <Panel title={t("later_title")}>
+        <p>{about}</p>
+        <p className="muted">{t("later_body")}</p>
+        <div className="actions">
+          <Link className="button" to="/">
+            {t("to_today")}
+          </Link>
+        </div>
+      </Panel>
+    </Screen>
+  );
+}
+
+export function ServicePage({ number }: { number: number }) {
+  const { name, about } = useApp().text.serviceAt(number);
+  return <NotBuilt title={name} about={about} tab="/menu" back="/menu" />;
+}
+
+const areaOf = (surface: Later): string => {
+  for (const [hub, names] of Object.entries(HUBS)) if (names.some((name) => name === surface)) return `/${hub}`;
+  return surface === "search" ? "/" : "/menu";
+};
+export function LaterPage({ surface }: { surface: Later }) {
+  const { t } = useApp().text;
+  const tab = areaOf(surface);
+  return <NotBuilt title={t(`s_${surface}`)} about={t(`about_${surface}`)} tab={tab} back={tab} />;
+}

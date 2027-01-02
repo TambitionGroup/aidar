@@ -16,11 +16,13 @@ describeConformance("Neon adapter, managed test project", async () => {
   const migrator = new pg.Client({ connectionString: need("AIDAR_NEON_TEST_MIGRATOR_URL") });
   await migrator.connect();
   const users = await installConformance(migrator).finally(() => migrator.end());
+  const allowed = users.map((user) => user.entry);
   const nowhere = new URL(app);
   return {
-    data: createNeonDataAccess(app),
-    impatient: createNeonDataAccess(app, { statementTimeoutMs: 300 }),
+    data: createNeonDataAccess(app, { allowed }),
+    impatient: createNeonDataAccess(app, { allowed, statementTimeoutMs: 300 }),
     unreachable: createNeonDataAccess(nowhere.href, { endpoint: "https://127.0.0.1:9/sql" }),
+    closed: createNeonDataAccess(app),
     users,
   };
 });

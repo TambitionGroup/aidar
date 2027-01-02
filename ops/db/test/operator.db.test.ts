@@ -1,10 +1,12 @@
 // W-03: the run protocol of an external operator (External Operator Contracts 02 and 03, Data Design 08 "Who writes a
 // coverage row", 09 "Refused writes"): context, submission, coverage, closing, and the receipt of each.
 import { createHash, randomUUID } from "node:crypto";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { emptyList } from "./calendar-run.ts";
+import { proposalRows } from "./proposal-calls.ts";
 import { type Actor, idOf } from "./seed.ts";
 import { type Places, seedSources } from "./slice-seed.ts";
-import { callApi, connectClient, keepSessions, useDatabase } from "./suite.ts";
+import { callApi, connectClient, everybody, keepSessions, useDatabase } from "./suite.ts";
 
 const db = useDatabase("operator");
 const AT = "2027-02-12T09:10:00-05:00"; // inside the 09:00 slot
@@ -57,7 +59,7 @@ const messageReport = (message_ref: string | null, outcome: string, change: Repo
     source_alias: GMAIL,
     trigger: { event_ref: `n-${message_ref}` },
     interval: null,
-    report: { mode: "message", message_ref },
+    report: { mode: "message", message_ref, attempt: 1 },
     outcome,
     ...change,
   });
@@ -228,7 +230,7 @@ describe("report_coverage", () => {
       "a range without position after a hole in time",
       { interval: { start: "2027-02-12T09:06:00-05:00", end: "2027-02-12T09:07:00-05:00" } },
     ],
-    ["a single message", { report: { mode: "message", message_ref: "m-1" }, interval: null }],
+    ["a single message", { report: { mode: "message", message_ref: "m-1", attempt: 1 }, interval: null }],
   ])("does not advance it with %s", async (_name, change: Report) => {
     const before = await coverage("SRC-A-OUTLOOK");
     const { data } = await report({ read_at: "2027-02-12T09:07:00-05:00", ...change });
@@ -275,7 +277,7 @@ describe("report_coverage", () => {
     ["a completed range without its interval", { interval: null }, ["interval"]],
     [
       "a completed message nobody identified",
-      { report: { mode: "message", message_ref: null } },
+      { report: { mode: "message", message_ref: null, attempt: 1 } },
       ["report", "message_ref"],
     ],
     ["a drive, which Aidar reads itself", { source_alias: "Google Drive • Household" }, ["source_alias"]],
@@ -305,9 +307,10 @@ describe("report_coverage for single messages of an event source", () => {
     ]);
   });
   it("counts a notification that names no message, and a person can close its line", async () => {
-    const input = messageReport(null, "held", { trigger: { event_ref: "n-7" } });
+    const report = { mode: "message", trigger_ref: "n-7" };
+    const input = messageReport(null, "held", { trigger: { event_ref: "n-7" }, report });
     expect((await write(operator, "report_coverage", input)).data.open_failures).toBe(2);
-    const line = (await failures()).find((row) => row.source_ref === "n-7");
+    const line = (await failures()).find((row) => row.source_ref === null);
     const args = {
       ...{ request_key: randomUUID(), fingerprint: "00".repeat(32), id: line?.exception_id },
       ...{ expected_version: line?.row_version, reason: "handled_elsewhere" },
@@ -323,7 +326,10 @@ describe("report_coverage for single messages of an event source", () => {
     const input = messageReport("m-c2", "failed");
     await client.query("begin");
     await client.query("select set_config('aidar_test.now', $1, true)", [AT]);
-    await client.query("select access.begin_request('client', $1, 'mcp:report_coverage')", [operator]);
+    await client.query("select access.begin_request('client', $1, 'mcp:report_coverage', $2)", [
+      operator,
+      await everybody(),
+    ]);
     const args = { request_key: input.request_key, fingerprint: "11".repeat(32), input };
     await client.query("select api.report_coverage($1::jsonb)", [JSON.stringify(args)]);
     const closing = db.admin.query(
@@ -359,12 +365,33 @@ describe("close_run", () => {
       ...{ folder_class, outcome, read_at: "2027-02-12T08:03:00-05:00" },
       trigger: { slot: { local_date: "2027-02-12", local_time: "08:00" } },
       interval: { start: "2027-02-11T22:00:00-05:00", end: "2027-02-12T08:03:00-05:00" },
+      report: { mode: "range", start_position: null, end_position: "p-1" },
     });
 
+  const calendar0800 = (change: object = {}) => {
+    const input = emptyList(id("SRC-A-CAL"), "2027-02-12", "08");
+    return { ...input, report: { ...input.report, last: { ...input.report.last, ...change } } };
+  };
+
+  it("writes down which appointment ended without a confirmation, under its own receipt", async () => {
+    const person = db.seed.actors["U-A1"] as Actor;
+    const proposal_id = await proposalRows(db.admin, person).proposal({
+      ...{ kind: "appointment", title: "Dentist", expires_at: "2027-02-11T09:00:00-05:00" },
+    });
+    const closed = await write(operator, "close_run", run({ local_date: "2027-02-11", local_time: "22:00" }));
+    expect(closed.outcome).toBe("committed");
+    const { rows } = await db.admin.query(
+      `select p.state, d.decision, d.actor_kind, d.receipt_id, (select count(*)::integer from report.daily_log l where l.object_id = p.proposal_id) as lines
+       from life.proposal p join life.proposal_decision d using (tenant_id, proposal_id) where p.proposal_id = $1`,
+      [proposal_id],
+    );
+    expect(rows).toEqual([
+      { ...{ state: "dropped", decision: "drop", actor_kind: "client" }, receipt_id: closed.data.receipt_id, lines: 1 },
+    ]);
+  });
   it("closes a slot once, and only without gaps when every folder of the slot was read", async () => {
     for (const folder of ["inbox", "sent", "junk"]) await write(operator, "report_coverage", at0800(folder));
-    const calendar = { ...at0800("calendar"), source_alias: "Outlook calendar • Personal primary" };
-    await write(operator, "report_coverage", calendar);
+    await write(operator, "report_calendar", calendar0800());
     const input = run();
     const first = await write(operator, "close_run", input);
     expect([first.outcome, first.data.state]).toEqual(["committed", "closed"]);
@@ -381,6 +408,154 @@ describe("close_run", () => {
   it("closes the 09:00 slot with gaps, because one folder failed and one was never read", async () => {
     const { data } = await write(operator, "close_run", run({ local_time: "09:00" }));
     expect(data.state).toBe("closed_with_gaps");
+  });
+  describe("with a calendar that belongs to the health record of one person", () => {
+    const CALENDAR = "Outlook calendar • Personal primary";
+    let outsider: Buffer; // reads mail, and may not know that this calendar exists
+    let nurse: Buffer; // may read and write for that person
+    beforeAll(async () => {
+      const person = db.seed.subjects["S-A3"] as string;
+      await db.admin.query("update source.connection set health_subject_id = $1 where connection_id = $2", [
+        person,
+        id("SRC-A-CAL"),
+      ]);
+      outsider = await connectClient(db.admin, a, ["aidar.context", "aidar.events.write"]);
+      const scopes = ["aidar.context", "aidar.events.write", "aidar.health.read", "aidar.health.write"];
+      nurse = await connectClient(db.admin, a, scopes, { read: [person], add: [person] });
+    });
+    afterAll(async () => {
+      await db.admin.query("update source.connection set health_subject_id = null where connection_id = any ($1)", [
+        [id("SRC-A-CAL"), id("SRC-A-GMAIL")],
+      ]);
+      await makeWriter(operator);
+    });
+    const makeWriter = (verifier: Buffer) =>
+      db.admin.query(
+        `update access.writer_role set client_grant_id = (select client_grant_id from access.client_token where verifier = $1)
+         where tenant_id = $2 and function in ('mail_event', 'mail_slot')`,
+        [verifier, a.tenant],
+      );
+    /** The slot starts anew: no run of it, and every folder of it read until the evening before. */
+    async function fresh(verifier: Buffer) {
+      await makeWriter(verifier);
+      await db.admin.query("delete from ops.run where slot_local_time = '08:00'");
+      await db.admin.query(
+        `update source.coverage set verified_through = '2027-02-11T22:00:00-05:00', range_marker = case folder_class when 'calendar' then 'c-0' end,
+           last_outcome = 'completed', last_outcome_at = '2027-02-11T22:00:00-05:00', slot_outcome = 'completed',
+           slot_outcome_at = '2027-02-11T22:00:00-05:00', listing = null where connection_id = any ($1)`,
+        [[id("SRC-A-OUTLOOK"), id("SRC-A-CAL")]],
+      );
+    }
+    const mail = async (verifier: Buffer) => {
+      for (const folder of ["inbox", "sent", "junk"]) await write(verifier, "report_coverage", at0800(folder));
+    };
+    const calendar = (verifier: Buffer) => write(verifier, "report_calendar", calendar0800());
+    const unread = (verifier: Buffer) =>
+      write(verifier, "report_coverage", { ...at0800("calendar", "failed"), source_alias: CALENDAR, interval: null });
+    const closing = async (verifier: Buffer) => (await write(verifier, "close_run", run())).data.state;
+
+    it("never answers closed when that calendar was not read, also to a client that does not see it", async () => {
+      for (const verifier of [outsider, nurse]) {
+        await fresh(verifier);
+        await mail(verifier);
+        expect(await closing(verifier)).toBe("closed_with_gaps");
+      }
+    });
+    it("answers closed when that calendar was read too, and keeps no trace of it in the run", async () => {
+      await fresh(nurse);
+      await mail(nurse);
+      expect((await calendar(nurse)).outcome).toBe("committed");
+      expect(await closing(nurse)).toBe("closed");
+      const { rows } = await db.admin.query("select coverage from ops.run where slot_local_time = '08:00'");
+      expect(Object.keys(rows[0].coverage)).toHaveLength(3);
+    });
+    it("answers closed with gaps when the reading of that calendar failed", async () => {
+      await fresh(nurse);
+      await mail(nurse);
+      expect((await unread(nurse)).outcome).toBe("committed");
+      expect(await closing(nurse)).toBe("closed_with_gaps");
+    });
+    it("answers closed with gaps when a later reading of that calendar failed", async () => {
+      await fresh(nurse);
+      await mail(nurse);
+      await calendar(nurse);
+      await db.admin.query(
+        `update source.coverage set slot_outcome = 'failed', slot_outcome_at = slot_outcome_at + interval '1 minute'
+         where connection_id = $1 and folder_class = 'calendar'`,
+        [id("SRC-A-CAL")],
+      );
+      expect(await closing(nurse)).toBe("closed_with_gaps");
+    });
+    it("asks the run itself about a folder without a health marker, not the last state of the folder", async () => {
+      await fresh(nurse);
+      await mail(nurse);
+      await calendar(nurse);
+      const { rowCount } = await db.admin.query(
+        "update ops.run set coverage = coverage - ($1 || '/junk') where slot_local_time = '08:00' and coverage ? ($1 || '/junk')",
+        [id("SRC-A-OUTLOOK")],
+      );
+      expect(rowCount).toBe(1);
+      expect(await closing(nurse)).toBe("closed_with_gaps");
+    });
+    it("counts a message of a health mailbox that was not read", async () => {
+      await makeWriter(outsider);
+      const event = () => run({ kind: "mail_event", local_time: null });
+      await db.admin.query("delete from ops.run where kind = 'mail_event'");
+      await db.admin.query("update source.coverage set open_failures = 0 where mode = 'event'");
+      await db.admin.query("update source.connection set health_subject_id = $1 where connection_id = $2", [
+        db.seed.subjects["S-A3"],
+        id("SRC-A-GMAIL"),
+      ]);
+      await db.admin.query(
+        "update source.coverage set open_failures = 1 where connection_id = $1 and folder_class = 'inbox'",
+        [id("SRC-A-GMAIL")],
+      );
+      expect((await write(outsider, "close_run", event())).data.state).toBe("closed_with_gaps");
+      await db.admin.query("delete from ops.run where kind = 'mail_event'");
+      await db.admin.query("update source.coverage set open_failures = 0 where mode = 'event'");
+      expect((await write(outsider, "close_run", event())).data.state).toBe("closed");
+    });
+  });
+  it("asks nothing about a source that the same account has in another workspace", async () => {
+    await db.admin.query("delete from ops.run where slot_local_time = '08:00'");
+    await db.admin.query("update source.coverage set listing = null where folder_class = 'calendar'");
+    const b = db.seed.actors["U-B1"] as Actor;
+    await db.admin.query("begin");
+    await db.admin.query("set local session_replication_role = replica"); // the account is no member there
+    for (const [table, key] of [
+      ["source.connection", "owner_account_id"],
+      ["source.coverage", ""],
+    ] as const) {
+      const { rows } = await db.admin.query(`select to_jsonb(x) as row from ${table} x where connection_id = $1`, [
+        id("SRC-A-OUTLOOK"),
+      ]);
+      for (const { row } of rows) {
+        const other = { ...row, tenant_id: b.tenant, connection_id: idOf(b.tenant, "elsewhere") };
+        if (key) expect(other[key]).toBe(a.account);
+        else other.verified_through = null;
+        await db.admin.query(`insert into ${table} select * from jsonb_populate_record(null::${table}, $1::jsonb)`, [
+          JSON.stringify(other),
+        ]);
+      }
+    }
+    await db.admin.query("commit");
+    for (const folder of ["inbox", "sent", "junk"]) await write(operator, "report_coverage", at0800(folder));
+    await write(operator, "report_calendar", calendar0800());
+    const { data } = await write(operator, "close_run", run());
+    for (const table of ["source.coverage", "source.connection"])
+      await db.admin.query(`delete from ${table} where connection_id = $1`, [idOf(b.tenant, "elsewhere")]);
+    expect(data.state).toBe("closed");
+  });
+  it("closes a slot with gaps when the last range left a hole before it", async () => {
+    await db.admin.query("delete from ops.run where slot_local_time = '08:00'");
+    await db.admin.query("update source.coverage set listing = null where folder_class = 'calendar'");
+    for (const folder of ["inbox", "sent", "junk"]) await write(operator, "report_coverage", at0800(folder));
+    await write(operator, "report_calendar", calendar0800());
+    await db.admin.query(
+      "update source.coverage set verified_through = '2027-02-12T07:00:00-05:00' where connection_id = $1 and folder_class = 'junk'",
+      [id("SRC-A-OUTLOOK")],
+    );
+    expect((await write(operator, "close_run", run())).data.state).toBe("closed_with_gaps");
   });
   it("closes a brief with gaps as long as Aidar holds no edition", async () => {
     const stamp = "2027-02-12T06:05:00-05:00";

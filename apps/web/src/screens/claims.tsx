@@ -1,12 +1,13 @@
 // SCR-CLAIMS: each statement that was found in a meeting note gets one answer of the person (UX 17.2). Nothing becomes
 // knowledge, a record or a proposal before that answer.
-import { type FormEvent, type ReactNode, useId, useState } from "react";
+import { type FormEvent, type ReactNode, useState } from "react";
 import type { FailureCode } from "../api.ts";
 import { addDays } from "../format.ts";
 import { Icon } from "../icons.tsx";
 import { useSay } from "../lines.tsx";
 import { Chip, Link, Note, Panel, Table, type Tone, useAnswer, useApp } from "../parts.tsx";
 import { briefPath, historyPath } from "../route.ts";
+import { Field, useUnsent } from "../sheet.tsx";
 import type { Question } from "../store.ts";
 import type { Claim, ClaimReceipt, Claims, ReviewClaimInput } from "../types.ts";
 import { Answered } from "./answered.tsx";
@@ -66,23 +67,6 @@ function StateChip({ claim }: { claim: Claim }) {
   return <Chip tone="pending">{t("pending")}</Chip>;
 }
 
-type FieldProps = {
-  label: string;
-  type?: "text" | "date";
-  value: string;
-  onChange: (value: string) => void;
-  min?: string;
-};
-function Field({ label, type = "text", value, onChange, min }: FieldProps) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <input id={id} type={type} value={value} min={min} onChange={({ target }) => onChange(target.value)} />
-    </div>
-  );
-}
-
 type Change = NonNullable<ReviewClaimInput["change_kind"]>;
 type Problem = { failure: FailureCode | "choose" | "empty"; now?: unknown; version: number };
 type CardProps = { claim: Claim; shown: Question; onDone: (receipt: ClaimReceipt) => void };
@@ -102,6 +86,8 @@ function Card({ claim, shown, onDone }: CardProps) {
   const [review, setReview] = useState(addDays(place.today, 7));
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
+  const changed = words !== known || owner !== (claim.owner ?? "") || due !== (claim.due_on ?? "");
+  useUnsent(claim.state === "proposed" && open === "correct" && changed);
   const blocked = !state.online || busy;
   const pending = claim.state === "proposed";
   // A correction goes back to the day that the note names. A later change begins on the day it was learned.
@@ -126,7 +112,8 @@ function Card({ claim, shown, onDone }: CardProps) {
     if (!sent) return;
     if ("failure" in sent)
       return setProblem({ failure: sent.failure, now: sent.current.fact_value, version: row_version });
-    setOpen(null);
+    // Only the form that was sent is done. One that was opened meanwhile stays.
+    setOpen((now) => (now === open ? null : now));
     onDone(sent.value);
   }
   function save(event: FormEvent) {
@@ -253,6 +240,7 @@ function Card({ claim, shown, onDone }: CardProps) {
                 : t("not_recorded_answer")}
             {alert.failure === "STALE_VERSION" &&
               ` ${typeof alert.now === "string" ? t("changed_to", { value: alert.now }) : t("answered_elsewhere")}`}
+            {alert.failure === "INVALID" && ` ${t("changed_since")}`}
           </span>
           {uncertain && (
             <button type="button" className="button small" onClick={() => store.open(shown)}>
