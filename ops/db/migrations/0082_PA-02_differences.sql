@@ -250,9 +250,17 @@ begin
     'answered_on', ((d ->> 'answered_at')::timestamptz at time zone access.ctx_zone())::date, 'provider_does', case when d ->> 'state' <> 'on_the_way' then d -> 'does' end, 'fields', v_fields, 'answers', d -> 'answers');
 end $$;
 
-create function life.differences(p_event uuid) returns jsonb language sql stable set search_path = pg_catalog, life, pg_temp as $$
+create index event_for_item on life.event (tenant_id, for_item_id) where for_item_id is not null;
+-- The events whose differences the page of an event or of an open item shows. An approval can have made an event of its own for an item.
+create function life.page_events(p_id uuid) returns setof uuid language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  with item as (select o.obligation_id, o.event_id from life.item o where o.obligation_id in (p_id, (select e.for_item_id from life.event e where e.event_id = p_id)) or o.event_id = p_id)
+  select e.event_id from life.event e where e.event_id = p_id
+  union select i.event_id from item i where i.event_id is not null
+  union select e.event_id from life.event e join item i on e.for_item_id = i.obligation_id
+$$;
+create function life.differences(p_id uuid) returns jsonb language sql stable set search_path = pg_catalog, life, pg_temp as $$
   select coalesce(jsonb_agg(life.show_difference(t, x.d) order by t.purpose, t.recorded_at, t.external_target_id), '[]')
-  from life.external_target t cross join lateral (select life.compare(t) as d offset 0) x where t.event_id = p_event and t.state = 'active' and x.d is not null
+  from life.external_target t cross join lateral (select life.compare(t) as d offset 0) x where t.event_id in (select life.page_events(p_id)) and t.state = 'active' and x.d is not null
 $$;
 
 ------------------------------------------------------------------------------------------------------------------------
@@ -450,7 +458,7 @@ begin
   if v_answer ? 'conflict' then return '{"outcome": "conflict_key"}'; end if;
   if v_answer is not null then return jsonb_set(v_answer, '{data}', life.difference_answer(v_answer -> 'data')); end if;
   select * into t from life.external_target x where x.external_target_id::text = p ->> 'target' and x.state = 'active'
-    and p ->> 'id' in (select x.event_id::text union all select e.for_item_id::text from life.event e where e.event_id = x.event_id union all select o.obligation_id::text from life.item o where o.event_id = x.event_id);
+    and x.event_id in (select life.page_events((p ->> 'id')::uuid));
   if not found or not exists (select 1 from life.event e where e.event_id = t.event_id) then return '{"outcome": "not_found"}'; end if;
   if not life.lock_event(t.event_id) then return ops.not_changeable(c_operation, 'event'); end if;
   select * into strict t from life.external_target x where x.external_target_id = t.external_target_id;
@@ -508,7 +516,7 @@ begin$q$, $q$  v_data jsonb;
   v_two  jsonb;
 begin$q$);
 select ops.swap_text('api.get_event(jsonb)', $q$  v_id := coalesce((select e.for_item_id from life.event e where e.event_id = v_id), v_id);
-$q$, $q$  if access.ctx_kind() = 'user' then v_two := life.differences(coalesce((select e.event_id from life.event e where e.event_id = v_id), (select o.event_id from life.item o where o.obligation_id = v_id))); end if;
+$q$, $q$  if access.ctx_kind() = 'user' then v_two := life.differences(v_id); end if;
   v_id := coalesce((select e.for_item_id from life.event e where e.event_id = v_id), v_id);
 $q$);
 select ops.swap_text('api.get_event(jsonb)', $q$  if v_data is null then return '{"outcome": "not_found"}'; end if;
@@ -521,7 +529,7 @@ grant execute on function api.answer_difference(jsonb) to aidar_app;
 do $$
 declare f text;
 begin
-  foreach f in array '{seen,is_carried,compare,shown_part,state_word,part_start,show_difference,differences,lock_event,close_answered,send_ours,take_theirs,settle_difference,difference_answer,page_knows,leaves_open}'::text[] loop
+  foreach f in array '{seen,is_carried,compare,shown_part,state_word,part_start,show_difference,page_events,differences,lock_event,close_answered,send_ours,take_theirs,settle_difference,difference_answer,page_knows,leaves_open}'::text[] loop
     execute 'grant execute on function ' || (select p.oid::regprocedure from pg_proc p where p.pronamespace = 'life'::regnamespace and p.proname = f) || ' to aidar_app';
   end loop;
   foreach f in array '{time_part,side_part,same_time,same_part,provider_side,follow_reading}'::text[] loop
