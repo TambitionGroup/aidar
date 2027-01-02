@@ -51,7 +51,7 @@ async function event(sources: string[], { rows = mine, ...given }: Row & { rows?
 const generations = async (state?: string) =>
   (
     await db.admin.query(
-      "select * from report.generation where tenant_id = $1 and ($2::text is null or state = $2) order by generation",
+      "select * from report.generation where tenant_id = $1 and ($2::text is null or state = $2) order by generation, generation_id",
       [who("U-A1").tenant, state],
     )
   ).rows;

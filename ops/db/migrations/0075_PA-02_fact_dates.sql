@@ -123,9 +123,9 @@ select ops.swap_text('life.refuse_changes(uuid, jsonb)', $q$    if not v_own and
       return ops.issue(jsonb_build_array('changes', v_key), 'issue.belongs_to_record');
     end if;
     if not v_own and v_key not in$q$);
-select ops.swap_text('api.change_item(jsonb)', $q$  if v_action in ('correct', 'done', 'cancel') and not v_open$q$, $q$  if o.made_from_kind is not null and v_action = 'withdraw' then return ops.issue('["action"]', 'issue.belongs_to_record'); end if;
-  if o.made_from_kind is not null and o.kind = 'birthday' and v_action in ('done', 'cancel') then return ops.issue('["action"]', 'issue.not_allowed'); end if;
-  if v_action in ('correct', 'done', 'cancel') and not v_open$q$);
+select ops.swap_text('life.change_open_item(uuid, integer, text, jsonb, uuid, text)', $q$  if p_action in ('correct', 'done', 'cancel') and not v_open$q$, $q$  if o.made_from_kind is not null and p_action = 'withdraw' then return ops.issue('["action"]', 'issue.belongs_to_record'); end if;
+  if o.made_from_kind is not null and o.kind = 'birthday' and p_action in ('done', 'cancel') then return ops.issue('["action"]', 'issue.not_allowed'); end if;
+  if p_action in ('correct', 'done', 'cancel') and not v_open$q$);
 select ops.swap_text('life.item_steps(uuid)', $q$o.repeat_every is not null as repeats,$q$, $q$o.repeat_every is not null as repeats, o.made_from_kind is not null as of_fact, o.made_from_kind is not null and o.kind = 'birthday' as yearly,$q$);
 select ops.swap_text('life.item_steps(uuid)', $q$s.state in ('open', 'waiting') and not s.standing),$q$, $q$s.state in ('open', 'waiting') and not s.standing and not s.yearly),$q$);
 select ops.swap_text('life.item_steps(uuid)', $q$s.open and s.needs is null, 'needs'$q$, $q$s.open and s.needs is null and not s.yearly, 'needs'$q$);

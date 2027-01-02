@@ -144,7 +144,10 @@ describe("a deadline", () => {
         row_version: 1,
       },
     });
-    expect((await versions(id)).map((v) => v.action)).toEqual(["entered"]);
+    const [first] = await versions(id);
+    expect(first?.action).toBe("entered");
+    // The statement belongs to this item, so a later health marker of the item reaches it.
+    expect(await evidence(first?.evidence_id)).toMatchObject({ kind: "user_statement", written_for: id });
   });
 
   it("is refused for a repetition without a date, a reminder after it, and the type of Health", async () => {

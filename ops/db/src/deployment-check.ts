@@ -139,10 +139,12 @@ const CONTEXT_RIGHTS = [
   // XO-05: the changes that the operator carries out, and what it reports about them.
   "life.external_target SELECT *",
   "life.external_target UPDATE provider_object_ref entry_ref series_ref occurrence_on occurrence_time first_read_at last_reading last_read_at row_version",
-  "life.effect SELECT tenant_id effect_id external_target_id proposal_id revision_no item_no attempt_no writeback_kind before_state attempted_action provider_readback state error_class ended_at late_open receipt_id recorded_at asked_at read_at wrote",
+  "life.effect SELECT tenant_id effect_id external_target_id proposal_id revision_no item_no attempt_no writeback_kind before_state attempted_action provider_readback state error_class ended_at ended_as ended_decision_no late_open receipt_id recorded_at asked_at read_at wrote",
   "life.effect UPDATE before_state provider_readback state error_class receipt_id late_open asked_at read_at wrote",
-  "life.effect_check SELECT tenant_id effect_id check_no asked_at checked_at outcome",
+  "life.effect_check SELECT tenant_id effect_id check_no asked_at checked_at outcome readback",
   "life.effect_check UPDATE checked_at outcome readback receipt_id",
+  // PA-02: the same changes are those of the last approval (life.approved_change).
+  "life.proposal_decision SELECT tenant_id proposal_id revision_no decision decision_no",
 ];
 const OF_A_FAILED_JOB = "((kind = 'job_failed'::text) AND (object_kind = 'job'::text))";
 
@@ -308,7 +310,7 @@ export const CONTROL_POLICIES = new Set([
     (table) => `${table} ctx_named aidar_ctx r`,
   ),
   // XO-05: the changes that the operator carries out, and what it reports about them.
-  ...["life.effect", "life.effect_check"].map((table) => `${table} ctx_named aidar_ctx r`),
+  ...["life.effect", "life.effect_check", "life.proposal_decision"].map((table) => `${table} ctx_named aidar_ctx r`),
   ...["life.external_target", "life.effect", "life.effect_check"].map((table) => `${table} ctx_report aidar_ctx w`),
   ...SOURCE_POLICIES.map(([role, table, name, command]) => `${table} ${name} ${role} ${command}`),
   // The closure of a workspace: its request, and what ends with it. Each is bound to the job of this closure.

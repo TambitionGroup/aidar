@@ -5,6 +5,7 @@ export * from "./drill.ts";
 export { effectRun } from "./effects-run.ts";
 export * from "./mail-read.ts";
 export * from "./northwind-seed.ts";
+export { proposalRows } from "./proposal-calls.ts";
 export * from "./seed.ts";
 export * from "./slice-seed.ts";
 export * from "./suite.ts";

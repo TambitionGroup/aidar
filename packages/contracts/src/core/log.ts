@@ -17,7 +17,7 @@ import {
   Zone,
 } from "../base.ts";
 import { Watch } from "../knowledge/brief.ts";
-import { Action, counts, Title, Word } from "./parts.ts";
+import { Action, counts, SaidThrough, Title, Word } from "./parts.ts";
 
 // Daily Log
 export const LOG_KINDS = ["event", "decision", "review", "case", "experience"] as const;
@@ -57,6 +57,7 @@ const OutcomeGroup = object({
         title: Title,
         next: Phrase.describe("What happens next"),
         next_action: Action.nullable().describe("As for an item of Home, where its kind says what record_id names"),
+        said_through: SaidThrough,
       }),
     )
     .max(20)
@@ -102,6 +103,7 @@ const Change = object({
   record_id: Id.nullable().describe("What GET /events/{id} opens. Null when there is nothing to open"),
   source_alias: Label.nullable(),
   next_action: Action.nullable(),
+  said_through: SaidThrough,
   in_brief: z
     .boolean()
     .optional()

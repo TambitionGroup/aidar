@@ -20,9 +20,10 @@ Thread A: DD-01, DD-02, DD-03, DD-04, PA-04, PA-02. Baseline: PR 2, at the commi
 | XO-08 (thread B) and UX-02 (thread C) | 0050 | Joined with PA-04. Reviews passed in round 1 and round 2 of 3, full GitHub runs passed at 741a3ff and 88266c6. Joined at 1343487, where the two GitHub runs FAILED on three tests that failed by chance (corrected after it, see section PA-04). Neon passed at 1343487 on 1 January 2027 at 16:35 UTC: upgrade from c053d13 and fresh install, 26 conformance tests each. Notes: Sources-Notes.md and Phone-Health-Notes.md |
 | XO-04 with PA-03 (thread B) | 0051 to 0053 | Joined after review round 3 of 3 and a full GitHub run, both passed at e400208. 4b841e7 adds the common branch only. At 916b5a0 the GitHub run tests FAILED with 1 of 2,768, a page test that waited for a request of a page that was left. 925665c corrects the test support, and the GitHub runs passed at 925665c and at 4b841e7. Neon passed at a12d2fc on 1 January 2027 at 17:41 UTC: upgrade from 1343487 and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
 | XO-02 (thread B) | 0054, 0055 | Joined after review round 2 of 3 and a full GitHub run, both passed at 47e0566. Neon passed at b39f285 on 1 January 2027 at 18:01 UTC, run 53176805587: upgrade from a12d2fc and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
-| PA-02 part A | 0056 to 0061, and the roles aidar_marker and aidar_closer of the project default owner | Joined at adf3b12 with the pages of tasks and dates (pull requests 23 and 24). Round 1 of 3 by ChatGPT found one blocker, round 2 by Sonnet passed, the full GitHub run passed at adf3b12, 22:10 UTC on 1 January 2027. Corrected with 0063 after it (section PA-02). Neon NOT_RUN. Read section PA-02 below |
-| XO-03 (thread B) | 0062 | Joined at ac359b4 after review round 3 of 3 (at d256c06) and a full GitHub run at ac359b4, 22:13 UTC on 1 January 2027. The commits after d256c06 are read in round 1 of XO-05. Neon NOT_RUN. Notes: Sources-Notes.md |
-| PA-01 (thread C), with the pages of pull request 24 (proposals, what counts at once, cases, urgent notices, records, the emptied calendar) | 0064 to 0067, and 0068 for the emptied calendar | Joined from 4fcfce1 with new numbers only (they were 0086 to 0090). Round 1 of PA-01 by ChatGPT found one blocker, which is corrected. Round 2 by Sonnet passed for the service, the page and delivery 5. The full GitHub run passed at 4fcfce1, 22:43 UTC on 1 January 2027. Neon NOT_RUN. Notes: Phone-Health-Notes.md |
+| PA-02 part A | 0056 to 0061, and the roles aidar_marker and aidar_closer of the project default owner | Joined at adf3b12 with the pages of tasks and dates (pull requests 23 and 24). Round 1 of 3 by ChatGPT found one blocker, round 2 by Sonnet passed, the full GitHub run passed at adf3b12, 22:10 UTC on 1 January 2027. Corrected with 0063 after it, joined at 7484d31 (pull request 32): full GitHub run passed at 22:27 UTC, round 3 of 3 by Sonnet passed. Neon passed at 7484d31, 22:25 UTC: upgrade from b39f285 with its rows kept, and fresh install, 26 conformance tests each. Read section PA-02 below |
+| XO-03 (thread B) | 0062 | Joined at ac359b4 after review round 3 of 3 (at d256c06) and a full GitHub run at ac359b4, 22:13 UTC on 1 January 2027. The commits after d256c06 are read in round 1 of XO-05. Neon passed with the row above. Notes: Sources-Notes.md |
+| PA-01 (thread C), with the pages of pull request 24 (proposals, what counts at once, cases, urgent notices, records, the emptied calendar) | 0064 to 0067, and 0068 for the emptied calendar | Joined from 4fcfce1 with new numbers only (they were 0086 to 0090). Round 1 of PA-01 by ChatGPT found one blocker, which is corrected. Round 2 by Sonnet passed for the service, the page and delivery 5. The full GitHub run passed at 4fcfce1, 22:43 UTC on 1 January 2027. Neon passed at 00a15f4 on 1 January 2027 at 23:01 UTC, run 53211911670. Notes: Phone-Health-Notes.md |
+| XO-05 (thread B) | 0069 | Joined at dc33c35 (pull request 31). Round 1 of 3 by ChatGPT found three blockers, which are corrected. Round 2 by Sonnet passed at 10941cf, and the full GitHub run passed at dc33c35, 23:31 UTC on 1 January 2027 (run 53214804764). Neon passed at dc33c35, 23:38 UTC, run 53216835606: upgrade from 00a15f4 and fresh install, 26 conformance tests each. Notes: Sources-Notes.md |
 
 ## DD-01
 
@@ -439,7 +440,7 @@ The contract of all parts comes first, in commits of its own, because the phone 
 | PA02-17 | Reminders on a case | Part B |
 | PA02-18 | access.job_listed reads two tables of all workspaces. Settled by PR 2: the table of Data Design 04, rule 5, has the row | None |
 | PA02-19 | In the history of an item whose words are withheld, whom it waits for is withheld also in a version that the person wrote. The row above shows it | Next version |
-| PA02-20 | api.open_original writes no audit row. API 05 and TA SAFE-02 ask for one row for each opening and each refusal, before the redirect (choice 31 of Slice-Notes.md left it for later, and row N314 of PR 2 asks for the same on the folder of the Inbox) | Part C, in any case before live data |
+| PA02-20 | Settled by part C (decision 63). api.open_original writes no audit row. API 05 and TA SAFE-02 ask for one row for each opening and each refusal, before the redirect (choice 31 of Slice-Notes.md left it for later, and row N314 of PR 2 asks for the same on the folder of the Inbox) | Part C, in any case before live data |
 | PA02-21 | Marking the open item of a repeating series for health leaves the earlier done items readable without health rights, with the same title. A mark never goes from a row to what it points to. The page that marks could offer the earlier items (review R2-1) | Before a second person uses a workspace |
 | PA02-22 | A repetition is at most every 99 in the contracts and every 1000 in the database. Nothing stores more than 99 today (review R2-2) | Before a step takes a repetition from a document |
 | PA02-23 | Removing a Drive folder leaves an open upload in it until it expires (review R2-3, closer.db.test.ts) | KD-02, next version |
@@ -462,6 +463,73 @@ The contract of all parts comes first, in commits of its own, because the phone 
 | Joined with the pages of tasks and dates (pull request 24 at 5bc49b0, passed in round 3 of 3) | Three lines of the pages know the state of a withdrawn item. The other changes of thread C for this service come with PA-01 |
 | Upgrade with the rows of the synthetic slice, by the test environment thread, 22:14 UTC | FAILED. 0060 gave no reminder the day it is for, because it read access.tenant under forced row security, where the migrating role sees no row. 0056 read life.contract in the same way for the invoices. A new installation is right, and so is every row made after the upgrade. The own upgrade check above had listed the empty columns as new ones and did not ask why they were empty |
 | Correction 0063 | Two new cases of upgrade.db.test.ts FAILED before it and PASSED with it. Every other statement of 0020 to 0062 that fills rows was read for the same fault: none |
+| Joined at 7484d31 with 0063 | Full GitHub run PASSED, 22:27 UTC. Round 3 of 3 by Sonnet PASSED, review 6586432543 of pull request 32. Two points logged: an amount that one of two open items of a case keeps (part B), and a wording |
+| Neon test project, 22:25 UTC | PASSED at 7484d31: upgrade from b39f285 with 275 rows in 58 tables kept, fresh install, 26 conformance tests each, and 5 cases with many rows. Not covered there: an item of a case, a second item of one event, and an invoice of a health contract |
+| Real providers, unattended runs, physical devices | NOT_RUN |
+
+### PA-02 part C
+
+Migrations 0070 to 0074 (0078 to 0082 until XO-05 had joined; the request of round 1 names the older numbers). Built from PR 2 at b43e0a1. It holds the pages of proposals of thread C (pull request 24 up to 5644208, passed in round 2 of 3).
+
+| No. | Decision or difference of PA-02 part C: reading and deciding | Reason |
+| --- | --- | --- |
+| 45 | The stage of a proposal and of each change in it is read each time from the latest attempt and its latest check. Home, GET /proposals and the page of one use the same function | One reading, so a count and a page cannot disagree |
+| 46 | A receipt of a provider alone never makes a change verified. Only a later check that found the value does | Data Design 09, Carrying out an approved change |
+| 47 | A revision keeps the persons of the marker under which its words were written (made_under). After a marking an approved change of an earlier revision is not handed out, and the person approves again | Words that were written before the marker would otherwise leave after it |
+| 48 | A failed write can be tried again only when a later check found nothing. A check is asked for once, and again after 30 days without an answer | No effect is repeated without a check |
+| 49 | A correction or a withdrawal of a record ends the changes of it that wait, in the same transaction, by a trigger on the versions | Every way to change a record has it, also one of a later step |
+| 50 | The approval of an entry or of a change calls the function of the page where a person enters or changes the same thing. The functions for records other than an open item are those of part B. Since the join of part B the tests run with them (ops/db/test/decided-records.db.test.ts) | There is one way from a proposal to a record |
+| 51 | A record that changed since the revision was made is out of date only when a field changed that the change carries | Another correction of the same record stops nothing |
+| 52 | Nobody can approve a calendar or task change yet: the decision is offered with part D. capability_blocked of a rule is answered as INVALID with not_allowed | Its targets, its picks and what the provider gets come with part D |
+
+| No. | Decision or difference of PA-02 part C: said in an AI client | Reason |
+| --- | --- | --- |
+| 53 | The function for the tool propose_entry is there and tested. The tool, its scope, the limit of 50 a day and the check of about_health come with KD-09 | Plan row KD-09 |
+| 54 | The fixed word lists are packages/contracts/src/entry-words.ts, and those of health stay in health-words.ts. The caller sends what they found. When it sends nothing, the entry waits | A missing answer must never let something count |
+| 55 | A hit is meant to come too often. "Move to the new flat" waits like "Move the dinner" | Data Design 09, rule 12: the lists are a second net, and a doubtful word waits |
+| 56 | The switch for facts can be set, and nothing counts through it before KD-09. The page of a fact with Confirm, Correct and Withdraw has to stand before the first one counts (L24 of pull request 24) | The list of what counted has no fact until then |
+| 57 | Two entries of one moment in one workspace are compared one after the other | Two clients could say the same thing at once |
+| 58 | The name of the client stands on every row that it said, until a person corrects or confirms it or a document says the same. Another member who may read the row sees the name too | Rule 12 |
+
+| No. | Decision or difference of PA-02 part C: lists | Reason |
+| --- | --- | --- |
+| 59 | The standing item for changes that wait is one row that stays open. Its number, its age and its priority are read from the changes. A page shows it only while something waits | A stored number could disagree with the changes |
+| 60 | A list holds items with the same marker only, and at most 200 | A list is decided as a whole by somebody who may read all of it |
+| 61 | What the person left out of an approved list, or of one that they rejected, is the next list at once, in the same transaction. What they did not want comes back only with another version of its record | Data Design 09, A list |
+| 62 | An appointment that nobody confirmed is shown as dropped from its last moment on. The end of the next run writes the drop down, with one line in the Daily Log | There is no job for it, and no reading depends on the writing |
+| 63 | Each opening of an original, and each refusal, writes one audit row with the ID and the reason. An address that names nothing keeps no ID | PA02-20, API 05, TA SAFE-02 |
+| 64 | The words of a proposal about somebody's health go into a rule or a record only when all people of the proposal stand there too. Otherwise the approval is INVALID with other_person. A rule has room for one person, so a rule about two people can be rejected only | Round 1: a rule kept the first person alone, and its words could be read with the right for that one |
+| 65 | said_through is left out, and not null, in the lists that had no such field: Home, the lists of Home, the changes, the outcomes of a day and search_records | Data Design 09, An entry that starts in an AI client, rule 12: every reader shows it. Round 1 found that only the page of the item and the log did |
+| 66 | XO-05 and part C had one word each for reason.no_permission. "No permission" stays, because it also fits an original that could not be opened | One key has one text |
+
+| No. | Logged, not built | Needed by |
+| --- | --- | --- |
+| PA02-24 | The title of a list and of the standing item are stored in English. The page shows its own words for both, and the export shows the stored ones | Next version |
+| PA02-25 | An export shows in made_under a person whose marker was taken away since | Next version |
+| PA02-26 | A change proposal that names no record can be rejected only. No present source makes one | Next version |
+| PA02-27 | A client without the right to a person's health does not see the list with that marker, and can report an unmarked copy of the same object into another list | XO-05, with the report of list items |
+| PA02-28 | The entries of a member wait on when the membership ends. Rule 5 wants them dropped | Before a second person uses a workspace |
+| PA02-29 | life.move_change, for a target that somebody else changed, has no caller yet | Part D and the report of list items |
+| PA02-30 | The Daily Log line of a dropped appointment names the client whose run wrote it as the actor | Next version |
+
+| Check of PA-02 part C | Result |
+| --- | --- |
+| Related tests during the step | PASSED |
+| Project L1 | PASSED, 821 of 821, 22:44 UTC on 1 January 2027 |
+| Project L2, full local run | 2 of 2,133 FAILED at first: a function that the service may call without an operation, and a missing word. Both corrected, and those files with their neighbours PASSED, 220 of 220. Every test that came after it PASSED |
+| Project L3 | PASSED, 462 of 462 |
+| Project L4, interface | 384 of 385 PASSED, and 1 page test and the tests of one file FAILED while another program used the same database and processor. Both files alone PASSED, 52 of 52. The page test can meet the reading that follows a decision: thread C was told |
+| Type check, lint, scan, contracts, fixtures, build | PASSED |
+| Upgrade of a database with rows, from 0063 to 0082 | PASSED, 375 rows in 35 tables. The only difference is a new empty column. A proposal of the release before knows for whom its words were written (upgrade.db.test.ts) |
+| Time on the local database with 205 open proposals, and 15 approved lists of 50 changes each | GET /proposals in 90 to 220 ms, one list in 32 to 39 ms, GET /home in 313 to 368 ms, GET /tasks in 10 to 15 ms |
+| Deliberate errors in the migrations of part C | 45 made one at a time. The related tests found 29. One more was found by the right test file, and new cases find 13 more. The last 2 change nothing that anybody could see: a person has no entry switch, and the role of a revoked client is already empty |
+| Full GitHub run | FAILED at 1a92a7b, 22:58 UTC on 1 January 2027: 1 of 3,812 tests, "switches every part or none" of generations.db.test.ts. The test, which is older than part C, read three rows of one generation in no fixed order. Its query has one now. PASSED at 3afee92, 23:15 UTC (run 53213759523, all four projects) |
+| Independent review, round 1 by ChatGPT, 23:22 UTC, review 6586681228 of pull request 33 | NOT PASSED, two blockers, both confirmed and corrected (decisions 64 and 65). The record names GPT-6.1 Sol, as shown by its environment. The reasoning effort was not visible to it. It ran none of the projects L1 to L4 and names the files that it did not read in full |
+| A second request at the same commit, 23:25 UTC, review 6586711641 | A mistake of this thread: the record of the first answer was there and had been overlooked. The answer of 23:29 UTC names the same two blockers and no other. It belongs to round 1 |
+| After the merge with XO-05 and with the corrections, 23:34 to 23:43 UTC on 1 January 2027 | L1 PASSED, 855 of 855. L2: 2 of 2,369 FAILED, both in the tests: one list read in no fixed order, and one item whose words were like those of an older one in the same file. Both corrected, and both files PASSED, 47 of 47. Type check, lint, scan and contracts PASSED, and the migrations from an empty database |
+| The name of the client on the pages of Today, its lists, what changed and the log (said-through.interface.test.ts) | 6 of 9 FAILED before the lines were there, 9 of 9 PASSED with them, also with a wide face, large type and in Chinese. The five page files beside it PASSED, 135 of 135. No page shows the results of search_records yet |
+| Full GitHub run after the corrections | See pull request 33 |
+| Independent review, round 2 | NOT_RUN |
 | Neon test project | NOT_RUN |
 | Real providers, unattended runs, physical devices | NOT_RUN |
 

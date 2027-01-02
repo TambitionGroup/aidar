@@ -20,7 +20,7 @@ import {
   Version,
   Zone,
 } from "../base.ts";
-import { BUCKETS, Service, Title, Word } from "../core/parts.ts";
+import { BUCKETS, SaidThrough, Service, Title, Word } from "../core/parts.ts";
 
 const numbers = Array.from({ length: 12 }, (_, i) => String(i + 1).padStart(2, "0"));
 export const SECTION_CODES = numbers.map((n) => `MB-${n}`) as [string, ...string[]];
@@ -383,6 +383,7 @@ const FoundRecord = object({
   due: z.union([LocalDate, Instant]).nullable(),
   ...{ starts_at: Instant.nullable(), ends_at: Instant.nullable(), remind_on: LocalDate.nullable() },
   waiting_on: Label.nullable(),
+  said_through: SaidThrough,
   facts: z
     .array(
       object({

@@ -2,6 +2,7 @@
 // the operator that carries it out, as the tests of XO-05 need them.
 import { createHash, randomUUID } from "node:crypto";
 import type { Any } from "./calendar-run.ts";
+import { Rows } from "./rows.ts";
 import { type Actor, idOf } from "./seed.ts";
 import { callApi, type Suite } from "./suite.ts";
 
@@ -100,6 +101,10 @@ export function effectRun(db: Suite, person: () => Actor, verifier: () => Buffer
          values ($1, $2, 1, 'A change', '{}', sha256('x'), $3)`,
         [tenant, proposal, person().account],
       );
+      await new Rows(db.admin, { tenant_id: tenant, actor: person().account }).make("life.proposal_decision", {
+        ...{ proposal_id: proposal, decision_no: 1, revision_no: 1, decision: "approve", actor_kind: "user" },
+        decided_at: change.at,
+      });
     }
     const action = {
       ...{ action: change.action, scope: change.scope ?? null, set: change.set ?? {}, expect: change.expect ?? {} },
@@ -171,7 +176,13 @@ export function effectRun(db: Suite, person: () => Actor, verifier: () => Buffer
       ...[idOf(person().tenant, source), allowed],
     ]);
   const empty = async () => {
-    for (const table of ["life.effect_check", "life.effect", "life.proposal_revision", "life.proposal"])
+    for (const table of [
+      "life.effect_check",
+      "life.effect",
+      "life.proposal_decision",
+      "life.proposal_revision",
+      "life.proposal",
+    ])
       await db.admin.query(`delete from ${table}`);
     await sql("update source.connection set write_allowed = false where write_allowed");
   };

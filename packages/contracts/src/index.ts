@@ -1,4 +1,5 @@
 export { MARKED_KINDS } from "./core/records.ts";
+export { type EntryWords, entryWords } from "./entry-words.ts";
 export { namesHealth } from "./health-words.ts";
 export { MASK_REMOVED, maskFreeText, maskText, unmarkedText } from "./masking.ts";
 export { MESSAGES, type MessageKey, messageKeys } from "./messages.ts";

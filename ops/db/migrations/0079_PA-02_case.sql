@@ -1,5 +1,5 @@
 -- PA-02, Data Design 09, "Closing a case and what it taught": a person closes a case, corrects the closing or opens the case again,
--- and keeps what it taught. As in 0094 the functions of schema life ask for no route, no receipt and no browser.
+-- and keeps what it taught. As in 0077 the functions of schema life ask for no route, no receipt and no browser.
 -- The version that a page names is the one of the event. knowledge.case has its own versions beside it, one for each closing.
 
 set local role aidar_ddl;
@@ -468,5 +468,88 @@ grant execute on function life.case_items(uuid), life.next_case_version(uuid, te
   life.similar_experience(uuid, uuid), life.end_trigger(jsonb, text, uuid, uuid, text), life.keep_triggers(uuid, jsonb, jsonb, uuid[], text, uuid, uuid, text),
   life.enter_experience(jsonb, uuid[], uuid, uuid, text), life.experience_fields(knowledge.experience), life.change_experience(uuid, integer, text, jsonb, text, uuid, uuid, text),
   life.case_detail(uuid), life.trigger_reminders(), life.trigger_row(uuid, timestamptz), api.change_case(jsonb), api.change_experience(jsonb) to aidar_app;
+
+------------------------------------------------------------------------------------------------------------------------
+-- A proposal about a record beside an open item
+------------------------------------------------------------------------------------------------------------------------
+
+-- What such a record holds now. Without a source that the caller may read it gives no value, as its own page does.
+create function life.present_record(p_kind text, p_id uuid) returns jsonb
+language plpgsql stable set search_path = pg_catalog, life, pg_temp as $$
+declare
+  c_table constant regclass := case when p_kind not in ('event', 'case', 'case_experience') then life.table_of(p_kind) end;
+  v_row   jsonb;
+begin
+  if p_kind in ('event', 'case') then
+    return (select case when life.event_withheld(p_id) then '{}' else life.event_fields(p_id) || jsonb_strip_nulls(jsonb_build_object('closed_on', k.closed_on, 'result', k.result, 'outcome', k.outcome,
+        'state', case when e.state = 'withdrawn' then e.state else coalesce(k.state, 'entered') end)) end
+      from life.event e left join knowledge."case" k on k.case_id = e.event_id where e.event_id = p_id);
+  elsif p_kind = 'case_experience' then
+    return (select life.experience_fields(x) || jsonb_build_object('case', x.case_id, 'state', x.state) from knowledge.experience x where x.experience_id = p_id);
+  end if;
+  execute format('select case when life.fact_support(t.evidence_id, %s) is null then ''{}'' else %s end from %s t where t.%I = $1', case p_kind when 'odometer' then $q$'{}'$q$ else 't.support' end,
+    ops.row_json(c_table), c_table, ops.key_column(c_table)) into v_row using p_id;
+  return life.present_fields(p_kind, v_row) || jsonb_strip_nulls(jsonb_build_object('state', v_row -> 'state'));
+end $$;
+alter function life.present_fields(text, uuid) rename to present_item;
+create function life.present_fields(p_kind text, p_id uuid) returns jsonb
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select case when p_kind = 'deadline' then life.present_item(p_kind, p_id) else life.present_record(p_kind, p_id) end
+$$;
+
+-- What a correction would make the same as another record. An open item has this question in its own function.
+create function life.similar_to_change(p_kind text, p_id uuid, p_changes jsonb) returns jsonb
+language sql stable set search_path = pg_catalog, life, pg_temp as $$
+  select case when not exists (select 1 from life.find_record(p_kind, p_id::text)) then '[]' when p_kind in ('event', 'case') then life.similar_event_after(p_id, p_changes)
+    when p_kind in ('deadline', 'case_experience') then '[]' else life.similar_after(p_kind, p_id, p_changes) end
+$$;
+-- Records are compared only with an entry that has what makes two of its kind the same.
+select ops.swap_text('life.proposal_similar(life.proposal, jsonb)', $q$  select case when c #>> '{fields,what}' is null then '[]' when p.kind = 'task'$q$,
+  $q$  select case when p.entry_type = 'change' and c #>> '{record,kind}' <> 'deadline' then
+      case when coalesce(c ->> 'action', 'correct') = 'correct' then life.similar_to_change(c #>> '{record,kind}', (c #>> '{record,id}')::uuid, coalesce(c -> 'fields', '{}')) else '[]' end
+    when p.kind = 'entry' and p.entry_type not in ('change', 'deadline') then case when life.proposal_missing(p, c) = '{}'
+      then life.similar_records(p.entry_type, jsonb_strip_nulls(c -> 'fields'), ops.marker_key(p.health_subject_id, p.health_also)) else '[]' end
+    when c #>> '{fields,what}' is null then '[]' when p.kind = 'task'$q$);
+-- A case closes with its day, its result and its outcome.
+select ops.swap_text('life.proposal_missing(life.proposal, jsonb)', $q$then '{record}' else '{}' end::text[]$q$, $q$then '{record}'
+      when c ->> 'action' = 'close' then array(select f.field from unnest('{closed_on,result,outcome}'::text[]) with ordinality f (field, n) where c -> 'fields' ->> f.field is null order by f.n) else '{}' end::text[]$q$);
+
+-- The approval goes through the same functions, with the same questions, as the page of the record: a log entry and a case are
+-- corrected as an event, unless what the closing said is corrected, and a case is withdrawn as a log entry is.
+select ops.swap_text('life.approve_change(life.proposal, life.proposal_revision, jsonb, uuid, text)', $q$  v_answer  jsonb;$q$, $q$  v_answer  jsonb;
+  v_similar jsonb;$q$);
+select ops.swap_text('life.approve_change(life.proposal, life.proposal_revision, jsonb, uuid, text)', $q$  elsif v_kind = 'case' then$q$, $q$  elsif v_kind in ('event', 'case') and v_action = 'correct' and not (v_kind = 'case' and v_fields ?| '{closed_on,result,outcome}') then
+    v_answer := life.refuse_event_change(v_id, v_version, v_fields, p_operation);
+    if v_answer is null then v_similar := life.similar_to_change(v_kind, v_id, v_fields); end if;
+    if exists (select 1 from jsonb_array_elements(v_similar) s where not coalesce(p -> 'similar_seen', '[]') ? (s ->> 'id')) then
+      return life.stale_proposal(q, 'similar_exists', jsonb_build_object('similar', v_similar));
+    end if;
+    v_answer := coalesce(v_answer, life.correct_event(v_id, v_version, v_fields, v_reason, null, p_receipt, p_operation));
+  elsif v_kind = 'case' and v_action = 'correct' and exists (select 1 from jsonb_object_keys(v_fields) f where f <> all ('{closed_on,result,outcome}')) then
+    return ops.issue('["changes", "entry", "fields"]', 'issue.not_allowed');
+  elsif v_kind = 'case' and v_action <> 'withdraw' then$q$);
+select ops.swap_text('life.approve_change(life.proposal, life.proposal_revision, jsonb, uuid, text)', $q$  else
+    v_answer := life.change_record($q$, $q$  else
+    v_answer := life.refuse_record_change(v_kind, v_id, v_version, v_action, v_fields, p_operation);
+    if v_answer is not null then return life.refusal_of_record(q, v_answer); end if;
+    if v_action = 'correct' then v_similar := life.similar_to_change(v_kind, v_id, v_fields); end if;
+    if exists (select 1 from jsonb_array_elements(v_similar) s where not coalesce(p -> 'similar_seen', '[]') ? (s ->> 'id')) then
+      return life.stale_proposal(q, 'similar_exists', jsonb_build_object('similar', v_similar));
+    end if;
+    v_answer := life.change_record($q$);
+
+-- Two entries of one kind come one after the other, from whatever side: the page, a proposal, or an AI client.
+create function life.lock_kind(p_kind text) returns void
+language sql set search_path = pg_catalog, life, pg_temp as $$
+  select pg_advisory_xact_lock(hashtextextended(jsonb_build_array('records', access.ctx_tenant(), life.kind_word(p_kind))::text, 0))
+$$;
+select ops.swap_text('life.lock_named(uuid, integer)', $q$declare x record;
+begin$q$, $q$declare x record;
+begin
+  perform life.lock_kind(k.kind) from (select case when p.kind = 'task' then 'deadline' when p.entry_type = 'change' then r.content #>> '{record,kind}' else p.entry_type end as kind
+    from life.proposal p join life.proposal_revision r on r.proposal_id = p.proposal_id and r.revision_no = p_revision where p.proposal_id = p_proposal and p.kind in ('entry', 'task')) k where k.kind is not null;$q$);
+select ops.swap_text('life.say_entry(jsonb, uuid, text)', $q$    perform pg_advisory_xact_lock(hashtextextended('said/' || access.ctx_tenant(), 0));$q$, $q$    perform life.lock_kind(v_entry);$q$);
+
+grant execute on function life.present_record(text, uuid), life.present_fields(text, uuid), life.similar_to_change(text, uuid, jsonb), life.lock_kind(text) to aidar_app;
 
 drop function ops.swap_text(regprocedure, text, text);
