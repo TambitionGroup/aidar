@@ -110,7 +110,7 @@ describe("today", () => {
       entry("Trade fair", null, null, { all_day: { first: "2027-02-12", last: "2027-02-13" } }),
       entry("Dentist", at("09:00"), at("09:30"), { not_seen: true }),
       entry("Team lunch", at("12:00"), at("13:00"), { response: "not_answered" }),
-      entry("Maybe", at("14:00"), null, { tentative: true }),
+      entry("Maybe", at("14:00"), null, { tentative: true, said_through: "Assistant A" }),
       entry("Tire change", at("15:00"), null, {
         ...{ not_at_provider: true, earlier: { start: at("16:00"), on: null } },
       }),
@@ -122,7 +122,7 @@ describe("today", () => {
     expect(rows[0]).toEqual(["All day, Fri 12 Feb to Sat 13 Feb", "Trade fair", "Work"]);
     expect(rows[1]?.[1]).toBe("Dentist Not seen 07:05");
     expect(rows[2]?.[1]).toBe("Team lunch Not answered");
-    expect(rows[3]?.[1]).toBe("Maybe Tentative");
+    expect(rows[3]?.[1]).toBe("Maybe Said through Assistant A. Not verified. Tentative");
     expect(rows[4]?.[1]).toBe("Tire change Not yet at the provider The calendar still has Fri 12 Feb 16:00.");
     expect(rows[5]).toEqual([
       "17:00",
@@ -175,7 +175,7 @@ describe("one appointment twice", () => {
       {},
       () => {
         entries = [from_mail as never];
-        const data = { receipt_id: randomUUID(), event_id: from_mail.occurrence_id, row_version: 5 };
+        const data = { receipt_id: randomUUID(), answer: "same", event_id: from_mail.occurrence_id, row_version: 5 };
         const rest = { withdrawn: in_calendar.occurrence_id, committed_at: at("07:10") };
         return { json: { contract: "aidar.v1", code: "COMMITTED", data: { ...data, ...rest } } };
       },
@@ -186,8 +186,38 @@ describe("one appointment twice", () => {
     await yes.tap();
     await page.getByRole("status").filter({ hasText: "The two are one appointment now." }).waitFor();
     expect(joined).toEqual([
-      { id: in_calendar.occurrence_id, other: from_mail.occurrence_id, event_version: 7, other_version: 4 },
+      {
+        ...{ id: in_calendar.occurrence_id, other: from_mail.occurrence_id, answer: "same" },
+        ...{ event_version: 7, other_version: 4 },
+      },
     ]);
+  });
+  it("keeps both on No, and says when it asks again", async () => {
+    let entries = both;
+    const { page, open, joined } = await opened(
+      () => agenda({ entries }),
+      {},
+      () => {
+        entries = [from_mail as never, in_calendar as never];
+        const data = { receipt_id: randomUUID(), answer: "different", event_id: in_calendar.occurrence_id };
+        const rest = { row_version: 7, withdrawn: null, committed_at: at("07:10") };
+        return { json: { contract: "aidar.v1", code: "COMMITTED", data: { ...data, ...rest } } };
+      },
+    );
+    await open("/agenda");
+    await page.getByRole("button", { name: "No, keep both" }).tap();
+    await page
+      .getByRole("status")
+      .filter({ hasText: "Both stay. Aidar asks again only when a title or a time changes." })
+      .waitFor();
+    expect(joined).toEqual([
+      {
+        ...{ id: in_calendar.occurrence_id, other: from_mail.occurrence_id, answer: "different" },
+        ...{ event_version: 7, other_version: 4 },
+      },
+    ]);
+    expect(await page.getByRole("button", { name: "Yes, join the two" }).count()).toBe(0);
+    expect((await lines(page, "Fri 12 Feb")).map(([, what]) => what)).toEqual(["Dentist", "Dentist"]);
   });
   it("says why two cannot be joined", async () => {
     const issues = [{ path: "other", reason: "issue.has_own_records" }];
@@ -203,6 +233,49 @@ describe("one appointment twice", () => {
   });
 });
 
+describe("a calendar that is suddenly empty", () => {
+  const emptied = (more: object = {}) => ({
+    ...{ exception: randomUUID(), row_version: 2, source: WORK.source, alias: "Calendar • Personal", kind: "calendar" },
+    ...{ from: "2027-02-12", until: "2027-03-14", held: 12, listed: 0, would_end: 11, read_at: READ },
+    ...{ counted_as: "processing_failure", ...more },
+  });
+  type Emptied = NonNullable<Data["calendar_emptied"]>;
+  it("asks above the days with the number before and now, and takes the answer there", async () => {
+    let rows = [emptied()] as Emptied | undefined;
+    const exception = rows?.[0]?.exception;
+    const { page, open, context } = await opened(() => agenda(rows && { calendar_emptied: rows }));
+    const sent: unknown[] = [];
+    await context.route("**/api/v1/exceptions/*/closure", async (route) => {
+      sent.push([new URL(route.request().url()).pathname.split("/").at(-2), route.request().postDataJSON()]);
+      rows = undefined;
+      const data = { receipt_id: randomUUID(), exception_id: exception, row_version: 3, state: "resolved" };
+      const json = { contract: "aidar.v1", code: "COMMITTED", data: { ...data, committed_at: at("07:10") } };
+      await route.fulfill({ json });
+    });
+    await open("/agenda");
+    const text = (await textOf(page)).replace(/\s+/g, " ");
+    expect(text).toContain(
+      "Calendar • Personal had 12 entries from Fri 12 Feb to Sun 14 Mar. The reading of today 07:05 had none.",
+    );
+    await page.getByRole("button", { name: "Say whether you removed them" }).tap();
+    const sheet = page.getByRole("dialog");
+    expect(await sheet.innerText()).toContain("11 entries are gone from this calendar. Aidar has cancelled nothing.");
+    await sheet.getByRole("button", { name: "They were removed there" }).tap();
+    await sheet.getByRole("button", { name: "Save" }).tap();
+    await page.getByRole("status").filter({ hasText: "Your answer is recorded." }).waitFor();
+    expect(sent).toEqual([[exception, { expected_version: 2, reason: "removed_there" }]]);
+    expect(await page.getByRole("button", { name: "Say whether you removed them" }).count()).toBe(0);
+  });
+  it("speaks of tasks for a task list, which has no days", async () => {
+    const list = { alias: "Tasks • Home", kind: "tasks", from: null, until: null, held: 6, listed: 2, would_end: 4 };
+    const { page, open } = await opened(() => agenda({ calendar_emptied: [emptied(list)] as Emptied }));
+    await open("/agenda");
+    const text = (await textOf(page)).replace(/\s+/g, " ");
+    expect(text).toContain("Did you remove these tasks?");
+    expect(text).toContain("Tasks • Home had 6 tasks. The reading of today 07:05 had 2.");
+  });
+});
+
 describe("more days", () => {
   const days = ["12", "13", "14", "15", "16", "17", "18"].map((d, n) =>
     day(`2027-02-${d}`, n === 0 ? 2 : n === 3 ? 1 : 0, n < 6),
@@ -211,7 +284,15 @@ describe("more days", () => {
   const week = (more: Partial<Data> = {}) =>
     agenda({ to: "2027-02-18", days, entries: [REVIEW, CALL, later], ...more });
   it("shows the events of each day as bars with their table, and each day that has some", async () => {
-    const dated = [{ id: "item-1", title: { text: "Utility bill" }, type: "bill" as const, due_on: "2027-02-16" }];
+    const dated = [
+      {
+        id: "item-1",
+        title: { text: "Utility bill" },
+        type: "bill" as const,
+        due_on: "2027-02-16",
+        said_through: "Assistant A",
+      },
+    ];
     const { page, open, asked } = await opened(() => week({ dated, more: true }));
     await open("/agenda");
     await page.getByRole("button", { name: "7 days" }).tap();
@@ -225,7 +306,9 @@ describe("more days", () => {
     expect(table[6]?.[1]).toBe("–");
     expect(table[6]?.[2]).toContain("Day not verified");
     expect(await lines(page, "Mon 15 Feb")).toEqual([["09:00", "Dentist", "Work"]]);
-    expect(await lines(page, "Due on these days")).toEqual([["Utility bill Bill", "Tue 16 Feb"]]);
+    expect(await lines(page, "Due on these days")).toEqual([
+      ["Utility bill Bill Said through Assistant A. Not verified.", "Tue 16 Feb"],
+    ]);
     expect(await textOf(page)).toContain("There are more events than these. Choose fewer days.");
   });
   it.each([
@@ -246,8 +329,26 @@ describe("more days", () => {
         ...{ source_alias: "Mail • Family", drops_at: null },
       },
     ];
-    const dated = [{ id: "item-1", title: { text: "Utility bill" }, type: "bill" as const, due_on: "2027-02-16" }];
-    const { page, open } = await opened(() => week({ entries: [all, REVIEW, CALL, later], proposed, dated }), options);
+    const dated = [
+      {
+        id: "item-1",
+        title: { text: "Utility bill" },
+        type: "bill" as const,
+        due_on: "2027-02-16",
+        said_through: "Assistant A",
+      },
+    ];
+    const calendar_emptied: Data["calendar_emptied"] = [
+      {
+        ...{ exception: randomUUID(), row_version: 1, source: WORK.source, alias: "Calendar • Personal" },
+        ...{ kind: "calendar", from: "2027-02-12", until: "2027-03-14", held: 12, listed: 1, would_end: 11 },
+        ...{ read_at: READ, counted_as: "processing_failure" },
+      },
+    ];
+    const { page, open } = await opened(
+      () => week({ entries: [all, REVIEW, CALL, later], proposed, dated, calendar_emptied }),
+      options,
+    );
     for (const path of ["/agenda", "/agenda?days=7"]) {
       await open(path);
       expect(await overflow(page)).toEqual([]);

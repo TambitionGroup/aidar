@@ -49,8 +49,8 @@ const receipt = (state: string, vehicle_status: string | null = null): Answer =>
     },
   },
 });
-type Given = { one?: () => Notice; today?: object; sent?: () => Answer };
-async function opened({ one, today, sent }: Given, options: Parameters<typeof phone>[1] = {}) {
+type Given = { one?: () => Notice; today?: object; list?: object; sent?: () => Answer };
+async function opened({ one, today, list, sent }: Given, options: Parameters<typeof phone>[1] = {}) {
   const made = await phone(a, options);
   const closed: unknown[] = [];
   const home = async () => (await (await a.fetch("/api/v1/home")).json()) as Home;
@@ -61,7 +61,7 @@ async function opened({ one, today, sent }: Given, options: Parameters<typeof ph
     });
     await made.context.route(/\/api\/v1\/attention\?/, async (route) => {
       const bucket = new URL(route.request().url()).searchParams.get("bucket") ?? "needs_attention";
-      const data = { bucket, counted_in_attention: true, total: 2, rows: [], urgent_notices: ON_TODAY };
+      const data = { bucket, counted_in_attention: true, total: 2, rows: [], urgent_notices: ON_TODAY, ...list };
       await route.fulfill({ json: { ...(await home()), data: Attention.parse(data), next_cursor: null } });
     });
   }
@@ -111,6 +111,26 @@ describe("on Today", () => {
       expect(await page.locator("main [data-urgent]").count()).toBe(2);
       expect(await page.locator(".shown").getAttribute("data-shown")).toBe("2");
     }
+  });
+});
+
+describe("a calendar that is suddenly empty", () => {
+  it("leads from the list to the question, and is counted in what is shown", async () => {
+    const calendar_emptied = [
+      {
+        ...{ exception: randomUUID(), row_version: 1, source: randomUUID(), alias: "Calendar • Personal" },
+        ...{ kind: "calendar", from: "2027-02-12", until: "2027-03-14", held: 12, listed: 0, would_end: 12 },
+        ...{ read_at: at("09:00"), counted_as: "processing_failure" },
+      },
+    ];
+    const { page, open } = await opened({ today: {}, list: { total: 3, calendar_emptied } });
+    await open("/attention?bucket=processing_failures");
+    const line = page.getByRole("link", { name: /Calendar • Personal/ });
+    expect((await line.innerText()).replace(/\s+/g, " ")).toBe(
+      "Calendar • Personal: many entries are gone. Say whether you removed them.",
+    );
+    expect(await line.getAttribute("href")).toBe("/agenda");
+    expect(await page.locator(".shown").getAttribute("data-shown")).toBe("3");
   });
 });
 
@@ -179,6 +199,70 @@ describe("the notice on its record", () => {
       ...{ id: "notice-1", state: "withdrawn", expected_version: 3, note: "The laboratory sent a second report" },
     });
   });
+  const fromMail = () => notice({ sender: "lab.example.com" });
+  const wrong = async (page: Page, which: string) => {
+    await button(page, "Corrected or withdrawn").tap();
+    await button(page, which).tap();
+  };
+  it("asks about the sender of a mail when the mark was corrected, and only then", async () => {
+    const { page, open, closed } = await opened({ one: fromMail, sent: () => receipt("corrected") });
+    await open(`/item/${ID}`);
+    await wrong(page, "The source withdrew it");
+    const question = page.getByRole("group", { name: "Should urgent marks of this sender still count?" });
+    expect(await question.count()).toBe(0);
+    await button(page, "The source corrected it").tap();
+    expect(await page.getByRole("dialog").innerText()).toContain("lab.example.com");
+    expect(await question.getByRole("button", { name: "Yes" }).getAttribute("aria-pressed")).toBe("true");
+    await question.getByRole("button", { name: "No", exact: true }).tap();
+    expect(await page.getByRole("dialog").innerText()).toContain("You can undo this in Sources.");
+    await page.getByLabel("Reason").fill("No urgent mark");
+    await button(page, "Save").tap();
+    await expect.poll(() => closed.length).toBe(1);
+    expect(closed[0]).toEqual({
+      ...{ id: "notice-1", state: "corrected", expected_version: 3, note: "No urgent mark", sender_counts: false },
+    });
+  });
+  it("can be closed without the sender when the list of senders is full", async () => {
+    const issues = [{ path: ["sender_counts"], reason: "issue.out_of_range" }];
+    const json = { contract: "aidar.v1", code: "INVALID", message_key: "code.INVALID", issues };
+    const { page, open } = await opened({ one: fromMail, sent: () => ({ status: 422, json }) });
+    await open(`/item/${ID}`);
+    await wrong(page, "The source corrected it");
+    await page.getByRole("dialog").getByRole("button", { name: "No", exact: true }).tap();
+    await page.getByLabel("Reason").fill("No urgent mark");
+    await button(page, "Save").tap();
+    await expect
+      .poll(() => said(page, "alert"))
+      .toBe(
+        "200 senders of this mailbox do not count already, and there is no room for more. Nothing was closed. Choose Yes to close the notice without it.",
+      );
+  });
+  it("says that a newer report no longer carries the mark, and leads to it", async () => {
+    const evidence = randomUUID();
+    const { page, open } = await opened({
+      one: () => notice({ mark_absent: { at: at("09:18"), evidence } }),
+    });
+    await open(`/item/${ID}`);
+    expect((await textOf(page)).replace(/\s+/g, " ")).toContain(
+      "A newer report no longer carries this mark, read today 09:18. You decide.",
+    );
+    const way = page.getByRole("link", { name: "Open the newer report" });
+    expect(await way.getAttribute("href")).toContain(evidence);
+  });
+  it("says since when the source is not available, and what can be done", async () => {
+    const { page, open } = await opened({
+      one: () => notice({ words: null, evidence: null, source_missing: { since: at("08:00") } }),
+    });
+    await open(`/item/${ID}`);
+    const text = (await textOf(page)).replace(/\s+/g, " ");
+    expect(text).toContain("The source is not available since today 08:00, so its words are not shown.");
+    expect(text).toContain("Ask the one who sent it, or look in Sources.");
+  });
+  it("names who can close it", async () => {
+    const { page, open } = await opened({ one: () => notice({ closes_with: [], can_close: ["Sam", "Alex"] }) });
+    await open(`/item/${ID}`);
+    expect(await textOf(page)).toContain("You can read this notice. It can be closed by: Sam, Alex.");
+  });
   it("does not close a notice that changed under the sheet", async () => {
     let one = notice();
     const json = { contract: "aidar.v1", code: "STALE_VERSION", message_key: "code.STALE_VERSION" };
@@ -231,6 +315,8 @@ describe("a vehicle", () => {
     await page.getByLabel("Repaired on").fill("2027-02-11");
     await page.getByLabel("Confirmed on").fill("2027-02-20");
     await problem("The day is in the future.");
+    await page.getByLabel("Confirmed on").fill("2027-02-10");
+    await problem("The day of the repair is after the day of the confirmation.");
     await page.getByLabel("Confirmed on").fill("2027-02-12");
     await problem("Say who confirmed it.");
     await group("Confirmed by").getByRole("button", { name: "Retailer" }).tap();

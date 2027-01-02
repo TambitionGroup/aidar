@@ -25,7 +25,7 @@ const day = (on: string) => ({ on });
 const differs = (more: Partial<Difference> = {}): Difference => ({
   ...{ target: TARGET, source_alias: "Calendar • Personal", provider: "google", basis: "read" },
   ...{ read_at: READ, base_at: null, no_entry: false, state: "open", answered_on: null },
-  ...{ version: 3, source: SOURCE, provider_does: "takes" },
+  ...{ version: 8, source: SOURCE, provider_does: "takes" },
   fields: [
     {
       ...{ field: "on", reminder_uses: "other" },
@@ -107,7 +107,7 @@ describe("two values", () => {
     });
     await button(name).tap();
     await page.getByRole("status").filter({ hasText: said }).waitFor();
-    expect(answers).toEqual([{ target: TARGET, answer, event_version: 3, read_at: READ }]);
+    expect(answers).toEqual([{ target: TARGET, answer, event_version: 8, read_at: READ }]);
     if (proposal)
       expect(await page.getByRole("link", { name: "Open the proposal" }).getAttribute("href")).toBe(
         `/proposals/${proposal}`,
@@ -138,6 +138,59 @@ describe("two values", () => {
   });
 });
 
+describe("what the answer of the calendar does", () => {
+  const states = { cancels: "cancelled", completes: "done", reopens: "open" } as const;
+  it.each([
+    ["cancels", "Keep Cancelled, Calendar • Personal", "Aidar cancels it too, with its reminder."],
+    ["completes", "Keep Done, Calendar • Personal", "Aidar calls it done too."],
+    ["reopens", "Keep Open, Calendar • Personal", "Aidar lets it stand again."],
+  ] as const)("is said before and after the answer: %s", async (does, name, before) => {
+    const said = { cancels: "It is cancelled", completes: "It is done", reopens: "It stands again" }[does];
+    const fields = [
+      {
+        ...{ field: "state", reminder_uses: null },
+        aidar: { value: { word: does === "reopens" ? "done" : "stands" }, by: "user" as const, at: BASE },
+        other: { value: { word: states[does] }, by: "provider" as const, at: READ },
+      },
+    ];
+    let answered = false;
+    const { page, button } = await opened({
+      one: () => ({ version: 3, difference: answered ? [] : [differs({ provider_does: does, fields })] }),
+      sent: () => {
+        answered = true;
+        return done("provider");
+      },
+    });
+    expect(await page.getByRole("table", { name: "What each answer does" }).innerText()).toContain(before);
+    await button(name).tap();
+    await page
+      .getByRole("status")
+      .filter({ hasText: `${said} in Aidar now, as in Calendar • Personal.` })
+      .waitFor();
+  });
+  it("names every field, and a title that stays hidden", async () => {
+    const side = (value: Difference["fields"][number]["aidar"]["value"], by: "user" | "provider") => ({
+      ...{ value, by, at: READ },
+    });
+    const field = (name: string, aidar: object, other: object) => ({
+      ...{ field: name, reminder_uses: null },
+      ...{ aidar: side(aidar as never, "user"), other: side(other as never, "provider") },
+    });
+    const fields = [
+      field("what", { text: "Tire change" }, { word: "withheld" }),
+      field("ends", { at: "2027-03-19T14:00:00Z" }, { at: "2027-03-19T15:00:00Z" }),
+      field("zone", { text: "America/Toronto" }, { text: "Europe/London" }),
+      field("state", { word: "stands" }, { word: "unknown" }),
+    ];
+    const { page } = await opened(open({ fields }));
+    const text = (await page.getByRole("table", { name: "Which one holds?" }).innerText()).replace(/\s+/g, " ");
+    expect(text).toContain("What A title that is not shown");
+    expect(text).toMatch(/End Fri 19 Mar 11:00 .* Fri 19 Mar 10:00/);
+    expect(text).toMatch(/Time zone London time .* Toronto time/);
+    expect(text).toMatch(/State Not known .* Stands/);
+  });
+});
+
 describe("a value that was never read, or is gone", () => {
   const before = { basis: "before_change" as const, base_at: BASE, no_entry: true };
   it("is called the value before the change, and is never called read", async () => {
@@ -148,14 +201,16 @@ describe("a value that was never read, or is gone", () => {
       "Before the change In Aidar",
     );
     await button("Use the value before the change, Thu 18 Mar").tap();
-    await expect.poll(() => answers).toEqual([{ target: TARGET, answer: "provider", event_version: 3, base_at: BASE }]);
+    await expect.poll(() => answers).toEqual([{ target: TARGET, answer: "provider", event_version: 8, base_at: BASE }]);
   });
 
   it("says that keeping the calendar withdraws an appointment that was to be made there", async () => {
     const [field] = differs().fields;
     if (!field) throw new Error("no field");
     const none = { ...field, other: { value: null, by: null, at: null } };
-    const { page, button } = await opened(open({ ...before, read_at: null, fields: [none] }));
+    const { page, button } = await opened(
+      open({ ...before, read_at: null, provider_does: "withdraws", fields: [none] }),
+    );
     expect(await textOf(page)).toContain("Nothing was read in Calendar • Personal yet.");
     expect(await button("There is no entry: withdraw this in Aidar").count()).toBe(1);
     expect(await textOf(page)).toContain("The appointment ends with its reminder and its open item.");

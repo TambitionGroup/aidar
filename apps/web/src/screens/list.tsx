@@ -11,6 +11,7 @@ import { FullRow, UnfiledLines, UrgentLines } from "../row.tsx";
 import type { Copy } from "../store.ts";
 import type { TextKey } from "../text.ts";
 import type { Item } from "../types.ts";
+import { EmptiedLines } from "./emptied.tsx";
 
 const COUNTED = BUCKETS.filter((bucket) => bucket !== "open_undated");
 type Counted = (typeof COUNTED)[number];
@@ -104,7 +105,10 @@ export function List({ copy, bucket }: { copy: Copy; bucket: Bucket }) {
   const count = list?.last.data.total ?? 0;
   const first = list?.last.data;
   const shown = list
-    ? list.rows.length + (first?.urgent_notices?.length ?? 0) + (first?.unfiled_urgent?.length ?? 0)
+    ? list.rows.length +
+      (first?.urgent_notices?.length ?? 0) +
+      (first?.unfiled_urgent?.length ?? 0) +
+      (first?.calendar_emptied?.length ?? 0)
     : 0;
   // A count of Aidar's own records can be certain while a source is not. The sentence speaks of every source.
   const { sources_total: total = 0, sources_verified: verified = 0 } = home.coverage;
@@ -152,6 +156,7 @@ export function List({ copy, bucket }: { copy: Copy; bucket: Bucket }) {
           {bucket === "needs_attention" && <Why copy={copy} rows={list.rows} />}
           <UrgentLines lines={list.last.data.urgent_notices} from={bucket} />
           <UnfiledLines lines={list.last.data.unfiled_urgent} />
+          <EmptiedLines rows={list.last.data.calendar_emptied} />
           {list.rows.length > 0 ? (
             <section className="panel list" aria-label={word(`bucket.${bucket}`)}>
               <ul>
