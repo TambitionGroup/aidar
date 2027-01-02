@@ -21,7 +21,7 @@ LATER = {"since": B, "findings": "wrong date"}
 
 def req(**more):
     return {"pr": 5, "step": "pa-02-d", "commit": A, "round": 1, "since": "", "findings": "", "brief": "", "mode": "review",
-            "model": SONNET, "effort": "high", "paths": [], "also": [], "actor": "owner", **more}
+            "model": SONNET, "effort": "high", "paths": [], "also": [], "actor": "owner", "carried": 0, **more}
 
 
 def pull(**more):
@@ -56,6 +56,8 @@ def mark(n, blocking, complete="yes", who=ra.BOT, step="pa-02-d", commit=B):
     ({"round": 2, **LATER}, {}, [mark(1, 0)], "review has ended"),
     ({"round": 3, **LATER}, {}, [mark(1, 2), mark(2, 0)], "review has ended"),
     ({"round": 2, **LATER}, {}, [mark(1, 2, commit=C)], "round before reviewed c+"),
+    ({"round": 2, **LATER}, {}, [mark(1, 0, "no")], "round 1 of this step is incomplete"),
+    ({"round": 3, **LATER}, {}, [mark(1, 2), mark(2, 1, "no")], "round 2 of this step is incomplete"),
 ])
 def test_a_request_that_breaks_a_rule_is_refused(more, p, comments, words):
     with pytest.raises(ra.Refused, match=words):
@@ -182,8 +184,8 @@ class Errors:
             self.status_code, self.type = status, "some_error"
 
 
-def message(*names, stop="end_turn", model=SONNET):
-    text = json.dumps({"files_read": list(names), "findings": [], "previous": []})
+def message(*names, stop="end_turn", model=SONNET, findings=(), previous=()):
+    text = json.dumps({"files_read": list(names), "findings": list(findings), "previous": list(previous)})
     return NS(model=model, stop_reason=stop, usage=USAGE, content=[NS(type="thinking"), NS(type="text", text=text)])
 
 
@@ -261,8 +263,24 @@ def test_an_error_of_one_part_leaves_the_others(run):
     ([message(), Errors.APIStatusError(402)], 2, "API error 402 some_error")])
 def test_an_answer_that_cannot_be_used_is_never_a_pass(run, answers, tries, reason):
     client, results = run({1: answers}, parts=1)
-    assert client.calls == [1] * min(tries, 2) and results[0]["reason"] == reason and bool(results[0]["answer"]) == (not reason)
+    assert client.calls == [1] * min(tries, 2) and results[0]["reason"] == reason
     assert ra.summarize(req(), results, lambda p: "")["complete"] == (not reason)
+
+
+@pytest.mark.parametrize("repeat, complete", [
+    (message("f1"), "yes"), (message(), "no"), (message(stop="refusal"), "no"), (Errors.APIStatusError(402), "no")])
+def test_a_repeat_never_removes_what_the_first_answer_found(run, repeat, complete):
+    _, results = run({1: [message(findings=[finding("security", title="Open door")]), repeat]}, parts=1)
+    body = comment(req(), results)
+    m = ra.MARK.match(body)
+    assert (m["complete"], m["open"]) == (complete, "1") and "Open door" in body and "**PASSED" not in body
+    assert ("Part 1, not named as read" in body) == (complete == "no")
+
+
+def test_a_repeat_never_closes_an_earlier_finding_that_the_first_answer_left_open(run):
+    _, results = run({1: [message(previous=[said(1, "not_corrected")]), message("f1", previous=[said(1, "corrected")])]}, parts=1)
+    m = ra.MARK.match(comment(req(round=2, **LATER), results))
+    assert (m["complete"], m["open"]) == ("yes", "1")
 
 
 def test_the_request_names_the_model_and_shares_its_first_block():
@@ -332,6 +350,18 @@ def test_the_comment_says_what_follows(r, results, blocking, complete, words):
     assert (m["step"], int(m["round"]), m["commit"], m["complete"], int(m["open"])) == ("pa-02-d", r["round"], A, complete, blocking)
     assert words in body and "Left out, generated files: 2" in body
     assert ("**PASSED" in body) == (complete == "yes" and not blocking)
+
+
+def test_the_repeat_of_an_incomplete_round_keeps_its_blocking_findings():
+    lost = result(part=2, answer=False)
+    first = ra.MARK.match(comment(req(), [result([finding()]), lost]))
+    assert (first["complete"], first["open"]) == ("no", "1")
+    assert ra.check(req(), pull(), [mark(1, 1, "no"), mark(1, 0, "no"), mark(1, 5, "no", step="pa-02-c")], REPO) == 1
+    body = comment(req(carried=1), [result()])
+    assert ra.MARK.match(body)["open"] == "1" and "**PASSED" not in body and "still count" in body
+    # A correction that only the missing part could show is not carried: the repeat shows it.
+    again = ra.MARK.match(comment(req(round=2, **LATER), [result(previous=[said(1, "not_in_this_part")]), lost]))
+    assert (again["complete"], again["open"]) == ("no", "0")
 
 
 def test_text_of_the_model_stays_plain_text():

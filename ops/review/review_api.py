@@ -86,7 +86,8 @@ def gh(path):
 # 1. The request
 
 def check(req, pull, comments, repo):
-    """Refuse a request that breaks a rule of the review."""
+    """Refuse a request that breaks a rule of the review. Gives the number of blocking findings that an incomplete run of
+    the same round has already put into the pull request: a repeat never makes them disappear."""
     for name in ("commit", "since"):
         if (req[name] or name == "commit") and not SHA.fullmatch(req[name]):
             raise Refused(f"{name} is not a full commit SHA")
@@ -104,15 +105,18 @@ def check(req, pull, comments, repo):
         raise Refused("round 1 takes no earlier findings")
     if req["round"] > 1 and not (req["since"] and earlier(req["findings"])):
         raise Refused("round 2 and 3 need the last reviewed commit and the findings that were corrected")
-    done = {int(m["round"]): m for c in comments if c["user"]["login"] == BOT and (m := MARK.match(c["body"]))
-            and m["complete"] == "yes" and m["step"] == req["step"]}
+    marks = [m for c in comments if c["user"]["login"] == BOT and (m := MARK.match(c["body"])) and m["step"] == req["step"]]
+    done = {int(m["round"]): m for m in marks if m["complete"] == "yes"}
     if any(n >= req["round"] for n in done):
         raise Refused(f"round {req['round']} or a later one of this step is already complete")
     if done and done[max(done)]["open"] == "0":
         raise Refused("the last round of this step found nothing blocking: its review has ended")
+    if halves := {int(m["round"]) for m in marks if int(m["round"]) < req["round"]} - set(done):
+        raise Refused(f"round {min(halves)} of this step is incomplete: repeat it first")
     before = done.get(req["round"] - 1)
     if before and before["commit"] != req["since"]:
         raise Refused(f"the round before reviewed {before['commit']}: name this commit as the last reviewed one")
+    return max((int(m["open"]) for m in marks if int(m["round"]) == req["round"]), default=0)
 
 
 # 2. The change
@@ -310,19 +314,25 @@ def review(client, req, parts, brief):
             return {**result, "reason": "not sent after the error of another part"}
         try:
             for _ in range(2):                          # once more when files of the part are not named as read
-                result["answer"], result["reason"], messages = ask(client, request(req, parts, i, brief))
+                answer, result["reason"], messages = ask(client, request(req, parts, i, brief))
                 result["usage"] += [{k: getattr(m.usage, k) or 0 for k in USAGE} for m in messages]
                 result["models"] = sorted({*result["models"], *(m.model for m in messages)})
-                result["unread"] = unread(parts[i], result["answer"]) if result["answer"] else []
+                if not answer:
+                    break
+                result["unread"] = unread(parts[i], answer)
+                if result["answer"]:                    # a repeat adds to the first answer and never replaces it
+                    for name in ("findings", "previous"):
+                        answer[name] = result["answer"][name] + [x for x in answer[name] if x not in result["answer"][name]]
+                result["answer"] = answer
                 if not result["unread"]:
                     break
         except anthropic.APIStatusError as e:
-            result["answer"], result["reason"] = None, f"API error {e.status_code} {e.type}"
+            result["reason"] = f"API error {e.status_code} {e.type}"
             if for_all(e):
                 stop.set()
             print(f"part {i + 1}: {e}", file=sys.stderr)
         except Exception as e:                          # one part never takes the answers of the others with it
-            result["answer"], result["reason"] = None, type(e).__name__
+            result["reason"] = type(e).__name__
             if isinstance(e, anthropic.AnthropicError) and not isinstance(e, anthropic.APIError):
                 stop.set()                              # such as a refused sign-in
             print(f"part {i + 1}: {e!r}", file=sys.stderr)
@@ -341,7 +351,7 @@ def squeeze(text):
 
 
 def whole_answer(result):
-    return bool(result["answer"]) and not result["unread"]
+    return bool(result["answer"]) and not result["unread"] and not result["reason"]
 
 
 def summarize(req, results, text_of):
@@ -356,8 +366,11 @@ def summarize(req, results, text_of):
         previous.append({"number": n, "text": text, "status": hit["status"] if hit else "not shown to be corrected",
                          "reason": hit["reason"] if hit else ""})
     blocking = [f for f in findings if f["kind"] in KINDS]
-    return {"complete": all(map(whole_answer, results)), "findings": findings, "previous": previous,
-            "blocking": len(blocking) + sum(p["status"] != "corrected" for p in previous)}
+    complete = all(map(whole_answer, results))
+    # In an incomplete round a missing part may still show a correction; the repeat decides about it.
+    still = [p for p in previous if p["status"] == "not_corrected" or complete and p["status"] != "corrected"]
+    return {"complete": complete, "findings": findings, "previous": previous, "carried": req["carried"],
+            "blocking": len(blocking) + len(still) + req["carried"]}
 
 
 def plain(text):
@@ -397,6 +410,9 @@ def render(req, total, results, left, base, run_url):
             f"- Tokens: {used['input_tokens'] + used['cache_creation_input_tokens'] + used['cache_read_input_tokens']:,} in "
             f"({used['cache_read_input_tokens']:,} from the cache), {used['output_tokens']:,} out",
             f"- [Run on GitHub]({run_url}), started by {plain(req['actor'])}. Code read only; this review ran no test.", ""]
+    if total["carried"]:
+        head += [f"{total['carried']} of the blocking findings are in the comment of the incomplete run of this round and "
+                 "still count. Name them as earlier findings in the next round.", ""]
     if total["previous"]:
         head += ["### Earlier findings", ""]
         head += [f"{p['number']}. {p['status'].replace('_', ' ')}: {plain(p['text'])[:400]}"
@@ -411,7 +427,8 @@ def render(req, total, results, left, base, run_url):
                  f"{plain(f['problem'])}", "", f"Example: {plain(f['example'])}", "", f"Correction: {plain(f['correction'])}", ""]
     tail = ["### Not reviewed", ""]
     tail += [f"- Part {r['part']}, {r['reason']}: {', '.join(code(f) for f in r['files'])}" for r in results if not r["answer"]]
-    tail += [f"- Part {r['part']}, not named as read: {', '.join(map(code, r['unread']))}" for r in results if r["unread"]]
+    tail += [f"- Part {r['part']}, not named as read: {', '.join(map(code, r['unread']))}"
+             + (f" (repeat: {r['reason']})" if r["reason"] else "") for r in results if r["unread"]]
     tail += [f"- Left out, {reason}: {n}" for reason, n in sorted(left.items())]
     if len(tail) == 2:
         tail.append("- Nothing")
@@ -445,7 +462,7 @@ def main():
            **{k: env[k.upper()].strip() for k in ("step", "commit", "since", "findings", "brief", "mode", "model", "effort")}}
     pull = gh(f"repos/{repo}/pulls/{req['pr']}")[0]
     comments = [c for page in gh(f"repos/{repo}/issues/{req['pr']}/comments?per_page=100") for c in page]
-    check(req, pull, comments, repo)
+    req["carried"] = check(req, pull, comments, repo)
     if empty := [name for name in IDS if not env.get(name)]:
         raise Refused("repository secrets not set: " + ", ".join(empty))
     git("fetch", "--quiet", "origin", req["commit"], pull["base"]["sha"], pull["head"]["sha"])

@@ -15,7 +15,7 @@ Decision of the Owner, 1 and 2 January 2027: the independent reviews of this pro
 2. Only data loss, a wrong result and a security hole block. Everything else is logged for the next version.
 3. After a third round that does not pass, the work on that step stops and an Owner gate opens.
 4. Never give a step a new name to start its count again. The tool counts by step name, so a person has to keep this rule.
-5. An incomplete round never counts as passed. It may be repeated under the same number.
+5. An incomplete round never counts as passed. Repeat it under the same number; the tool refuses a later round before that. When the repeat is not possible, a Claude thread does this round and the later ones of the step.
 6. The coordinator chooses model and effort. Normal choice: Claude Sonnet 5.6, effort high. Fable is not offered, because each use needs the yes of the Owner.
 7. When the credit is used up or the route is not available, Claude Sonnet 5.6 reviews in a separate Claude thread. Record the route that was used.
 8. The result is not a test and not an approval. Tests stay on GitHub. The API merges, deploys and changes nothing.
@@ -43,7 +43,7 @@ After a first round by Codex, start round 2 with the commit that Codex reviewed 
 
 The comment names the range, the model that the API reports, the tokens, the files that the reviewer says it read, and everything that was not reviewed. Its first line says `PASSED`, `NOT PASSED` or `INCOMPLETE`. The whole answer stays for 90 days in the result file of the run.
 
-- A part without a usable answer, or with a file that the reviewer does not name as read after one repeat, makes the round `INCOMPLETE`. The list of read files is a statement of the reviewer, not a proof.
+- A part without a usable answer, or with a file that the reviewer does not name as read after one repeat, makes the round `INCOMPLETE`. A repeat adds to the findings of the first answer and never removes one. The blocking findings of an incomplete run also still count when the whole round is repeated. The list of read files is a statement of the reviewer, not a proof.
 - The tool looks for each quote in the reviewed file and marks a quote that it does not find. The thread of the step checks every finding in the code before it corrects anything.
 - Without `paths`, documents, generated files and lock files are left out and counted. Binary files are always left out.
 
@@ -76,3 +76,14 @@ Sources, read 2 January 2027: [GitHub Actions with workload identity](https://pl
 - Descriptions of pull requests and summaries of changes.
 - Tests that GitHub cannot run or judge.
 - Reading Drive files. No approved route exists, and real documents never go through GitHub.
+
+Logged for the next version, from the first independent review:
+
+- A round that does not pass leaves the run green; only an incomplete round fails it. Read the comment, not the colour.
+- Rounds are counted for each pull request and step. A step that continues in another pull request starts at 1 there, so give the right round by hand.
+- A round narrowed with `paths` or `since` can end the review of the step. The files left out are counted, not named.
+- A source file with a NUL byte counts as binary and is left out.
+- A change of the file mode alone, as the first file, stops the run with an error.
+- An address that begins with `www.` in the text of the model can still become a link.
+- A space after the step name lets two runs of one step start at the same time.
+- The form on GitHub may take only one line for `findings`. Start a round with several findings through the GitHub API until this is checked.
