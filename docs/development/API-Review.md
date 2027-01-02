@@ -15,7 +15,7 @@ Decision of the Owner, 1 and 2 January 2027: the independent reviews of this pro
 2. Only data loss, a wrong result and a security hole block. Everything else is logged for the next version.
 3. After a third round that does not pass, the work on that step stops and an Owner gate opens.
 4. Never give a step a new name to start its count again. The tool counts by step name, so a person has to keep this rule.
-5. An incomplete round never counts as passed. Repeat it under the same number; the tool refuses a later round before that. When the repeat is not possible, a Claude thread does this round and the later ones of the step.
+5. An incomplete round never counts as passed. Repeat it under the same number and on the same commit, and correct findings only after the repeat; the tool refuses a later round before that. When the repeat is not possible, a Claude thread does this round and the later ones of the step.
 6. The coordinator chooses model and effort. Normal choice: Claude Sonnet 5.6, effort high. Fable is not offered, because each use needs the yes of the Owner.
 7. When the credit is used up or the route is not available, Claude Sonnet 5.6 reviews in a separate Claude thread. Record the route that was used.
 8. The result is not a test and not an approval. Tests stay on GitHub. The API merges, deploys and changes nothing.
@@ -77,7 +77,7 @@ Sources, read 2 January 2027: [GitHub Actions with workload identity](https://pl
 - Tests that GitHub cannot run or judge.
 - Reading Drive files. No approved route exists, and real documents never go through GitHub.
 
-Logged for the next version, from the first independent review:
+Logged for the next version, from the independent review of this tool:
 
 - A round that does not pass leaves the run green; only an incomplete round fails it. Read the comment, not the colour.
 - Rounds are counted for each pull request and step. A step that continues in another pull request starts at 1 there, so give the right round by hand.
@@ -85,5 +85,6 @@ Logged for the next version, from the first independent review:
 - A source file with a NUL byte counts as binary and is left out.
 - A change of the file mode alone, as the first file, stops the run with an error.
 - An address that begins with `www.` in the text of the model can still become a link.
+- A blocking finding of an incomplete run counts in the repeat even when it is false or already corrected. Only the next round can close it; in round 3 this opens an Owner gate.
 - A space after the step name lets two runs of one step start at the same time.
 - The form on GitHub may take only one line for `findings`. Start a round with several findings through the GitHub API until this is checked.
