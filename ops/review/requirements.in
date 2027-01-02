@@ -1,0 +1,2 @@
+# The Claude API in .github/workflows/api-review.yml only. The product does not install it and calls no model API.
+anthropic>=2.25,<3
