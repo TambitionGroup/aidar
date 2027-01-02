@@ -2,7 +2,7 @@
 
 Decision of the Owner, 1 and 2 January 2027: the independent reviews of this project use the Claude API, paid from the API credit that comes with the Owner's Claude plan. This file says when and how. The Aidar product itself uses no metered model API. The file is retired when the Owner ends this way of reviewing.
 
-**State: NOT ENABLED.** GitHub starts a workflow of this kind only when its file is on the default branch, and the workflow refuses every branch other than `main`. Before first use, section 05 must be done.
+**State: IN USE since 2 January 2027.** GitHub starts a workflow of this kind only when its file is on the default branch, and the workflow refuses every branch other than `main`. Section 05 records how it was enabled.
 
 ## 01 / Which review goes where
 
@@ -32,7 +32,7 @@ GitHub, Actions, **api-review**, Run workflow, branch `main`. Run `count` first 
 | `mode` | `count`: number of input tokens, free of charge, no comment. `review`: paid, result as a comment. |
 | `model`, `effort` | Normal: `claude-sonnet-5-6`, `high`. |
 | `since` | Round 2 and 3: the last reviewed commit. Round 1: start of the range when several steps share one pull request; otherwise empty. |
-| `findings` | Round 2 and 3: the blocking findings that were corrected, one on each line. |
+| `findings` | Round 2 and 3: every blocking finding of the round before, one on each line. The tool refuses a round that names fewer than were left open. Name a rejected finding too, with the reason. |
 | `brief` | File of the reviewed commit with the aim and the contract, such as the request in `docs/development/round-1/`. |
 | `paths` | Only these changed files. Documents are reviewed only when they are named here. |
 | `also` | Files to read whole as well, such as the code that a correction affects. |
@@ -58,7 +58,7 @@ The comment names the range, the model that the API reports, the tokens, the fil
 
 `api-review-check` tests the tool on each push that changes it, with synthetic text and a stand-in for the API. It has no secret and costs nothing.
 
-## 05 / Before first use
+## 05 / How it was enabled
 
 The identity rule in the Claude Console must accept this workflow on `main` and nothing else. The connection test of 2 January 2027 passed from a feature branch. So the rule is still too wide: anybody who can push a branch could use the credit from it.
 
@@ -66,7 +66,9 @@ The identity rule in the Claude Console must accept this workflow on `main` and 
 2. Leave the audience `https://api.anthropic.com` and the scope `workspace:inference` as they are.
 3. The Owner approves the merge of these files into `main`.
 4. Run `count` on an open pull request. This proves the sign-in without cost.
-5. Run one small `review` and check its comment. Only then does this file say "enabled".
+5. Run one small `review` and check its comment. Only then does this file say that it is in use.
+
+Done on 2 January 2027: step 1 stated by the Owner; that other branches are now refused was not tested. Step 3 with pull request 39. Step 4 passed, run 53327057155. Step 5 passed as a test of the workflow, run 53327979161; its review found that a later round could leave out an open finding, which is corrected.
 
 Sources, read 2 January 2027: [GitHub Actions with workload identity](https://platform.claude.com/docs/en/manage-claude/wif-providers/github-actions), [Workload identity federation](https://platform.claude.com/docs/en/manage-claude/workload-identity-federation).
 
@@ -88,3 +90,6 @@ Logged for the next version, from the independent review of this tool:
 - A blocking finding of an incomplete run counts in the repeat even when it is false or already corrected. Only the next round can close it; in round 3 this opens an Owner gate.
 - A space after the step name lets two runs of one step start at the same time.
 - The form on GitHub may take only one line for `findings`. Start a round with several findings through the GitHub API until this is checked.
+- A file with very long lines can be split into many nearly equal parts, each of them paid. Run `count` first.
+- An answer that breaks off in the middle may not be asked for again. The round is then incomplete.
+- The repeat of an incomplete round can count one finding twice. Name it twice in the next round.

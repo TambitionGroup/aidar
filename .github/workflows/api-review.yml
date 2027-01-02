@@ -50,7 +50,7 @@ on:
         description: "Round 2 and 3: the last reviewed commit (full SHA). Round 1: start of the range, if not the target branch"
         type: string
       findings:
-        description: "Round 2 and 3: the blocking findings that were corrected, one on each line"
+        description: "Round 2 and 3: every blocking finding of the round before, one on each line"
         type: string
       brief:
         description: "File of the reviewed commit with the aim and the contract, for example docs/development/round-1/PA-02-D.md"
