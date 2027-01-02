@@ -20,10 +20,12 @@ const ID = "event-1";
 const READ = "2027-03-13T15:05:00Z";
 const BASE = "2027-03-10T15:00:00Z";
 const TARGET = randomUUID();
+const SOURCE = randomUUID();
 const day = (on: string) => ({ on });
 const differs = (more: Partial<Difference> = {}): Difference => ({
   ...{ target: TARGET, source_alias: "Calendar • Personal", provider: "google", basis: "read" },
   ...{ read_at: READ, base_at: null, no_entry: false, state: "open", answered_on: null },
+  ...{ version: 3, source: SOURCE, provider_does: "takes" },
   fields: [
     {
       ...{ field: "on", reminder_uses: "other" },

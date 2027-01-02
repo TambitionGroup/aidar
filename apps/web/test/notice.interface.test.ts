@@ -25,6 +25,7 @@ const notice = (more: Partial<Notice> = {}): Notice => ({
   ...{ id: "notice-1", row_version: 3, kind: "critical_result", state: "open", region: "Canada" },
   ...{ words: "Urgent. Contact the ordering clinician today.", marked_by: "Lakeside Clinic Laboratory" },
   ...{ issued_at: at("09:12"), recorded_at: at("09:14"), evidence: randomUUID(), repair_missing: false, history: [] },
+  ...{ sender: null, mark_absent: null, source_missing: null, can_close: [] },
   closes_with: ["contact_recorded", "corrected", "withdrawn"],
   ...more,
 });

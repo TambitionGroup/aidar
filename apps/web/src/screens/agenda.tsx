@@ -310,7 +310,12 @@ function Same({ entries, off, act }: { entries: AgendaEntry[] } & Pick<ReturnTyp
   return pairs.map(({ entry, other }) => {
     const { occurrence_id: id, row_version: event_version, calendar } = entry;
     const at = entry.start ?? entry.all_day?.first;
-    const body: SameAppointmentInput = { other: other.id, event_version, other_version: other.row_version };
+    const body: SameAppointmentInput = {
+      answer: "same",
+      other: other.id,
+      event_version,
+      other_version: other.row_version,
+    };
     return (
       <section key={`${id} ${other.id}`} className="panel lead">
         <h2>{t("ag_same", { title: text.title(other.title) })}</h2>

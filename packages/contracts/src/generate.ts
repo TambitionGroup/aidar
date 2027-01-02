@@ -12,6 +12,7 @@ import { type Operation, type Param, REST } from "./rest.ts";
 import {
   ActivityGroup,
   acceptedBody,
+  CalendarKind,
   CONTRACT,
   DeviceClass,
   Id,
@@ -75,6 +76,7 @@ const paramSchemas = {
   ProposalGroup,
   RecordKind: RecordKindName,
   MarkedKind,
+  CalendarKind,
 } satisfies Record<Param["schema"], z.ZodType>;
 
 const header = (name: string, schema: Json, description: string) => ({

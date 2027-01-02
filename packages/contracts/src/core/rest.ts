@@ -321,6 +321,19 @@ export const coreRoutes: readonly Operation[] = [
     errors: ["DENIED", "NOT_FOUND", "CONFLICT_KEY", "STALE_VERSION", "INVALID"],
   },
   {
+    id: "proposeEntry",
+    method: "post",
+    path: "/api/v1/records/{kind}/{id}/calendar-proposals",
+    principal: "user",
+    summary:
+      "Propose an event or a date of Aidar for a calendar or a task list. It sends nothing and approves nothing.",
+    write: true,
+    params: [{ name: "kind", in: "path", required: true, schema: "CalendarKind" }, id],
+    body: "ProposeEntryInput",
+    answer: { kind: "write", schema: "ProposeEntryReceipt" },
+    errors: ["DENIED", "NOT_FOUND", "CONFLICT_KEY", "STALE_VERSION", "INVALID"],
+  },
+  {
     id: "getAgenda",
     method: "get",
     path: "/api/v1/agenda",
@@ -350,7 +363,7 @@ export const coreRoutes: readonly Operation[] = [
     method: "post",
     path: "/api/v1/events/{id}/same",
     principal: "user",
-    summary: "Say that an entry of a calendar and another event are one appointment.",
+    summary: "Say whether an entry of a calendar and another event are one appointment.",
     write: true,
     params: [id],
     body: "SameAppointmentInput",

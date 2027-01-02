@@ -2629,6 +2629,108 @@
             "level"
           ],
           "additionalProperties": false
+        },
+        "calendar_emptied": {
+          "description": "Only for the account that owns the source. Left out when there is none",
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "exception": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Answered with POST /exceptions/{id}/closure, removed_there or reading_wrong"
+              },
+              "row_version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              "alias": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "calendar",
+                  "tasks"
+                ]
+              },
+              "from": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null for a task list"
+              },
+              "until": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "held": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991,
+                "description": "How many entries Aidar held for these days"
+              },
+              "listed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "How many of them the reading still held"
+              },
+              "would_end": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "How many end with removed_there"
+              },
+              "read_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "counted_as": {
+                "type": "string",
+                "const": "processing_failure"
+              }
+            },
+            "required": [
+              "exception",
+              "row_version",
+              "source",
+              "alias",
+              "kind",
+              "from",
+              "until",
+              "held",
+              "listed",
+              "would_end",
+              "read_at",
+              "counted_as"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -6167,6 +6269,17 @@
                 "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
                 "description": "Opaque reference"
               },
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991,
+                "description": "Goes into event_version of the answer. It rises with the event and with its open item"
+              },
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "The calendar or the task list, as in the target of a proposal"
+              },
               "source_alias": {
                 "type": "string",
                 "minLength": 1,
@@ -6230,6 +6343,24 @@
                     "type": "null"
                   }
                 ]
+              },
+              "provider_does": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "takes",
+                      "cancels",
+                      "completes",
+                      "reopens",
+                      "withdraws"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What the answer provider does in Aidar: takes the other values, cancels, calls done, lets it stand again, or withdraws"
               },
               "fields": {
                 "minItems": 1,
@@ -7049,6 +7180,8 @@
             },
             "required": [
               "target",
+              "version",
+              "source",
               "source_alias",
               "provider",
               "basis",
@@ -7057,6 +7190,7 @@
               "no_entry",
               "state",
               "answered_on",
+              "provider_does",
               "fields",
               "answers"
             ],
@@ -7164,6 +7298,91 @@
             },
             "repair_missing": {
               "type": "boolean"
+            },
+            "sender": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The domain of the sender, for a notice that rests on a mail"
+            },
+            "mark_absent": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "evidence": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                          "description": "Opaque reference"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "at",
+                    "evidence"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A newer report no longer carries this mark. The notice stays until a person decides"
+            },
+            "source_missing": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "since": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "since"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The source is not available, and since when. The words are withheld"
+            },
+            "can_close": {
+              "maxItems": 10,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "description": "Who can close it, when the caller may only read it"
             },
             "history": {
               "maxItems": 50,
@@ -7290,6 +7509,10 @@
             "recorded_at",
             "evidence",
             "repair_missing",
+            "sender",
+            "mark_absent",
+            "source_missing",
+            "can_close",
             "history",
             "closes_with"
           ],
@@ -10457,6 +10680,12 @@
               },
               "meeting_brief": {
                 "type": "boolean"
+              },
+              "said_through": {
+                "description": "The client through which it was said. Not verified. Left out once the person confirms it or a document says the same, and for every other record",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
               }
             },
             "required": [
@@ -10668,6 +10897,12 @@
               "due_on": {
                 "type": "string",
                 "format": "date"
+              },
+              "said_through": {
+                "description": "The client through which it was said. Not verified. Left out once the person confirms it or a document says the same, and for every other record",
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
               }
             },
             "required": [
@@ -10689,6 +10924,108 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 9007199254740991
+        },
+        "calendar_emptied": {
+          "description": "Only for the account that owns the source. Left out when there is none",
+          "minItems": 1,
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "exception": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Answered with POST /exceptions/{id}/closure, removed_there or reading_wrong"
+              },
+              "row_version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "source": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+                "description": "Opaque reference"
+              },
+              "alias": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "calendar",
+                  "tasks"
+                ]
+              },
+              "from": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Null for a task list"
+              },
+              "until": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "held": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991,
+                "description": "How many entries Aidar held for these days"
+              },
+              "listed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "How many of them the reading still held"
+              },
+              "would_end": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991,
+                "description": "How many end with removed_there"
+              },
+              "read_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "counted_as": {
+                "type": "string",
+                "const": "processing_failure"
+              }
+            },
+            "required": [
+              "exception",
+              "row_version",
+              "source",
+              "alias",
+              "kind",
+              "from",
+              "until",
+              "held",
+              "listed",
+              "would_end",
+              "read_at",
+              "counted_as"
+            ],
+            "additionalProperties": false
+          }
         }
       },
       "required": [
@@ -10725,7 +11062,8 @@
         "event_version": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 9007199254740991
+          "maximum": 9007199254740991,
+          "description": "The version of the difference that the page showed"
         },
         "read_at": {
           "description": "The time of the reading that the page showed",
@@ -12071,6 +12409,10 @@
               "type": "string",
               "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
               "description": "Opaque reference"
+            },
+            "sender_counts": {
+              "description": "false: later urgent marks of this sender do not count. Only when the notice names a sender",
+              "type": "boolean"
             }
           },
           "required": [
@@ -15688,7 +16030,8 @@
                 "event_version": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 9007199254740991
+                  "maximum": 9007199254740991,
+                  "description": "The version of the difference that the page showed"
                 },
                 "read_at": {
                   "description": "The time of the reading that the page showed",
@@ -15757,7 +16100,8 @@
                 "event_version": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 9007199254740991
+                  "maximum": 9007199254740991,
+                  "description": "The version of the difference that the page showed"
                 },
                 "read_at": {
                   "description": "The time of the reading that the page showed",
@@ -19048,9 +19392,102 @@
       ],
       "additionalProperties": false
     },
+    "ProposeEntryInput": {
+      "type": "object",
+      "properties": {
+        "expected_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "A calendar of the person, or for a deadline also a task list, to which Aidar may write"
+        },
+        "text": {
+          "description": "Left out: the title of the record",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": [
+        "expected_version",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "ProposeEntryReceipt": {
+      "type": "object",
+      "properties": {
+        "receipt_id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "Opaque reference"
+        },
+        "proposal": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+          "description": "It waits for an approval. Nothing is sent before that"
+        },
+        "row_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991,
+          "description": "The version of the record, which the call does not change"
+        },
+        "missing": {
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z_]{1,64}$"
+          },
+          "description": "Given with correct before the approval, such as the end"
+        },
+        "operator_available": {
+          "type": "boolean"
+        },
+        "operator_reason": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z_]{1,64}$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why nobody can write it there now"
+        },
+        "committed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "receipt_id",
+        "proposal",
+        "row_version",
+        "missing",
+        "operator_available",
+        "operator_reason",
+        "committed_at"
+      ],
+      "additionalProperties": false
+    },
     "SameAppointmentInput": {
       "type": "object",
       "properties": {
+        "answer": {
+          "type": "string",
+          "enum": [
+            "same",
+            "different"
+          ],
+          "description": "different: both stay, and the question is not asked again while title and times stay"
+        },
         "other": {
           "type": "string",
           "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
@@ -19068,6 +19505,7 @@
         }
       },
       "required": [
+        "answer",
         "other",
         "event_version",
         "other_version"
@@ -19082,10 +19520,17 @@
           "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
           "description": "Opaque reference"
         },
+        "answer": {
+          "type": "string",
+          "enum": [
+            "same",
+            "different"
+          ]
+        },
         "event_id": {
           "type": "string",
           "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-          "description": "The event that stays"
+          "description": "The event that stays. For different the one of the address"
         },
         "row_version": {
           "type": "integer",
@@ -19093,9 +19538,17 @@
           "maximum": 9007199254740991
         },
         "withdrawn": {
-          "type": "string",
-          "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
-          "description": "The event that only the calendar had made"
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_.:~-]{1,200}$",
+              "description": "Opaque reference"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The event that only the calendar had made. Null for different"
         },
         "committed_at": {
           "type": "string",
@@ -19104,6 +19557,7 @@
       },
       "required": [
         "receipt_id",
+        "answer",
         "event_id",
         "row_version",
         "withdrawn",
