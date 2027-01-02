@@ -219,6 +219,10 @@ export const OPERATIONS = {
     Repeatable & { id: string; expected_version: number },
     Stored<{ event_id: string }> | Refused | { outcome: "stale_version"; current: Current }
   >("api.correct_event", "write"),
+  answerDifference: principalOperation<
+    Repeatable & { id: string },
+    Stored<{ event_id: string }> | Refused | { outcome: "stale_version"; current: Current }
+  >("api.answer_difference", "write"),
   changeCase: principalOperation<
     Repeatable & { id: string },
     Stored<{ id: string }> | Refused | { outcome: "stale_version"; current: Current }

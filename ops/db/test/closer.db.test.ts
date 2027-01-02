@@ -224,6 +224,7 @@ describe("what aidar_ctx keeps", () => {
         "life.external_target",
         "life.open_change",
         "life.proposal",
+        "life.proposal_revision",
         "source.connection",
       ],
       "access.run_gaps": ["source.connection", "source.coverage"],

@@ -123,6 +123,7 @@ const WORDS = {
   "operation.decide_rule": ["Decided about a rule", "对规则作出决定"],
   "operation.create_record": ["Entered a record", "录入记录"],
   "operation.correct_event": ["Corrected an event", "更正事件"],
+  "operation.answer_difference": ["Chose between two values", "在两个值之间作出选择"],
   "operation.change_record": ["Corrected or withdrew a record", "更正或撤回记录"],
   "operation.change_case": ["Closed, corrected or opened a case again", "结束、更正或重开案例"],
   "operation.change_experience": ["Corrected or withdrew an experience", "更正或撤回经验"],
@@ -153,6 +154,10 @@ const WORDS = {
   "audit.change_source": ["Change of what Aidar reads", "更改 Aidar 读取的范围"],
   "audit.create_record": ["Entry by hand", "手工录入"],
   "audit.correct_event": ["Correction of an event", "更正事件"],
+  "audit.answer_difference": [
+    "Choice between the value of Aidar and that of a provider",
+    "在 Aidar 的值与服务商的值之间作出选择",
+  ],
   "audit.change_record": ["Correction of a record", "更正记录"],
   "audit.change_case": ["Closing or opening of a case", "结束或重开案例"],
   "audit.change_experience": ["Correction of an experience", "更正经验"],
@@ -204,6 +209,7 @@ const WORDS = {
   "reason.several_matches": ["More than one record fits", "有不止一条记录相符"],
   "reason.decided": ["It was decided already", "此前已经决定"],
   "reason.list_changed": ["Changed in its task list", "已在待办清单中更改"],
+  "reason.not_at_provider": ["It is not there any more, and that stands", "那里已经没有它，并以此为准"],
   "reason.corrected_by_person": ["You corrected this record", "您更正过这条记录"],
   "reason.other_amount_in_message": [
     "The message was read before with another amount",

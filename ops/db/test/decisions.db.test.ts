@@ -412,7 +412,12 @@ describe("PA-02 approve a change of a record", () => {
     const proposal = await change(id, "correct", { what: "Ask about the sample" }, { health_subject_id: owner.self });
     await refuses(proposal, [["approve", {}, invalid(["decision"], "other_person")]]);
     // An ID is the same one in capital letters.
-    const capitals = await change(id.toUpperCase(), "correct", { what: "Ask about it" }, { health_subject_id: owner.self });
+    const capitals = await change(
+      id.toUpperCase(),
+      "correct",
+      { what: "Ask about it" },
+      { health_subject_id: owner.self },
+    );
     await refuses(capitals, [["approve", {}, invalid(["decision"], "other_person")]]);
   });
 

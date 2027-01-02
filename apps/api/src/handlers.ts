@@ -287,6 +287,11 @@ export const USER: Record<string, (call: UserCall) => Promise<Response>> = {
     const { result } = await app.data.call(person, OPERATIONS.correctEvent, input);
     return written(result, ({ event_id }) => pageOf("event", event_id));
   },
+  async answerDifference({ app, person, params, body, repeatable }) {
+    const input = { ...(body as object), ...repeatable, id: params.id as string };
+    const { result } = await app.data.call(person, OPERATIONS.answerDifference, input);
+    return written(result, ({ event_id }) => pageOf("event", event_id));
+  },
   async changeCase({ app, person, params, body, repeatable }) {
     const input = { ...(body as object), ...repeatable, id: params.id as string };
     const { result } = await app.data.call(person, OPERATIONS.changeCase, input);

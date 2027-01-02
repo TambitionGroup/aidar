@@ -112,6 +112,35 @@ export function providerChanges(db: Suite, person: () => Actor, operator: () => 
     await keepSessions(db.admin);
     return callApi<Any>(db.app, ["user", as.session, "rest:getProposal"], "api.get_proposal", { id }, { now });
   };
+  /** The differences that the page of an event shows. */
+  const differences = async (event: string, now = at("10:25"), as = person()): Promise<Any[]> => {
+    await keepSessions(db.admin);
+    const answer = await callApi<Any>(
+      db.app,
+      ["user", as.session, "rest:getEvent"],
+      "api.get_event",
+      { id: event },
+      { now },
+    );
+    return answer.data.difference ?? [];
+  };
+  /** What an answer names of the difference that the page showed. */
+  const token = async (event: string, now?: string): Promise<Any> => {
+    const [one] = await differences(event, now);
+    return {
+      event_version: one.version,
+      ...(one.basis === "read" ? { read_at: one.read_at } : { base_at: one.base_at }),
+    };
+  };
+  const answer = async (event: string, side: string, token: Row, now = at("10:30"), target?: string) =>
+    write(
+      "rest:answerDifference",
+      "api.answer_difference",
+      { id: event, target: target ?? (await differences(event, now))[0].target, answer: side, ...token },
+      now,
+    );
+  const settle = async (event: string, side: string, now = at("10:30")) =>
+    answer(event, side, await token(event, now), now);
   const allow = (source: string, allowed = true) => run.allow(source, allowed);
   async function reset() {
     await run.empty();
@@ -129,5 +158,6 @@ export function providerChanges(db: Suite, person: () => Actor, operator: () => 
   return {
     ...{ sql, calendar, tasks, run, entryOf, eventOf, itemsOf, remindersOf, attempts, proposalOf },
     ...{ propose, about, write, decide, approve, detail, allow, reset, source, CALENDAR, TASKS },
+    ...{ differences, token, answer, settle },
   };
 }

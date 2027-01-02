@@ -363,16 +363,19 @@ select ops.swap_text('life.proposal_states(timestamptz, uuid[])', $q$access.effe
 -- The value before the change
 ------------------------------------------------------------------------------------------------------------------------
 
--- Since when Aidar has this value, and whether a person or a source gave it
+-- Since when Aidar has this value, whether a person or a source gave it, and who wrote it
 create function life.said_since(p_event uuid, p_purpose text, p_group text, p_value jsonb) returns jsonb language sql stable set search_path = pg_catalog, life, pg_temp as $$
   select coalesce(
-    (select jsonb_build_object('at', x.at, 'origin', case when x.by = 'user' or x.by is null and life.item_support(i.id) <> 'document' then 'person' else 'source' end) from (
-      select coalesce(min(v.recorded_at), o.created_at) as at, (array_agg(v.actor_kind order by v.version_no))[1] as by from life.item o left join life.record_version v on v.record_kind = 'deadline' and v.record_id = o.obligation_id
+    (select jsonb_build_object('at', x.at, 'origin', case when x.by = 'user' or x.by is null and life.item_support(i.id) <> 'document' then 'person' else 'source' end,
+        'by', case when x.act = 'list_changed' or x.by is null and life.list_only(p_event, i.id) then 'provider' when x.by is not null then x.by when life.item_support(i.id) <> 'document' then 'user' end) from (
+      select coalesce(min(v.recorded_at), o.created_at) as at, (array_agg(v.actor_kind order by v.version_no))[1] as by, (array_agg(v.action order by v.version_no))[1] as act from life.item o left join life.record_version v on v.record_kind = 'deadline' and v.record_id = o.obligation_id
         and v.version_no > coalesce((select max(w.version_no) from life.record_version w where w.record_kind = 'deadline' and w.record_id = o.obligation_id
           and case p_group when 'title' then w.fields ->> 'title' is distinct from o.title when 'time' then (w.fields ->> 'due_on')::date is distinct from o.due_on or (w.fields ->> 'due_at')::timestamptz is distinct from o.due_at
             else w.fields ->> 'state' is distinct from o.state end), 0)
       where o.obligation_id = i.id group by o.created_at) x),
-    (select jsonb_build_object('at', min(v.recorded_at), 'origin', case when (array_agg(v.actor_kind order by v.version_no))[1] = 'user' then 'person' else 'source' end) from life.event_version v
+    (select jsonb_build_object('at', min(v.recorded_at), 'origin', case when (array_agg(v.actor_kind order by v.version_no))[1] = 'user' then 'person' else 'source' end,
+        'by', case when (array_agg(v.change_key order by v.version_no))[1] like 'event.calendar\_%' or (array_agg(v.actor_kind order by v.version_no))[1] = 'client' and (select e.kind from life.event e where e.event_id = p_event) = 'calendar_entry'
+          then 'provider' else (array_agg(v.actor_kind order by v.version_no))[1] end) from life.event_version v
       where v.event_id = p_event and v.version_no > coalesce((select max(w.version_no) from life.event_version w where w.event_id = p_event
         and not life.same_part(p_group, life.side_part(life.version_side(w), p_group), p_value)), 0)))
   from (select life.side_item(p_event, p_purpose) as id) i
@@ -389,7 +392,7 @@ declare
   v_value jsonb := nullif(t.base_value -> p_group, 'null');
   v_other life.external_target;
 begin
-  if v_read is not null then v_read := jsonb_build_object('value', v_read, 'at', t.last_read_at, 'origin', 'reading'); end if;
+  if v_read is not null then v_read := jsonb_build_object('value', v_read, 'at', t.last_read_at, 'origin', 'reading', 'by', 'provider'); end if;
   if v_read is not null and life.same_part(p_group, v_read -> 'value', v_is) then return v_read; end if;
   if v_wrote is null and v_value is null then
     select * into v_other from life.external_target x where x.event_id = p_event and x.state = 'active' and x.external_target_id is distinct from t.external_target_id and x.written ? p_group
@@ -401,7 +404,7 @@ begin
     end if;
   end if;
   if t.answer #>> '{side}' = 'aidar' and t.answer -> 'aidar' ? p_group and life.same_part(p_group, t.answer #> array['aidar', p_group], v_is) then
-    v_value := jsonb_build_object('value', v_is, 'at', t.answer -> 'at', 'origin', 'person');
+    v_value := jsonb_build_object('value', v_is, 'at', t.answer -> 'at', 'origin', 'person', 'by', 'user');
   elsif v_wrote is null or not life.same_part(p_group, v_wrote, v_is) then
     v_value := jsonb_build_object('value', v_is) || coalesce(life.said_since(p_event, p_purpose, p_group, v_is), jsonb_build_object('at', ops.clock_now(), 'origin', 'source'));
   end if;
@@ -491,6 +494,7 @@ declare
   v_undo    jsonb := '{}';
   v_group   text;
   v_only    boolean := false;
+  v_ended   uuid[];
   v_zone    constant text := access.ctx_zone();
 begin
   if q.kind = 'appointment' and q.event_id is null then
@@ -562,7 +566,9 @@ begin
     if v_changes <> '{}' and v_item is null then
       perform life.next_version(v_event, v_changes, case when v_changes ?| '{start,first}' then 'event.moved' else 'event.corrected' end, p_receipt);
       if v_changes ?| '{start,first}' then
+        v_ended := array(select x.reminder_id from life.reminder x where x.event_id = v_event and x.state = 'active');
         perform life.follow_dates(v_event, life.reading_day(v_side, v_zone), life.reading_day(v_changes, v_zone), (v_side ->> 'start')::timestamptz, (v_changes ->> 'start')::timestamptz);
+        v_undo := jsonb_build_object('reminders', array(select x.reminder_id from life.reminder x where x.reminder_id = any (v_ended) and x.state = 'cancelled' order by x.reminder_id));
       end if;
     elsif v_changes <> '{}' then
       v_side := life.time_as(v_changes - 'title', 'calendar');
